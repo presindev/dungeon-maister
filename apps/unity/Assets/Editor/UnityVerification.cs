@@ -48,7 +48,31 @@ public static class UnityVerification
             VerifyArchiveFiles(temporary);
         }finally{Directory.Delete(temporary,true);}
         VerifyQueuedScope();
+        VerifyJobHost();
         Debug.Log($"MIGRATION_UNITY_PASS: {commands} command/state/event/projection comparisons, legacy hash cases and 4 SQLite archive continuations.");
+    }
+    static void VerifyJobHost()
+    {
+        var host=new GameObject("Job host regression");host.SetActive(false);
+        using(var store=new CampaignStore(new MemoryStorage()))try{
+            var session=host.AddComponent<DungeonMaister.UnityGame.GameSession>();session.Initialize(store);session.UseJobs=true;
+            session.Create("Job party","","","marsh-v1");session.Send("move",x:4,y:7);
+            long revision=(long)session.Scene["revision"];
+            session.Say("I take the rope","dm");
+            if(!session.JobOpen||!session.SubmissionPending||(long)session.Scene["revision"]!=revision+1)throw new Exception("Say did not open a job");
+            session.Send("ui",draft:"typing while the DM thinks");
+            if((long)session.Scene["revision"]!=revision+1)throw new Exception("A draft flush advanced the revision while a job was open");
+            session.Step();
+            if(session.JobOpen||session.SubmissionPending||session.LastJobStatus!="applied"||session.Scene["inventory"].Count()!=3)throw new Exception($"Job host did not apply the offline answer: {session.LastJobStatus} {session.Error}");
+            session.Say("I take the rope again","dm");session.Send("stop");session.Step();
+            if(session.JobOpen||session.SubmissionPending||session.LastJobStatus!="dropped")throw new Exception("A moved-past job must be dropped by the host, not applied");
+            session.Say("I take the bell","dm");session.Step();
+            if(session.LastJobStatus!="rejected"||session.Error.Length>0)throw new Exception("An illegal proposal must be recorded as rejected without a session error: "+session.Error);
+            string campaign=(string)session.Scene["campaignId"],branch=(string)session.Scene["branchId"];
+            var jobs=store.Jobs(campaign,branch);
+            if(jobs.Count!=3||jobs.Count(j=>j.status=="applied")!=1||jobs.Count(j=>j.status=="stale")!=1||jobs.Count(j=>j.status=="rejected")!=1)throw new Exception("Job records: "+string.Join(",",jobs.Select(j=>j.status)));
+            Debug.Log("MIGRATION_JOBS_PASS: the session runs DM jobs through the offline adapter; drafts wait, moved-past jobs are dropped and reconciled, refusals are recorded.");
+        }finally{UnityEngine.Object.DestroyImmediate(host);}
     }
     static void VerifyArchiveFiles(string directory)
     {

@@ -36,6 +36,15 @@ namespace DungeonMaister.UnityGame
                 if(session.Error.Length>0)throw new Exception(session.Error);
             }catch(Exception e){failure=e.ToString();}
             yield return new WaitForSeconds(1);ScreenCapture.CaptureScreenshot(Path.Combine(output,"scene.png"));yield return new WaitForSeconds(1);
+            // Asynchronous DM job through the offline adapter in the live player (Update pumps Step each frame).
+            session.UseJobs=true;session.Say("Thank you","ferryman");
+            float jobUntil=Time.realtimeSinceStartup+5f;while((session.JobOpen||session.SubmissionPending)&&Time.realtimeSinceStartup<jobUntil)yield return null;
+            try{
+                if(session.JobOpen||session.SubmissionPending)throw new Exception("DM job did not complete in time");
+                if(session.LastJobStatus!="applied")throw new Exception("DM job ended as "+session.LastJobStatus+": "+session.Error);
+                if((string)session.Scene["log"].Last(e=>(string)e["type"]=="NPCSpoke")["speaker"]!="ferryman")throw new Exception("The job’s answer was not delivered as Tamsin’s speech");
+            }catch(Exception e){failure=e.ToString();}
+            session.UseJobs=false;
             var paletteUi=FindFirstObjectByType<GameInterface>();
             try{var before=session.Export();paletteUi.TogglePalette();if(session.Export()!=before)throw new Exception("Palette preview changed the saved timeline");}catch(Exception e){failure=e.ToString();}
             yield return new WaitForSeconds(.2f);ScreenCapture.CaptureScreenshot(Path.Combine(output,"palette-preview.png"));yield return new WaitForSeconds(.5f);

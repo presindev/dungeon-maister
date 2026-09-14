@@ -122,8 +122,8 @@ namespace DungeonMaister.UnityGame
         }
 
         void Address(string who){FlushDraft();addressee=who;session.Send("ui",draft:draft,addressee:who);composer.Focus();}
-        void FlushDraft(){if(!draftDirty||session.Scene==null)return;draftDirty=false;session.Send("ui",draft:draft,addressee:addressee);}
-        void Submit(){if(string.IsNullOrWhiteSpace(draft)||session.SubmissionPending)return;string text=draft;FlushDraft();session.Send("utterance",text:text,addressee:addressee);composer.Focus();}
+        void FlushDraft(){if(!draftDirty||session.Scene==null||session.JobOpen)return;draftDirty=false;session.Send("ui",draft:draft,addressee:addressee);} // a draft waits while the DM is answering (D3)
+        void Submit(){if(string.IsNullOrWhiteSpace(draft)||session.SubmissionPending)return;string text=draft;FlushDraft();if(session.UseJobs)session.Say(text,addressee);else session.Send("utterance",text:text,addressee:addressee);composer.Focus();}
         void ExportDialog(){
             FlushDraft();ShowModal("Export timeline");
             Label(modal,"Copy this archive to keep a backup or move this timeline between desktop and the demo.",14);

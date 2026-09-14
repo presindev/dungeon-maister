@@ -305,6 +305,30 @@ void JobChecks(IAtomicStorage backend,string label)
     if(store.Jobs(s.campaignId,s.branchId).Count!=0||store.Jobs(s.campaignId,fork.branchId).Count!=0)throw new Exception(label+": deletion must remove jobs on every branch");
     Console.WriteLine($"PASS: {label} DM jobs: create/apply/cancel, view hash, idempotent retry, stale after the player moves on, refused proposals recorded, stale reconciliation, fork copy, archive roundtrip, deletion.");
 }
+// Offline async bridge: the job path and the legacy utterance path must reach the same world state and the same dice.
+{
+    var adapter=new OfflineAsyncAdapter();
+    State Legacy(State from,string text,string who)=>GameEngine.Resolve(from,new Command{campaignId=from.campaignId,branchId=from.branchId,expectedRevision=from.revision,commandId="lg-"+from.revision,type="utterance",text=text,addressee=who}).state;
+    State ViaJob(State from,string text,string who){
+        var created=GameEngine.Resolve(from,new Command{campaignId=from.campaignId,branchId=from.branchId,expectedRevision=from.revision,commandId="cj-"+from.revision,type="createJob",jobId="job-"+from.revision,kind="interpretUtterance",text=text,addressee=who});
+        DMResult? answer=null;Exception? failure=null;
+        adapter.Interpret(DMView.Build(created.state),created.job!,r=>answer=r,e=>failure=e);
+        if(failure!=null||answer==null)throw new Exception("Offline async adapter did not answer: "+failure?.Message);
+        var applied=GameEngine.Resolve(created.state,new Command{campaignId=from.campaignId,branchId=from.branchId,expectedRevision=created.state.revision,commandId="ap-"+from.revision,type="applyProposal",jobId=created.job!.jobId,result=(Newtonsoft.Json.Linq.JObject)SaveJson.ToToken(answer)},null,created.job);
+        if(applied.job==null||applied.job.status!="applied")throw new Exception($"Job path did not apply: {applied.job?.status} {applied.job?.reason}");
+        return applied.state;
+    }
+    void Same(State a,State b,string label){
+        if(SaveJson.Stringify(a.facts)!=SaveJson.Stringify(b.facts)||SaveJson.Stringify(a.inventory)!=SaveJson.Stringify(b.inventory)||a.clock!=b.clock||a.rng!=b.rng||a.player.hp!=b.player.hp||a.guardianHp!=b.guardianHp||a.interruption.pending?.type!=b.interruption.pending?.type)throw new Exception("Job path diverged from the legacy path: "+label);
+    }
+    var start=World.Create("bridge",21);start=GameEngine.Resolve(start,new Command{campaignId=start.campaignId,branchId=start.branchId,expectedRevision=start.revision,commandId="b0",type="move",x=4,y=7}).state;
+    Same(Legacy(start,"I take the rope","dm"),ViaJob(start,"I take the rope","dm"),"supplies");
+    var lr=Legacy(start,"I scream like a crazy man","dm");var jr=ViaJob(start,"I scream like a crazy man","dm");Same(lr,jr,"ruling proposed");
+    Same(Legacy(lr,"yes","dm"),ViaJob(jr,"yes","dm"),"ruling resolved with the same dice");
+    var lq=Legacy(start,"Could I rescue Tamsin?","dm");var jq=ViaJob(start,"Could I rescue Tamsin?","dm");
+    if(lq.log.Last(e=>e.type=="DMSpoke").text!=jq.log.Last(e=>e.type=="DMSpoke").text)throw new Exception("Question answers differ between the paths");
+    Console.WriteLine("PASS: the offline async bridge drives the job pipeline to the same facts, inventory, clock, dice and pending decisions as the legacy utterance path.");
+}
 JobChecks(new MemoryStorage(),"memory");
 {
     string jobsTemp=Path.Combine(Path.GetTempPath(),"dm-jobs-"+Guid.NewGuid());Directory.CreateDirectory(jobsTemp);

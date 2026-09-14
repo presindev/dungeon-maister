@@ -233,6 +233,19 @@ try{
     Console.WriteLine("PASS: DM job commands and the result schema enforce a closed vocabulary; rolls, unknown effects, out-of-range checks, oversize text and secret-looking provenance are refused; ordinary command bytes are unchanged.");
 }
 
+// Adapter boundary (step 4): the DM adapter receives only the DM view, never State.
+{
+    var s=World.Create("boundary",11);
+    if(typeof(IDMAdapter).GetMethods().Any(m=>m.GetParameters().Any(p=>p.ParameterType==typeof(State))))throw new Exception("IDMAdapter must not accept State");
+    string before=SaveJson.Stringify(s);var view=DMView.Build(s);var dm=new OfflineDM();
+    var take=dm.Interpret(view,"I take the rope","dm");if(take.kind!="action"||take.action!="supplies")throw new Exception("Offline adapter lost its classification when reading the view");
+    var stunt=dm.Interpret(view,"I scream like a crazy man","dm");if(stunt.kind!="ruling"||stunt.proposal==null||stunt.proposal.campaignId!=s.campaignId||stunt.proposal.branchId!=s.branchId||stunt.proposal.expectedRevision!=s.revision||stunt.proposal.action!="divert")throw new Exception("Ruling proposal must carry the timeline identity from the view");
+    view["facts"]!["rescued"]=true; // the adapter may scribble on its own copy of the view; the state is untouched
+    if(SaveJson.Stringify(s)!=before)throw new Exception("Adapter input must be decoupled from the state");
+    var replyAfter=dm.Interpret(view,"I hear you","ferryman");if(replyAfter.kind!="speech"||replyAfter.text==null||!replyAfter.text.Contains("Thank you"))throw new Exception("Offline adapter must read facts from the view");
+    Console.WriteLine("PASS: the DM adapter reads only the bounded view; timeline identity flows through it and the state cannot be reached from the adapter.");
+}
+
 var legacy=SaveJson.Parse(File.ReadAllText("tests/migration/legacy-archives-v1.json"));
 foreach(var example in legacy["hashCases"]!){
     if(SaveJson.Stringify(example["value"]!)!=(string)example["serialized"]!||SaveJson.Hash(example["value"]!)!=(string)example["hash"]!)throw new Exception("Legacy JSON/hash encoding differs: expected "+(string)example["serialized"]!+"; actual "+SaveJson.Stringify(example["value"]!));

@@ -87,7 +87,8 @@ namespace DungeonMaister.Engine
                     var requestedAddressee=string.IsNullOrEmpty(c.addressee)?s.ui.addressee:c.addressee!;
                     var addressee=OfflineDM.ConversationTarget(s.interruption.pending,requestedAddressee);Require(OneOf(addressee,"dm","ferryman","guardian","companion"),"Invalid addressee.");
                     s.ui.draft="";s.ui.addressee=requestedAddressee;Emit("PlayerUtterance",c.text!,new {addressee,requestedAddressee,kind="uninterpreted"});
-                    var result=dm.Interpret(s,c.text!,addressee);Emit("IntentInterpreted","",new {result.kind,action=string.IsNullOrEmpty(result.action)?null:result.action});
+                    // The adapter sees the bounded DM view of the working state, never the state itself (F8).
+                    var result=dm.Interpret(DMView.Build(s),c.text!,addressee);Emit("IntentInterpreted","",new {result.kind,action=string.IsNullOrEmpty(result.action)?null:result.action});
                     if(result.kind=="accept")AcceptRuling();
                     else if(result.kind=="cancel"){Require(s.interruption.pending?.type=="ruling","No ruling is pending.");Resume();Emit("RulingCancelled","Nothing is spent.");}
                     else if(OneOf(result.kind,"question","clarification"))Emit("DMSpoke",result.text!);

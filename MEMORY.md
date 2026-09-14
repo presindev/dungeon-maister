@@ -21,7 +21,9 @@ Claude P1 verification unblocked: at Claude's explicit hand-back request, Codex 
 
 - **C# is the engine of record.** The TypeScript prototype is frozen as the oracle for the existing `reference-v1.json` traces; new behaviour gets C#-authored expectations. Known A* tie-break divergence between the runtimes is to be logged as an intentional divergence, not ported.
 - **Drafts leave the revision stream** (persistence design §3); until then clients suppress draft flushes while a DM job is open.
-- Implemented and verified on the C# engine the same day: closed effects registry with validate-then-apply `Act`, `DMView` (dmview-1), DM job/result contracts with closed-key validation (commits `0df5704`, step 3 commit after it). Job commands are accepted by validation but refused by the resolver until the job store exists.
+- Jobs ship additively under `slice-0.1.0` (D4): archives gain a `jobs` list only when non-empty; the `slice-0.2.0` bump is reserved for the persistence layout change.
+- Implemented and verified on the C# engine the same day, all fixture-neutral (370-step comparison unchanged throughout): closed effects registry with validate-then-apply `Act` and `DMView` (`0df5704`); DM job/result contracts with closed-key validation (`eec18bd`); adapter receives only the DM view (`d66aaf1`); persisted asynchronous jobs `createJob`/`applyProposal`/`cancelJob` with staleness, refusal recording, fork copy and archive support (`a40b56a`). Standalone suite 15/15; Unity verification of the final step (Codex R9) pending at the time of writing.
+- Still missing before a real adapter: a host that runs the adapter asynchronously (Unity `GameSession` coroutine or the Node service), the client rule suppressing draft flushes while a job is open, an `IDMAdapterAsync` returning `DMResult`. Any paid model call remains gated on C0.
 
 ### Role change and engine fixes — 2026-09-14 evening
 

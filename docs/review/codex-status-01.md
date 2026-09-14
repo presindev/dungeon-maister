@@ -95,3 +95,51 @@ MIGRATION_UNITY_PASS: 370 command/state/event/projection comparisons, legacy has
 ```
 
 Generated metadata left untouched for Claude. No Mac build or source edits; stopped after R7.
+
+## 2026-09-14 21:00 CEST — R9
+
+Command: `./tools/migration/build-unity.sh verify`
+
+Exit code: **0**. Log: `var/unity-verify.log`.
+
+```text
+MIGRATION_FILE_PASS: Unicode file roundtrip, unique exports and import size boundary.
+MIGRATION_CANCEL_PASS: idle cancellation is inert; queued navigation is stopped.
+MIGRATION_EXPORT_PASS: archive waits for pending save completion.
+MIGRATION_SCOPE_PASS: delayed command cannot cross a queued timeline switch.
+MIGRATION_UNITY_PASS: 370 command/state/event/projection comparisons, legacy hash cases and 4 SQLite archive continuations.
+```
+
+Generated metadata left in place. No Mac build or source edits; stopped after R9.
+
+## 2026-09-14 21:18 CEST — R11 and R12
+
+R11: `./tools/migration/build-unity.sh verify` — exit **0**. Log: `var/unity-verify.log`.
+
+```text
+MIGRATION_FILE_PASS: Unicode file roundtrip, unique exports and import size boundary.
+MIGRATION_CANCEL_PASS: idle cancellation is inert; queued navigation is stopped.
+MIGRATION_EXPORT_PASS: archive waits for pending save completion.
+MIGRATION_SCOPE_PASS: delayed command cannot cross a queued timeline switch.
+MIGRATION_JOBS_PASS: the session runs DM jobs through the offline adapter; drafts wait, moved-past jobs are dropped and reconciled, refusals are recorded.
+MIGRATION_UNITY_PASS: 370 command/state/event/projection comparisons, legacy hash cases and 4 SQLite archive continuations.
+```
+
+R12 build: `./tools/migration/build-unity.sh mac` — exit **0**. Log: `var/unity-mac.log`.
+
+```text
+MIGRATION_BUILD_PASS: StandaloneOSX /Users/presindev/dev/sapereia/dungeon-maister/var/builds/mac/Dungeon mAIster.app 347279461 bytes
+```
+
+R12 smoke: `./tools/migration/smoke-native.sh` — exit **0**.
+
+```text
+MIGRATION_RUNTIME_PASS
+PASS: native runtime smoke on Unity 6000.3.22f1
+```
+
+Smoke log: `/var/folders/_6/0rns2xpn1xd75dv5jdykpty00000gn/T/dm-native-smoke.pGlFPo/player.log`. Result in the same directory: `result.json`, `passed: true`, `error: null`, Unity `6000.3.22f1`.
+
+Inspected that directory's `scene.png`: the shrine renders with visible shading, readable journal/dialogue text and the preserved draft visible in the composer.
+
+Metadata left in place; no source edits or further runs.

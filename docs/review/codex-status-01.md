@@ -46,3 +46,36 @@ PASS: 4 TS SQLite archives imported/replayed/retried/continued in C#, plus JS se
 ```
 
 Role change acknowledged: execution only; edits limited to this status file. R1 complete; stopped without running R2 or R3.
+
+## 2026-09-14 20:08 CEST — R2 and R3
+
+R2 command: `./tools/migration/build-unity.sh verify` — exit **0**. Log: `var/unity-verify.log`.
+
+```text
+MIGRATION_FILE_PASS: Unicode file roundtrip, unique exports and import size boundary.
+MIGRATION_CANCEL_PASS: idle cancellation is inert; queued navigation is stopped.
+MIGRATION_EXPORT_PASS: archive waits for pending save completion.
+MIGRATION_SCOPE_PASS: delayed command cannot cross a queued timeline switch.
+MIGRATION_UNITY_PASS: 370 command/state/event/projection comparisons, legacy hash cases and 4 SQLite archive continuations.
+```
+
+The Unity summary prints 370 comparisons but omits the trace count; its input `tests/migration/reference-v1.json` contains 50 cases / 370 steps, and UnityVerification iterates all cases and steps.
+
+R3 build: `./tools/migration/build-unity.sh mac` — exit **0**. Log: `var/unity-mac.log`.
+
+```text
+MIGRATION_BUILD_PASS: StandaloneOSX /Users/presindev/dev/sapereia/dungeon-maister/var/builds/mac/Dungeon mAIster.app 347245653 bytes
+```
+
+R3 smoke: `./tools/migration/smoke-native.sh` — exit **0**.
+
+```text
+MIGRATION_RUNTIME_PASS
+PASS: native runtime smoke on Unity 6000.3.22f1
+```
+
+Smoke log: `/var/folders/_6/0rns2xpn1xd75dv5jdykpty00000gn/T/dm-native-smoke.zlqwK8/player.log`. Result: same directory's `result.json`, `passed: true`, `error: null`, Unity `6000.3.22f1`.
+
+Inspected `scene.png` in that directory: visible tiles show subtle light-dependent shading, and the journal, dialogue and composer text remain readable.
+
+Stopped after R3; no source fixes or additional builds performed.

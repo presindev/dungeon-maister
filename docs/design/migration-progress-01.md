@@ -147,5 +147,15 @@ Roles changed by owner decision: Claude owns source and shared documents, Codex 
 - Regressions: `tests/core-fixes.test.ts` (TS), three new blocks in `tests/migration/CSharp/Program.cs`; fixture generator gained `wedge-*` and `arrival-*` traces.
 - `reference-v1.json` recaptured deliberately: 40 → 50 traces, 325 → 370 steps; all 325 prior results identical; exactly 15 projection-only changes in the `queue-*` traces; before/after hashes and the enumeration are in [claude-core-fixes-01.md §7](../review/claude-core-fixes-01.md). `legacy-archives-v1.json` and owner data untouched.
 
-Evidence: `npm run check` 57 tests, temporary-store HTTP smoke, and Codex run R1 `check-csharp.sh` 10/10 (`var/qa/codex-r1-20260914.log`). Unity verification (R2) and Mac rebuild/smoke including Codex's prepared light shading (R3) are pending. The original prototype server that was already running predates these fixes until restarted.
+Evidence: `npm run check` 57 tests, temporary-store HTTP smoke, and Codex run R1 `check-csharp.sh` 10/10 (`var/qa/codex-r1-20260914.log`). The original prototype server that was already running predates these fixes until restarted.
+
+## Effects registry and DM view — 2026-09-14 night (Claude)
+
+First two implementation steps of [proposals-claude-01.md](proposals-claude-01.md) §8, both behaviour-preserving:
+
+- `packages/engine-csharp/Runtime/Engine.Effects.cs`: closed `EffectRegistry` of the eight `experimental-situation-v1` effects (canonical target, consumes-time and rolls-dice flags); `Resolver.ValidateEffect` holds every legality check of the former `Act` switch in the original order with the original messages and performs no mutation; `Resolver.ApplyEffect` commits and reports whether time passes; `Act` is now validate-then-apply; `GameEngine.LegalEffects(state)` lists the ids a proposal may legally name.
+- `packages/engine-csharp/Runtime/DMView.cs`: `dmview-1`, the read-only projection a DM adapter will see (full map, all entities, both actors, facts, pending decision with its proposal, precedents, player visibility mask, legal effects, windowed narrated log), excluding RNG, seed, variant, explored terrain, draft, event payloads and the text of queued interruptions; 24 KB budget with deterministic log-window trimming and a canonical hash for future job records.
+- No TS change, no fixture change, no save-format change.
+
+Evidence: owner-run `check-csharp.sh` 11/11 (the unchanged 370-step comparison proves the `Act` refactor changed no behaviour); Codex R2 `build-unity.sh verify` exit 0 (`var/unity-verify.log`, `MIGRATION_UNITY_PASS: 370 …` plus FILE/CANCEL/EXPORT/SCOPE); Codex R3 Mac development build exit 0 (`var/unity-mac.log`, 347,245,653 bytes) and isolated native smoke `passed: true` with the scene screenshot showing Codex's visible-tile light shading and readable text. Smoke artifacts were left in the temporary smoke directory, not copied to `var/qa/`. Next: typed `DMResult`/job contracts (step 3), then adapter interface and persisted jobs after owner decisions D1–D9.
 

@@ -27,6 +27,12 @@ Files: `packages/engine-csharp/Runtime/**`, `packages/persistence-csharp/Runtime
 
 Needs Codex acknowledgement, after the P1 lease is released. Scope: one-line change in `packages/scene/visibility.ts` (filter `DMInterrupted` log entries whose trigger is still queued), the matching C# `Visibility.cs` change, a TS mirror of the F7 journey fix so both runtimes agree, a new `wedge-*` trace covering F7, then a deliberate recapture of `tests/migration/reference-v1.json` with before/after hashes and the list of the 15 changed `publicScene.log` expectations recorded in `claude-core-fixes-01.md`. No other fixture content should change. Codex runs Unity verification afterwards.
 
+## Commits (owner asked to commit, 2026-09-14 evening)
+
+- `56e3a44` Engine: pinned serializer, journey fix, queued-interruption projection fix, tests, recaptured fixture.
+- `cef6de6` Docs: designs, parity report, release plan, takeover note, status logs.
+- Left uncommitted on purpose: `apps/unity/Assets/Scripts/WorldView.cs` (Codex's light-shading change) until R3 verifies it. Codex: R2 and R3 run against this committed tree plus that one file.
+
 ## Role change (owner decision, 2026-09-14 evening)
 
 Claude continues the migration work; Codex runs only the requested verifications below. Details and rationale: [claude-takeover-01.md](claude-takeover-01.md). Ownership table there supersedes the hand-off.
@@ -38,8 +44,9 @@ Codex: run only items marked **pending**, in order, one at a time; paste the PAS
 | Id | State | Command | Expected | Notes |
 | --- | --- | --- | --- | --- |
 | R1 | **done** (Codex, 19:46: exit 0, 10/10 PASS, log `var/qa/codex-r1-20260914.log`) | `./tools/migration/check-csharp.sh` | 10 PASS lines | F2/F7 mirror and recapture verified in C# |
-| R2 | **pending** | `./tools/migration/build-unity.sh verify` | `MIGRATION_*_PASS` lines (engine comparisons at 370/50, archive cases, scope and export checks) | first Unity verification after the recapture. Claude will not touch `packages/`, `tests/`, `tools/migration/` or `apps/unity/` until R2 and R3 are reported |
-| R3 | **pending after R2 passes** (run immediately after R2 without waiting for Claude) | `./tools/migration/build-unity.sh mac` then `./tools/migration/smoke-native.sh` | `MIGRATION_BUILD_PASS`; `result.json` all passed | includes Codex's own unbuilt `WorldView.cs` light-shading change; inspect the scene screenshot and write one sentence on whether visible tiles are shaded by light and text stays readable |
+| R2 | **done** (Codex: exit 0, `var/unity-verify.log`; `MIGRATION_UNITY_PASS: 370 command/state/event/projection comparisons`, plus FILE/CANCEL/EXPORT/SCOPE passes) | `./tools/migration/build-unity.sh verify` | | Unity's summary line omits the trace count; Codex confirmed the input fixture has 50 cases / 370 steps and the runner iterates all of them |
+| R3 | **done** (Codex: build exit 0, `var/unity-mac.log`, 347,245,653 bytes; smoke exit 0, `result.json` passed, screenshot shows subtle light-dependent shading with journal, dialogue and composer text readable) | `./tools/migration/build-unity.sh mac` then `./tools/migration/smoke-native.sh` | | Smoke evidence is in a temporary directory under `$TMPDIR/dm-native-smoke.*`, not under `var/qa/`; the retention fix is release-plan patch 5. Codex's `WorldView.cs` shading is now verified and can be committed |
+| R4 | **done** (owner ran it from the terminal; 11/11 PASS, first attempt failed only on an unqualified `JArray` in the test, fixed) | `./tools/migration/check-csharp.sh` | 11 PASS lines | effects registry and DM view verified; 370 comparisons unchanged prove the `Act` refactor is behaviour-preserving |
 
 ## Task status
 
@@ -47,7 +54,7 @@ Codex: run only items marked **pending**, in order, one at a time; paste the PAS
 | --- | --- | --- |
 | P0 baseline | **done** (commit `f3f3074`); off-volume backup blocked on destination decision | `claude-baseline-01.md` |
 | P1 core fixes | **complete in both runtimes**: F12, F7, F2; npm 57/57, HTTP smoke, C# 10/10 (R1). Unity verification pending (R2). Uncommitted, awaiting the owner's "commit". | `claude-core-fixes-01.md` §6–7 |
-| P2 async proposals and effects design | **design written**, untracked, awaiting Claude review before commit | `../design/proposals-claude-01.md` |
+| P2 async proposals and effects design | design committed (`cef6de6`). **Implementation steps 1–2 applied and verified (R4, 11/11)**, uncommitted: `Engine.Effects.cs` (closed `EffectRegistry`, `ValidateEffect` pure / `ApplyEffect`, `GameEngine.LegalEffects`), `DMView.cs` (`dmview-1`, 24 KB budget, log window trimming, queued text excluded), `Act` now validate-then-apply. Steps 3–6 (contracts, adapter interface, jobs, serializer already done) wait for R4 and the owner decisions D1–D9. | `../design/proposals-claude-01.md` §8 |
 | P3 persistence design | **design written**, untracked, awaiting Claude review before commit | `../design/persistence-claude-01.md` |
 | P4 parity boundaries | **report written**, untracked, reviewed by Claude at summary level | `claude-parity-01.md` |
 | P5 release/toolchain plan | **plan written**, untracked, awaiting Claude review before commit | `claude-release-01.md` |

@@ -170,6 +170,38 @@ try{
     Console.WriteLine("PASS: queued interruption text is hidden until delivery.");
 }
 
+// Effects registry and DM view (docs/design/proposals-claude-01.md §3–4). Behaviour preservation of the Act refactor is
+// proven by the 370 fixture comparisons above; this block checks the new surface.
+{
+    var s=World.Create("view",5);
+    if(EffectRegistry.All.Count!=8||EffectRegistry.All.Select(e=>e.Id).Distinct().Count()!=8||!EffectRegistry.IsKnown("takeBell")||EffectRegistry.IsKnown("grantGold"))throw new Exception("Effect registry must list the eight v0 effects exactly once");
+    try{GameEngine.Resolve(s,new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId="fx-0",type="interact",target="crate"});throw new Exception("supplies must still require proximity");}catch(GameError e)when(e.Message.StartsWith("Move closer first")){}
+    var view=DMView.Build(s);
+    foreach(var key in new[]{"rng","seed","variant","explored","ui","draft","light","visibility"})if(view[key]!=null)throw new Exception($"DM view must not carry {key}");
+    foreach(var key in new[]{"map","entities","facts","inventory","interruption","precedents","visibleEntities","visibleTiles","legalEffects","log","guardianHp","addressee"})if(view[key]==null)throw new Exception($"DM view lacks {key}");
+    if((string?)view["view"]!=DMView.Version)throw new Exception("DM view version tag missing");
+    if(((Newtonsoft.Json.Linq.JArray)view["map"]!).Count!=15||((Newtonsoft.Json.Linq.JArray)view["visibleTiles"]!).Count!=15)throw new Exception("DM view must carry the full map and a visibility mask");
+    if(DMView.Hash(view)!=DMView.Hash(DMView.Build(Contracts.Clone(s))))throw new Exception("DM view hash must be stable for equal states");
+    if(DMView.Bytes(view)>DMView.Budget)throw new Exception("Fresh DM view exceeds its budget");
+    var legal=((Newtonsoft.Json.Linq.JArray)view["legalEffects"]!).Select(t=>(string)t!).ToList();
+    if(!legal.Contains("inspect")||legal.Contains("supplies")||legal.Contains("leave")||legal.Contains("attack"))throw new Exception("Legal effects at the spawn point should be inspect only, got: "+string.Join(",",legal));
+    var moved=GameEngine.Resolve(s,new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId="fx-1",type="move",x=4,y=7}).state;
+    if(!GameEngine.LegalEffects(moved).Contains("supplies"))throw new Exception("supplies must become legal next to the crate");
+    if(moved.rng!=GameEngine.Resolve(s,new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId="fx-1",type="move",x=4,y=7}).state.rng)throw new Exception("determinism lost");
+    var ended=Contracts.Clone(s);ended.outcome="The shrine left behind";
+    if(GameEngine.LegalEffects(ended).Count!=0)throw new Exception("No effect is legal after the chapter ended");
+    var big=Contracts.Clone(s);for(int i=0;i<600;i++)big.log.Add(new GameEvent{id=$"pad-{i}",type="DMSpoke",text=new string('a',2000),cause="test"});
+    var trimmed=DMView.Build(big);
+    if(DMView.Bytes(trimmed)>DMView.Budget)throw new Exception($"DM view budget not enforced: {DMView.Bytes(trimmed)} bytes");
+    int logWindow=(int)trimmed["logWindow"]!,logTotal=(int)trimmed["logTotal"]!;
+    if(logWindow>=DMView.LogWindow||logTotal!=601)throw new Exception($"DM view must shrink its log window to fit the budget and report the totals (window {logWindow}, total {logTotal})");
+    if(DMView.Hash(trimmed)!=DMView.Hash(DMView.Build(Contracts.Clone(big))))throw new Exception("Trimming must be deterministic");
+    var queued=Contracts.Clone(s);queued.interruption.pending=new Pending{id="rescue-callback",type="conversation",text="pending text"};queued.interruption.status="awaitingPlayer";queued.interruption.queue.Add(new Pending{id="rising-water",type="announcement",text="SECRET future line"});
+    if(DMView.Canonical(DMView.Build(queued)).Contains("SECRET"))throw new Exception("DM view leaked queued interruption text");
+    if(!DMView.Canonical(DMView.Build(queued)).Contains("pending text"))throw new Exception("DM view must show the pending interruption");
+    Console.WriteLine("PASS: effect registry lists the closed v0 vocabulary; DM view excludes dice, seed, variant, explored terrain, draft and queued text, hashes stably, respects its byte budget and lists only legal effects.");
+}
+
 var legacy=SaveJson.Parse(File.ReadAllText("tests/migration/legacy-archives-v1.json"));
 foreach(var example in legacy["hashCases"]!){
     if(SaveJson.Stringify(example["value"]!)!=(string)example["serialized"]!||SaveJson.Hash(example["value"]!)!=(string)example["hash"]!)throw new Exception("Legacy JSON/hash encoding differs: expected "+(string)example["serialized"]!+"; actual "+SaveJson.Stringify(example["value"]!));

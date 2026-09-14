@@ -68,6 +68,11 @@ namespace DungeonMaister.UnityGame
             for(int y=0;y<15;y++)for(int x=0;x<23;x++){
                 bool visible=(bool)scene["visibility"][y][x];if(map[y][x]=='?')Rectangle("Unseen",new Vector3(x,-y,0),Vector2.one,new Color(.043f,.063f,.082f,1),500);
                 else if(!visible)Rectangle("Explored",new Vector3(x,-y,0),Vector2.one,new Color(.03f,.06f,.075f,.87f),500);
+                else {
+                    float light=(float?)scene["light"]?[y]?[x]??.1f;
+                    float shade=Mathf.Max(0,.12f-light*.25f);
+                    if(shade>0)Rectangle("Visible shade",new Vector3(x,-y,0),Vector2.one,new Color(4f/255,9f/255,16f/255,shade),500);
+                }
             }
         }
         public void SetViewport(float left,float top,float width,float height){if(view==null)return;view.rect=new Rect(left,1-top-height,width,height);float aspect=Screen.width*width/Mathf.Max(1,Screen.height*height);view.orthographicSize=Mathf.Max(7.8f,11.9f/aspect);}

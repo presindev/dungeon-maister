@@ -7,8 +7,8 @@ using Newtonsoft.Json.Linq;
 
 namespace DungeonMaister.Engine
 {
-    // Asynchronous DM job contracts (docs/design/proposals-claude-01.md §2 and §4). Step 3 of the implementation
-    // order: types and validation only. Jobs are not yet persisted or resolved; Resolver refuses the job commands.
+    // Asynchronous DM job contracts (docs/design/proposals-claude-01.md §2 and §4). Types and schema validation here;
+    // resolution in Engine.Jobs.cs; persistence (j/ records, fork copy, archives) in CampaignStore.
     //
     // A DMResult is the only shape an adapter may return. It has no field for a roll result, HP, position, fact or
     // item: the model can express a world change only by naming a registered EffectId, and the engine validates,

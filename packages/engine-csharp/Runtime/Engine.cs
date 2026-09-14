@@ -7,21 +7,23 @@ using static DungeonMaister.Engine.Contracts;
 
 namespace DungeonMaister.Engine
 {
-    public sealed class Resolution { public State state; public List<GameEvent> events; public Resolution(State state,List<GameEvent> events){this.state=state;this.events=events;} }
+    /// <summary>Committed state and events; <see cref="job"/> is the DM job record to persist for job commands, else null.</summary>
+    public sealed class Resolution { public State state; public List<GameEvent> events; [Newtonsoft.Json.JsonProperty(NullValueHandling=Newtonsoft.Json.NullValueHandling.Ignore)] public DMJob? job; public Resolution(State state,List<GameEvent> events,DMJob? job=null){this.state=state;this.events=events;this.job=job;} }
     public static partial class GameEngine
     {
-        public static Resolution Resolve(State input,Command command,IDMAdapter? dm=null)
+        /// <param name="job">For createJob: the currently open job on this branch, if any. For applyProposal/cancelJob: the addressed job. Cloned before use.</param>
+        public static Resolution Resolve(State input,Command command,IDMAdapter? dm=null,DMJob? job=null)
         {
             ValidateCommand(command);
             Require(command.campaignId==input.campaignId&&command.branchId==input.branchId,"Wrong campaign or branch.",409);
             Require(command.expectedRevision==input.revision,"This action is stale. Reload the latest state.",409);
-            return new Resolver(Clone(input),command,dm??new OfflineDM()).Run();
+            return new Resolver(Clone(input),command,dm??new OfflineDM(),job==null?null:Clone(job)).Run();
         }
     }
     internal sealed partial class Resolver
     {
-        readonly State s; readonly Command c; readonly IDMAdapter dm; readonly List<GameEvent> events=new List<GameEvent>();
-        public Resolver(State state,Command command,IDMAdapter adapter){s=state;c=command;dm=adapter;}
+        readonly State s; readonly Command c; readonly IDMAdapter dm; readonly DMJob? jobIn; DMJob? jobOut; readonly List<GameEvent> events=new List<GameEvent>();
+        public Resolver(State state,Command command,IDMAdapter adapter,DMJob? job=null){s=state;c=command;dm=adapter;jobIn=job;}
         GameEvent Emit(string type,string text,object? data=null,string authority="platform"){
             var e=new GameEvent{id=$"{s.branchId}:{s.revision+1}:{events.Count}",type=type,text=text,data=data==null?new JObject():(JObject)SaveJson.ToToken(data),cause=c.commandId,authority=authority};events.Add(e);s.log.Add(e);return e;
         }

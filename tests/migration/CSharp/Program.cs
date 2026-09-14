@@ -228,7 +228,7 @@ try{
     apply.provenance=R("{\"adapterId\":\"x\",\"apiKey\":\"sk-not-here\"}");Rejects(apply,"Unexpected provenance field apiKey.");
     var cancel=Base("cancelJob");cancel.reason="adapterFailed";Contracts.ValidateCommand(cancel);
     var leak=new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId="leak",type="move",x=4,y=7,jobId="J9"};Rejects(leak,"Job fields are only valid on job commands.");
-    try{GameEngine.Resolve(s,create);throw new Exception("job commands must not resolve before the job store exists");}catch(GameError e)when(e.Message.StartsWith("Asynchronous DM jobs")){}
+    var opened=GameEngine.Resolve(s,create);if(opened.job==null||opened.job.status!="pending"||opened.job.createdAtRevision!=opened.state.revision||opened.job.input.viewHash!=DMView.Hash(DMView.Build(opened.state)))throw new Exception("createJob must return a pending job pinned to the committed revision and view");
     if(SaveJson.Stringify(new Command{campaignId="c",branchId="b",commandId="k",type="move",expectedRevision=0,x=1,y=2}).Contains("jobId"))throw new Exception("Job fields must not appear on ordinary command bytes");
     Console.WriteLine("PASS: DM job commands and the result schema enforce a closed vocabulary; rolls, unknown effects, out-of-range checks, oversize text and secret-looking provenance are refused; ordinary command bytes are unchanged.");
 }
@@ -244,6 +244,71 @@ try{
     if(SaveJson.Stringify(s)!=before)throw new Exception("Adapter input must be decoupled from the state");
     var replyAfter=dm.Interpret(view,"I hear you","ferryman");if(replyAfter.kind!="speech"||replyAfter.text==null||!replyAfter.text.Contains("Thank you"))throw new Exception("Offline adapter must read facts from the view");
     Console.WriteLine("PASS: the DM adapter reads only the bounded view; timeline identity flows through it and the state cannot be reached from the adapter.");
+}
+
+// DM job store (design §2.3–2.7, step 5): the three worked traces plus fork, archive and deletion, on both backends.
+void JobChecks(IAtomicStorage backend,string label)
+{
+    using var store=new CampaignStore(backend);
+    var s=store.Create(new CampaignOptions{name="Job tester"},42);
+    Command Cmd(State st,string type,string id,string? jobId=null,string? text=null,string? kind=null,Newtonsoft.Json.Linq.JObject? result=null,string? reason=null)=>new Command{campaignId=st.campaignId,branchId=st.branchId,expectedRevision=st.revision,commandId=id,type=type,jobId=jobId,text=text,kind=kind,result=result,reason=reason};
+    Newtonsoft.Json.Linq.JObject Res(string json)=>(Newtonsoft.Json.Linq.JObject)SaveJson.Parse(json);
+    DMJob Job(string jobId)=>store.Jobs(s.campaignId,s.branchId).Single(j=>j.jobId==jobId);
+    // Trace A: success.
+    var created=store.Command(Cmd(s,"createJob","a1",jobId:"J1",text:"I scream to draw the keeper",kind:"interpretUtterance"));
+    var j1=Job("J1");
+    if(j1.status!="pending"||j1.createdAtRevision!=created.revision||created.ui.draft!=""||!created.log.Any(e=>e.type=="PlayerUtterance"))throw new Exception(label+": createJob must record the utterance and a pending job at the committed revision");
+    if(j1.input.viewHash!=DMView.Hash(DMView.Build(store.Read(s.campaignId,s.branchId))))throw new Exception(label+": the job's view hash must match the view rebuilt from the head");
+    if(store.OpenJob(s.campaignId,s.branchId)?.jobId!="J1")throw new Exception(label+": OpenJob must surface the pending job");
+    try{store.Command(Cmd(created,"createJob","a2",jobId:"J2",text:"and again",kind:"interpretUtterance"));throw new Exception(label+": a second job while one is open must be refused");}catch(GameError e)when(e.Status==409){}
+    var ruling=Res("{\"kind\":\"ruling\",\"effect\":\"divert\",\"target\":\"guardian\",\"basis\":\"Sound carries across the stone.\",\"stakes\":\"On 10 or more the keeper investigates the landing.\",\"requiresCheck\":{\"ability\":\"cha\",\"dc\":10}}");
+    var applyCmd=Cmd(created,"applyProposal","a3",jobId:"J1",result:ruling);
+    var proposed=store.Command(applyCmd);
+    if(proposed.interruption.pending?.type!="ruling"||Job("J1").status!="applied"||!proposed.log.Any(e=>e.type=="RulingProposed"))throw new Exception(label+": applyProposal must open the ruling and mark the job applied");
+    Equal(Newtonsoft.Json.Linq.JObject.FromObject(proposed),Newtonsoft.Json.Linq.JObject.FromObject(store.Command(applyCmd)),label+".job-retry");
+    try{store.Command(Cmd(proposed,"applyProposal","a4",jobId:"J1",result:ruling));throw new Exception(label+": applying a resolved job must be refused");}catch(GameError e)when(e.Status==409){}
+    var accepted=store.Command(Cmd(proposed,"utterance","a5",text:"yes"));
+    if(!accepted.log.Any(e=>e.type=="RulingResolved"))throw new Exception(label+": accepting the proposed ruling must roll and resolve it");
+    // Trace C: the player acts before the answer returns.
+    var c1=store.Command(Cmd(accepted,"createJob","c1",jobId:"J4",text:"I attack the keeper",kind:"interpretUtterance"));
+    var moved=store.Command(Cmd(c1,"stop","c2"));
+    var stale=store.Command(Cmd(moved,"applyProposal","c3",jobId:"J4",result:Res("{\"kind\":\"effect\",\"effect\":\"attack\",\"target\":\"guardian\",\"basis\":\"b\",\"stakes\":\"s\"}")));
+    if(Job("J4").status!="stale"||stale.combat||stale.log.Count(e=>e.type=="DiceRolled")!=accepted.log.Count(e=>e.type=="DiceRolled")||!stale.log.Any(e=>e.type=="DMSpoke"&&e.text.Contains("moved on")))throw new Exception(label+": a proposal for a moved-on revision must be marked stale and apply nothing");
+    // Trace B: adapter failure.
+    var b1=store.Command(Cmd(stale,"createJob","b1",jobId:"J2",text:"I dance for the keeper",kind:"interpretUtterance"));
+    var b2=store.Command(Cmd(b1,"cancelJob","b2",jobId:"J2",reason:"adapterFailed"));
+    if(Job("J2").status!="cancelled"||Job("J2").reason!="adapterFailed"||!b2.log.Any(e=>e.type=="DMSpoke"&&e.text.Contains("could not answer")))throw new Exception(label+": cancelJob must record the cancellation and tell the player");
+    try{store.Command(Cmd(b2,"applyProposal","b3",jobId:"nope",result:Res("{\"kind\":\"clarify\",\"text\":\"?\"}")));throw new Exception(label+": an unknown job must be 404");}catch(GameError e)when(e.Status==404){}
+    // An illegal proposal is recorded as rejected, without consequences and without failing the command.
+    var d1=store.Command(Cmd(b2,"createJob","d1",jobId:"J6",text:"I take the bell",kind:"interpretUtterance"));
+    var d2=store.Command(Cmd(d1,"applyProposal","d2",jobId:"J6",result:Res("{\"kind\":\"effect\",\"effect\":\"takeBell\",\"target\":\"bell\",\"basis\":\"b\",\"stakes\":\"s\"}")));
+    var j6=Job("J6");
+    if(j6.status!="rejected"||j6.reason==null||!j6.reason.StartsWith("Move closer first")||d2.facts.bellTaken||d2.inventory.Contains("tide bell"))throw new Exception(label+": an illegal effect proposal must be recorded as rejected with no consequences");
+    // A stale pending job does not block new words: it is reconciled when the next job is created.
+    var f1=store.Command(Cmd(d2,"createJob","f1",jobId:"J8",text:"I wave at Iona",kind:"interpretUtterance"));
+    var f2=store.Command(Cmd(f1,"stop","f2")); // the player moves on while J8 is still pending
+    var f3=store.Command(Cmd(f2,"createJob","f3",jobId:"J9",text:"I greet the keeper",kind:"interpretUtterance"));
+    if(Job("J8").status!="stale"||Job("J9").status!="pending")throw new Exception(label+": a moved-past pending job must be reconciled as stale when a new job is created");
+    // Fork copies pending jobs; archives carry jobs only when present; deletion removes them.
+    var cp=store.Checkpoint(s.campaignId,s.branchId,"Before fork");
+    var g1=store.Command(Cmd(f3,"cancelJob","g1",jobId:"J9"));
+    var g2=store.Command(Cmd(g1,"createJob","g2",jobId:"J7",text:"I look at the bell",kind:"interpretUtterance"));
+    var fork=store.Restore(s.campaignId,(string)cp["id"]!);
+    if(fork.branchId==s.branchId||!store.Jobs(s.campaignId,fork.branchId).Any(j=>j.jobId=="J7"&&j.status=="pending")||store.Jobs(s.campaignId,fork.branchId).Any(j=>j.jobId=="J1")||!store.Jobs(s.campaignId,s.branchId).Any(j=>j.jobId=="J7"))throw new Exception(label+": a fork must copy only pending jobs and the source keeps them");
+    var archive=store.Export(s.campaignId,s.branchId);
+    if(!(archive["payload"]!["jobs"] is Newtonsoft.Json.Linq.JArray exported)||exported.Count!=store.Jobs(s.campaignId,s.branchId).Count)throw new Exception(label+": export must carry the branch's jobs");
+    using var imported=new CampaignStore(new MemoryStorage());var loaded=imported.Import(SaveJson.Stringify(archive));
+    if(imported.Jobs(loaded.campaignId,loaded.branchId).Count!=exported.Count||imported.Replay(loaded.campaignId,loaded.branchId).revision!=loaded.revision)throw new Exception(label+": import must restore jobs and replay the timeline");
+    var plain=store.Create(new CampaignOptions{name="No jobs"},7);
+    if(store.Export(plain.campaignId,plain.branchId)["payload"]!["jobs"]!=null)throw new Exception(label+": archives without jobs must keep the legacy shape");
+    store.DeleteParty(s.campaignId);
+    if(store.Jobs(s.campaignId,s.branchId).Count!=0||store.Jobs(s.campaignId,fork.branchId).Count!=0)throw new Exception(label+": deletion must remove jobs on every branch");
+    Console.WriteLine($"PASS: {label} DM jobs: create/apply/cancel, view hash, idempotent retry, stale after the player moves on, refused proposals recorded, stale reconciliation, fork copy, archive roundtrip, deletion.");
+}
+JobChecks(new MemoryStorage(),"memory");
+{
+    string jobsTemp=Path.Combine(Path.GetTempPath(),"dm-jobs-"+Guid.NewGuid());Directory.CreateDirectory(jobsTemp);
+    try{JobChecks(new DungeonMaister.Persistence.SqliteStorage(Path.Combine(jobsTemp,"jobs.sqlite")),"SQLite");}finally{Directory.Delete(jobsTemp,true);}
 }
 
 var legacy=SaveJson.Parse(File.ReadAllText("tests/migration/legacy-archives-v1.json"));

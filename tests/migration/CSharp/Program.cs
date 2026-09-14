@@ -174,7 +174,7 @@ try{
 // proven by the 370 fixture comparisons above; this block checks the new surface.
 {
     var s=World.Create("view",5);
-    if(EffectRegistry.All.Count!=8||EffectRegistry.All.Select(e=>e.Id).Distinct().Count()!=8||!EffectRegistry.IsKnown("takeBell")||EffectRegistry.IsKnown("grantGold"))throw new Exception("Effect registry must list the eight v0 effects exactly once");
+    if(EffectRegistry.All.Count!=10||EffectRegistry.All.Select(e=>e.Id).Distinct().Count()!=10||!EffectRegistry.IsKnown("takeBell")||EffectRegistry.IsKnown("grantGold")||!EffectRegistry.IsStunt("divert")||EffectRegistry.IsStunt("attack"))throw new Exception("Effect registry must list the eight v0 effects and two ruling stunts exactly once");
     try{GameEngine.Resolve(s,new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId="fx-0",type="interact",target="crate"});throw new Exception("supplies must still require proximity");}catch(GameError e)when(e.Message.StartsWith("Move closer first")){}
     var view=DMView.Build(s);
     foreach(var key in new[]{"rng","seed","variant","explored","ui","draft","light","visibility"})if(view[key]!=null)throw new Exception($"DM view must not carry {key}");
@@ -184,7 +184,8 @@ try{
     if(DMView.Hash(view)!=DMView.Hash(DMView.Build(Contracts.Clone(s))))throw new Exception("DM view hash must be stable for equal states");
     if(DMView.Bytes(view)>DMView.Budget)throw new Exception("Fresh DM view exceeds its budget");
     var legal=((Newtonsoft.Json.Linq.JArray)view["legalEffects"]!).Select(t=>(string)t!).ToList();
-    if(!legal.Contains("inspect")||legal.Contains("supplies")||legal.Contains("leave")||legal.Contains("attack"))throw new Exception("Legal effects at the spawn point should be inspect only, got: "+string.Join(",",legal));
+    // At the spawn point: inspect (crate visible) and the divert stunt (no proximity requirement) are legal; swing needs the rope and the bell nearby.
+    if(!legal.Contains("inspect")||!legal.Contains("divert")||legal.Contains("swing")||legal.Contains("supplies")||legal.Contains("leave")||legal.Contains("attack"))throw new Exception("Legal effects at the spawn point should be inspect and divert, got: "+string.Join(",",legal));
     var moved=GameEngine.Resolve(s,new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId="fx-1",type="move",x=4,y=7}).state;
     if(!GameEngine.LegalEffects(moved).Contains("supplies"))throw new Exception("supplies must become legal next to the crate");
     if(moved.rng!=GameEngine.Resolve(s,new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId="fx-1",type="move",x=4,y=7}).state.rng)throw new Exception("determinism lost");
@@ -200,6 +201,36 @@ try{
     if(DMView.Canonical(DMView.Build(queued)).Contains("SECRET"))throw new Exception("DM view leaked queued interruption text");
     if(!DMView.Canonical(DMView.Build(queued)).Contains("pending text"))throw new Exception("DM view must show the pending interruption");
     Console.WriteLine("PASS: effect registry lists the closed v0 vocabulary; DM view excludes dice, seed, variant, explored terrain, draft and queued text, hashes stably, respects its byte budget and lists only legal effects.");
+}
+
+// DM job contracts (docs/design/proposals-claude-01.md §2, §4; step 3): schema validation only, jobs not yet resolved.
+{
+    var s=World.Create("jobs",3);
+    Command Base(string type)=>new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId="job-"+type,type=type,jobId="J1"};
+    void Rejects(Command c,string startsWith){try{Contracts.ValidateCommand(c);throw new Exception($"{c.type} accepted; expected '{startsWith}'");}catch(GameError e)when(e.Message.StartsWith(startsWith)){}}
+    Newtonsoft.Json.Linq.JObject R(string json)=>(Newtonsoft.Json.Linq.JObject)SaveJson.Parse(json);
+    var create=Base("createJob");create.kind="interpretUtterance";create.text="I scream to draw the keeper";create.addressee="dm";Contracts.ValidateCommand(create);
+    var blank=Base("createJob");blank.kind="interpretUtterance";blank.text="   ";Rejects(blank,"Write something first.");
+    var badKind=Base("createJob");badKind.kind="summonDragon";badKind.text="x";Rejects(badKind,"Unsupported job kind.");
+    var apply=Base("applyProposal");
+    apply.result=R("{\"kind\":\"ruling\",\"effect\":\"divert\",\"target\":\"guardian\",\"params\":{\"stunt\":\"divert\"},\"basis\":\"Sound carries across the stone.\",\"stakes\":\"On 10 or more the keeper investigates the landing.\",\"requiresCheck\":{\"ability\":\"cha\",\"dc\":10}}");Contracts.ValidateCommand(apply);
+    apply.result=R("{\"kind\":\"effect\",\"effect\":\"grantGold\",\"target\":\"hero\",\"basis\":\"b\",\"stakes\":\"s\"}");Rejects(apply,"Unsupported effect.");
+    apply.result=R("{\"kind\":\"effect\",\"effect\":\"divert\",\"target\":\"guardian\",\"basis\":\"b\",\"stakes\":\"s\"}");Rejects(apply,"That effect needs a ruling and a check.");
+    apply.result=R("{\"kind\":\"ruling\",\"effect\":\"attack\",\"target\":\"guardian\",\"basis\":\"b\",\"stakes\":\"s\",\"requiresCheck\":{\"ability\":\"str\",\"dc\":10}}");Rejects(apply,"Unsupported ruling parameters.");
+    apply.result=R("{\"kind\":\"effect\",\"effect\":\"attack\",\"target\":\"guardian\",\"basis\":\"b\",\"stakes\":\"s\",\"roll\":20}");Rejects(apply,"Unexpected proposal field roll.");
+    apply.result=R("{\"kind\":\"effect\",\"effect\":\"attack\",\"target\":\"guardian\",\"basis\":\"b\",\"stakes\":\"s\",\"requiresCheck\":{\"ability\":\"str\",\"dc\":10}}");Rejects(apply,"Unexpected proposal field requiresCheck.");
+    apply.result=R("{\"kind\":\"ruling\",\"effect\":\"divert\",\"target\":\"guardian\",\"basis\":\"b\",\"stakes\":\"s\",\"requiresCheck\":{\"ability\":\"cha\",\"dc\":15}}");Rejects(apply,"Unsupported ruling parameters.");
+    apply.result=R("{\"kind\":\"ruling\",\"effect\":\"divert\",\"target\":\"guardian\",\"basis\":\"b\",\"stakes\":\"s\",\"requiresCheck\":{\"ability\":\"cha\",\"dc\":10,\"result\":19}}");Rejects(apply,"Unexpected proposal field requiresCheck.result.");
+    apply.result=R("{\"kind\":\"effect\",\"effect\":\"attack\",\"target\":\"guardian\",\"basis\":\""+new string('b',401)+"\",\"stakes\":\"s\"}");Rejects(apply,"Invalid proposal basis.");
+    apply.result=R("{\"kind\":\"speech\",\"speaker\":\"villain\",\"text\":\"hi\"}");Rejects(apply,"Invalid speaker.");
+    apply.result=R("{\"kind\":\"teleport\"}");Rejects(apply,"Unsupported DM result kind.");
+    apply.result=R("{\"kind\":\"clarify\",\"text\":\"Which bell do you mean?\"}");apply.provenance=R("{\"adapterId\":\"offline-fixtures-v1\",\"latencyMs\":12}");Contracts.ValidateCommand(apply);
+    apply.provenance=R("{\"adapterId\":\"x\",\"apiKey\":\"sk-not-here\"}");Rejects(apply,"Unexpected provenance field apiKey.");
+    var cancel=Base("cancelJob");cancel.reason="adapterFailed";Contracts.ValidateCommand(cancel);
+    var leak=new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId="leak",type="move",x=4,y=7,jobId="J9"};Rejects(leak,"Job fields are only valid on job commands.");
+    try{GameEngine.Resolve(s,create);throw new Exception("job commands must not resolve before the job store exists");}catch(GameError e)when(e.Message.StartsWith("Asynchronous DM jobs")){}
+    if(SaveJson.Stringify(new Command{campaignId="c",branchId="b",commandId="k",type="move",expectedRevision=0,x=1,y=2}).Contains("jobId"))throw new Exception("Job fields must not appear on ordinary command bytes");
+    Console.WriteLine("PASS: DM job commands and the result schema enforce a closed vocabulary; rolls, unknown effects, out-of-range checks, oversize text and secret-looking provenance are refused; ordinary command bytes are unchanged.");
 }
 
 var legacy=SaveJson.Parse(File.ReadAllText("tests/migration/legacy-archives-v1.json"));

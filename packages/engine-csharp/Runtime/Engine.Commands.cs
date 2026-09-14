@@ -81,6 +81,8 @@ namespace DungeonMaister.Engine
                 case "continue":Require(s.interruption.pending?.type=="announcement","A conversation needs a typed reply.");Resume();Emit("Resumed","You take a breath and continue.");break;
                 case "cancelRuling":Require(s.interruption.pending?.type=="ruling","No ruling is pending.");Resume();Emit("RulingCancelled","You reconsider. Nothing is spent.");break;
                 case "acceptRuling":AcceptRuling();break;
+                // Contracts exist (Contracts.Jobs.cs); persistence and resolution arrive with the job store step.
+                case "createJob":case "applyProposal":case "cancelJob":Require(false,"Asynchronous DM jobs are not enabled in this build yet.");break;
                 case "utterance":{
                     var requestedAddressee=string.IsNullOrEmpty(c.addressee)?s.ui.addressee:c.addressee!;
                     var addressee=OfflineDM.ConversationTarget(s.interruption.pending,requestedAddressee);Require(OneOf(addressee,"dm","ferryman","guardian","companion"),"Invalid addressee.");

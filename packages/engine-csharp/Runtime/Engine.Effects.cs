@@ -20,7 +20,9 @@ namespace DungeonMaister.Engine
         public readonly bool ConsumesTime;
         /// <summary>Whether the handler may draw from the mechanics RNG.</summary>
         public readonly bool RollsDice;
-        public EffectDefinition(string id,string target,bool consumesTime,bool rollsDice){Id=id;Target=target;ConsumesTime=consumesTime;RollsDice=rollsDice;}
+        /// <summary>A stunt is only reachable through a ruling (typed acceptance, then a check); it is never applied directly.</summary>
+        public readonly bool Stunt;
+        public EffectDefinition(string id,string target,bool consumesTime,bool rollsDice,bool stunt=false){Id=id;Target=target;ConsumesTime=consumesTime;RollsDice=rollsDice;Stunt=stunt;}
     }
     public static class EffectRegistry
     {
@@ -34,8 +36,12 @@ namespace DungeonMaister.Engine
             new EffectDefinition("takeBell","bell",true,false),
             new EffectDefinition("attack","guardian",true,true),
             new EffectDefinition("leave","exit",true,false),
+            // Ruling stunts, validated by Resolver.ValidateRuling and resolved by AcceptRuling with a d20 check.
+            new EffectDefinition("divert","guardian",true,true,stunt:true),
+            new EffectDefinition("swing","bell",true,true,stunt:true),
         };
         public static bool IsKnown(string id)=>All.Any(e=>e.Id==id);
+        public static bool IsStunt(string id)=>All.Any(e=>e.Id==id&&e.Stunt);
         public static EffectDefinition? Find(string id)=>All.FirstOrDefault(e=>e.Id==id);
     }
     internal sealed partial class Resolver
@@ -92,7 +98,8 @@ namespace DungeonMaister.Engine
             var probe=new Resolver(Clone(state),new Command{campaignId=state.campaignId,branchId=state.branchId,expectedRevision=state.revision,commandId="legality-probe",type="inspect"},new OfflineDM());
             foreach(var effect in EffectRegistry.All){
                 try{
-                    if(effect.Id=="inspect"){if(state.entities.Any(e=>Visibility.CanSee(state,e.Point)))legal.Add(effect.Id);}
+                    if(effect.Stunt){probe.ValidateRuling(new Proposal{campaignId=state.campaignId,branchId=state.branchId,expectedRevision=state.revision,action=effect.Id,target=effect.Target,dc=Contracts.DcMin});legal.Add(effect.Id);}
+                    else if(effect.Id=="inspect"){if(state.entities.Any(e=>Visibility.CanSee(state,e.Point)))legal.Add(effect.Id);}
                     else{probe.ValidateEffect(effect.Id,effect.Target);legal.Add(effect.Id);}
                 }catch(GameError){}
             }

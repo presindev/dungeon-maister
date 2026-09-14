@@ -65,7 +65,7 @@ namespace DungeonMaister.Engine
             ValidateEffect(action,target);
             if(ApplyEffect(action,target)){Tick();EnemyTurn();}
         }
-        void ValidateRuling(Proposal? p){
+        internal void ValidateRuling(Proposal? p){
             Require(p!=null&&p.campaignId==s.campaignId&&p.branchId==s.branchId,"Ruling belongs to another timeline.");Require(OneOf(p!.action,"divert","swing")&&p.dc==10,"Unsupported ruling parameters.");Require(p.target==(p.action=="swing"?"bell":"guardian"),"Invalid ruling target.");Require(!s.facts.guardianDefeated&&!s.facts.guardianFriendly,"The keeper no longer needs to be bypassed.");Require(!s.combat,"Resolve or retreat from this exchange before attempting a stunt.");if(p.action=="swing"){Nearby("bell",4);Require(s.inventory.Contains("rope"),"You need the rope from the supply crate.");}
         }
         void AcceptRuling(){

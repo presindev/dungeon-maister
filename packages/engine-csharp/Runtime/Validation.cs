@@ -15,7 +15,9 @@ namespace DungeonMaister.Engine
             Require(c!=null,"Command required.");
             Identity(c!.campaignId,"campaignId");Identity(c.branchId,"branchId");Identity(c.commandId,"commandId");
             Require(c.expectedRevision>=0&&c.expectedRevision<=9007199254740991,"Invalid revision.");
-            Require(OneOf(c.type,"move","inspect","interact","attack","utterance","continue","ui","acceptRuling","cancelRuling","navigate","advance","stop","lantern"),"Unsupported command.");
+            Require(OneOf(c.type,"move","inspect","interact","attack","utterance","continue","ui","acceptRuling","cancelRuling","navigate","advance","stop","lantern","createJob","applyProposal","cancelJob"),"Unsupported command.");
+            if(OneOf(c.type,"createJob","applyProposal","cancelJob"))ValidateJobCommand(c);
+            else Require(c.jobId==null&&c.kind==null&&c.result==null&&c.provenance==null&&c.reason==null,"Job fields are only valid on job commands.");
             if(c.target!=null)Text(c.target,80,"target");
             if(c.type=="utterance")Require(Text(c.text,2000,"utterance").Trim().Length>0,"Write something first.");
             if(c.type=="navigate"){

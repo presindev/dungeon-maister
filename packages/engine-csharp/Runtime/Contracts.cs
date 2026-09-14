@@ -23,6 +23,10 @@ namespace DungeonMaister.Engine
         public string campaignId="",branchId="",commandId="",type=""; public long expectedRevision;
         [JsonProperty(NullValueHandling=NullValueHandling.Ignore)] public string? target,text,addressee,draft,action;
         [JsonProperty(NullValueHandling=NullValueHandling.Ignore)] public double? x,y;
+        // Asynchronous DM job commands (createJob / applyProposal / cancelJob); absent on every other command so
+        // legacy request bytes and dedup are unchanged. See Contracts.Jobs.cs.
+        [JsonProperty(NullValueHandling=NullValueHandling.Ignore)] public string? jobId,kind,reason;
+        [JsonProperty(NullValueHandling=NullValueHandling.Ignore)] public JObject? result,provenance;
     }
     [Serializable] public sealed class State
     {

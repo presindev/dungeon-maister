@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "updated": "2026-09-09",
+  "expertResponse": "pending",
+  "approvedKnowledgeRelease": null,
+  "approvedFactIds": [],
+  "paidApiBudget": {"approved": false, "limit": 0, "enabled": false},
+  "gates": [
+    {"id":"K0", "status":"pending", "required":"Expert identity, scope, source authority and edition confirmation", "blocks":"Approved rules scope; not infrastructure or original art"},
+    {"id":"K1", "status":"pending", "required":"15–30 actual expert questions, provenance and held-out split before tuning", "blocks":"Claims about real-question retrieval performance"},
+    {"id":"K2", "status":"pending", "required":"Read full graph manual; complete design notes; corpus-grounded vocabulary proposal and reviewer approval", "blocks":"Rules graph population"},
+    {"id":"K3", "status":"pending", "required":"Source-anchored evidence cards, dependency closure, executable conformance cases and versioned review decisions", "blocks":"Enabling an approved SRD rulepack"},
+    {"id":"K4", "status":"pending", "required":"Blind expert play review and calibrated freedom, uniqueness, fairness and continuity rubric", "blocks":"Expert-approved gameplay and quality claims"},
+    {"id":"C0", "status":"pending", "required":"Owner approval of provider, experiment and hard spending cap", "blocks":"Every paid model or image API call"}
+  ]
+}

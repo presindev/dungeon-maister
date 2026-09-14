@@ -1,0 +1,6 @@
+{
+  "id":"marsh-v1", "version":1, "name":"Moonwater", "tileSize":32, "spriteSize":[32,32], "pivot":[16,28],
+  "directions":["north","east","south","west"], "states":{"idle":900,"walk":160,"attack":120,"hit":180,"interact":260,"incapacitated":1000},
+  "layers":["body","outfit","hair","weapon"], "fallback":"ranger", "attachments":{"hand":[24,19]},
+  "palette":{"void":"#10191d","floor":"#34423e","floorLight":"#3c4b45","stone":"#59645b","edge":"#1f2e2c","water":"#183a44","ripple":"#38636a","moss":"#69775b","gold":"#d4b273","light":"#efd295","ranger":"#78927c","scholar":"#a1889f","keeper":"#879b9a","skin":"#d5b08b","deep":"#98705a","hair":"#544637","metal":"#c6cdc0"}
+}

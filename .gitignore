@@ -1,0 +1,34 @@
+node_modules/
+var/
+.DS_Store
+.env
+.env.*
+coverage/
+
+# Unity and standalone C# generated artifacts
+**/bin/
+**/obj/
+apps/unity/Library/
+apps/unity/Temp/
+apps/unity/Logs/
+apps/unity/UserSettings/
+apps/unity/Builds/
+
+# IDE and per-user files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.csproj.user
+
+# Unity generates these at the project root when an IDE opens the project
+apps/unity/*.sln
+apps/unity/*.csproj
+apps/unity/Assets/AssetStoreTools*
+apps/unity/*.pidb
+apps/unity/*.booproj
+apps/unity/*.svd
+
+# Held out of the baseline until reuse terms are confirmed (see manuals/README.md and docs/review/claude-baseline-01.md)
+manuals/converting-to-srd-5.2.1.pdf

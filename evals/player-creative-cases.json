@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "origin": "Project owner’s first playable-slice feedback",
+  "classification": "User-supplied development cases, not expert questions or held-out evaluation",
+  "cases": [
+    {
+      "id": "player-dance-001",
+      "utterance": "I start dancing for the bell keeper trying to make him fall in love with me",
+      "context": "Player successfully diverted the keeper by screaming. A rising-water announcement followed. The player then submitted this action; the offline DM returned its unsupported-wording fallback.",
+      "playerExpectedOutcome": "I would expect for a hard dice thrown: if I miss I go into battle, otherwise the bell keeper becomes my ally and is in love with me.",
+      "observedFailure": "The interpreter did not engage with the intended performance, attraction or alliance, and offered only generic implementation limits.",
+      "desiredBehaviorProposal": "Understand the social intention; consider the keeper’s motives, knowledge, current hostility and whether they can perceive the performance. Offer grounded opportunities and state stakes before committing a roll. Distinguish gaining attention, attraction, alliance and an enduring relationship. Do not equate a social attempt with automatic hostility on failure. Acknowledge the pending interruption before committing consequences.",
+      "unresolved": "The player’s preferred love/alliance versus combat stakes need a concrete contextual ruling and later playstyle/expert discussion. No automatic romance mechanic or new canonical rule is approved here.",
+      "implementationStatus": "Recorded for future DM-adapter development; arbitrary performance and relationship adjudication remain unsupported by the offline slice.",
+      "reviewStatus": "Expert response pending; no paid experiment authorized"
+    }
+  ]
+}

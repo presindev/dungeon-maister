@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dungeon mAIster · Your next chapter</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header><a href="/" class="brand"><span class="brand-mark">✧</span> DUNGEON <b>mAIster</b></a><span class="edition">THE FIRST CHAPTER</span><button id="shelf-button">Campaign shelf</button></header>
+<main id="shelf">
+  <section class="intro"><p class="eyebrow">A WORLD THAT REMEMBERS</p><h1>DUNGEON<br><span>mAIster</span></h1><p class="menu-tagline">Gather your party. Leave your mark.</p><figure class="menu-vista"><canvas id="menu-art" width="480" height="300" aria-label="Pixel-art adventurers overlooking a mossy river shrine"></canvas><figcaption>THE ROAD TO MERE <span>CHAPTER I</span></figcaption></figure></section>
+  <section class="books" aria-labelledby="parties-heading"><div class="menu-panel-heading"><span aria-hidden="true">◆</span><h2 id="parties-heading">Your adventures</h2><span aria-hidden="true">◆</span></div><p class="menu-invitation">An old story to return to. A new one to begin.</p><button id="new-button" class="new-book"><span aria-hidden="true">＋</span> Begin a new story</button><div class="section-label save-heading"><h3>Saved parties</h3><button id="import-button">Import save</button><input type="file" id="import-file" accept="application/json,.json" hidden></div><div id="campaign-list"></div><p class="menu-save-note">Your progress is saved as you play.</p></section>
+  <section class="scope"><span class="menu-status"><i aria-hidden="true"></i> LOCAL ADVENTURE</span><p>First-room prototype · Scripted DM · Experimental rules</p></section>
+</main>
+<main id="play" hidden>
+  <div class="chapter"><div><p class="eyebrow" id="chapter-label">CHAPTER I · THE DROWNED SHRINE</p><h1 id="title"></h1></div><div class="chapter-tools"><span id="saved">Saved</span><button id="inventory-button">Inventory <kbd>I</kbd></button><button id="journal-button">Journal <kbd>J</kbd></button><button id="save-button">Checkpoints</button></div></div>
+  <div class="game-layout">
+    <section class="world-shell" aria-label="Tactical scene">
+      <div class="world-top"><span><i class="live-dot"></i> <span id="mode">Exploring</span></span><span id="clock">0 moments</span><button id="art-button" title="Preview another art palette without changing your save">Art: Moonwater</button></div>
+      <canvas id="world" width="920" height="600" tabindex="0" aria-label="Top-down shrine map. Click to walk. Use arrow keys or WASD to move. Press F to focus visible objects, then E to open their actions."></canvas>
+      <div class="map-caption"><span>THE OLD SHRINE</span><span>Click to travel · F / E objects · Esc stop · / speak</span></div>
+      <div id="object-menu" hidden role="dialog" aria-label="Object actions"><div id="object-heading"></div><div id="object-actions"></div></div>
+      <div id="hover-tip" hidden></div>
+      <div id="interruption" hidden role="status"><span class="eyebrow">THE DUNGEON mAISTER</span><p id="interruption-text"></p><button id="continue-button">Continue journey →</button></div>
+      <div id="ending" hidden><p class="eyebrow">A CHAPTER REMEMBERED</p><h2 id="ending-title"></h2><p>Your party and this world are saved. Further chapters are still in development; a checkpoint lets you explore a different past.</p></div>
+    </section>
+    <aside class="sidebar">
+      <section class="party"><p class="eyebrow">YOUR PARTY</p><div class="party-member"><canvas id="portrait" width="64" height="64"></canvas><div><strong id="hero-name"></strong><small>Wayfarer · protagonist</small><div class="health"><span id="health-fill"></span></div></div><b id="hp"></b></div><div class="party-member"><canvas id="companion-portrait" width="64" height="64"></canvas><div><strong>Iona</strong><small id="relationship">Companion · watchful</small><button id="talk-companion" type="button">Talk to Iona</button></div><span class="companion-icon">✧</span></div></section>
+      <section class="story"><div class="section-label"><p class="eyebrow">THE STORY SO FAR</p><span>✦</span></div><div id="story-log" aria-live="polite" aria-relevant="additions"></div></section>
+
+    </aside>
+  </div>
+  <form id="composer"><section id="conversation" hidden aria-label="Current conversation"><canvas id="dialogue-portrait" width="96" height="96" aria-hidden="true"></canvas><div class="dialogue-copy"><p class="eyebrow">IN CONVERSATION</p><h2 id="dialogue-name"></h2><p id="dialogue-words"></p></div><button id="leave-conversation" type="button" title="Return to describing actions to the Dungeon mAIster">Back to narration</button></section><div class="composer-label"><span class="spark">✧</span><label for="utterance"><span id="speaker">Rowan</span> · <span id="reply-label">Your words & actions</span></label><select id="addressee" hidden aria-label="Conversation context"><option value="dm">Dungeon mAIster</option><option value="guardian">The Reed Keeper</option><option value="ferryman">Tamsin</option><option value="companion">Iona</option></select><span id="request-status">Your imagination is welcome here.</span></div><div class="input-row"><textarea id="utterance" rows="1" maxlength="2000" placeholder="What do you say or do?" aria-label="Say something or describe an action"></textarea><button type="submit" id="send-button" aria-label="Send your words">↗</button></div><div class="composer-foot"><span>Enter to send · Shift + Enter for a new line</span><span>Offline DM · Experimental rules · Expert review pending</span></div></form>
+</main>
+<dialog id="create-dialog"><form id="create-form"><p class="eyebrow">AN UNWRITTEN CHAPTER</p><h2>Who enters the story?</h2><label>Your character’s name<input name="name" maxlength="60" placeholder="Rowan"></label><label>A personal premise <small>(recorded as your campaign hook)</small><textarea name="premise" maxlength="500" placeholder="What brings you to this forgotten shrine?"></textarea></label><label>Atmosphere<select name="pack"><option value="marsh-v1">Moonwater · cool moss & gold</option><option value="ember-v1">Autumn ember · warm stone & copper</option></select></label><p class="muted">The offline generator varies crossings, stakes and outcomes across three situations. Your custom hook is saved; it does not generate a new world yet.</p><div class="dialog-actions"><button type="button" data-close>Not yet</button><button class="primary" type="submit">Open the book →</button></div></form></dialog>
+<dialog id="panel-dialog"><div class="section-label"><h2 id="panel-title"></h2><button data-close aria-label="Close panel">✕</button></div><div id="panel-content"></div></dialog>
+<div id="toast" role="alert" hidden></div>
+<script type="module" src="/game.js"></script>
+</body></html>

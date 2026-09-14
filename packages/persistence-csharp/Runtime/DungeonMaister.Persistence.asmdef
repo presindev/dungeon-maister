@@ -1,0 +1,1 @@
+{"name":"DungeonMaister.Persistence","rootNamespace":"DungeonMaister.Persistence","references":["DungeonMaister.Engine"],"noEngineReferences":true,"autoReferenced":true,"excludePlatforms":["WebGL"]}

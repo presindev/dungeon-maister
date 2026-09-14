@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <!-- Keep generated C# sources outside Unity's imported local packages. -->
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)var/csharp/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)var/csharp/bin/$(MSBuildProjectName)/</BaseOutputPath>
+  </PropertyGroup>
+</Project>

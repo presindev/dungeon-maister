@@ -1,0 +1,10 @@
+{
+  "name": "com.dungeonmaister.engine",
+  "version": "0.1.0",
+  "displayName": "Dungeon mAIster Gameplay Engine",
+  "description": "Renderer-independent deterministic gameplay. Experimental fixtures, not an approved D&D rulepack.",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.2"
+  }
+}

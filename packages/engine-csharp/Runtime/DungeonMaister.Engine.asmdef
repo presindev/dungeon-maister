@@ -1,0 +1,10 @@
+{
+  "name": "DungeonMaister.Engine",
+  "rootNamespace": "DungeonMaister.Engine",
+  "noEngineReferences": true,
+  "autoReferenced": true,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "id":"ember-v1", "version":1, "name":"Autumn ember", "tileSize":32, "spriteSize":[32,32], "pivot":[16,28],
+  "directions":["north","east","south","west"], "states":{"idle":900,"walk":160,"attack":120,"hit":180,"interact":260,"incapacitated":1000},
+  "layers":["body","outfit","hair","weapon"], "fallback":"ranger", "attachments":{"hand":[24,19]},
+  "palette":{"void":"#20191a","floor":"#51453c","floorLight":"#5b4d40","stone":"#807361","edge":"#302923","water":"#333e45","ripple":"#68777d","moss":"#9c774a","gold":"#e1aa6c","light":"#f2c99a","ranger":"#b78a59","scholar":"#a57985","keeper":"#9b9a87","skin":"#d5b08b","deep":"#98705a","hair":"#544637","metal":"#c6cdc0"}
+}

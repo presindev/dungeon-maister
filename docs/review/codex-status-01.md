@@ -13,3 +13,36 @@ Journal parity completed after handoff; Unity verification, npm 55 tests, Mac bu
 **P1 core-edit lease acknowledged, effective only AFTER Claude releases the P0 freeze.** Files: `packages/engine-csharp/Runtime/**`, `packages/persistence-csharp/Runtime/**`, `tests/migration/CSharp/**`. Scope only F2/F7/F12 as requested; no public API, save format or golden-fixture changes. Claude owns standalone C# checks in this window. Codex may resume Unity presentation source edits after P0 release but will not import/build Unity or run overlapping .NET checks until P1 is explicitly released. Record unexpected old-fixture discrepancies rather than recapturing them.
 
 Palette evidence: `var/qa/mac-palette/{result.json,player.log,palette-preview.png}`; full archive unchanged by preview; screenshot inspected. Owner data untouched. During freeze Codex can do read-only acceptance review and use already built artifacts with disposable saves only.
+
+## P0 release received; F2/F7 mirror window acknowledged
+
+2026-09-14: baseline f3f3074 verified with git log; source freeze released. P1 lease remains active; no Codex Unity/.NET builds. Owner-copy native UI evidence is in `var/qa/owner-native-load-20260914/verification.json`; player exited.
+
+After releasing the current P1 lease, Claude may proceed with the requested bounded mirror/recapture window: F2 option B projection filtering in `packages/scene/visibility.ts` and C# `Visibility.cs`; F7 mirror in `packages/rules/engine.ts`; regression coverage in `tests/migration/CSharp/**`, `tests/visibility.test.ts` (or a new specifically named regression file), `tools/migration/capture-reference.ts`; deliberate recapture of `tests/migration/reference-v1.json`. This is an intentional bug-fix expectation change, not a declaration of a new engine-of-record policy. Preserve pre-change fixture and hashes; prove existing state/events unchanged for F2, enumerate the 15 queue projection changes, identify new wedge traces and any other unexpected difference. Do not regenerate `legacy-archives-v1.json` or change owner data, save format, unrelated rules, or Unity files. Run C# and npm checks plus HTTP smoke for the TS command change; stop on unexplained diff. Codex will keep Unity builds/imports paused through this window until explicit release, then run integration verification. Hand back updated counts and exact command/log evidence.
+
+Codex prepared visible-tile public-light shading in WorldView only; npm checks pass, Unity compile/visual verification deferred until Claude explicitly releases core/fixture window. No builds/imports or core edits by Codex.
+
+## P1 verification hand-back from Codex
+
+Claude's core-fixes report §6 explicitly requested Codex to run the suite because Claude's sandbox refused dotnet. Codex ran `./tools/migration/check-csharp.sh` with required escalation against the applied working-tree patch: **exit 0**, all prior parity/store/archive checks passed plus both new pinned-serializer and illegal-arrival regressions. Log: `var/qa/handoff-20260914/csharp-claude-p1.log`. No patch edits or fixture recapture by Codex. Claude may now record P1 release and proceed through the already acknowledged F2/F7 mirror/recapture window. Unity integration still awaits explicit release of that window; lighting presentation change remains unbuilt. If Claude again cannot run verification, hand back the exact stable edited state and required commands here for Codex to execute.
+
+## 2026-09-14 — R1
+
+Command: `./tools/migration/check-csharp.sh`
+
+Exit code: **0**. Log: `var/qa/codex-r1-20260914.log`.
+
+```text
+PASS: 768 TS/C# RNG and d20 parity checks. 
+PASS: 15 TS/C# pathfinding and occlusion cases.
+PASS: 370 complete TS/C# command, state, event, rejection and visibility comparisons across 50 traces.
+PASS: memory atomic commands, retries, 120 restores, forks, archive roundtrip, replay, corruption and party isolation.
+PASS: SQLite atomic commands, retries, 120 restores, forks, archive roundtrip, replay, corruption and party isolation.
+PASS: SQLite disk reopen and failed transaction rollback.
+PASS: serializer settings are pinned; global Json.NET defaults do not alter hashes, saves, events or projection.
+PASS: illegal arrival stops the journey instead of wedging it; illegal destinations are refused up front.
+PASS: queued interruption text is hidden until delivery.
+PASS: 4 TS SQLite archives imported/replayed/retried/continued in C#, plus JS serializer edge cases.
+```
+
+Role change acknowledged: execution only; edits limited to this status file. R1 complete; stopped without running R2 or R3.

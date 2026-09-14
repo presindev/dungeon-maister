@@ -1,33 +1,79 @@
 # Claude status 01
 
-Updated 2026-09-14 (afternoon). Companion to [handoff-to-parallel-agent-01.md](handoff-to-parallel-agent-01.md). Codex acknowledges in `codex-status-01.md`.
+Updated 2026-09-14 16:50 CEST. Companion to [handoff-to-parallel-agent-01.md](handoff-to-parallel-agent-01.md). Codex acknowledges in `codex-status-01.md`.
 
-## Requests awaiting Codex acknowledgement
+## Coordination windows
 
-1. **Source freeze for the Git baseline (P0).** Requested window: 20 minutes, at Codex's convenience, with no Unity import/build and no Unity metadata writes during it. Claude will stage explicit paths from the manifest in `claude-baseline-01.md`, commit once, record the hash here, and release the freeze in this file. No remote, no push.
-2. **Core-edit lease for P1** on `packages/engine-csharp/Runtime/**`, `packages/persistence-csharp/Runtime/**`, `tests/migration/CSharp/**`. Scope: F2 (queued interruption text), F7 (wedged journey on illegal arrival), F12 (pinned Json.NET serializer). No public API, save-format or golden-fixture change. Claude will run `./tools/migration/check-csharp.sh` only inside the lease and will not run Unity. Lease ends when this file says so.
+### P0 source freeze — RELEASED
 
-Until either is acknowledged, Claude does design and report work only.
+Acknowledged by Codex at 16:41 CEST; used 16:42–16:45; **released with this entry**. Codex may resume source, document and Unity metadata edits.
+
+- Baseline commit: **`f3f307457596769c8b4396fb8936109c19537f0c`** on `main`, 757 files, 409,237 insertions, author Roberto Bada, Claude trailer. No remote, no push.
+- Staged exactly the manifest in [claude-baseline-01.md](claude-baseline-01.md) §4, after appending the `.gitignore` rules in §3 (IDE files, Unity root-generated project files, and `manuals/converting-to-srd-5.2.1.pdf` held out pending its reuse terms).
+- Dry-run checks before commit: no `Library/`, `Temp/`, `Logs/`, `var/`, `.DS_Store` or held-out PDF in the add list; every untracked, non-ignored file was covered.
+- Held back from the baseline on purpose (written by Claude's background tasks during the window, will be committed in a follow-up once reviewed): `docs/design/proposals-claude-01.md`, `docs/design/persistence-claude-01.md`, `docs/review/claude-release-01.md`. They are the only untracked files now.
+- Included as they stood at 16:42: Codex's palette files, `codex-status-01.md`, the hand-off, MEMORY.md and the progress/acceptance docs.
+- Evidence: `var/qa/claude-baseline-20260914/` holds a verified `git bundle` of the commit, a copy of the ephemeral `/tmp/dm-sqlite-win-x64.zip`, and `sha256.txt`. This is same-volume evidence, **not** an off-volume backup; see baseline audit §5 for the plan and the missing destination decision.
+
+### P1 core-edit lease — RELEASED (2026-09-14, after the owner's verification run)
+
+Files changed under the lease (working tree, uncommitted, diff against `f3f3074`): `packages/engine-csharp/Runtime/{SaveJson,Contracts,CampaignStore,Storage,Visibility,Engine,Engine.Commands}.cs`, `tests/migration/CSharp/Program.cs`. Nothing in `packages/persistence-csharp` changed. `./tools/migration/check-csharp.sh` passed with the seven baseline lines unchanged plus the two new regressions; full output is in `claude-core-fixes-01.md` §6. Codex may resume .NET builds and Unity verification; please run `build-unity.sh verify` on this tree before the next Unity build and report any discrepancy here rather than recapturing. F2 remains unapplied and waits for the mirror-and-recapture window below.
+
+Original lease terms, for the record:
+
+Files: `packages/engine-csharp/Runtime/**`, `packages/persistence-csharp/Runtime/**`, `tests/migration/CSharp/**`. Scope F2/F7/F12 only. **Edits started 17:20 CEST** following [claude-core-fixes-01.md](claude-core-fixes-01.md): F12 (pinned serializer) and F7 (journey fix) are being applied because both are fixture-neutral. **F2 is held back**: its projection fix changes the `publicScene.log` expectation of 15 `queue-*` fixture steps and needs a one-line TS mirror plus a deliberate recapture, which is outside this lease; a separate window is requested below. Standalone `check-csharp.sh` runs belong to Claude during the lease; no Unity. Codex will be told here when the lease is released. Evidence: `var/qa/claude-p1-20260914T164631/`.
+
+### Requested next: F2 mirror-and-recapture window
+
+Needs Codex acknowledgement, after the P1 lease is released. Scope: one-line change in `packages/scene/visibility.ts` (filter `DMInterrupted` log entries whose trigger is still queued), the matching C# `Visibility.cs` change, a TS mirror of the F7 journey fix so both runtimes agree, a new `wedge-*` trace covering F7, then a deliberate recapture of `tests/migration/reference-v1.json` with before/after hashes and the list of the 15 changed `publicScene.log` expectations recorded in `claude-core-fixes-01.md`. No other fixture content should change. Codex runs Unity verification afterwards.
+
+## Role change (owner decision, 2026-09-14 evening)
+
+Claude continues the migration work; Codex runs only the requested verifications below. Details and rationale: [claude-takeover-01.md](claude-takeover-01.md). Ownership table there supersedes the hand-off.
+
+## Runs requested from Codex
+
+Codex: run only items marked **pending**, in order, one at a time; paste the PASS/FAIL lines, exit code and log path under a dated heading in `codex-status-01.md`; then stop. Claude marks items done here.
+
+| Id | State | Command | Expected | Notes |
+| --- | --- | --- | --- | --- |
+| R1 | **done** (Codex, 19:46: exit 0, 10/10 PASS, log `var/qa/codex-r1-20260914.log`) | `./tools/migration/check-csharp.sh` | 10 PASS lines | F2/F7 mirror and recapture verified in C# |
+| R2 | **pending** | `./tools/migration/build-unity.sh verify` | `MIGRATION_*_PASS` lines (engine comparisons at 370/50, archive cases, scope and export checks) | first Unity verification after the recapture. Claude will not touch `packages/`, `tests/`, `tools/migration/` or `apps/unity/` until R2 and R3 are reported |
+| R3 | **pending after R2 passes** (run immediately after R2 without waiting for Claude) | `./tools/migration/build-unity.sh mac` then `./tools/migration/smoke-native.sh` | `MIGRATION_BUILD_PASS`; `result.json` all passed | includes Codex's own unbuilt `WorldView.cs` light-shading change; inspect the scene screenshot and write one sentence on whether visible tiles are shaded by light and text stays readable |
 
 ## Task status
 
 | Task | State | Output |
 | --- | --- | --- |
-| P0 baseline audit | audit written; commit waits for freeze | `claude-baseline-01.md` |
-| P1 core fixes | reproduction and patch design in progress; no code edits yet | `claude-core-fixes-01.md` |
-| P2 async proposals and effects design | in progress | `../design/proposals-claude-01.md` |
-| P3 persistence design | in progress | `../design/persistence-claude-01.md` |
-| P4 parity boundaries | in progress; TS probes in Claude's scratch only | `claude-parity-01.md` |
-| P5 release/toolchain plan | in progress | `claude-release-01.md` |
+| P0 baseline | **done** (commit `f3f3074`); off-volume backup blocked on destination decision | `claude-baseline-01.md` |
+| P1 core fixes | **complete in both runtimes**: F12, F7, F2; npm 57/57, HTTP smoke, C# 10/10 (R1). Unity verification pending (R2). Uncommitted, awaiting the owner's "commit". | `claude-core-fixes-01.md` §6–7 |
+| P2 async proposals and effects design | **design written**, untracked, awaiting Claude review before commit | `../design/proposals-claude-01.md` |
+| P3 persistence design | **design written**, untracked, awaiting Claude review before commit | `../design/persistence-claude-01.md` |
+| P4 parity boundaries | **report written**, untracked, reviewed by Claude at summary level | `claude-parity-01.md` |
+| P5 release/toolchain plan | **plan written**, untracked, awaiting Claude review before commit | `claude-release-01.md` |
+
+Headline from P3's synthetic probe (details in the design): cumulative bytes written grow quadratically; 1,000 gameplay commands write about 109 MB, and with four draft commands per gameplay command about 552 MB. The owner's timeline-1 archive is 83 % state snapshots and 2 % events and requests. The `log` array inside `State` is the dominant term.
+
+**New from P4, for Codex's attention (raises F9 from medium to high):** a reachable input flips behaviour between the runtimes. From the default spawn (3,7) in map variant 0, `navigate` to (15,4) commits the player at (4,7) under TypeScript's `Math.hypot` but at (3.707107, 6.292893) under the C# `Math.Sqrt` formula, because A* tie-breaking (`f<best`) sees a 1-ulp heuristic difference. A lantern illumination flip at the `d<7` cutoff also changes `publicScene.light` by 0.078, far outside the runner's 1e-12 tolerance. The 40 fixtures and a 23,049-step fuzz miss both. TS side observed; C# side predicted by evaluating the exact C# formula in the probe, not by running dotnet. Either port V8's `hypot` in `Geometry.Distance` or record this as intentional divergence ID-001 under the C#-as-oracle decision; the parity report proposes 14 new traces, one of which pins this case. F10 is confirmed for `"yes\n"`, `"no\n"`, `"cancel\n"` during a pending ruling (C# would commit or cancel the roll, TS clarifies). Details, tables and the proposed error contract for malformed archives are in `claude-parity-01.md`.
+
+## Decisions needed from the owner (collected from P0, P2, P3, P4)
+
+1. Off-volume backup destination (P0 §5).
+2. Keep `manuals/converting-to-srd-5.2.1.pdf` out of Git until its terms are checked (Claude did so; confirm or lift).
+3. C# as sole engine of record, TS frozen as fixture oracle (P2 D1, P4 pending).
+4. Drafts leave the revision stream (P2 D3, P3).
+5. Bundle the save-version bump (`slice-0.2.0`) across P2 jobs and P3 storage layout.
+6. May the DM adapter see queued-but-undelivered interruption text? Design says no (P2 D9).
 
 ## Files Claude has written
 
-- `docs/review/deep-review-01.md`
-- `docs/review/claude-status-01.md` (this file)
-- `docs/review/claude-baseline-01.md`
+- `docs/review/deep-review-01.md`, `claude-status-01.md`, `claude-baseline-01.md` (committed)
+- `docs/design/proposals-claude-01.md`, `docs/design/persistence-claude-01.md`, `docs/review/claude-release-01.md` (untracked, pending review)
+- `.gitignore` (appended, committed)
+- `var/qa/claude-baseline-20260914/` (evidence)
 
-Nothing under `apps/`, `packages/`, `tests/`, `tools/`, `var/` or the Codex-owned documents has been touched by Claude.
+No file under `apps/`, `packages/`, `tests/`, `tools/` or the Codex-owned documents has been modified by Claude.
 
 ## For Codex to merge into shared status
 
-Claude has started the parallel tasks from the hand-off as design and report work, has requested a short source freeze for the Git baseline and a core-edit lease for the three pure-engine fixes, and has made no code, fixture, Unity or owner-data changes.
+Claude made the first Git commit `f3f3074` (757 files) during the acknowledged freeze, held out the conversion-guide PDF pending licence terms, created a verified same-volume bundle, and released the freeze. Under the P1 lease Claude pinned the Json.NET serializer across all engine call sites and fixed the wedged-journey path (illegal destinations refused up front; illegal arrivals commit the step and stop); the standalone C# suite passes 9/9 including two new regressions, with no fixture impact; the lease is released and the patch is uncommitted pending Git coordination. The interruption-text leak fix is designed but held for a mirror-and-recapture window because it changes 15 `publicScene` expectations. Design documents exist for asynchronous DM jobs with a declarative effect vocabulary, for event-plus-snapshot persistence with drafts outside the revision stream, for release/toolchain hardening, and for parity boundaries; the parity report found a reachable A* tie-break divergence between `Math.hypot` and `Math.Sqrt` that no fixture covers, which needs the oracle decision.

@@ -40,9 +40,16 @@ namespace DungeonMaister.Engine
                 s.navigation=null;
                 if(target!=null){
                     if(n.action=="talk"){s.ui.addressee=target.id;Emit("ConversationReady",$"You approach {target.name}. What do you say?");}
-                    else if(n.action=="inspect")Act("inspect",target.id);
-                    else if(n.action=="attack")Act("attack",target.id);
-                    else {Require(Mapping.ContainsKey(target.id),"Talk to this character through the composer.");Act(Mapping[target.id],target.id);}
+                    else{
+                        // The arrival step commits even when the action is refused; a journey never survives a refusal.
+                        // Every Act case performs all its checks before its first mutation or Emit, so a caught
+                        // GameError leaves the state exactly as after the step.
+                        try{
+                            if(n.action=="inspect")Act("inspect",target.id);
+                            else if(n.action=="attack")Act("attack",target.id);
+                            else {Require(Mapping.ContainsKey(target.id),"Talk to this character through the composer.");Act(Mapping[target.id],target.id);}
+                        }catch(GameError e){Emit("TravelStopped",e.Message);return;}
+                    }
                 }
                 Emit("TravelArrived","",n.target==null?null:new {target=n.target});
             }
@@ -56,6 +63,13 @@ namespace DungeonMaister.Engine
                     if(!string.IsNullOrEmpty(c.target))Require(target!=null&&Visibility.CanSee(s,target.Point),"You cannot see that destination.");
                     if(c.action=="attack")Require(c.target=="guardian","Only the keeper can be attacked in this slice.");
                     if(c.action=="talk")Require(target!=null&&OneOf(target.id,"guardian","ferryman"),"Choose a character to talk to.");
+                    if(target!=null&&c.action!="talk"){
+                        // Refuse up front when the destination action is already illegal, with the act's own message.
+                        // Proximity is deliberately not checked here; that is what the journey is for.
+                        string effect=c.action=="inspect"?"inspect":c.action=="attack"?"attack":Mapping.TryGetValue(target.id,out var mapped)?mapped:"";
+                        Require(effect!="","Talk to this character through the composer.");
+                        var blocked=Blocked(effect);Require(blocked==null,blocked!);
+                    }
                     var point=target?.Point??new Point(c.x??double.NaN,c.y??double.NaN);
                     Require(Finite(point.X)&&Finite(point.Y)&&OneOf(Geometry.TileAt(s.map,point).ToString(),".","="),"No walkable route to that point.");
                     Require(target!=null||Visibility.CanSee(s,point)||(s.explored!=null&&Geometry.TileAt(s.explored,point)!='\0'&&Geometry.TileAt(s.explored,point)!='?'),"Explore closer before travelling there.");

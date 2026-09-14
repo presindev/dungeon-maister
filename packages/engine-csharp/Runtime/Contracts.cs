@@ -41,7 +41,7 @@ namespace DungeonMaister.Engine
     {
         public const string Version="slice-0.1.0",Rulepack="experimental-situation-v1";
         public static void Require(bool value,string message,int status=400){if(!value)throw new GameError(message,status);}
-        public static T Clone<T>(T value)=>JToken.FromObject(value!).ToObject<T>()!;
+        public static T Clone<T>(T value)=>JToken.FromObject(value!,SaveJson.Serializer).ToObject<T>(SaveJson.Serializer)!;
         public static string Text(string? value,int max,string label){Require(value!=null&&value.Length<=max,$"Invalid {label}.");return value!;}
     }
 }

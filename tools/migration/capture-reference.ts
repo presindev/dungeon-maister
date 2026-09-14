@@ -40,6 +40,12 @@ for(const seed of [0,1,2,42,0xffffffff]){
  const queue=quiet(seed);queue.interruption.delivered=[];queue.clock=11;queue.player.x=5;
  capture(`queue-${seed}`,queue,[{type:'move',x:9,y:7},{type:'ui',draft:'Wait…'},{type:'utterance',text:'Could I rescue Tamsin?'},{type:'continue'},{type:'utterance',text:'I hear you'},{type:'utterance',text:'I offer twenty gold for the bell',addressee:'guardian'},{type:'utterance',text:'I do not attack'},{type:'utterance',text:'I open the door and then I attack'},{type:'utterance',text:'I say hello',addressee:'companion'},{type:'utterance',text:'I dance with the moon'}]);
  const stale=quiet(seed);capture(`invalid-${seed}`,stale,[{type:'move',x:0,y:0},{type:'stop',expectedRevision:999},{type:'stop',branchId:'other'},{type:'grantGold'},{type:'lantern'},{type:'ui',addressee:'villain'},{type:'utterance',text:''}]);
+ // F7 coverage (deep-review-01): an already-illegal destination action is refused at navigate time; a legal one starts a journey.
+ const wedge=quiet(seed);wedge.player.x=4;wedge.player.y=7;wedge.inventory=['rope','spade','lantern'];
+ capture(`wedge-${seed}`,wedge,[{type:'navigate',target:'crate'},{type:'navigate',target:'ferryman'},{type:'advance'},{type:'stop'}]);
+ // F7 coverage: a journey whose arrival action became illegal after departure commits the step and stops with the act's reason.
+ const arrival=quiet(seed);arrival.player.x=2;arrival.player.y=10;arrival.inventory=['spade'];arrival.navigation={x:5,y:6,target:'crate',action:'interact'};
+ capture(`arrival-${seed}`,arrival,Array.from({length:5},()=>({type:'advance'})));
 }
 const geometry=[];
 for(const seed of [0,1,2]){

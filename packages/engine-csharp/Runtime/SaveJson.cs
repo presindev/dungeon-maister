@@ -7,11 +7,30 @@ using System.Security.Cryptography;
 using System.Text;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Serialization;
 
 namespace DungeonMaister.Engine
 {
     public static class SaveJson
     {
+        // Every object<->token conversion in the engine goes through this pinned serializer.
+        // JsonSerializer.Create (not CreateDefault) ignores JsonConvert.DefaultSettings, so a
+        // host process that sets global naming/null/date handling cannot change save bytes or hashes.
+        public static readonly JsonSerializer Serializer=JsonSerializer.Create(new JsonSerializerSettings{
+            ContractResolver=new DefaultContractResolver(),
+            NullValueHandling=NullValueHandling.Include,
+            DefaultValueHandling=DefaultValueHandling.Include,
+            DateParseHandling=DateParseHandling.None,
+            FloatParseHandling=FloatParseHandling.Double,
+            TypeNameHandling=TypeNameHandling.None,
+            MetadataPropertyHandling=MetadataPropertyHandling.Ignore,
+            ReferenceLoopHandling=ReferenceLoopHandling.Error,
+            MaxDepth=128,
+            Culture=CultureInfo.InvariantCulture,
+            Formatting=Formatting.None
+        });
+        public static JToken ToToken(object value)=>value is JToken token?token:JToken.FromObject(value,Serializer);
+        public static T FromToken<T>(JToken token)=>token.ToObject<T>(Serializer)!;
         public static JToken Parse(string json)
         {
             using(var reader=new JsonTextReader(new StringReader(PreserveSurrogates(json))){DateParseHandling=DateParseHandling.None,FloatParseHandling=FloatParseHandling.Double,MaxDepth=128}){
@@ -38,7 +57,7 @@ namespace DungeonMaister.Engine
         }
         // JSON.stringify-compatible encoding for the legacy state/hash domain.
         // Object insertion order is preserved, with JS integer-index keys first.
-        public static string Stringify(object value)=>Encode(value is JToken token?token:JToken.FromObject(value));
+        public static string Stringify(object value)=>Encode(ToToken(value));
         public static string Hash(object value)=>HashText(Stringify(value));
         public static string HashText(string text){using(var sha=SHA256.Create())return string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(text)).Select(b=>b.ToString("x2",CultureInfo.InvariantCulture)));}
         static string Quote(string text)
@@ -77,7 +96,7 @@ namespace DungeonMaister.Engine
         public static State ReadState(JToken token)
         {
             // Missing required members must not silently acquire C# field defaults.
-            var sample=JObject.FromObject(World.Create("shape",0));
+            var sample=(JObject)ToToken(World.Create("shape",0));
             void Shape(JToken expected,JToken? actual,string path){
                 Contracts.Require(actual!=null,$"Missing save field {path}.");
                 if(expected.Type==JTokenType.Object){Contracts.Require(actual is JObject,$"Invalid save object {path}.");foreach(var p in ((JObject)expected).Properties())Shape(p.Value,actual![p.Name],path+"."+p.Name);}
@@ -90,8 +109,8 @@ namespace DungeonMaister.Engine
             foreach(var entry in token["log"]!)Shape(sample["log"]![0]!,entry,"state.log[]");
             foreach(var id in token["interruption"]!["delivered"]!)Contracts.Require(id.Type==JTokenType.String,"Invalid delivered interruption ID.");
             void PendingShape(JToken pending){
-                Shape(JObject.FromObject(new {id="",type="",text=""}),pending,"state.interruption.pending");
-                if(pending["proposal"]!=null&&pending["proposal"]!.Type!=JTokenType.Null)Shape(JObject.FromObject(new Proposal()),pending["proposal"],"state.interruption.proposal");
+                Shape((JObject)ToToken(new {id="",type="",text=""}),pending,"state.interruption.pending");
+                if(pending["proposal"]!=null&&pending["proposal"]!.Type!=JTokenType.Null)Shape((JObject)ToToken(new Proposal()),pending["proposal"],"state.interruption.proposal");
             }
             foreach(var pending in token["interruption"]!["queue"]!)PendingShape(pending);
             if(token["interruption"]!["pending"]!.Type!=JTokenType.Null)PendingShape(token["interruption"]!["pending"]!);
@@ -103,7 +122,7 @@ namespace DungeonMaister.Engine
             }
             foreach(var field in new[]{"seed","rng","revision","clock","variant","guardianHp"})Integer(token[field]!,field);
             foreach(var field in new[]{"trust","alarm"})Integer(token["facts"]![field]!,field);
-            var s=token.ToObject<State>()!;Contracts.ValidateState(s);return s;
+            var s=FromToken<State>(token);Contracts.ValidateState(s);return s;
         }
         static void Integer(JToken token,string label){double value=(double)token;Contracts.Require(Contracts.Finite(value)&&Math.Floor(value)==value&&Math.Abs(value)<=9007199254740991,$"Invalid {label}.");}
     }

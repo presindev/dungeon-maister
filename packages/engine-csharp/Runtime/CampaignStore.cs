@@ -14,7 +14,7 @@ namespace DungeonMaister.Engine
         static string Head(string campaign,string branch)=>$"h/{campaign}/{branch}";
         static string RecordPrefix(string campaign,string branch)=>$"r/{campaign}/{branch}/";
         static string CheckpointPrefix(string campaign)=>$"c/{campaign}/";
-        static JObject Obj(object value)=>JObject.FromObject(value);
+        static JObject Obj(object value)=>(JObject)SaveJson.ToToken(value);
         static string Id()=>Guid.NewGuid().ToString();
         void Write(State state){var json=SaveJson.Stringify(state);db.Put(Head(state.campaignId,state.branchId),SaveJson.Stringify(new {state=json,hash=SaveJson.HashText(json)}));}
         static State CheckedState(JToken row,string error="Save checksum failed. Restore an intact checkpoint or import an export."){
@@ -56,7 +56,7 @@ namespace DungeonMaister.Engine
             var state=SaveJson.ReadState(payload["state"]!);Require(payload["records"] is JArray&&payload["checkpoints"] is JArray,"Archive records missing.");var records=(JArray)payload["records"]!;var checkpoints=(JArray)payload["checkpoints"]!;
             JToken? previous=null;var commandIds=new HashSet<string>();
             foreach(var record in records){var current=CheckedState(record,"Invalid archived commit.");Require(current.revision==(long?)record["revision"]&&current.campaignId==state.campaignId&&current.branchId==state.branchId,"Invalid archived commit.");
-                var request=SaveJson.Parse((string)record["request"]!).ToObject<Command>()!;ValidateCommand(request);Require(request.commandId==(string?)record["command"]&&request.campaignId==state.campaignId&&request.branchId==state.branchId&&request.expectedRevision+1==current.revision&&commandIds.Add(request.commandId),"Invalid archived request.");Require(SaveJson.Parse((string)record["events"]!) is JArray,"Invalid archived events.");
+                var request=SaveJson.FromToken<Command>(SaveJson.Parse((string)record["request"]!));ValidateCommand(request);Require(request.commandId==(string?)record["command"]&&request.campaignId==state.campaignId&&request.branchId==state.branchId&&request.expectedRevision+1==current.revision&&commandIds.Add(request.commandId),"Invalid archived request.");Require(SaveJson.Parse((string)record["events"]!) is JArray,"Invalid archived events.");
                 if(previous!=null)Require((string?)record["previous_hash"]==(string?)previous["hash"]&&(long)record["revision"]! ==(long)previous["revision"]!+1,"Broken event history.");previous=record;
             }
             foreach(var cp in checkpoints){var point=CheckedState(cp,"Invalid checkpoint in archive.");Require(point.campaignId==state.campaignId&&point.branchId==state.branchId,"Invalid checkpoint in archive.");Text((string?)cp["name"],80,"checkpoint name");}

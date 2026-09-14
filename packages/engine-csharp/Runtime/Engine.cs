@@ -23,7 +23,21 @@ namespace DungeonMaister.Engine
         readonly State s; readonly Command c; readonly IDMAdapter dm; readonly List<GameEvent> events=new List<GameEvent>();
         public Resolver(State state,Command command,IDMAdapter adapter){s=state;c=command;dm=adapter;}
         GameEvent Emit(string type,string text,object? data=null,string authority="platform"){
-            var e=new GameEvent{id=$"{s.branchId}:{s.revision+1}:{events.Count}",type=type,text=text,data=data==null?new JObject():JObject.FromObject(data),cause=c.commandId,authority=authority};events.Add(e);s.log.Add(e);return e;
+            var e=new GameEvent{id=$"{s.branchId}:{s.revision+1}:{events.Count}",type=type,text=text,data=data==null?new JObject():(JObject)SaveJson.ToToken(data),cause=c.commandId,authority=authority};events.Add(e);s.log.Add(e);return e;
+        }
+        // Non-proximity legality of an effect, mirrored exactly from Act's Require calls (keep both in sync;
+        // the wedge regression in tests/migration/CSharp guards the shared messages). Used to refuse a
+        // navigate up front and to describe why an arrival action was refused.
+        string? Blocked(string action){
+            switch(action){
+                case "supplies":return s.inventory.Contains("spade")?"The crate is empty; you already have its supplies.":null;
+                case "rescue":return s.facts.rescued?"Tamsin is already free.":null;
+                case "dig":return !s.inventory.Contains("spade")?"You need a spade for this packed silt. There is one in the supply crate.":s.facts.channelOpen?"The channel is already open.":null;
+                case "negotiate":return s.facts.guardianDefeated?"The keeper is no longer standing here to negotiate.":null;
+                case "takeBell":return s.facts.bellTaken?"You already carry the bell.":!(s.facts.guardianFriendly||s.facts.guardianDefeated||s.facts.diverted)?"The keeper blocks your reach. Their attention, agreement, or ability to stop you must change first.":null;
+                case "attack":return s.facts.guardianDefeated?"The keeper has already yielded.":s.facts.guardianFriendly?"The keeper has accepted peace. Betrayal adjudication is outside this offline slice.":null;
+                default:return null; // inspect, leave: proximity/visibility only
+            }
         }
         Entity Entity(string? target){var e=s.entities.Find(e=>e.id==target);Require(e!=null,"That object is not present.");return e!;}
         double Distance(string? target){var e=Entity(target);return Math.Abs(s.player.x-e.x)+Math.Abs(s.player.y-e.y);}

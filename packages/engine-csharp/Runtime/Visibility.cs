@@ -30,11 +30,13 @@ namespace DungeonMaister.Engine
         public static JObject PublicScene(State s)
         {
             var visible=Sight(s);var entities=s.entities.Where(e=>CanSee(s,e.Point)&&!(e.id=="bell"&&s.facts.bellTaken)).ToList();
-            var companion=JObject.FromObject(s.companion);if(!CanSee(s,s.companion.Point)){companion.Remove("x");companion.Remove("y");}
+            var companion=(JObject)SaveJson.ToToken(s.companion);if(!CanSee(s,s.companion.Point)){companion.Remove("x");companion.Remove("y");}
             var p=s.interruption.pending;
             var log=new JArray();
-            foreach(var e in s.log.Where(e=>!string.IsNullOrEmpty(e.text))){var line=JObject.FromObject(new {e.id,e.type,e.text,e.authority});string? speaker=(string?)e.data["speaker"];if(e.type=="NPCSpoke"&&Contracts.OneOf(speaker,"guardian","ferryman","companion"))line["speaker"]=speaker;log.Add(line);}
-            return JObject.FromObject(new {
+            // Queued interruptions are future dialogue, not delivered knowledge: hide their line until Resume moves them to pending.
+            bool Queued(GameEvent e)=>e.type=="DMInterrupted"&&e.data["trigger"]?.Type==JTokenType.String&&s.interruption.queue.Any(q=>q.id==(string)e.data["trigger"]!);
+            foreach(var e in s.log.Where(e=>!string.IsNullOrEmpty(e.text)&&!Queued(e))){var line=(JObject)SaveJson.ToToken(new {e.id,e.type,e.text,e.authority});string? speaker=(string?)e.data["speaker"];if(e.type=="NPCSpoke"&&Contracts.OneOf(speaker,"guardian","ferryman","companion"))line["speaker"]=speaker;log.Add(line);}
+            return (JObject)SaveJson.ToToken(new {
                 s.version,s.rulepack,s.campaignId,s.branchId,s.title,s.premise,s.revision,s.clock,s.pack,s.player,companion,
                 map=KnownMap(s,visible),visibility=visible,light=s.map.Select((row,y)=>row.Select((_,x)=>visible[y][x]?Illumination(s,new Point(x,y)):0).ToArray()).ToArray(),
                 entities,s.facts,s.inventory,lanternLit=s.lanternLit!=false,guardianHp=entities.Any(e=>e.id=="guardian")?(int?)s.guardianHp:null,

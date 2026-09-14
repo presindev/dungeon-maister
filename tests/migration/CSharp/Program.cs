@@ -111,6 +111,65 @@ try{
     Console.WriteLine("PASS: SQLite disk reopen and failed transaction rollback.");
 }finally{Directory.Delete(temporary,true);}
 
+// F12: global Json.NET defaults must not alter canonical text, hashes, saves, events or the projection.
+{
+    var s=World.Create("pinned",5);
+    string text=SaveJson.Stringify(s),hash=SaveJson.Hash(s);var scene=SaveJson.Stringify(Visibility.PublicScene(s));
+    var previous=Newtonsoft.Json.JsonConvert.DefaultSettings;
+    Newtonsoft.Json.JsonConvert.DefaultSettings=()=>new Newtonsoft.Json.JsonSerializerSettings{
+        ContractResolver=new Newtonsoft.Json.Serialization.DefaultContractResolver{NamingStrategy=new Newtonsoft.Json.Serialization.SnakeCaseNamingStrategy()},
+        NullValueHandling=Newtonsoft.Json.NullValueHandling.Ignore,DateParseHandling=Newtonsoft.Json.DateParseHandling.DateTime};
+    try{
+        if(SaveJson.Stringify(s)!=text||SaveJson.Hash(s)!=hash)throw new Exception("Global Json.NET defaults changed the canonical state text or hash");
+        var back=SaveJson.ReadState(SaveJson.Parse(text));if(SaveJson.Stringify(back)!=text)throw new Exception("Global Json.NET defaults changed ReadState");
+        if(SaveJson.Stringify(Contracts.Clone(s))!=text)throw new Exception("Global Json.NET defaults changed Clone");
+        if(SaveJson.Stringify(Visibility.PublicScene(s))!=scene)throw new Exception("Global Json.NET defaults changed PublicScene");
+        var moved=GameEngine.Resolve(s,new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId="pin-1",type="move",x=4,y=7});
+        if(!moved.events[0].data.ContainsKey("x"))throw new Exception("Global Json.NET defaults changed event payload keys");
+    }finally{Newtonsoft.Json.JsonConvert.DefaultSettings=previous;}
+    Console.WriteLine("PASS: serializer settings are pinned; global Json.NET defaults do not alter hashes, saves, events or projection.");
+}
+
+// F7: a targeted journey whose arrival action is illegal must stop, never wedge.
+{
+    var s=World.Create("wedge",12345);
+    Command Cmd(string type,string id,string? target=null,double? x=null,double? y=null)=>new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId=id,type=type,target=target,x=x,y=y};
+    s=GameEngine.Resolve(s,Cmd("move","w0",x:4,y:7)).state;s=GameEngine.Resolve(s,Cmd("interact","w1","crate")).state;
+    try{GameEngine.Resolve(s,Cmd("navigate","w2","crate"));throw new Exception("navigate to an emptied crate must be refused up front");}catch(GameError e)when(e.Message.StartsWith("The crate is empty")){}
+    // A journey that becomes illegal after departure: start before the crate is empty, then change the condition mid-journey.
+    var before=World.Create("wedge2",12345);
+    Command Cmd2(string type,string id,string? target=null,double? x=null,double? y=null)=>new Command{campaignId=before.campaignId,branchId=before.branchId,expectedRevision=before.revision,commandId=id,type=type,target=target,x=x,y=y};
+    before=GameEngine.Resolve(before,Cmd2("move","v0",x:3,y:9)).state;before=GameEngine.Resolve(before,Cmd2("move","v1",x:2,y:10)).state;
+    before=GameEngine.Resolve(before,Cmd2("navigate","v2","crate")).state;
+    if(before.navigation==null)throw new Exception("Wedge fixture expects an in-progress journey after navigate");
+    before.inventory.Add("spade"); // test-only stand-in for a ruling or other effect changing the world mid-journey; Resolve clones its input
+    Resolution? last=null;int guard=0;
+    while(before.navigation!=null&&guard++<10){last=GameEngine.Resolve(before,Cmd2("advance",$"v{guard+2}"));before=last.state;}
+    if(before.navigation!=null)throw new Exception("Journey survived an illegal arrival");
+    if(last==null||!last.events.Any(e=>e.type=="TravelStopped"&&e.text.StartsWith("The crate is empty"))||last.events.Any(e=>e.type=="TravelArrived"))throw new Exception("Illegal arrival must commit the step and stop with the act's reason");
+    Console.WriteLine("PASS: illegal arrival stops the journey instead of wedging it; illegal destinations are refused up front.");
+}
+
+// F2: queued (undelivered) interruption text must not reach the public projection before Resume delivers it.
+{
+    var s=World.Create("leak",12345);
+    Command Cmd(string type,string id,string? target=null,double? x=null,double? y=null,string? text=null)=>new Command{campaignId=s.campaignId,branchId=s.branchId,expectedRevision=s.revision,commandId=id,type=type,target=target,x=x,y=y,text=text};
+    State Step(Command c)=>GameEngine.Resolve(s,c).state;
+    s=Step(Cmd("move","l0",x:4,y:7));s=Step(Cmd("interact","l1","crate"));
+    var walk=new (double x,double y)[]{(3,7),(3,8),(3,9),(2,9),(3,9),(2,9),(3,9),(2,9),(3,9)};
+    for(int i=0;i<walk.Length;i++)s=Step(Cmd("move",$"l{i+2}",x:walk[i].x,y:walk[i].y));
+    if(s.clock!=11)throw new Exception($"Leak fixture expects clock 11, got {s.clock}");
+    s=Step(Cmd("interact","l20","ferryman"));
+    if(s.interruption.pending?.id!="rescue-callback"||!s.interruption.queue.Any(q=>q.id=="rising-water"))throw new Exception("Leak fixture did not queue rising-water");
+    bool Shown(State state)=>Visibility.PublicScene(state)["log"]!.Any(l=>((string?)l["text"]??"").Contains("cold current"));
+    if(Shown(s))throw new Exception("Undelivered queued interruption text projected to the client");
+    if(!Visibility.PublicScene(s)["log"]!.Any(l=>((string?)l["text"]??"").Contains("channel under the shrine")))throw new Exception("Pending interruption text must remain visible");
+    if(!s.log.Any(e=>e.type=="DMInterrupted"&&e.text.Contains("cold current")))throw new Exception("The committed log must still record the queued interruption");
+    s=Step(Cmd("utterance","l21",text:"I hear you"));
+    if(s.interruption.pending?.id!="rising-water"||!Shown(s))throw new Exception("Delivered interruption text must be projected after resume");
+    Console.WriteLine("PASS: queued interruption text is hidden until delivery.");
+}
+
 var legacy=SaveJson.Parse(File.ReadAllText("tests/migration/legacy-archives-v1.json"));
 foreach(var example in legacy["hashCases"]!){
     if(SaveJson.Stringify(example["value"]!)!=(string)example["serialized"]!||SaveJson.Hash(example["value"]!)!=(string)example["hash"]!)throw new Exception("Legacy JSON/hash encoding differs: expected "+(string)example["serialized"]!+"; actual "+SaveJson.Stringify(example["value"]!));

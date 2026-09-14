@@ -1,4 +1,4 @@
-import { assert, type State, type Command, type Event, type Proposal, validateCommand } from '../contracts/index.ts';
+import { assert, GameError, type State, type Command, type Event, type Proposal, validateCommand } from '../contracts/index.ts';
 import { conversationTarget } from '../contracts/conversation.js';
 import { nextRandom, pathTo } from '../worldgen/index.ts';
 import { canSee, rememberVisible } from '../scene/visibility.ts';
@@ -36,6 +36,19 @@ export function resolveAction(input: State, c: Command, dm: DMAdapter = offlineD
     if(distance('guardian')>2){const dx=Math.sign(s.player.x-g.x),dy=Math.sign(s.player.y-g.y);const choices=[{x:g.x+dx,y:g.y},{x:g.x,y:g.y+dy}];const p=choices.find(p=>['.','='].includes(s.map[p.y]?.[p.x])&&(p.x!==g.x||p.y!==g.y));if(p){g.x=p.x;g.y=p.y;}emit('EnemyMoved','The keeper advances.',{x:g.x,y:g.y});return;}
     const hit=roll(20)+2;if(hit>=11){const damage=roll(4);s.player.hp=Math.max(0,s.player.hp-damage);emit('DamageApplied',`The keeper strikes for ${damage}.`,{target:'hero',damage},'campaign-ruling');}else emit('AttackMissed','The keeper’s blade passes wide.',{},'campaign-ruling');
     if(s.player.hp===0){s.combat=false;pause('incapacitated','You fall, unable to continue. This experimental slice stops at incapacitation; it does not declare you dead. Restore a checkpoint to explore another timeline.');}
+  };
+  // Non-proximity legality of an effect, mirrored exactly from act's assert calls (keep both in sync; the
+  // C# port has the same helper). Used to refuse a navigate up front and to explain a refused arrival.
+  const blocked=(action:string):string|null=>{
+    switch(action){
+      case 'supplies':return s.inventory.includes('spade')?'The crate is empty; you already have its supplies.':null;
+      case 'rescue':return s.facts.rescued?'Tamsin is already free.':null;
+      case 'dig':return !s.inventory.includes('spade')?'You need a spade for this packed silt. There is one in the supply crate.':s.facts.channelOpen?'The channel is already open.':null;
+      case 'negotiate':return s.facts.guardianDefeated?'The keeper is no longer standing here to negotiate.':null;
+      case 'takeBell':return s.facts.bellTaken?'You already carry the bell.':!(s.facts.guardianFriendly||s.facts.guardianDefeated||s.facts.diverted)?'The keeper blocks your reach. Their attention, agreement, or ability to stop you must change first.':null;
+      case 'attack':return s.facts.guardianDefeated?'The keeper has already yielded.':s.facts.guardianFriendly?'The keeper has accepted peace. Betrayal adjudication is outside this offline slice.':null;
+      default:return null; // inspect, leave: proximity/visibility only
+    }
   };
   const act=(action:string,target?:string)=>{
     assert(!s.outcome,'This chapter has ended. Restore a checkpoint to explore another outcome.');
@@ -105,11 +118,16 @@ export function resolveAction(input: State, c: Command, dm: DMAdapter = offlineD
     if(inReach()||(!target&&length(s.player,destination)<.001)){
       s.navigation=null;
       if(target){
-        // Arrival and its action are one atomic, retry-safe commit.
+        // Arrival and its action are one atomic, retry-safe commit. The step commits even when the action is
+        // refused; a journey never survives a refusal. Every act case checks before its first mutation or emit.
         if(n.action==='talk'){s.ui.addressee=target.id;emit('ConversationReady',`You approach ${target.name}. What do you say?`);}
-        else if(n.action==='inspect')act('inspect',target.id);
-        else if(n.action==='attack')act('attack',target.id);
-        else {assert(mapping[target.id],'Talk to this character through the composer.');act(mapping[target.id],target.id);}
+        else{
+          try{
+            if(n.action==='inspect')act('inspect',target.id);
+            else if(n.action==='attack')act('attack',target.id);
+            else {assert(mapping[target.id],'Talk to this character through the composer.');act(mapping[target.id],target.id);}
+          }catch(error){if(!(error instanceof GameError))throw error;emit('TravelStopped',error.message);return;}
+        }
       }
       emit('TravelArrived','',{target:n.target});
     }
@@ -122,6 +140,13 @@ export function resolveAction(input: State, c: Command, dm: DMAdapter = offlineD
     if(c.target)assert(target&&canSee(s,target),'You cannot see that destination.');
     if(c.action==='attack')assert(c.target==='guardian','Only the keeper can be attacked in this slice.');
     if(c.action==='talk')assert(target&&['guardian','ferryman'].includes(target.id),'Choose a character to talk to.');
+    if(target&&c.action!=='talk'){
+      // Refuse up front when the destination action is already illegal, with the act's own message.
+      // Proximity is deliberately not checked here; that is what the journey is for.
+      const effect=c.action==='inspect'?'inspect':c.action==='attack'?'attack':mapping[target.id]??'';
+      assert(effect,'Talk to this character through the composer.');
+      const reason=blocked(effect);assert(!reason,reason??'');
+    }
     const point=target??{x:c.x!,y:c.y!};assert(Number.isFinite(point.x)&&Number.isFinite(point.y)&&['.','='].includes(s.map[Math.round(point.y)]?.[Math.round(point.x)]),'No walkable route to that point.');
     assert(target||canSee(s,point)||s.explored?.[Math.round(point.y)]?.[Math.round(point.x)]!==undefined&&s.explored[Math.round(point.y)][Math.round(point.x)]!=='?','Explore closer before travelling there.');
     s.navigation={x:point.x,y:point.y,...(target?{target:target.id,action:c.action??'interact'}:{})};travel();

@@ -25,6 +25,6 @@ export function publicScene(s:State){
     combat:s.combat,outcome:s.outcome,ui:s.ui,navigation:s.navigation??null,
     interruption:{status:s.interruption.status,pending:s.interruption.pending?{id:s.interruption.pending.id,type:s.interruption.pending.type,text:s.interruption.pending.text}:null},
     // Narration is already delivered knowledge; internal event payloads and queued future dialogue are not.
-    log:s.log.filter(e=>e.text).map(({id,type,text,authority,data})=>({id,type,text,authority,...(type==='NPCSpoke'&&['guardian','ferryman','companion'].includes(String(data.speaker))?{speaker:String(data.speaker)}:{})})),
+    log:s.log.filter(e=>e.text&&!(e.type==='DMInterrupted'&&s.interruption.queue.some(q=>q.id===e.data.trigger))).map(({id,type,text,authority,data})=>({id,type,text,authority,...(type==='NPCSpoke'&&['guardian','ferryman','companion'].includes(String(data.speaker))?{speaker:String(data.speaker)}:{})})),
   };
 }

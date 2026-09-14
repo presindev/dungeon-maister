@@ -79,3 +79,19 @@ Smoke log: `/var/folders/_6/0rns2xpn1xd75dv5jdykpty00000gn/T/dm-native-smoke.zlq
 Inspected `scene.png` in that directory: visible tiles show subtle light-dependent shading, and the journal, dialogue and composer text remain readable.
 
 Stopped after R3; no source fixes or additional builds performed.
+
+## 2026-09-14 20:40 CEST — R7
+
+Command: `./tools/migration/build-unity.sh verify`
+
+Exit code: **0**. Log: `var/unity-verify.log`.
+
+```text
+MIGRATION_FILE_PASS: Unicode file roundtrip, unique exports and import size boundary.
+MIGRATION_CANCEL_PASS: idle cancellation is inert; queued navigation is stopped.
+MIGRATION_EXPORT_PASS: archive waits for pending save completion.
+MIGRATION_SCOPE_PASS: delayed command cannot cross a queued timeline switch.
+MIGRATION_UNITY_PASS: 370 command/state/event/projection comparisons, legacy hash cases and 4 SQLite archive continuations.
+```
+
+Generated metadata left untouched for Claude. No Mac build or source edits; stopped after R7.

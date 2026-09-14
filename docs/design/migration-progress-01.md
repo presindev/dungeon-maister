@@ -159,3 +159,13 @@ First two implementation steps of [proposals-claude-01.md](proposals-claude-01.m
 
 Evidence: owner-run `check-csharp.sh` 11/11 (the unchanged 370-step comparison proves the `Act` refactor changed no behaviour); Codex R2 `build-unity.sh verify` exit 0 (`var/unity-verify.log`, `MIGRATION_UNITY_PASS: 370 …` plus FILE/CANCEL/EXPORT/SCOPE); Codex R3 Mac development build exit 0 (`var/unity-mac.log`, 347,245,653 bytes) and isolated native smoke `passed: true` with the scene screenshot showing Codex's visible-tile light shading and readable text. Smoke artifacts were left in the temporary smoke directory, not copied to `var/qa/`. Next: typed `DMResult`/job contracts (step 3), then adapter interface and persisted jobs after owner decisions D1–D9.
 
+## Asynchronous DM job pipeline — 2026-09-14 night (Claude)
+
+Owner decisions: C# is the engine of record (D1), drafts leave the revision stream (D3), jobs ship additively under `slice-0.1.0` (D4). Implemented on the C# engine, all fixture-neutral (the 370-step comparison is unchanged at every step):
+
+- Step 3: `Contracts.Jobs.cs` — `DMResult`, `DMJob`, `DMProvenance` with closed-key validation (no roll or world delta can be smuggled; effect ids must be registered; DC pinned to 10; text bounds). Job fields on `Command` are null-omitted so legacy request bytes are unchanged.
+- Step 4: `IDMAdapter.Interpret(JObject view, …)` — the adapter receives only the `DMView`, never `State`; the offline classifier reads facts and identity from the view.
+- Step 5: `Engine.Jobs.cs` and `CampaignStore` — `createJob` pins the committed revision and view hash; `applyProposal` is stale on a revision mismatch, records refused proposals as `rejected`, otherwise validates then applies through the effect registry or the ruling validator, rolling inside the engine; `cancelJob`; pending jobs follow forks; deletion clears them; archives carry `jobs` only when non-empty.
+
+Evidence: owner-run `check-csharp.sh` 12/12 (step 3), 13/13 (step 4), 15/15 (step 5); Unity R7 verified steps 3–4 (`var/unity-verify.log`); Unity R9 pending for step 5. Not yet done: a host that runs an adapter asynchronously (Unity `GameSession` coroutine or the Node service), the client rule that suppresses draft flushes while a job is open, and any real model adapter (still gated on C0 spending approval).
+

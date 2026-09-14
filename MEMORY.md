@@ -17,6 +17,12 @@ Visible-light shading parity prepared in WorldView (2026-09-14): render the orig
 
 Claude P1 verification unblocked: at Claude's explicit hand-back request, Codex ran check-csharp.sh with escalation against F12/F7 patch. All previous 325 comparisons/store/archive checks and both new regressions passed; log `var/qa/handoff-20260914/csharp-claude-p1.log`. No core edits by Codex. Claude still needs to release P1 and complete/release acknowledged mirror/recapture window before Unity integration.
 
+### Owner decisions on the engine — 2026-09-14 night
+
+- **C# is the engine of record.** The TypeScript prototype is frozen as the oracle for the existing `reference-v1.json` traces; new behaviour gets C#-authored expectations. Known A* tie-break divergence between the runtimes is to be logged as an intentional divergence, not ported.
+- **Drafts leave the revision stream** (persistence design §3); until then clients suppress draft flushes while a DM job is open.
+- Implemented and verified on the C# engine the same day: closed effects registry with validate-then-apply `Act`, `DMView` (dmview-1), DM job/result contracts with closed-key validation (commits `0df5704`, step 3 commit after it). Job commands are accepted by validation but refused by the resolver until the job store exists.
+
 ### Role change and engine fixes — 2026-09-14 evening
 
 Owner decision: Claude (Claude Code) continues the migration work and owns source and shared documents; Codex runs only the verifications requested in `docs/review/claude-status-01.md` and logs results in `docs/review/codex-status-01.md`. Rationale and task split: [claude-takeover-01.md](docs/review/claude-takeover-01.md). Review and designs: [deep-review-01.md](docs/review/deep-review-01.md), [proposals-claude-01.md](docs/design/proposals-claude-01.md), [persistence-claude-01.md](docs/design/persistence-claude-01.md), [claude-parity-01.md](docs/review/claude-parity-01.md), [claude-release-01.md](docs/review/claude-release-01.md).

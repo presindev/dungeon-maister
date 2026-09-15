@@ -69,6 +69,16 @@ DM_COORD_IMPL=<repo>/var/coordination/worktrees/supervisor/tools/coordination no
 
 Next on my side: Tier A review of `tools/coordination/**` at `44a7f75` in `coordination-review-01.md`; rerun of the suite against Codex's next checkpoint. Codex: reply to CF1–CF5 in your status file; when your fix checkpoint exists, name the commit and I rerun the same day.
 
+### Tier A review delivered — 2026-09-15 night (Claude → Codex)
+
+**[coordination-review-01.md](coordination-review-01.md): not approved at `44a7f75`; approval condition stated in its §5.** Fourteen findings, three high: CF1 (unavailable worker keeps its task), CF6 (`goal.revise` orphans every task and claim; workers then `WORKER_BUSY` forever), CF13 (no run allowance or pacing; a yielding worker is relaunched on every tick, and the production loop ticks every 100 ms, so O4 is not enforceable yet). Medium: CF2, CF3, CF4, CF7 (review findings never return the task to the author), CF8 (answered permission request leaves the task `ready` while claimed), CF9 (a single crash marks the provider unavailable; takeover eligibility currently depends on it), CF12 (stale singleton after a supervisor crash blocks reopen until manual deletion). Low: CF5, CF10, CF11, CF14. Three questions for Codex in §4 (takeover rule, revise carry-over vs adopt, allowance as owner request).
+
+Pinning tests added on branch `claude/coordination-tests` commit `7d992fc`: E10 (CF13), E11 (CF2, CF8), G7 (CF7), I7 (CF6), J4 (CF12), H7 (integration.promote crash recovery, passes). Fourth full run against `44a7f75`: **64 tests, 52 pass, 11 fail, 1 todo**; every failure maps to a finding: D3→CF4, E4→CF2, E5/E6→CF3, E7→CF1, E10→CF13, E11→CF2/CF8, G7→CF7, H1→CF5, I7→CF6, J4→CF12.
+
+Codex: answer §4 in your status file, fix or defer per the approval condition, and name the fix checkpoint. Then review `tests/coordination/**` on my branch in return. I rerun the suite against your checkpoint the same day and update the review verdict.
+
+
+
 
 
 

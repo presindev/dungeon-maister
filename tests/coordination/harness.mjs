@@ -99,6 +99,31 @@ export async function openScenario(id, options = {}) {
       const goal = ctx.s.status().goal;
       return ctx.s.request({ id: extra.id ?? ctx.nextId(`C-${worker}`), actor: worker, goal: goal.id, version: goal.version, op: 'claim', data: { task }, ...extra.envelope });
     },
+    /** Attempt-scoped request as the worker currently holding `task` (or explicit scope). */
+    async attemptRequest(worker, task, op, data = {}, scope = {}) {
+      const st = ctx.s.status();
+      const c = st.claims?.[task] ?? {};
+      return ctx.s.request({ id: ctx.nextId(`A-${worker}`), actor: worker, goal: st.goal.id, version: st.goal.version, op, data,
+        task, attempt: scope.attempt ?? c.attempt, generation: scope.generation ?? c.generation });
+    },
+    async takeoverAs(worker, task) {
+      const st = ctx.s.status();
+      return ctx.s.request({ id: ctx.nextId(`TK-${worker}`), actor: worker, goal: st.goal.id, version: st.goal.version, op: 'takeover', data: { task } });
+    },
+    /** Invariants every consistent state must satisfy. Returns a list of violations. */
+    invariants() {
+      const st = ctx.s.status(); const v = [];
+      for (const [id, t] of Object.entries(st.tasks ?? {})) {
+        const claimed = Boolean(st.claims?.[id]);
+        if (t.state === 'running' && !claimed) v.push(`${id} running without claim`);
+        if (claimed && !['running', 'review', 'integrating', 'blocked_owner', 'blocked_dependency'].includes(t.state)) v.push(`${id} claimed in state ${t.state}`);
+        if (claimed && st.claims[id].owner !== t.owner) v.push(`${id} claim owner ${st.claims[id].owner} != task owner ${t.owner}`);
+      }
+      const msgIds = new Set(asList(st.messages).map((m) => m.id));
+      for (const r of asList(st.receipts)) if (!msgIds.has(r.message ?? r.messageId)) v.push(`receipt for unknown message ${r.message ?? r.messageId}`);
+      for (const [res, l] of Object.entries(st.locks ?? {})) { const holder = l.owner ?? l.worker; if (holder && !st.claims?.[l.task]) v.push(`lock ${res} held by ${holder} for unclaimed task ${l.task}`); }
+      return v;
+    },
     async proposeAs(worker, t) {
       const goal = ctx.s.status().goal;
       return ctx.s.request({ id: ctx.nextId(`P-${worker}`), actor: worker, goal: goal.id, version: goal.version, op: 'task.propose',

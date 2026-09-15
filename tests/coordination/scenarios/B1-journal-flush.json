@@ -8,18 +8,38 @@
       "c2"
     ]
   },
-  "status": "draft",
-  "faults": [
-    {
-      "at": "journal.flush",
-      "onCall": 1
-    }
-  ],
   "tasks": [
     {
       "id": "T1",
       "tier": "B",
       "deps": []
     }
-  ]
+  ],
+  "boundary": "journal.flush",
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "implement"
+          },
+          "steps": [
+            {
+              "op": "post",
+              "data": {
+                "id": "M-b",
+                "to": "codex",
+                "type": "note",
+                "body": "to self"
+              }
+            }
+          ]
+        }
+      ],
+      "repeatLast": true
+    }
+  }
 }

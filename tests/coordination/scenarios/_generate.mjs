@@ -52,26 +52,46 @@ add({ id: 'E9', title: 'hung turn is cancelled at wall time, outputs preserved',
   adapters: { codex: { timeoutMs: 700 } },
   workers: { codex: { turns: [turn('hang', { writes: [{ path: 'wip.txt', content: 'wip' }] }), turn('completed', { result: done('T1', 'continue') })], repeatLast: true } } });
 
+// B. crash boundaries (fakes: one completed turn per worker; the test injects the fault and restarts)
+const work = (task, o = {}) => turn('completed', { result: done(task), ...o });
+for (const b of ['journal.append', 'journal.flush', 'projection.rename', 'receipt.write', 'claim.grant', 'lock.grant']) {
+  add({ id: `B1-${b.replace('.', '-')}`, title: `crash at ${b} then restart is atomic`, goal: G, tasks: [T('T1')], boundary: b,
+    workers: { codex: { turns: [work('T1', { steps: b === 'receipt.write' ? [ack('M-b')] : b === 'lock.grant' ? [{ op: 'lock', data: { resources: ['unity'] } }] : [post('M-b', 'codex', 'to self')] })], repeatLast: true } } });
+}
+add({ id: 'B2', title: 'torn trailing journal write is recovered', goal: G, tasks: [T('T1')], workers: { codex: { turns: [work('T1')], repeatLast: true } } });
+add({ id: 'B3', title: 'interior journal corruption fails closed', goal: G, tasks: [T('T1'), T('T2')], workers: { codex: { turns: [work('T1')], repeatLast: true } } });
+add({ id: 'B4', title: 'missing runtime state with projections quarantines', goal: G, tasks: [T('T1')], workers: { codex: { turns: [work('T1')], repeatLast: true } } });
+
+// C. generations
+add({ id: 'C1', title: 'late result from revoked generation rejected', goal: G, tasks: [T('T1')],
+  workers: { codex: { turns: [turn('crashed', { writes: [{ path: 'old.txt', content: 'gen1' }] })] }, claude: { turns: [work('T1', { result: done('T1', 'continue') })], repeatLast: true } } });
+add({ id: 'C2', title: 'stale generation lock request refused', goal: G, tasks: [T('T1')],
+  workers: { codex: { turns: [turn('crashed')] }, claude: { turns: [work('T1', { result: done('T1', 'continue') })], repeatLast: true } } });
+add({ id: 'C3', title: 'stale review authorization cannot integrate', goal: G, tasks: [T('T1', 'A', [], { impact: 'engine' })], status: 'todo-with-H', workers: {} });
+add({ id: 'C4', title: 'approval does not carry over a new commit', goal: G, tasks: [T('T1', 'A', [], { impact: 'engine' })],
+  workers: { codex: { turns: [work('T1')], repeatLast: true } } });
+
+// D. takeover
+add({ id: 'D1', title: 'slow live build is not stolen', goal: G, tasks: [T('T1')], adapters: { codex: { timeoutMs: 120000 } },
+  workers: { codex: { turns: [turn('hang', { steps: [{ op: 'lock', data: { resources: ['unity'] } }], writes: [{ path: 'building.txt', content: 'in progress' }] })] }, claude: { turns: [work('T1', { result: done('T1', 'continue') })], repeatLast: true } } });
+add({ id: 'D2', title: 'dead worker takeover preserves work', goal: G, tasks: [T('T1')],
+  workers: { codex: { turns: [turn('crashed', { writes: [{ path: 'wip.txt', content: 'uncommitted' }] })] }, claude: { turns: [work('T1', { result: done('T1', 'continue') })], repeatLast: true } } });
+add({ id: 'D3', title: 'unverifiable process quarantines resource', goal: G, tasks: [T('T1')],   // T2 is proposed by the test after the takeover check
+  workers: { codex: { turns: [turn('crashed', { steps: [{ op: 'lock', data: { resources: ['unity'] } }] })] }, claude: { turns: [work('T2')], repeatLast: true } } });
+add({ id: 'D4', title: 'takeover authorship removes independence', goal: G, tasks: [T('T1', 'A', [], { impact: 'engine' })],
+  workers: { codex: { turns: [turn('crashed', { steps: [{ op: 'evidence', data: { name: 'unit', commit: 'a'.repeat(40), command: ['node', '--test'], exitCode: 0, log: 'log.txt' } }], writes: [{ path: 'engine.cs', content: 'substantive' }] })] },
+    claude: { turns: [work('T1', { result: done('T1', 'continue') })], repeatLast: true } } });
+
+// F. locks (both tasks assigned in the first round; the test then issues lock requests directly)
+const two = { codex: { turns: [work('T1')], repeatLast: true }, claude: { turns: [work('T2')], repeatLast: true } };
+add({ id: 'F1', title: 'resource set granted atomically', goal: G, tasks: [T('T1'), T('T2')], workers: two });
+add({ id: 'F2', title: 'opposite-order lock requests do not deadlock', goal: G, tasks: [T('T1'), T('T2')], workers: two });
+add({ id: 'F3', title: 'old lock with live process is not expired', goal: G, tasks: [T('T1'), T('T2')], adapters: { codex: { timeoutMs: 120000 } },
+  workers: { codex: { turns: [turn('hang', { steps: [{ op: 'lock', data: { resources: ['unity'] } }] })] }, claude: { turns: [work('T2')], repeatLast: true } } });
+add({ id: 'F4', title: 'lock grant crash is atomic across restart', goal: G, tasks: [T('T1'), T('T2')], workers: two });
+
 // Drafts for the remaining groups: full worker scripts are added with their tests.
 const draft = (id, title, extra = {}) => add({ id, title, goal: G, status: 'draft', ...extra });
-for (const b of ['journal.append', 'journal.flush', 'projection.rename', 'receipt.write', 'claim.grant', 'lock.grant', 'integration.promote']) {
-  draft(`B1-${b.replace('.', '-')}`, `crash at ${b} then restart is atomic`, { faults: [{ at: b, onCall: 1 }], tasks: [T('T1')] });
-}
-draft('B2', 'torn trailing journal write is recovered', { tasks: [T('T1')] });
-draft('B3', 'interior journal corruption fails closed', { tasks: [T('T1'), T('T2')] });
-draft('B4', 'missing runtime state with projections quarantines', { tasks: [T('T1')] });
-draft('C1', 'late result from revoked generation rejected', { tasks: [T('T1')] });
-draft('C2', 'stale generation lock request refused', { tasks: [T('T1')] });
-draft('C3', 'stale review authorization cannot integrate', { tasks: [T('T1', 'A')] });
-draft('C4', 'approval does not carry over a new commit', { tasks: [T('T1', 'A')] });
-draft('D1', 'slow live build is not stolen', { tasks: [T('T1')] });
-draft('D2', 'dead worker takeover preserves work', { tasks: [T('T1')] });
-draft('D3', 'unverifiable process quarantines resource', { tasks: [T('T1'), T('T2')] });
-draft('D4', 'takeover authorship removes independence', { tasks: [T('T1', 'A')] });
-draft('F1', 'resource set granted atomically', { tasks: [T('T1'), T('T2')] });
-draft('F2', 'opposite-order lock requests do not deadlock', { tasks: [T('T1'), T('T2')] });
-draft('F3', 'old lock with live process is not expired', { tasks: [T('T1')] });
-draft('F4', 'lock release is durable across crash', { tasks: [T('T1')], faults: [{ at: 'lock.grant', onCall: 2 }] });
 draft('G1', 'tier classification uses paths and impact', { tasks: [T('T1', 'B'), T('T2', 'B')] });
 draft('G2', 'author cannot approve own review', { tasks: [T('T1', 'A')] });
 draft('G3', 'solo Tier B debt cap of five total', { tasks: [1, 2, 3, 4, 5, 6].map((i) => T(`T${i}`)) });

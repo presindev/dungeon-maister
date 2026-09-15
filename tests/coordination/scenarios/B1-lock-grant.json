@@ -8,18 +8,37 @@
       "c2"
     ]
   },
-  "status": "draft",
-  "faults": [
-    {
-      "at": "lock.grant",
-      "onCall": 1
-    }
-  ],
   "tasks": [
     {
       "id": "T1",
       "tier": "B",
       "deps": []
     }
-  ]
+  ],
+  "boundary": "lock.grant",
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "implement"
+          },
+          "steps": [
+            {
+              "op": "lock",
+              "data": {
+                "resources": [
+                  "unity"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "repeatLast": true
+    }
+  }
 }

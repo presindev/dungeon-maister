@@ -8,12 +8,33 @@
       "c2"
     ]
   },
-  "status": "draft",
   "tasks": [
     {
       "id": "T1",
       "tier": "B",
       "deps": []
     }
-  ]
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "crashed"
+        }
+      ]
+    },
+    "claude": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "continue"
+          }
+        }
+      ],
+      "repeatLast": true
+    }
+  }
 }

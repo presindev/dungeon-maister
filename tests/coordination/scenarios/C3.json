@@ -8,12 +8,14 @@
       "c2"
     ]
   },
-  "status": "draft",
   "tasks": [
     {
       "id": "T1",
       "tier": "A",
-      "deps": []
+      "deps": [],
+      "impact": "engine"
     }
-  ]
+  ],
+  "status": "todo-with-H",
+  "workers": {}
 }

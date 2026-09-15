@@ -8,12 +8,54 @@
       "c2"
     ]
   },
-  "status": "draft",
   "tasks": [
     {
       "id": "T1",
       "tier": "B",
       "deps": []
     }
-  ]
+  ],
+  "adapters": {
+    "codex": {
+      "timeoutMs": 120000
+    }
+  },
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "hang",
+          "steps": [
+            {
+              "op": "lock",
+              "data": {
+                "resources": [
+                  "unity"
+                ]
+              }
+            }
+          ],
+          "writes": [
+            {
+              "path": "building.txt",
+              "content": "in progress"
+            }
+          ]
+        }
+      ]
+    },
+    "claude": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "continue"
+          }
+        }
+      ],
+      "repeatLast": true
+    }
+  }
 }

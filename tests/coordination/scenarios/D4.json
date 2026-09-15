@@ -8,12 +8,55 @@
       "c2"
     ]
   },
-  "status": "draft",
   "tasks": [
     {
       "id": "T1",
       "tier": "A",
-      "deps": []
+      "deps": [],
+      "impact": "engine"
     }
-  ]
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "crashed",
+          "steps": [
+            {
+              "op": "evidence",
+              "data": {
+                "name": "unit",
+                "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "command": [
+                  "node",
+                  "--test"
+                ],
+                "exitCode": 0,
+                "log": "log.txt"
+              }
+            }
+          ],
+          "writes": [
+            {
+              "path": "engine.cs",
+              "content": "substantive"
+            }
+          ]
+        }
+      ]
+    },
+    "claude": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "continue"
+          }
+        }
+      ],
+      "repeatLast": true
+    }
+  }
 }

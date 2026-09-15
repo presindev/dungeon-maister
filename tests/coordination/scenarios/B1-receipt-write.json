@@ -8,18 +8,35 @@
       "c2"
     ]
   },
-  "status": "draft",
-  "faults": [
-    {
-      "at": "receipt.write",
-      "onCall": 1
-    }
-  ],
   "tasks": [
     {
       "id": "T1",
       "tier": "B",
       "deps": []
     }
-  ]
+  ],
+  "boundary": "receipt.write",
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "implement"
+          },
+          "steps": [
+            {
+              "op": "ack",
+              "data": {
+                "message": "M-b"
+              }
+            }
+          ]
+        }
+      ],
+      "repeatLast": true
+    }
+  }
 }

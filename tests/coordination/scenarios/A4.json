@@ -1,0 +1,104 @@
+{
+  "id": "A4",
+  "title": "crash at receipt write redelivers without double effect",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "cmd": "claim",
+              "args": [
+                "T1"
+              ]
+            },
+            {
+              "cmd": "post",
+              "args": [
+                "--to",
+                "claude",
+                "--task",
+                "T1",
+                "--type",
+                "note",
+                "--id",
+                "M1",
+                "--body",
+                "x"
+              ]
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "implement"
+          }
+        }
+      ]
+    },
+    "claude": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "cmd": "ack",
+              "args": [
+                "M1"
+              ]
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "next_action": "idle"
+          }
+        },
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "cmd": "ack",
+              "args": [
+                "M1"
+              ]
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "next_action": "idle"
+          }
+        }
+      ]
+    }
+  },
+  "faults": [
+    {
+      "at": "receipt.write",
+      "onCall": 1
+    }
+  ],
+  "expect": {
+    "afterRestart": {
+      "redelivered": true,
+      "receipts": {
+        "M1": 1
+      },
+      "effectsRecorded": 1
+    }
+  }
+}

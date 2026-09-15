@@ -1,0 +1,64 @@
+{
+  "id": "E3",
+  "title": "both unavailable produce zero launches for 24 hours",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "quota_limited"
+        },
+        {
+          "outcome": "quota_limited"
+        },
+        {
+          "outcome": "quota_limited"
+        },
+        {
+          "outcome": "quota_limited"
+        }
+      ]
+    },
+    "claude": {
+      "turns": [
+        {
+          "outcome": "quota_limited"
+        },
+        {
+          "outcome": "quota_limited"
+        },
+        {
+          "outcome": "quota_limited"
+        },
+        {
+          "outcome": "quota_limited"
+        }
+      ]
+    }
+  },
+  "clock": {
+    "advanceMinutes": [
+      15,
+      30,
+      60,
+      1440
+    ]
+  },
+  "expect": {
+    "launchesAfterBothUnavailable": 0,
+    "statusMentionsReason": true
+  }
+}

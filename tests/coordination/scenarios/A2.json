@@ -1,0 +1,59 @@
+{
+  "id": "A2",
+  "title": "duplicate claim request ID produces one transition",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "cmd": "claim",
+              "args": [
+                "T1",
+                "--request-id",
+                "R-fixed"
+              ]
+            },
+            {
+              "cmd": "claim",
+              "args": [
+                "T1",
+                "--request-id",
+                "R-fixed"
+              ]
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "implement"
+          }
+        }
+      ]
+    },
+    "claude": {
+      "turns": []
+    }
+  },
+  "expect": {
+    "journalTransitionsFor": {
+      "R-fixed": 1
+    },
+    "responses": 1
+  }
+}

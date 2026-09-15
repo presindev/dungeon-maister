@@ -1,0 +1,69 @@
+{
+  "id": "E5",
+  "title": "malformed result: reconcile, one recovery turn, then failed attempt with work preserved",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "cmd": "claim",
+              "args": [
+                "T1"
+              ]
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "implement"
+          },
+          "writes": [
+            {
+              "path": "notes.txt",
+              "content": "partial"
+            }
+          ]
+        },
+        {
+          "outcome": "malformed_result",
+          "writes": [
+            {
+              "path": "more.txt",
+              "content": "partial2"
+            }
+          ]
+        },
+        {
+          "outcome": "malformed_result"
+        }
+      ]
+    },
+    "claude": {
+      "turns": []
+    }
+  },
+  "expect": {
+    "recoveryTurns": 1,
+    "attemptState": "failed",
+    "worktreeFilesPreserved": [
+      "notes.txt",
+      "more.txt"
+    ]
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "id": "E1",
+  "title": "quota with retry-after puts worker in cooldown",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    },
+    {
+      "id": "T2",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "quota_limited",
+          "retryAfterMinutes": 40
+        }
+      ]
+    },
+    "claude": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "cmd": "claim",
+              "args": [
+                "T2"
+              ]
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "task": "T2",
+            "next_action": "implement"
+          }
+        },
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "cmd": "claim",
+              "args": [
+                "T2"
+              ]
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "task": "T2",
+            "next_action": "implement"
+          }
+        },
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "cmd": "claim",
+              "args": [
+                "T2"
+              ]
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "task": "T2",
+            "next_action": "implement"
+          }
+        }
+      ]
+    }
+  },
+  "clock": {
+    "advanceMinutes": [
+      10,
+      20,
+      15
+    ]
+  },
+  "expect": {
+    "codexState": "cooldown",
+    "codexLaunchesBefore40min": 1,
+    "codexLaunchesAfter40min": ">=2",
+    "claudeKeepsWorking": true
+  }
+}

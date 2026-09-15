@@ -1,0 +1,60 @@
+{
+  "id": "E9",
+  "title": "hung turn is cancelled at wall time, children reconciled, outputs preserved",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "config": {
+    "turnWallTimeMinutes": 30
+  },
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "hang",
+          "steps": [
+            {
+              "cmd": "claim",
+              "args": [
+                "T1"
+              ]
+            }
+          ],
+          "writes": [
+            {
+              "path": "wip.txt",
+              "content": "wip"
+            }
+          ]
+        }
+      ]
+    },
+    "claude": {
+      "turns": []
+    }
+  },
+  "clock": {
+    "advanceMinutes": [
+      31
+    ]
+  },
+  "expect": {
+    "turnCancelled": true,
+    "processExited": true,
+    "worktreeFilesPreserved": [
+      "wip.txt"
+    ],
+    "retryRule": "as E5"
+  }
+}

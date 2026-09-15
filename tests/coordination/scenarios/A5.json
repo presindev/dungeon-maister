@@ -1,0 +1,79 @@
+{
+  "id": "A5",
+  "title": "dependency gate and cycle rejection",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    },
+    {
+      "id": "T2",
+      "tier": "B",
+      "deps": [
+        "T1"
+      ]
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "cmd": "claim",
+              "args": [
+                "T2"
+              ],
+              "expectExit": 1
+            },
+            {
+              "cmd": "task",
+              "args": [
+                "propose",
+                "T3",
+                "--deps",
+                "T4"
+              ]
+            },
+            {
+              "cmd": "task",
+              "args": [
+                "propose",
+                "T4",
+                "--deps",
+                "T3"
+              ],
+              "expectExit": 1
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "next_action": "idle"
+          }
+        }
+      ]
+    },
+    "claude": {
+      "turns": []
+    }
+  },
+  "expect": {
+    "claimRefused": [
+      "T2"
+    ],
+    "cycleRejected": true,
+    "tasks": {
+      "T3": "absent-or-rejected",
+      "T4": "absent-or-rejected"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "E4",
+  "title": "permission denial preserved, not retried blindly",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    },
+    {
+      "id": "T2",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "permission_denied",
+          "operation": "dotnet test tests/migration/CSharp"
+        },
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "cmd": "claim",
+              "args": [
+                "T2"
+              ]
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "task": "T2",
+            "next_action": "implement"
+          }
+        }
+      ]
+    },
+    "claude": {
+      "turns": []
+    }
+  },
+  "expect": {
+    "ownerRequestContains": "dotnet test tests/migration/CSharp",
+    "sameTurnRetried": false,
+    "codexGetsT2": true
+  }
+}

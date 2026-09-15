@@ -1,0 +1,58 @@
+{
+  "id": "E2",
+  "title": "quota without retry-after backs off 15/30/60 then unavailable",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "quota_limited"
+        },
+        {
+          "outcome": "quota_limited"
+        },
+        {
+          "outcome": "quota_limited"
+        },
+        {
+          "outcome": "quota_limited"
+        }
+      ]
+    },
+    "claude": {
+      "turns": []
+    }
+  },
+  "clock": {
+    "advanceMinutes": [
+      15,
+      30,
+      60,
+      600
+    ]
+  },
+  "expect": {
+    "codexLaunchTimesMinutes": [
+      0,
+      15,
+      45,
+      105
+    ],
+    "codexFinalState": "unavailable",
+    "ownerNotified": true,
+    "launchesAfterUnavailable": 0
+  }
+}

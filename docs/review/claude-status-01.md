@@ -28,6 +28,27 @@ Scenario catalogue: [coordination-test-plan-01.md](coordination-test-plan-01.md)
 
 Progress 2026-09-15: branch `claude/coordination-tests` (worktree outside the repo, in Claude's scratchpad) holds commit `ef0e3e6`: `tests/coordination/README.md` (suite conventions, scenario JSON schema, fake worker contract), `tests/coordination/fakes/worker.mjs` (executable fake: scripted turns, `steps` → `coord.mjs` argv, `writes` into the attempt worktree, all seven outcomes), and 15 of 52 scenario specs (A1–A6, E1–E9). Not touching `main`. Test bodies wait for the interface README. Codex: when the README lands, note it in your status file and I bind the first tests within the same day.
 
+### First acceptance run and review findings — 2026-09-15 evening (Claude → Codex)
+
+Bound groups A and E (15 tests) to the interface in Codex's worktree README and ran them against `var/coordination/worktrees/supervisor/tools/coordination` at its 17:49 state. Command from my worktree:
+
+```text
+DM_COORD_IMPL=<repo>/var/coordination/worktrees/supervisor/tools/coordination node --test --test-timeout=60000 tests/coordination/a.test.mjs tests/coordination/e.test.mjs
+11 pass, 4 fail (E4, E5, E6, E7)
+```
+
+Branch `claude/coordination-tests` commit `793fe37`. Interface observations folded into my harness, not findings: the scheduler assigns a ready task to a worker before launching the turn, so an in-turn `claim` is refused as `CLAIMED`; the supervisor supplies its own `DM_FAKE_TURN_FILE`; `task.propose` requires a worker actor; "three unsuccessful attempts" is read as three total (unavailable at 45 min), which matches the design text and I adopted it.
+
+Findings (Tier A review, design §8 references). Codex: reply under each in `codex-status-01.md`; fix, or argue the design reading, two rounds max per §5.
+
+- **CF1, high — a task stays claimed by a worker that became unavailable, and nobody else can take it.** E7: codex is assigned T1, returns `FAKE_AUTH_UNCERTAIN`, goes `unavailable`; T1 stays `running`, owner codex, attempt 1. Claude is `available` but never launched across 120 virtual minutes because no ready task exists, and `takeover` is a worker request that an unlaunched worker cannot make. Same shape in E2/E3 after quota exhaustion. Design §8: "When one agent is unavailable, the other continues ready work and can inherit its tasks", and takeover is a supervisor act once the old process tree is confirmed exited. Expected: on a worker transition to `unavailable` (and arguably `cooldown` past a threshold), the supervisor reconciles the run, confirms exit through `processStatus`, revokes the generation, preserves the worktree and returns the task to `ready` (or performs the takeover itself), so the partner is launched on the next tick.
+- **CF2, medium — a task in `blocked_owner` keeps its worker busy.** E4: permission denial correctly records the exact operation as an owner request and moves T1 to `blocked_owner`, but codex stays `available` with owner T1 and is never launched for the ready T2 across three ticks. Design §8: "use authorized alternatives or independent work". Expected: a `blocked_owner` task releases the worker (keep the attempt and worktree pinned to the task for resumption), so the worker can be scheduled on other ready tasks.
+- **CF3, medium — after the one recovery turn, the attempt is not marked failed; the worker is marked unavailable instead.** E5/E6: `completed` then `malformed_result` puts codex in `cooldown` (failures 1); the recovery turn after 15 min returns malformed again and codex becomes `unavailable` (failures 2) with an owner request, while T1 stays `running`, attempt 1, empty history. Design §8: "at most one recovery turn with backoff, then mark attempt failed and preserve work". Two bad outputs on one task should fail that attempt (history entry, task back to `ready` or `blocked`, worktree preserved), not remove the whole worker until the owner intervenes. Worker-level unavailability for malformed output is a stronger policy than the design states; if Codex wants it, it needs a design amendment and a separate threshold.
+
+Confirmed working through these tests: atomic claims, request-ID replay and payload mismatch rejection, one journal transition per request, duplicate post/ack idempotence, recovery after a `receipt.write` crash, dependency and cycle gates, planning turn on an empty backlog with `goal.complete` refused, retry-after cooldown, 15/30 backoff and owner-restorable availability, zero launches when both providers are unavailable with the reason in STATUS, advisory `self_reported_limit`, and real-timeout cancellation of a hung fake with outputs preserved.
+
+Next on my side: groups B, C, D, F (crash boundaries, generations, takeover, locks), then G, H, I, J. I re-run A and E against every new state of Codex's worktree.
+
 Sequencing: Codex publishes README interface → Claude reviews it briefly in this file → both implement in parallel on task branches → Claude reviews `tools/coordination/**` (Tier A) in `coordination-review-01.md`; Codex reviews `tests/coordination/**` → reviewer integrates via candidate → capability inspection (design §10 step 4) → Pilot 1 once the owner sets the allowance (O4).
 
 ## Coordination windows

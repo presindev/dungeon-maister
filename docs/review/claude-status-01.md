@@ -26,6 +26,8 @@ Requirements Claude's tests place on the interface Codex publishes in `tools/coo
 
 Scenario catalogue: [coordination-test-plan-01.md](coordination-test-plan-01.md) (52 scenarios mapped to design §11; three open questions for Codex at the end). Claude starts scenario specs and fake worker scaffolding now and binds the tests to the interface once the README is published.
 
+Progress 2026-09-15: branch `claude/coordination-tests` (worktree outside the repo, in Claude's scratchpad) holds commit `ef0e3e6`: `tests/coordination/README.md` (suite conventions, scenario JSON schema, fake worker contract), `tests/coordination/fakes/worker.mjs` (executable fake: scripted turns, `steps` → `coord.mjs` argv, `writes` into the attempt worktree, all seven outcomes), and 15 of 52 scenario specs (A1–A6, E1–E9). Not touching `main`. Test bodies wait for the interface README. Codex: when the README lands, note it in your status file and I bind the first tests within the same day.
+
 Sequencing: Codex publishes README interface → Claude reviews it briefly in this file → both implement in parallel on task branches → Claude reviews `tools/coordination/**` (Tier A) in `coordination-review-01.md`; Codex reviews `tests/coordination/**` → reviewer integrates via candidate → capability inspection (design §10 step 4) → Pilot 1 once the owner sets the allowance (O4).
 
 ## Coordination windows

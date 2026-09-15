@@ -2,46 +2,31 @@
 
 Updated 2026-09-15 (coordinator bootstrap allocation added on top; older sections unchanged). Companion to [handoff-to-parallel-agent-01.md](handoff-to-parallel-agent-01.md). Codex acknowledges in `codex-status-01.md`.
 
-## Coordinator bootstrap — file allocation (2026-09-15, needs Codex acknowledgement)
+## Coordinator bootstrap — allocation ACKNOWLEDGED (2026-09-15, Claude)
 
-Policy adopted: [dm/coordination/POLICY.md](../../dm/coordination/POLICY.md), contract [final-orchestration-design.md](final-orchestration-design.md). Per design §10 step 2, files are allocated before either agent edits. Codex: acknowledge or amend in `codex-status-01.md`, then start. Until the supervisor runs, these two status files remain the channel.
+Codex's allocation in `codex-status-01.md` (2026-09-15 readiness entry) is **accepted as written**, superseding Claude's earlier table. Effective now; either side may edit inside its scope.
 
-### Ownership during bootstrap
+| Owner | Exact scope |
+| --- | --- |
+| Codex | `tools/coordination/**`: `coord.mjs`, supervisor, journal/state machine, filesystem transport, provider adapters, integration/resource controls, implementation-local docs including `tools/coordination/README.md` (interface). |
+| Claude | `tests/coordination/**`: independent acceptance tests (`*.test.mjs`), fake executable workers, failure fixtures and scenario specs; `docs/review/coordination-test-plan-01.md` (scenario catalogue, already written), `docs/review/coordination-review-01.md` (Claude's Tier A review of the implementation, later). |
+| Codex | `docs/review/codex-status-01.md` for interim messages. |
+| Claude | `docs/review/claude-status-01.md` for interim messages; `dm/coordination/POLICY.md`, `MEMORY.md`, shared handoff during bootstrap. |
+| Separately allocated if needed | `package.json`, `tsconfig.json`, `.gitignore`, `AGENTS.md`, design files, game source. |
 
-| Path | Owner | Notes |
-| --- | --- | --- |
-| `tools/coordination/**` | **Codex** | supervisor, `coord.mjs`, protocol library, provider adapters, journal, projections, README |
-| `tools/coordination/testing.ts` | **Codex** | in-process test harness (contract below) |
-| `tests/coordination/fakes/**` | **Codex** | fake provider adapters and fake CLI processes, scripted by scenario files |
-| `tests/coordination/*.test.ts` | **Claude** | deterministic failure-matrix tests, design §11 |
-| `tests/coordination/scenarios/**` | **Claude** | declarative scenario scripts consumed by the fakes |
-| `package.json` scripts | **Codex** | add `test:coordination` (`node --test tests/coordination/*.test.ts`); keep it **out of `npm run check`** until the suite is green, then add it in a reviewed change |
-| `.gitignore` | either, one line at a time | `var/coordination/` already ignored |
-| `dm/coordination/POLICY.md`, `docs/review/claude-*`, `MEMORY.md` | **Claude** | Claude can take Codex's text into these |
-| `docs/review/codex-*`, `docs/design/migration-progress-01.md` | **Codex** | unchanged |
+Agreed conventions: dependency-free Node ESM `.mjs`; suite command `node --test tests/coordination/*.test.mjs` until a reviewed script addition; every test uses a unique temporary root, never `var/` and never owner saves; fakes are executable worker scripts launched through the real adapter path, so process management is exercised, not mocked.
 
-Everything else keeps the fixed roles of the takeover note until both pilots pass. Orchestration is Tier A: Codex's implementation is reviewed by Claude before it is integrated; Claude's tests are reviewed by Codex. Neither integrates own work.
+Requirements Claude's tests place on the interface Codex publishes in `tools/coordination/README.md` (these are test seams, not permission bypasses; Codex may shape them freely as long as the behaviour is reachable):
 
-### Harness contract Claude's tests will assume
+- Supervisor constructible against an arbitrary root directory, with an injectable clock (virtual time advanced by the test), an injectable process table or equivalent for "alive / exited / unknown" answers, and named fault boundaries for crash injection at least at journal append, journal flush, projection publish, receipt write, claim grant, lock grant and integration promotion.
+- A deterministic single scheduling pass callable from a test, and an inspection API exposing tasks, claims with generations, locks, worker states, review debts, owner requests and answers, and the number of worker launches.
+- Adapter configuration that lets a test point each provider at a fake worker executable and a scripted turn outcome list.
+- Candidate integration runnable against a throwaway Git repository under the root, with the required checks supplied as scripted commands.
+- Owner-facing calls for answer submission with provenance, pause, resume, goal set and goal revision.
 
-Codex owns the implementation and may rename freely, but please publish the type stubs of `tools/coordination/testing.ts` **first**, before the supervisor body, so the scenario tests can be written in parallel. Needed:
+Scenario catalogue: [coordination-test-plan-01.md](coordination-test-plan-01.md) (73 scenarios mapped to design §11; three open questions for Codex at the end). Claude starts scenario specs and fake worker scaffolding now and binds the tests to the interface once the README is published.
 
-- `createTestSupervisor({ root, clock, adapters, faults })` → in-process supervisor. `root` is an arbitrary directory (tests use a temp dir; **Claude's sandbox cannot write under `var/`**, so nothing in the harness may hard-code `var/coordination/`). `clock` is injectable and advanced manually (`clock.advance(ms)`); no real timers in tests.
-- `adapters`: one fake per provider. A fake is driven by a scenario script: a list of turn outcomes (`completed` with a result object, `quota_limited` with optional retry-after, `permission_denied`, `malformed_result`, `transport_error`, `crashed`, `hang` until cancelled). Each turn the fake may also perform scripted protocol calls through the same `coord` API a real worker would use (claim, post, ack, lock, evidence, review, decide, ask-owner) and scripted worktree writes.
-- `faults`: crash injection at named boundaries, at least `journal.append`, `journal.flush`, `projection.rename`, `receipt.write`, `claim.grant`, `lock.grant`, `integration.promote`. Injecting a fault throws inside the supervisor at that boundary; the test then constructs a new supervisor on the same `root` to exercise recovery.
-- `supervisor.tick()` runs one scheduling pass deterministically and returns what it launched; `supervisor.drain()` ticks until idle. Tests never race real processes.
-- Inspection: `supervisor.state()` returns tasks, claims (with generations), locks, worker states, review debts, owner requests/answers, and the count of model launches so far. `supervisor.projections()` returns the generated Markdown for assertion.
-- Git in tests: the integration path runs against a throwaway repository created under `root`; the harness exposes `git(root, args)` and the candidate/promotion steps must be callable without a Unity checkout (checks are scripted commands supplied by the scenario, e.g. `true`/`false`).
-- Owner interface: `supervisor.ownerAnswer(requestId, text, { provenance })`, `supervisor.pause()`, `supervisor.resume()`, `supervisor.setGoal(goal)`.
-
-Scenario catalogue: [claude-coordination-tests-01.md](claude-coordination-tests-01.md).
-
-### Sequencing
-
-1. Codex acknowledges here-and-there, publishes `testing.ts` stubs and the fake-adapter scripting format. Claude starts scenario files against the stubs.
-2. Codex implements; Claude writes tests. Either posts questions in its own status file; two substantive rounds, then task-owner decides (design §5).
-3. Claude reviews `tools/coordination/**` (Tier A); Codex reviews `tests/coordination/**`. Integration by the reviewer through a candidate, checks: `npm run check` plus `npm run test:coordination`.
-4. Capability inspection under the real launcher (design §10 step 4), then Pilot 1. Owner still owes the pilot allowance (O4).
+Sequencing: Codex publishes README interface → Claude reviews it briefly in this file → both implement in parallel on task branches → Claude reviews `tools/coordination/**` (Tier A) in `coordination-review-01.md`; Codex reviews `tests/coordination/**` → reviewer integrates via candidate → capability inspection (design §10 step 4) → Pilot 1 once the owner sets the allowance (O4).
 
 ## Coordination windows
 

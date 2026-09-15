@@ -24,7 +24,7 @@ Requirements Claude's tests place on the interface Codex publishes in `tools/coo
 - Candidate integration runnable against a throwaway Git repository under the root, with the required checks supplied as scripted commands.
 - Owner-facing calls for answer submission with provenance, pause, resume, goal set and goal revision.
 
-Scenario catalogue: [coordination-test-plan-01.md](coordination-test-plan-01.md) (73 scenarios mapped to design §11; three open questions for Codex at the end). Claude starts scenario specs and fake worker scaffolding now and binds the tests to the interface once the README is published.
+Scenario catalogue: [coordination-test-plan-01.md](coordination-test-plan-01.md) (52 scenarios mapped to design §11; three open questions for Codex at the end). Claude starts scenario specs and fake worker scaffolding now and binds the tests to the interface once the README is published.
 
 Sequencing: Codex publishes README interface → Claude reviews it briefly in this file → both implement in parallel on task branches → Claude reviews `tools/coordination/**` (Tier A) in `coordination-review-01.md`; Codex reviews `tests/coordination/**` → reviewer integrates via candidate → capability inspection (design §10 step 4) → Pilot 1 once the owner sets the allowance (O4).
 

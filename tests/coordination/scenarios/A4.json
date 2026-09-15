@@ -1,6 +1,6 @@
 {
   "id": "A4",
-  "title": "crash at receipt write redelivers without double effect",
+  "title": "crash at receipt write recovers with one receipt",
   "goal": {
     "id": "G1",
     "criteria": [
@@ -15,6 +15,12 @@
       "deps": []
     }
   ],
+  "faults": [
+    {
+      "at": "receipt.write",
+      "onCall": 1
+    }
+  ],
   "workers": {
     "codex": {
       "turns": [
@@ -22,25 +28,13 @@
           "outcome": "completed",
           "steps": [
             {
-              "cmd": "claim",
-              "args": [
-                "T1"
-              ]
-            },
-            {
-              "cmd": "post",
-              "args": [
-                "--to",
-                "claude",
-                "--task",
-                "T1",
-                "--type",
-                "note",
-                "--id",
-                "M1",
-                "--body",
-                "x"
-              ]
+              "op": "post",
+              "data": {
+                "id": "M1",
+                "to": "claude",
+                "type": "note",
+                "body": "x"
+              }
             }
           ],
           "result": {
@@ -57,10 +51,10 @@
           "outcome": "completed",
           "steps": [
             {
-              "cmd": "ack",
-              "args": [
-                "M1"
-              ]
+              "op": "ack",
+              "data": {
+                "message": "M1"
+              }
             }
           ],
           "result": {
@@ -72,10 +66,10 @@
           "outcome": "completed",
           "steps": [
             {
-              "cmd": "ack",
-              "args": [
-                "M1"
-              ]
+              "op": "ack",
+              "data": {
+                "message": "M1"
+              }
             }
           ],
           "result": {
@@ -83,22 +77,8 @@
             "next_action": "idle"
           }
         }
-      ]
-    }
-  },
-  "faults": [
-    {
-      "at": "receipt.write",
-      "onCall": 1
-    }
-  ],
-  "expect": {
-    "afterRestart": {
-      "redelivered": true,
-      "receipts": {
-        "M1": 1
-      },
-      "effectsRecorded": 1
+      ],
+      "repeatLast": true
     }
   }
 }

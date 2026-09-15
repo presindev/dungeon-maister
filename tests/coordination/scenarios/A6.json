@@ -19,14 +19,8 @@
             "next_action": "plan"
           }
         }
-      ]
-    },
-    "claude": {
-      "turns": []
+      ],
+      "repeatLast": true
     }
-  },
-  "expect": {
-    "nextLaunchKind": "planning",
-    "goalComplete": false
   }
 }

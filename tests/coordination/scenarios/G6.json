@@ -1,0 +1,22 @@
+{
+  "id": "G6",
+  "title": "exception disabled blocks Tier B solo integration",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "status": "draft",
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "config": {
+    "solo": false
+  }
+}

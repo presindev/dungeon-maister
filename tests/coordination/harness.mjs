@@ -1,0 +1,145 @@
+// Test harness for the coordinator acceptance suite. Binds to tools/coordination/README.md ("Test entry point").
+// Implementation directory: DM_COORD_IMPL, else ../../tools/coordination relative to this file.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const IMPL_DIR = process.env.DM_COORD_IMPL ? path.resolve(process.env.DM_COORD_IMPL) : path.resolve(here, '../../tools/coordination');
+export const FAKE = path.join(here, 'fakes', 'worker.mjs');
+export const SCENARIOS = path.join(here, 'scenarios');
+
+let implPromise;
+export function loadImpl() {
+  implPromise ??= import(pathToFileURL(path.join(IMPL_DIR, 'supervisor.mjs')).href);
+  return implPromise;
+}
+
+export function makeClock(startMs = Date.UTC(2026, 8, 15)) {
+  let now = startMs;
+  return { fn: () => now, now: () => now, advanceMinutes: (m) => { now += m * 60_000; }, advanceMs: (ms) => { now += ms; } };
+}
+
+export function readScenario(id) {
+  return JSON.parse(fs.readFileSync(path.join(SCENARIOS, `${id}.json`), 'utf8'));
+}
+
+/** Opens a scenario: fresh temp root, fake adapters for every scripted worker, injectable clock/process table/faults. */
+export async function openScenario(id, options = {}) {
+  const { createSupervisor } = await loadImpl();
+  const scenario = readScenario(id);
+  const scenarioPath = path.join(SCENARIOS, `${id}.json`);
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), `dm-coord-${id}-`));
+  const clock = makeClock();
+  const processes = new Map();            // worker -> alive | exited | unknown
+  const faults = [...(scenario.faults ?? [])];
+  const faultCalls = {};
+  const faultLog = [];
+  const fault = async (name, detail) => {
+    faultCalls[name] = (faultCalls[name] ?? 0) + 1;
+    faultLog.push({ name, call: faultCalls[name], detail });
+    for (const f of faults) {
+      if (f.at === name && (f.onCall ?? 1) === faultCalls[name] && !f.fired) { f.fired = true; throw new Error(`injected fault at ${name}`); }
+    }
+  };
+  const adapters = {};
+  for (const w of Object.keys(scenario.workers ?? {})) {
+    adapters[w] = {
+      kind: 'fake', command: process.execPath, args: [FAKE],
+      env: { DM_FAKE_SCENARIO: scenarioPath, DM_FAKE_WORKER: w, DM_FAKE_TURN_FILE: path.join(root, `turn-${w}`) },
+      timeoutMs: scenario.config?.turnTimeoutMs ?? 5_000, maxOutputBytes: 1 << 20,
+      ...(scenario.adapters?.[w] ?? {}),
+    };
+  }
+  const solo = options.solo ?? scenario.config?.solo ?? true;
+  const open = () => createSupervisor({
+    root, clock: clock.fn, adapters, solo, fault,
+    processStatus: async (identity) => processes.get(identity?.worker) ?? processes.get('*') ?? 'exited',
+  });
+  const ctx = {
+    id, scenario, root, clock, processes, faults, faultLog,
+    s: await open(),
+    seq: 0,
+    nextId(prefix = 'H') { ctx.seq += 1; return `${prefix}-${ctx.seq}`; },
+    async owner(op, data, extra = {}) {
+      const goal = ctx.s.status().goal;
+      const env = { id: ctx.nextId('O'), actor: 'owner', op, data, ...extra };
+      if (goal && !('goal' in extra) && !['goal.set', 'pause', 'resume', 'worker.available'].includes(op)) { env.goal = goal.id; env.version = goal.version; }
+      return ctx.s.request(env);
+    },
+    async setup() {
+      const g = scenario.goal ?? { id: 'G1', criteria: ['c1'] };
+      const r = await ctx.s.request({ id: ctx.nextId('O'), actor: 'owner', op: 'goal.set', data: { id: g.id, criteria: g.criteria, provenance: `scenario ${id}` } });
+      if (!r.ok) throw new Error(`goal.set failed: ${JSON.stringify(r.error)}`);
+      const proposer = scenario.config?.proposer ?? Object.keys(scenario.workers ?? {})[0] ?? 'codex';
+      for (const t of scenario.tasks ?? []) {
+        const pr = await ctx.s.request({ id: ctx.nextId('P'), actor: proposer, goal: g.id, version: 1, op: 'task.propose',
+          data: { id: t.id, title: t.title ?? t.id, tier: t.tier ?? 'B', impact: t.impact ?? 'documentation', deps: t.deps ?? [], criteria: t.criteria ?? ['check'], requiredChecks: t.requiredChecks ?? ['unit'] } });
+        if (!pr.ok && !t.expectRejected) throw new Error(`task.propose ${t.id} failed: ${JSON.stringify(pr.error)}`);
+      }
+      await ctx.s.tick();   // reconciliation-only pass required after a fresh open
+      return ctx;
+    },
+    async round(n = 1) { for (let i = 0; i < n; i++) { await ctx.s.tick(); await ctx.s.drain(); } return ctx.s.status(); },
+    async advance(minutes) { clock.advanceMinutes(minutes); return ctx.s.status(); },
+    async reopen() {
+      try { await ctx.s.close(); } catch { /* crashed supervisors may already be unusable */ }
+      ctx.s = await open();
+      await ctx.s.tick(); // reconciliation-only
+      return ctx.s;
+    },
+    fakeLog(worker) {
+      const f = path.join(root, 'fake-log', `${worker}.jsonl`);
+      if (!fs.existsSync(f)) return [];
+      return fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    },
+    turnCount(worker) { return ctx.fakeLog(worker).filter((e) => e.event === 'start').length; },
+    async claimAs(worker, task, extra = {}) {
+      const goal = ctx.s.status().goal;
+      return ctx.s.request({ id: extra.id ?? ctx.nextId(`C-${worker}`), actor: worker, goal: goal.id, version: goal.version, op: 'claim', data: { task }, ...extra.envelope });
+    },
+    async proposeAs(worker, t) {
+      const goal = ctx.s.status().goal;
+      return ctx.s.request({ id: ctx.nextId(`P-${worker}`), actor: worker, goal: goal.id, version: goal.version, op: 'task.propose',
+        data: { id: t.id, title: t.title ?? t.id, tier: t.tier ?? 'B', impact: t.impact ?? 'documentation', deps: t.deps ?? [], criteria: t.criteria ?? ['check'], requiredChecks: t.requiredChecks ?? ['unit'] } });
+    },
+    journalPath() { return path.join(root, 'var', 'coordination', 'journal', 'events.jsonl'); },
+    projectionDir() { return path.join(root, 'dm', 'coordination'); },
+    async cleanup() { try { await ctx.s.close(); } catch { /* ignore */ } if (!process.env.DM_COORD_KEEP) fs.rmSync(root, { recursive: true, force: true }); },
+  };
+  return ctx;
+}
+
+// ---- shape-tolerant accessors over status() ----
+export function asList(x) { if (!x) return []; return Array.isArray(x) ? x : Object.values(x); }
+/** Current attempt(s) of a task: the live claim, if any. Shape observed: state.claims[task] = {owner, attempt, generation, worktree}. */
+export function attemptsOf(state, task) {
+  const c = state.claims?.[task];
+  if (c && !Array.isArray(c) && typeof c === 'object' && ('owner' in c || 'attempt' in c)) return [{ task, ...c }];
+  if (Array.isArray(c)) return c;
+  const t = taskOf(state, task);
+  return asList(t?.attempts);
+}
+/** True when the task records a failed attempt (in its history or current state). */
+export function attemptFailed(state, task) {
+  const t = taskOf(state, task);
+  if (!t) return false;
+  if (/fail|abort/i.test(String(t.state ?? ''))) return true;
+  return asList(t.history).some((h) => /fail|abort/i.test(JSON.stringify(h)));
+}
+/** Worktree of a task's attempt N (current or historical). */
+export function worktreeOf(state, task, attempt) {
+  const t = taskOf(state, task);
+  if (!t) return undefined;
+  if (attempt === undefined || t.attempt === attempt) return t.worktree ?? state.claims?.[task]?.worktree;
+  const h = asList(t.history).find((x) => x.attempt === attempt);
+  return h?.worktree;
+}
+export function taskOf(state, task) { return state.tasks?.[task] ?? asList(state.tasks).find((x) => x.id === task); }
+export function workerOf(state, w) { return state.workers?.[w] ?? asList(state.workers).find((x) => x.id === w || x.name === w); }
+export function workerState(state, w) { const x = workerOf(state, w); return x?.state ?? x?.status ?? x?.availability; }
+export function messagesOf(state, id) { return asList(state.messages).filter((m) => m.id === id); }
+export function receiptsOf(state, id) { return asList(state.receipts).filter((r) => r.message === id || r.messageId === id); }
+export function stepResponses(log, op) { return log.filter((e) => e.event === 'step' && e.op === op).map((e) => e.response); }
+export function isFailed(attempt) { const s = String(attempt?.state ?? attempt?.status ?? '').toLowerCase(); return /fail|abort|revok/.test(s); }

@@ -1,0 +1,19 @@
+{
+  "id": "I5",
+  "title": "pause stops launches and promotions",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "status": "draft",
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ]
+}

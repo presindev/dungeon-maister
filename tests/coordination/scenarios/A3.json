@@ -1,6 +1,6 @@
 {
   "id": "A3",
-  "title": "duplicate message delivery processed once",
+  "title": "duplicate message and duplicate ack processed once",
   "goal": {
     "id": "G1",
     "criteria": [
@@ -22,40 +22,24 @@
           "outcome": "completed",
           "steps": [
             {
-              "cmd": "claim",
-              "args": [
-                "T1"
-              ]
+              "op": "post",
+              "data": {
+                "id": "M-fixed",
+                "to": "claude",
+                "type": "note",
+                "body": "x"
+              },
+              "id": "RP-1"
             },
             {
-              "cmd": "post",
-              "args": [
-                "--to",
-                "claude",
-                "--task",
-                "T1",
-                "--type",
-                "note",
-                "--id",
-                "M-fixed",
-                "--body",
-                "hello"
-              ]
-            },
-            {
-              "cmd": "post",
-              "args": [
-                "--to",
-                "claude",
-                "--task",
-                "T1",
-                "--type",
-                "note",
-                "--id",
-                "M-fixed",
-                "--body",
-                "hello"
-              ]
+              "op": "post",
+              "data": {
+                "id": "M-fixed",
+                "to": "claude",
+                "type": "note",
+                "body": "x"
+              },
+              "id": "RP-1"
             }
           ],
           "result": {
@@ -72,28 +56,26 @@
           "outcome": "completed",
           "steps": [
             {
-              "cmd": "ack",
-              "args": [
-                "M-fixed"
-              ]
+              "op": "ack",
+              "data": {
+                "message": "M-fixed"
+              },
+              "id": "RA-1"
+            },
+            {
+              "op": "ack",
+              "data": {
+                "message": "M-fixed"
+              },
+              "id": "RA-1"
             }
           ],
           "result": {
             "status": "yielded",
-            "task": null,
             "next_action": "idle"
           }
         }
       ]
     }
-  },
-  "expect": {
-    "messages": {
-      "M-fixed": 1
-    },
-    "receipts": {
-      "M-fixed": 1
-    },
-    "claudeSideEffects": 1
   }
 }

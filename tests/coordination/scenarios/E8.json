@@ -20,14 +20,6 @@
       "turns": [
         {
           "outcome": "completed",
-          "steps": [
-            {
-              "cmd": "claim",
-              "args": [
-                "T1"
-              ]
-            }
-          ],
           "result": {
             "status": "yielded",
             "task": "T1",
@@ -40,17 +32,11 @@
           "result": {
             "status": "yielded",
             "task": "T1",
-            "next_action": "implement"
+            "next_action": "continue"
           }
         }
-      ]
-    },
-    "claude": {
-      "turns": []
+      ],
+      "repeatLast": true
     }
-  },
-  "expect": {
-    "codexStateAfterTurn1": "available",
-    "codexLaunches": 2
   }
 }

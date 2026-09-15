@@ -19,20 +19,27 @@
     "codex": {
       "turns": [
         {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "implement"
+          },
+          "writes": [
+            {
+              "path": "notes.txt",
+              "content": "p"
+            }
+          ]
+        },
+        {
           "outcome": "transport_error"
         },
         {
           "outcome": "transport_error"
         }
-      ]
-    },
-    "claude": {
-      "turns": []
+      ],
+      "repeatLast": true
     }
-  },
-  "expect": {
-    "recoveryTurns": 1,
-    "attemptState": "failed",
-    "counterSeparateFromMalformed": true
   }
 }

@@ -26,21 +26,22 @@
         {
           "outcome": "quota_limited",
           "retryAfterMinutes": 40
+        },
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "implement"
+          }
         }
-      ]
+      ],
+      "repeatLast": true
     },
     "claude": {
       "turns": [
         {
           "outcome": "completed",
-          "steps": [
-            {
-              "cmd": "claim",
-              "args": [
-                "T2"
-              ]
-            }
-          ],
           "result": {
             "status": "yielded",
             "task": "T2",
@@ -49,50 +50,14 @@
         },
         {
           "outcome": "completed",
-          "steps": [
-            {
-              "cmd": "claim",
-              "args": [
-                "T2"
-              ]
-            }
-          ],
           "result": {
             "status": "yielded",
             "task": "T2",
-            "next_action": "implement"
-          }
-        },
-        {
-          "outcome": "completed",
-          "steps": [
-            {
-              "cmd": "claim",
-              "args": [
-                "T2"
-              ]
-            }
-          ],
-          "result": {
-            "status": "yielded",
-            "task": "T2",
-            "next_action": "implement"
+            "next_action": "continue"
           }
         }
-      ]
+      ],
+      "repeatLast": true
     }
-  },
-  "clock": {
-    "advanceMinutes": [
-      10,
-      20,
-      15
-    ]
-  },
-  "expect": {
-    "codexState": "cooldown",
-    "codexLaunchesBefore40min": 1,
-    "codexLaunchesAfter40min": ">=2",
-    "claudeKeepsWorking": true
   }
 }

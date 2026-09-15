@@ -1,0 +1,25 @@
+{
+  "id": "B1-journal-flush",
+  "title": "crash at journal.flush then restart is atomic",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "status": "draft",
+  "faults": [
+    {
+      "at": "journal.flush",
+      "onCall": 1
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ]
+}

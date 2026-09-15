@@ -1,0 +1,13 @@
+{
+  "id": "J3",
+  "title": "idle costs no launches",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "status": "draft",
+  "tasks": []
+}

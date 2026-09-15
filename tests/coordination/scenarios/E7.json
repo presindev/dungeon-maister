@@ -15,39 +15,27 @@
       "deps": []
     }
   ],
-  "adapters": {
-    "codex": {
-      "billingMode": "unknown"
-    }
-  },
   "workers": {
     "codex": {
       "turns": [
         {
+          "outcome": "auth_uncertain"
+        }
+      ],
+      "repeatLast": true
+    },
+    "claude": {
+      "turns": [
+        {
           "outcome": "completed",
-          "steps": [
-            {
-              "cmd": "claim",
-              "args": [
-                "T1"
-              ]
-            }
-          ],
           "result": {
             "status": "yielded",
             "task": "T1",
             "next_action": "implement"
           }
         }
-      ]
-    },
-    "claude": {
-      "turns": []
+      ],
+      "repeatLast": true
     }
-  },
-  "expect": {
-    "codexState": "unavailable",
-    "codexLaunches": 0,
-    "alternateAdapterUsed": false
   }
 }

@@ -20,39 +20,9 @@
       "turns": [
         {
           "outcome": "quota_limited"
-        },
-        {
-          "outcome": "quota_limited"
-        },
-        {
-          "outcome": "quota_limited"
-        },
-        {
-          "outcome": "quota_limited"
         }
-      ]
-    },
-    "claude": {
-      "turns": []
+      ],
+      "repeatLast": true
     }
-  },
-  "clock": {
-    "advanceMinutes": [
-      15,
-      30,
-      60,
-      600
-    ]
-  },
-  "expect": {
-    "codexLaunchTimesMinutes": [
-      0,
-      15,
-      45,
-      105
-    ],
-    "codexFinalState": "unavailable",
-    "ownerNotified": true,
-    "launchesAfterUnavailable": 0
   }
 }

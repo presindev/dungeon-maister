@@ -1,0 +1,25 @@
+{
+  "id": "B1-lock-grant",
+  "title": "crash at lock.grant then restart is atomic",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "status": "draft",
+  "faults": [
+    {
+      "at": "lock.grant",
+      "onCall": 1
+    }
+  ],
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ]
+}

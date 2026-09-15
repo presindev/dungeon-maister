@@ -29,29 +29,14 @@
         },
         {
           "outcome": "completed",
-          "steps": [
-            {
-              "cmd": "claim",
-              "args": [
-                "T2"
-              ]
-            }
-          ],
           "result": {
             "status": "yielded",
             "task": "T2",
             "next_action": "implement"
           }
         }
-      ]
-    },
-    "claude": {
-      "turns": []
+      ],
+      "repeatLast": true
     }
-  },
-  "expect": {
-    "ownerRequestContains": "dotnet test tests/migration/CSharp",
-    "sameTurnRetried": false,
-    "codexGetsT2": true
   }
 }

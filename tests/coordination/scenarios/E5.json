@@ -1,6 +1,6 @@
 {
   "id": "E5",
-  "title": "malformed result: reconcile, one recovery turn, then failed attempt with work preserved",
+  "title": "malformed result: one recovery turn then failed attempt, work preserved",
   "goal": {
     "id": "G1",
     "criteria": [
@@ -20,14 +20,6 @@
       "turns": [
         {
           "outcome": "completed",
-          "steps": [
-            {
-              "cmd": "claim",
-              "args": [
-                "T1"
-              ]
-            }
-          ],
           "result": {
             "status": "yielded",
             "task": "T1",
@@ -52,18 +44,8 @@
         {
           "outcome": "malformed_result"
         }
-      ]
-    },
-    "claude": {
-      "turns": []
+      ],
+      "repeatLast": true
     }
-  },
-  "expect": {
-    "recoveryTurns": 1,
-    "attemptState": "failed",
-    "worktreeFilesPreserved": [
-      "notes.txt",
-      "more.txt"
-    ]
   }
 }

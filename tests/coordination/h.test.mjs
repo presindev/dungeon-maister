@@ -128,3 +128,22 @@ test('C3 a review authorization for commit X cannot integrate branch state Y', a
     assert.equal(r.head(), base, 'main unchanged');
   } finally { await ctx.cleanup(); }
 });
+
+test('H7 crash at integration.promote: after restart main is unchanged, the candidate is kept, the task is not lost', async () => {
+  const { ctx, r } = await twoWorkers('H7');
+  try {
+    const base = r.head();
+    const sha = r.branch('task/T1', { 'docs/T1.md': 'x\n' });
+    ctx.faults.push({ at: 'integration.promote', onCall: 1 });
+    const res = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha, paths: r.changedPaths(sha) });
+    assert.ok(!res.integ?.ok, 'integration did not complete');
+    assert.equal(r.head(), base, 'main unchanged');
+    await ctx.reopen();
+    const st = await ctx.round();
+    assert.equal(r.head(), base, 'main still unchanged after restart');
+    const integ = Object.values(st.integrations);
+    assert.ok(integ.some((i) => i.state === 'failed' || /quarantin|recover/i.test(JSON.stringify(st.quarantine) + JSON.stringify(st.ownerRequests))), 'interrupted integration is failed or quarantined with an owner request');
+    assert.ok(['review', 'integrating', 'running'].includes(st.tasks.T1.state), 'task not lost');
+    assert.deepEqual(ctx.invariants(), []);
+  } finally { await ctx.cleanup(); }
+});

@@ -104,3 +104,21 @@ test('G6 with the solo exception disabled, Tier B also waits for review', async 
     assert.equal(r.head(), base, 'main unchanged');
   } finally { await ctx.cleanup(); }
 });
+
+test('G7 review findings return the task to its author for a fixing turn (CF7)', async () => {
+  const ctx = await openScenario('G7');
+  try {
+    await ctx.setup();
+    await ctx.round();                                // codex→T1
+    const rq = await ctx.attemptRequest('codex', 'T1', 'review.request', { commit: 'a'.repeat(40), paths: ['packages/engine-csharp/Runtime/Engine.cs'], impact: 'engine' });
+    assert.ok(rq.ok, JSON.stringify(rq));
+    const rv = await ctx.attemptRequest('claude', 'T1', 'review', { commit: 'a'.repeat(40), approved: false, findings: ['off-by-one in Act'] });
+    assert.ok(rv.ok, JSON.stringify(rv));
+    const before = ctx.turnCount('codex');
+    const st = await ctx.round(2);
+    assert.ok(ctx.turnCount('codex') > before, 'author relaunched to fix findings');
+    const last = ctx.fakeLog('codex').filter((e) => e.event === 'start').at(-1);
+    assert.equal(last.context.task, 'T1', 'fixing turn carries the task context');
+    assert.ok(['running', 'review'].includes(st.tasks.T1.state));
+  } finally { await ctx.cleanup(); }
+});

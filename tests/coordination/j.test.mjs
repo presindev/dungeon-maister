@@ -49,3 +49,29 @@ test('J3 idle costs nothing: an empty backlog gets at most one planning turn, th
     assert.equal(ctx.s.status().launches, after, 'no repeated planning launches while the planner proposes nothing');
   } finally { await ctx.cleanup(); }
 });
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+test('J4 a stale singleton left by a dead supervisor is taken over on reopen and journaled (CF12)', async () => {
+  const ctx = await openScenario('J4');
+  try {
+    await ctx.setup();
+    const seq = ctx.s.status().seq;
+    // simulate a crash: the lock directory stays, its owner pid is dead
+    const lockDir = path.join(ctx.root, 'var', 'coordination', 'supervisor.lock');
+    assert.ok(fs.existsSync(lockDir), 'singleton lock exists while running');
+    ctx.s.closed = true;                              // abandon without close(); do not release the lock
+    const dead = spawnSync(process.execPath, ['-e', 'process.exit(0)']).pid;
+    fs.writeFileSync(path.join(lockDir, 'owner.json'), JSON.stringify({ pid: dead, token: 'dead-token' }));
+    const { createSupervisor } = await loadImpl();
+    let s2 = null;
+    try { s2 = await createSupervisor({ root: ctx.root, clock: ctx.clock.fn, adapters: {}, solo: true, fault: async () => {}, processStatus: async () => 'exited' }); }
+    catch (e) { assert.fail(`reopen after a dead owner should recover the singleton, got: ${e.message}`); }
+    ctx.s = s2;
+    await ctx.s.tick();
+    assert.ok(ctx.s.status().seq > seq, 'journal continued after takeover of the stale lock');
+    const journal = fs.readFileSync(ctx.journalPath(), 'utf8');
+    assert.match(journal, /singleton|stale|lock/i, 'stale-lock takeover journaled');
+  } finally { await ctx.cleanup(); }
+});

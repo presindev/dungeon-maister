@@ -121,3 +121,25 @@ test('I6 completion: criteria evidenced, task integrated and reviewed, owner tes
     assert.match(status, /complete/i);
   } finally { await ctx.cleanup(); }
 });
+
+test('I7 tasks and claims survive a goal revision: carried over or explicitly cancelled, never orphaned (CF6)', async () => {
+  const ctx = await openScenario('I7');
+  try {
+    await ctx.setup();
+    await ctx.round();                                // codex→T1, claude→T2
+    const rev = await ctx.owner('goal.revise', { criteria: ['c1', 'c2', 'c3'], provenance: 'owner' });
+    assert.ok(rev.ok);
+    const st = await ctx.round(3);
+    for (const id of ['T1', 'T2']) {
+      const t = st.tasks[id];
+      const carried = t.version === st.goal.version && ['ready', 'running', 'review'].includes(t.state);
+      const cancelled = t.state === 'cancelled' && !st.claims[id];
+      assert.ok(carried || cancelled, `${id} is carried over or cancelled, not orphaned: ${JSON.stringify({ state: t.state, version: t.version, claim: st.claims[id] })}`);
+    }
+    assert.deepEqual(ctx.invariants(), []);
+    const p = await ctx.proposeAs('codex', { id: 'T3' });
+    assert.ok(p.ok, 'new tasks can be proposed under the new version');
+    const after = await ctx.round(2);
+    assert.ok(after.launches > st.launches || Object.values(after.claims).length >= 1, 'workers are not stuck WORKER_BUSY on orphaned claims');
+  } finally { await ctx.cleanup(); }
+});

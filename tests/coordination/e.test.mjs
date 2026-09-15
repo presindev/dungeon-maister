@@ -139,3 +139,40 @@ test('E9 hung turn is cancelled at wall time; process gone, outputs preserved', 
     assert.equal(workerState(state, 'codex') === 'running', false);
   } finally { await ctx.cleanup(); }
 });
+
+test('E10 run allowance and pacing: a yielding worker is not relaunched every tick, and the allowance stops launches (CF13)', async () => {
+  const ctx = await openScenario('E10');
+  try {
+    await ctx.setup();
+    // Option name proposed in coordination-review-01.md §4 Q3; Codex may rename, the behaviour is what matters.
+    const st0 = await ctx.round(5);                   // five ticks, no virtual time passing
+    assert.ok(st0.launches <= 1, `no relaunch of the same yielding worker within the minimum interval: ${st0.launches} launches after 5 immediate ticks`);
+    let launches = st0.launches;
+    for (let i = 0; i < 10; i++) { ctx.clock.advanceMinutes(5); await ctx.round(); }
+    const st = ctx.s.status();
+    assert.ok(st.launches <= 3, `allowance of 3 turns per worker respected: ${st.launches}`);
+    assert.ok(st.launches > launches, 'turns did continue after the interval');
+    assert.ok(asList(st.ownerRequests).some((r) => /allowance|budget|turns/i.test(JSON.stringify(r))) || /allowance/i.test(fs.readFileSync(path.join(ctx.projectionDir(), 'STATUS.md'), 'utf8')), 'reaching the allowance is reported');
+  } finally { await ctx.cleanup(); }
+});
+
+test('E11 after the owner answers a permission request the task resumes; meanwhile the worker took other work (CF2, CF8)', async () => {
+  const ctx = await openScenario('E11');
+  try {
+    await ctx.setup();
+    let st = await ctx.round();                       // codex on T1: permission denied → blocked_owner
+    assert.equal(st.tasks.T1.state, 'blocked_owner');
+    st = await ctx.round();
+    assert.ok(ctx.turnCount('codex') >= 2 && attemptsOf(st, 'T2').length === 1, 'worker freed for T2 while T1 waits on the owner');
+    const q = Object.values(st.ownerRequests).find((r) => asList(r.tasks).includes('T1'));
+    assert.ok(q, 'permission request names T1');
+    const a = await ctx.owner('owner-answer', { id: 'A1', question: q.id, text: 'granted: dotnet test allowed', provenance: 'owner' });
+    assert.ok(a.ok, JSON.stringify(a));
+    st = ctx.s.status();
+    assert.deepEqual(ctx.invariants(), [], 'no claimed-but-ready task after the answer');
+    assert.notEqual(st.tasks.T1.state, 'blocked_owner');
+    const before = ctx.turnCount('codex');
+    st = await ctx.round(3);
+    assert.ok(ctx.turnCount('codex') > before, 'codex launched again after the answer');
+  } finally { await ctx.cleanup(); }
+});

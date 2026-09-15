@@ -114,6 +114,15 @@ add({ id: 'J1', title: 'second supervisor on same root refused', goal: G, tasks:
 add({ id: 'J2', title: 'restart reconciles before scheduling', goal: G, tasks: [T('T1')], workers: one });
 add({ id: 'J3', title: 'idle costs no launches', goal: G, tasks: [], workers: one });
 
+// Pins for review findings (coordination-review-01.md §3)
+add({ id: 'E10', title: 'run allowance and pacing are enforced', goal: G, tasks: [T('T1')], allowance: { turnsPerWorker: 3, windowMinutes: 240, minIntervalMinutes: 1 }, workers: one });
+add({ id: 'E11', title: 'permission answer resumes the task and frees the worker meanwhile', goal: G, tasks: [T('T1'), T('T2')],
+  workers: { codex: { turns: [turn('permission_denied', { operation: 'dotnet test' }), turn('completed', { result: yielding })], repeatLast: true } } });
+add({ id: 'G7', title: 'review findings return the task to its author', goal: G, tasks: [T('T1', 'A', [], { impact: 'engine' })], workers: both });
+add({ id: 'I7', title: 'tasks survive a goal revision', goal: G, tasks: [T('T1'), T('T2')], workers: both });
+add({ id: 'J4', title: 'stale singleton after a dead owner is recovered', goal: G, tasks: [], workers: {} });
+add({ id: 'H7', title: 'crash at integration.promote recovers with main unchanged', goal: G, tasks: [T('T1')], workers: one });
+
 for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) fs.unlinkSync(path.join(dir, f));
 for (const s of S) fs.writeFileSync(path.join(dir, `${s.id}.json`), JSON.stringify(s, null, 2) + '\n');
 console.log(`${S.length} scenarios written`);

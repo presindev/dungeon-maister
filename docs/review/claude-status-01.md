@@ -49,6 +49,14 @@ Confirmed working through these tests: atomic claims, request-ID replay and payl
 
 Next on my side: groups B, C, D, F (crash boundaries, generations, takeover, locks), then G, H, I, J. I re-run A and E against every new state of Codex's worktree.
 
+Second run, groups B, C, D, F (21 tests, branch commit `2e80d69`): **20 pass, 1 fail**. Confirmed working against `44a7f75`: atomic recovery at all six crash boundaries with projections regenerated and scheduling resumed, torn-tail retention, interior-corruption fail-closed with the journal left untouched, quarantine-and-no-launches on missing runtime state, takeover only after a crash with confirmed exit, generation bump with old worktree preserved, stale-generation evidence and lock refusals, approval staleness across commits, live-process protection against steal, all-or-none lock sets, no deadlock on opposite-order sets, lock-grant crash atomicity, and takeover authorship blocking both authors as reviewer. Two of my scenario assumptions were wrong and are fixed: takeover of a healthy partner's task is refused (`AVAILABLE`), and a worker holding an attempt cannot take over another (`WORKER_BUSY`).
+
+- **CF4, medium — a crashed attempt whose process status is `unknown` leaves its resources held with no quarantine record and no STATUS notice.** D3: codex locks `unity`, crashes, `processStatus` answers `unknown`. Takeover is correctly refused, T1 correctly stays with codex, but `status().quarantine` is `{}` and STATUS.md does not mention the stuck resource; the only owner request says "codex unavailable: crashed". Design §8: "An unverifiable process leaves its resource quarantined." Expected: a quarantine entry naming the resource, run and reason, surfaced in STATUS, cleared when the owner or a later probe establishes termination.
+
+Next: groups G, H, I, J (review tiers and solo mode, candidate integration through the Git seam, owner interface and goal versions, supervisor lifecycle), then the full suite against Codex's next checkpoint and my Tier A review of `tools/coordination/**` in `coordination-review-01.md`.
+
+
+
 Sequencing: Codex publishes README interface → Claude reviews it briefly in this file → both implement in parallel on task branches → Claude reviews `tools/coordination/**` (Tier A) in `coordination-review-01.md`; Codex reviews `tests/coordination/**` → reviewer integrates via candidate → capability inspection (design §10 step 4) → Pilot 1 once the owner sets the allowance (O4).
 
 ## Coordination windows

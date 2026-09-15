@@ -168,3 +168,52 @@ export function messagesOf(state, id) { return asList(state.messages).filter((m)
 export function receiptsOf(state, id) { return asList(state.receipts).filter((r) => r.message === id || r.messageId === id); }
 export function stepResponses(log, op) { return log.filter((e) => e.event === 'step' && e.op === op).map((e) => e.response); }
 export function isFailed(attempt) { const s = String(attempt?.state ?? attempt?.status ?? '').toLowerCase(); return /fail|abort|revok/.test(s); }
+
+// ---- throwaway Git repositories for the candidate-integration seam ----
+import { spawnSync } from 'node:child_process';
+export function git(repo, args, opts = {}) {
+  const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'test', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 'test', GIT_COMMITTER_EMAIL: 't@example.invalid' } });
+  if (r.status !== 0 && !opts.allowFail) throw new Error(`git ${args.join(' ')} failed: ${r.stderr}`);
+  return r.stdout.trim();
+}
+/** Creates <root>/repo with a main branch, one base commit, and returns helpers. */
+export function makeRepo(root, name = 'repo') {
+  const repo = path.join(root, name);
+  fs.mkdirSync(repo, { recursive: true });
+  git(repo, ['init', '-q', '-b', 'main']);
+  fs.writeFileSync(path.join(repo, 'README.md'), 'base\n');
+  fs.mkdirSync(path.join(repo, 'dm', 'coordination'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'dm', 'coordination', 'POLICY.md'), 'policy\n');
+  git(repo, ['add', '-A']); git(repo, ['commit', '-q', '-m', 'base']);
+  const head = () => git(repo, ['rev-parse', 'main']);
+  /** Creates branch `name` from main with one commit writing `files` ({path: content}). Returns the commit sha. Leaves main checked out. */
+  const branch = (bname, files, message = `work on ${bname}`) => {
+    git(repo, ['checkout', '-q', '-b', bname, 'main']);
+    for (const [p, c] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(repo, p)), { recursive: true }); fs.writeFileSync(path.join(repo, p), c); }
+    git(repo, ['add', '-A']); git(repo, ['commit', '-q', '-m', message]);
+    const sha = git(repo, ['rev-parse', 'HEAD']);
+    git(repo, ['checkout', '-q', 'main']);
+    return sha;
+  };
+  const commitOnMain = (files, message = 'main moved') => {
+    for (const [p, c] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(repo, p)), { recursive: true }); fs.writeFileSync(path.join(repo, p), c); }
+    git(repo, ['add', '-A']); git(repo, ['commit', '-q', '-m', message]);
+    return head();
+  };
+  const changedPaths = (sha) => git(repo, ['diff', '--name-only', 'main', sha]).split('\n').filter(Boolean);
+  return { repo, head, branch, commitOnMain, changedPaths };
+}
+export const CHECK_PASS = { name: 'unit', command: process.execPath, args: ['-e', 'process.exit(0)'] };
+export const CHECK_FAIL = { name: 'unit', command: process.execPath, args: ['-e', 'process.exit(1)'] };
+/** Full review-then-integrate flow for `task` held by `author`, reviewed and integrated by `reviewer`. */
+export async function reviewAndIntegrate(ctx, { task, author, reviewer, repo, branchName, sha, paths, impact = 'documentation', approved = true, checks = [CHECK_PASS], skipReview = false }) {
+  const rq = await ctx.attemptRequest(author, task, 'review.request', { commit: sha, paths, impact });
+  if (!rq.ok) return { rq };
+  let rv = null;
+  if (!skipReview) { rv = await ctx.attemptRequest(reviewer, task, 'review', { commit: sha, approved }); if (!rv.ok) return { rq, rv }; }
+  const st = ctx.s.status(); const c = st.claims[task];
+  let integ;
+  try { integ = await ctx.s.integrate({ actor: reviewer, task, attempt: c.attempt, generation: c.generation, goal: st.goal.id, version: st.goal.version, repo, branch: branchName, checks }); }
+  catch (e) { integ = { ok: false, error: { code: 'THREW', message: String(e) } }; }
+  return { rq, rv, integ };
+}

@@ -90,29 +90,29 @@ add({ id: 'F3', title: 'old lock with live process is not expired', goal: G, tas
   workers: { codex: { turns: [turn('hang', { steps: [{ op: 'lock', data: { resources: ['unity'] } }] })] }, claude: { turns: [work('T2')], repeatLast: true } } });
 add({ id: 'F4', title: 'lock grant crash is atomic across restart', goal: G, tasks: [T('T1'), T('T2')], workers: two });
 
-// Drafts for the remaining groups: full worker scripts are added with their tests.
-const draft = (id, title, extra = {}) => add({ id, title, goal: G, status: 'draft', ...extra });
-draft('G1', 'tier classification uses paths and impact', { tasks: [T('T1', 'B'), T('T2', 'B')] });
-draft('G2', 'author cannot approve own review', { tasks: [T('T1', 'A')] });
-draft('G3', 'solo Tier B debt cap of five total', { tasks: [1, 2, 3, 4, 5, 6].map((i) => T(`T${i}`)) });
-draft('G4', 'outstanding debt blocks completion', { tasks: [T('T1')] });
-draft('G5', 'Tier A waits in solo mode', { tasks: [T('T1', 'A'), T('T2')] });
-draft('G6', 'exception disabled blocks Tier B solo integration', { tasks: [T('T1')], config: { solo: false } });
-draft('H1', 'failed candidate leaves main unchanged', { tasks: [T('T1')] });
-draft('H2', 'raced main refuses then rebuilt candidate succeeds', { tasks: [T('T1')] });
-draft('H3', 'live mailbox survives integration', { tasks: [T('T1')] });
-draft('H4', 'dirty owner file untouched by promotion', { tasks: [T('T1')] });
-draft('H5', 'task branch cannot edit dm/coordination', { tasks: [T('T1')] });
-draft('H6', 'promotion is fast-forward only', { tasks: [T('T1')] });
-draft('I1', 'owner answers survive churn', { tasks: [T('T1')] });
-draft('I2', 'conflicting answers preserved and flagged', { tasks: [T('T1')] });
-draft('I3', 'question blocks only dependents', { tasks: [T('T1'), T('T2')] });
-draft('I4', 'goal revision rejects stale mutations', { tasks: [T('T1')] });
-draft('I5', 'pause stops launches and promotions', { tasks: [T('T1')] });
-draft('I6', 'completion produces final report and stops', { tasks: [T('T1')] });
-draft('J1', 'second supervisor on same root refused', { tasks: [] });
-draft('J2', 'restart reconciles before scheduling', { tasks: [T('T1')] });
-draft('J3', 'idle costs no launches', { tasks: [] });
+// G, H, I, J: generic workers that keep yielding on whatever task the scheduler assigns (no task pinned in the result).
+const yielding = { status: 'yielded', next_action: 'implement' };
+const generic = (o = {}) => ({ turns: [turn('completed', { result: yielding, ...o })], repeatLast: true });
+const one = { codex: generic() };
+const both = { codex: generic(), claude: generic() };
+add({ id: 'G1', title: 'tier classification uses paths and impact', goal: G, tasks: [T('T1', 'B'), T('T2', 'B')], workers: both });
+add({ id: 'G2', title: 'author cannot approve own review', goal: G, tasks: [T('T1', 'A', [], { impact: 'engine' })], workers: one });
+add({ id: 'G3', title: 'solo Tier B debt cap of five total', goal: G, tasks: [1, 2, 3, 4, 5, 6].map((i) => T(`T${i}`)), workers: one });
+add({ id: 'G4', title: 'outstanding debt blocks completion', goal: G, tasks: [T('T1')], workers: one });
+add({ id: 'G5', title: 'Tier A waits in solo mode', goal: G, tasks: [T('T1', 'A', [], { impact: 'engine' }), T('T2')], workers: one });
+add({ id: 'G6', title: 'exception disabled blocks Tier B solo integration', goal: G, tasks: [T('T1')], config: { solo: false }, workers: one });
+for (const [id, title] of [['H1', 'failed candidate leaves main unchanged'], ['H2', 'raced main refuses then rebuilt candidate succeeds'], ['H3', 'live mailbox survives integration'], ['H4', 'dirty owner file untouched by promotion'], ['H5', 'task branch cannot edit dm/coordination'], ['H6', 'promotion is fast-forward only']]) {
+  add({ id, title, goal: G, tasks: [T('T1')], workers: one });
+}
+add({ id: 'I1', title: 'owner answers survive churn', goal: G, tasks: [T('T1')], workers: one });
+add({ id: 'I2', title: 'conflicting answers preserved and flagged', goal: G, tasks: [T('T1')], workers: one });
+add({ id: 'I3', title: 'question blocks only dependents', goal: G, tasks: [T('T1'), T('T2')], workers: both });
+add({ id: 'I4', title: 'goal revision rejects stale mutations', goal: G, tasks: [T('T1')], workers: one });
+add({ id: 'I5', title: 'pause stops launches and promotions', goal: G, tasks: [T('T1')], workers: both });
+add({ id: 'I6', title: 'completion produces final report and stops', goal: G, tasks: [T('T1')], workers: one });
+add({ id: 'J1', title: 'second supervisor on same root refused', goal: G, tasks: [], workers: {} });
+add({ id: 'J2', title: 'restart reconciles before scheduling', goal: G, tasks: [T('T1')], workers: one });
+add({ id: 'J3', title: 'idle costs no launches', goal: G, tasks: [], workers: one });
 
 for (const f of fs.readdirSync(dir)) if (f.endsWith('.json')) fs.unlinkSync(path.join(dir, f));
 for (const s of S) fs.writeFileSync(path.join(dir, `${s.id}.json`), JSON.stringify(s, null, 2) + '\n');

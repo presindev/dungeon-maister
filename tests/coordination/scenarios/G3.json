@@ -8,7 +8,6 @@
       "c2"
     ]
   },
-  "status": "draft",
   "tasks": [
     {
       "id": "T1",
@@ -40,5 +39,19 @@
       "tier": "B",
       "deps": []
     }
-  ]
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "next_action": "implement"
+          }
+        }
+      ],
+      "repeatLast": true
+    }
+  }
 }

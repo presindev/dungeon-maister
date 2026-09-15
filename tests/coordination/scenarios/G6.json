@@ -8,7 +8,6 @@
       "c2"
     ]
   },
-  "status": "draft",
   "tasks": [
     {
       "id": "T1",
@@ -18,5 +17,19 @@
   ],
   "config": {
     "solo": false
+  },
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "next_action": "implement"
+          }
+        }
+      ],
+      "repeatLast": true
+    }
   }
 }

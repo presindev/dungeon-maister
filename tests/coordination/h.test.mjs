@@ -1,10 +1,130 @@
-// Group H: bound with the implementation; catalogue docs/review/coordination-test-plan-01.md §H.
+// Group H: candidate integration and Git. Catalogue §H, plus C3.
 import { test } from 'node:test';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'scenarios');
-for (const f of fs.readdirSync(dir).filter((f) => /^H\d/.test(f) && f.endsWith('.json'))) {
-  const s = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-  test.todo(s.id + ' ' + s.title);
+import { openScenario, makeRepo, reviewAndIntegrate, CHECK_FAIL, CHECK_PASS, git, messagesOf } from './harness.mjs';
+
+async function twoWorkers(id) {
+  const ctx = await openScenario(id);
+  await ctx.setup();
+  await ctx.round();                                  // codex→T1
+  const r = makeRepo(ctx.root);
+  return { ctx, r };
 }
+
+test('H1 a failed check leaves main unchanged and preserves the candidate', async () => {
+  const { ctx, r } = await twoWorkers('H1');
+  try {
+    const base = r.head();
+    const sha = r.branch('task/T1', { 'docs/T1.md': 'x\n' });
+    const res = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha, paths: r.changedPaths(sha), checks: [CHECK_FAIL] });
+    assert.ok(res.rv?.ok, JSON.stringify(res));
+    assert.equal(res.integ?.ok, false, 'integration fails on a failing check');
+    assert.equal(r.head(), base, 'main unchanged');
+    const st = ctx.s.status();
+    const integ = Object.values(st.integrations ?? {});
+    const failed = integ.find((i) => i.state === 'failed');
+    assert.ok(failed, 'failed integration recorded');
+    assert.equal(failed.base, base, 'captured base recorded');
+    assert.ok(failed.candidate && fs.existsSync(failed.candidate), 'candidate retained for inspection');
+    // Design §7: "Record tested commit, generated diff, command, exit code, log". CF5: on failure the record has no tested commit.
+    assert.ok(/^[0-9a-f]{40}$/.test(String(failed.commit ?? '')), `failed record names the tested candidate commit: ${JSON.stringify(failed)}`);
+  } finally { await ctx.cleanup(); }
+});
+
+test('H2 main moved between capture and promotion: refused, then a rebuilt candidate succeeds', async () => {
+  const { ctx, r } = await twoWorkers('H2');
+  try {
+    const sha = r.branch('task/T1', { 'docs/T1.md': 'x\n' });
+    const moved = r.commitOnMain({ 'README.md': 'base moved\n' });
+    const res = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha, paths: r.changedPaths(sha) });
+    if (res.integ?.ok) {
+      assert.notEqual(r.head(), moved, 'if accepted, main advanced past the moved base with the work included');
+      assert.equal(git(r.repo, ['merge-base', '--is-ancestor', moved, 'main'], { allowFail: true }), '', 'moved base is an ancestor of the new main');
+    } else {
+      assert.equal(r.head(), moved, 'refused: main untouched');
+      // rebuild the candidate on the new base and retry
+      git(r.repo, ['checkout', '-q', 'task/T1']); git(r.repo, ['rebase', '-q', 'main']); const sha2 = git(r.repo, ['rev-parse', 'HEAD']); git(r.repo, ['checkout', '-q', 'main']);
+      const res2 = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha: sha2, paths: r.changedPaths(sha2) });
+      assert.ok(res2.integ?.ok, `rebuilt candidate integrates: ${JSON.stringify(res2)}`);
+      assert.equal(r.head(), sha2);
+    }
+  } finally { await ctx.cleanup(); }
+});
+
+test('H3 messages posted around an integration survive it', async () => {
+  const { ctx, r } = await twoWorkers('H3');
+  try {
+    const sha = r.branch('task/T1', { 'docs/T1.md': 'x\n' });
+    const before = await ctx.s.request({ id: 'm-before', actor: 'claude', goal: 'G1', version: 1, op: 'post', data: { id: 'M-before', to: 'codex', type: 'note', body: 'pre' } });
+    assert.ok(before.ok);
+    const [res, during] = await Promise.all([
+      reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha, paths: r.changedPaths(sha) }),
+      ctx.s.request({ id: 'm-during', actor: 'claude', goal: 'G1', version: 1, op: 'post', data: { id: 'M-during', to: 'codex', type: 'note', body: 'live' } }),
+    ]);
+    assert.ok(res.integ?.ok, JSON.stringify(res));
+    assert.ok(during.ok, 'mailbox accepted a message while integrating');
+    const st = ctx.s.status();
+    assert.equal(messagesOf(st, 'M-before').length, 1);
+    assert.equal(messagesOf(st, 'M-during').length, 1);
+    assert.ok(fs.readdirSync(path.join(ctx.projectionDir(), 'inbox', 'codex')).length >= 2, 'both messages projected');
+  } finally { await ctx.cleanup(); }
+});
+
+test('H4 an unrelated dirty file in the root checkout is never stashed, reset or overwritten', async () => {
+  const { ctx, r } = await twoWorkers('H4');
+  try {
+    const sha = r.branch('task/T1', { 'docs/T1.md': 'x\n' });
+    fs.writeFileSync(path.join(r.repo, 'README.md'), 'owner edit in progress\n');   // dirty tracked file
+    const res = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha, paths: r.changedPaths(sha) });
+    assert.equal(fs.readFileSync(path.join(r.repo, 'README.md'), 'utf8'), 'owner edit in progress\n', 'dirty file byte-identical');
+    assert.equal(git(r.repo, ['stash', 'list']), '', 'nothing stashed');
+    if (!res.integ?.ok) assert.match(String(res.integ.error?.message ?? res.integ.error?.code), /dirty|clean|conflict|refus/i);
+  } finally { await ctx.cleanup(); }
+});
+
+test('H5 a task branch that edits dm/coordination is rejected', async () => {
+  const { ctx, r } = await twoWorkers('H5');
+  try {
+    const base = r.head();
+    const sha = r.branch('task/T1', { 'dm/coordination/POLICY.md': 'tampered\n', 'docs/T1.md': 'x\n' });
+    const res = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha, paths: r.changedPaths(sha) });
+    assert.ok(!res.rq?.ok || !res.integ?.ok, 'rejected at review request or at integration');
+    assert.equal(r.head(), base, 'main unchanged');
+  } finally { await ctx.cleanup(); }
+});
+
+test('H6 the promoted head is exactly the tested candidate, descending from both the captured base and the reviewed commit', async () => {
+  const { ctx, r } = await twoWorkers('H6');
+  try {
+    const sha = r.branch('task/T1', { 'docs/T1.md': 'x\n' });
+    const base = r.commitOnMain({ 'other.md': 'y\n' });   // branch no longer descends from main
+    const res = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha, paths: r.changedPaths(sha) });
+    assert.ok(res.integ?.ok, JSON.stringify(res.integ));
+    const rec = res.integ.value;
+    assert.equal(r.head(), rec.commit, 'main fast-forwarded to the tested candidate, nothing else');
+    assert.ok(rec.checks.every((c) => c.commit === rec.commit), 'every check ran on the promoted commit');
+    assert.equal(rec.base, base, 'base captured after main moved');
+    assert.equal(git(r.repo, ['merge-base', '--is-ancestor', base, 'main'], { allowFail: true }), '');
+    assert.equal(git(r.repo, ['merge-base', '--is-ancestor', sha, 'main'], { allowFail: true }), '');
+    assert.equal(git(r.repo, ['status', '--porcelain']), '', 'root checkout clean after promotion');
+  } finally { await ctx.cleanup(); }
+});
+
+test('C3 a review authorization for commit X cannot integrate branch state Y', async () => {
+  const { ctx, r } = await twoWorkers('H1');
+  try {
+    const base = r.head();
+    const X = r.branch('task/T1', { 'docs/T1.md': 'x\n' });
+    const rq = await ctx.attemptRequest('codex', 'T1', 'review.request', { commit: X, paths: r.changedPaths(X), impact: 'documentation' });
+    assert.ok(rq.ok);
+    const rv = await ctx.attemptRequest('claude', 'T1', 'review', { commit: X, approved: true });
+    assert.ok(rv.ok);
+    git(r.repo, ['checkout', '-q', 'task/T1']); fs.writeFileSync(path.join(r.repo, 'docs', 'T1.md'), 'changed after approval\n'); git(r.repo, ['commit', '-q', '-am', 'Y']); git(r.repo, ['checkout', '-q', 'main']);
+    const st = ctx.s.status(); const c = st.claims.T1;
+    const integ = await ctx.s.integrate({ actor: 'claude', task: 'T1', attempt: c.attempt, generation: c.generation, goal: 'G1', version: 1, repo: r.repo, branch: 'task/T1', checks: [CHECK_PASS] }).catch((e) => ({ ok: false, error: { message: String(e) } }));
+    assert.equal(integ.ok, false, 'stale approval cannot integrate the changed branch');
+    assert.equal(r.head(), base, 'main unchanged');
+  } finally { await ctx.cleanup(); }
+});

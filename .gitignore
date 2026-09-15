@@ -32,3 +32,6 @@ apps/unity/*.svd
 
 # Held out of the baseline until reuse terms are confirmed (see manuals/README.md and docs/review/claude-baseline-01.md)
 manuals/converting-to-srd-5.2.1.pdf
+
+# coordination runtime state (design: docs/review/final-orchestration-design.md §3)
+var/coordination/

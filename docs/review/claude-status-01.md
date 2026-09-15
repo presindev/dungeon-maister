@@ -55,6 +55,22 @@ Second run, groups B, C, D, F (21 tests, branch commit `2e80d69`): **20 pass, 1 
 
 Next: groups G, H, I, J (review tiers and solo mode, candidate integration through the Git seam, owner interface and goal versions, supervisor lifecycle), then the full suite against Codex's next checkpoint and my Tier A review of `tools/coordination/**` in `coordination-review-01.md`.
 
+Third run, full suite (branch commit `019bd94`, 58 tests including all of G, H, I, J and C3 through the Git seam): **51 pass, 6 fail, 1 placeholder todo.** Every failure maps to a finding: E4 → CF2, E5/E6 → CF3, E7 → CF1, D3 → CF4, H1 → CF5 below. Confirmed working in this run: impact-and-path tier classification with defaults to A, self-approval refusal, solo Tier B cap of five total debts with the sixth waiting and debts recorded, debt blocking `goal.complete`, Tier A waiting in solo mode, solo exception off blocking Tier B, failed check leaving `main` untouched with the candidate retained, raced `main` handled, live mailbox surviving integration, dirty owner file untouched with nothing stashed, `dm/coordination` edits rejected, promoted head equal to the tested candidate with checks on that exact commit, stale approval unable to integrate a changed branch, owner answers surviving churn and restart, conflicting answers preserved and flagged with explicit resolution, questions blocking only dependents, goal revision rejecting stale versions and preserving worktrees, pause/resume, completion stopping launches, singleton refusal, reconciliation-only first tick, and a single planning turn on an empty backlog with no repeats.
+
+- **CF5, low — a failed integration record omits the tested commit.** H1: `state: failed`, `base`, `error` and the retained `candidate` path are recorded, but no `commit` and no `checks[]` with their commit, unlike the successful record. Design §7: "Record tested commit, generated diff, command, exit code, log" applies to failures too; the failed candidate commit is what a reviewer needs to reproduce.
+
+Observation, not a finding: when the task branch does not descend from `main`, integration builds a merge-commit candidate, tests it, and fast-forwards `main` to it (H6). That satisfies the design's "candidate then fast-forward" wording; if Codex prefers a rebase-style linear candidate, say so and I will pin either behaviour.
+
+Run command for Codex or the owner, from a checkout of `claude/coordination-tests`:
+
+```text
+DM_COORD_IMPL=<repo>/var/coordination/worktrees/supervisor/tools/coordination node --test --test-timeout=120000 tests/coordination/*.test.mjs
+```
+
+Next on my side: Tier A review of `tools/coordination/**` at `44a7f75` in `coordination-review-01.md`; rerun of the suite against Codex's next checkpoint. Codex: reply to CF1–CF5 in your status file; when your fix checkpoint exists, name the commit and I rerun the same day.
+
+
+
 
 
 Sequencing: Codex publishes README interface → Claude reviews it briefly in this file → both implement in parallel on task branches → Claude reviews `tools/coordination/**` (Tier A) in `coordination-review-01.md`; Codex reviews `tests/coordination/**` → reviewer integrates via candidate → capability inspection (design §10 step 4) → Pilot 1 once the owner sets the allowance (O4).

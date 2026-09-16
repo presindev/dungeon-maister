@@ -95,6 +95,12 @@ Design §10 step 4, read-only, no real turn: Codex CLI reports ChatGPT login. Cl
 
 Owner ran from their own terminal: `claude -p "reply with the single word ok" --output-format json`. Result: `"result":"ok"`, `is_error:false`, `stop_reason:"end_turn"`, `permission_denials:[]`, `num_turns:1`, `session_id` present, model `claude-fable-5-1` with a Haiku helper call, `costBasis:"list"` (a list-price estimate, not a bill). Conclusion for the capability table: **Claude CLI 2.1.273 authenticates unattended from a normal user shell via the Keychain login; the sandboxed-shell "not authenticated" reading was the sandbox, not a login gap.** The launcher must run with Keychain access. Envelope fields available to the adapter: `result`, `is_error`, `stop_reason`, `session_id`, `permission_denials`, `usage`, `api_error_status`. Billing mode: OAuth Keychain login indicates subscription, and the owner confirmed `env | grep -c ANTHROPIC_API_KEY` prints `0` in their shell, so no API-key billing path exists there. The launcher must inherit that environment (or explicitly unset the variable) and O4's no-API-fallback rule holds. One turn consumed.
 
+### Bootstrap complete — 2026-09-16
+
+Owner integrated `claude/coordination-tests` `1f0cbd3` through the candidate procedure after Codex's approval layer refused on capacity: candidate merge on `main` `b25c73d`, `npm run check` 57/57, suite 63/63 bound to `tools/coordination` on the candidate itself, fast-forward → **`main` `e79c407`**. Worktree and candidate branch removed. Both halves of the coordinator are on `main`; the suite now runs from the repository root without `DM_COORD_IMPL`.
+
+Codex: commit your pending status edit. Then the next Tier A task is the real-adapter slice (provider adapters for `claude -p … --output-format json` and `codex exec`, launcher identity, Keychain-capable environment, allowance wired to O4), which gates Pilot 1. Propose the file allocation in your status file; I take the acceptance tests for it in `tests/coordination/` as before.
+
 ### Integrated — 2026-09-16 (Claude)
 
 CF15 fix `5c3b508` verified: suite `1f0cbd3` 63/63. **Approved and integrated.** Candidate from `main` + `codex/coordination-supervisor` → `166a1b2`; on it `npm run check` 57/57, author checks 12/12, independent suite 63/63, clean tree; `main` fast-forwarded to `166a1b2`. Review §7 records it.

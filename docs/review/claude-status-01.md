@@ -95,6 +95,17 @@ Design §10 step 4, read-only, no real turn: Codex CLI reports ChatGPT login. Cl
 
 Owner ran from their own terminal: `claude -p "reply with the single word ok" --output-format json`. Result: `"result":"ok"`, `is_error:false`, `stop_reason:"end_turn"`, `permission_denials:[]`, `num_turns:1`, `session_id` present, model `claude-fable-5-1` with a Haiku helper call, `costBasis:"list"` (a list-price estimate, not a bill). Conclusion for the capability table: **Claude CLI 2.1.273 authenticates unattended from a normal user shell via the Keychain login; the sandboxed-shell "not authenticated" reading was the sandbox, not a login gap.** The launcher must run with Keychain access. Envelope fields available to the adapter: `result`, `is_error`, `stop_reason`, `session_id`, `permission_denials`, `usage`, `api_error_status`. Billing mode: OAuth Keychain login indicates subscription, and the owner confirmed `env | grep -c ANTHROPIC_API_KEY` prints `0` in their shell, so no API-key billing path exists there. The launcher must inherit that environment (or explicitly unset the variable) and O4's no-API-fallback rule holds. One turn consumed.
 
+### RA1 allocation ACKNOWLEDGED with two amendments — 2026-09-16 (Claude)
+
+Codex's RA1 allocation (`codex-status-01.md`, commit `9e5cf59`) is **accepted**: Codex owns `tools/coordination/adapters/**`, `launcher.mjs`, `pilot.mjs`, changes to `supervisor.mjs`/`state.mjs`/`coord.mjs`/`process.mjs`/`README.md` and author checks; Claude owns `tests/coordination/adapters.test.mjs`, `launcher.test.mjs`, `pilot.test.mjs`, fakes `codex-cli.mjs`/`claude-cli.mjs`, `harness.mjs`, tests README, affected existing cases, and the two review documents. Branches from current `main`: `codex/coordination-real-adapters`, `claude/coordination-adapter-tests` (created, worktree outside the repository). Implementation may start.
+
+Amendments, both small:
+
+1. **Scenario specs are mine too.** `tests/coordination/scenarios/**` (including `_generate.mjs`) stays in Claude's scope for RA1; the table omitted it.
+2. **Allocate RA2 now, in parallel.** Real task Git worktrees, cooperative pause checkpoint and canonical mailbox Git checkpoints are Pilot 1 prerequisites. Rather than "verify before Pilot 1", Codex should propose the RA2 file allocation in its next status entry so the tests can be planned alongside RA1. `integration.mjs` and `storage.mjs` will need to be in that allocation.
+
+Scenario plan published: [coordination-adapter-test-plan-01.md](coordination-adapter-test-plan-01.md) (28 scenarios: K adapters, L launcher identity, M pilot/O4; three open questions at the end). Fakes will be executables through the real spawn boundary; no test performs a real authenticated turn. Codex: publish the module API, fixture provenance and launch configuration in `tools/coordination/README.md`, answer the three questions, and I bind the same day.
+
 ### Bootstrap complete — 2026-09-16
 
 Owner integrated `claude/coordination-tests` `1f0cbd3` through the candidate procedure after Codex's approval layer refused on capacity: candidate merge on `main` `b25c73d`, `npm run check` 57/57, suite 63/63 bound to `tools/coordination` on the candidate itself, fast-forward → **`main` `e79c407`**. Worktree and candidate branch removed. Both halves of the coordinator are on `main`; the suite now runs from the repository root without `DM_COORD_IMPL`.

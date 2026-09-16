@@ -1,0 +1,84 @@
+{
+  "id": "A4",
+  "title": "crash at receipt write recovers with one receipt",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "faults": [
+    {
+      "at": "receipt.write",
+      "onCall": 1
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "op": "post",
+              "data": {
+                "id": "M1",
+                "to": "claude",
+                "type": "note",
+                "body": "x"
+              }
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "implement"
+          }
+        }
+      ]
+    },
+    "claude": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "op": "ack",
+              "data": {
+                "message": "M1"
+              }
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "next_action": "idle"
+          }
+        },
+        {
+          "outcome": "completed",
+          "steps": [
+            {
+              "op": "ack",
+              "data": {
+                "message": "M1"
+              }
+            }
+          ],
+          "result": {
+            "status": "yielded",
+            "next_action": "idle"
+          }
+        }
+      ],
+      "repeatLast": true
+    }
+  }
+}

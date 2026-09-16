@@ -1,0 +1,19 @@
+{
+  "id": "A2",
+  "title": "duplicate claim request ID produces one transition",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "direct": true
+}

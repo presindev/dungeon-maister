@@ -1,0 +1,26 @@
+{
+  "id": "A5",
+  "title": "dependency gate and cycle rejection",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    },
+    {
+      "id": "T2",
+      "tier": "B",
+      "deps": [
+        "T1"
+      ]
+    }
+  ],
+  "direct": true
+}

@@ -1,0 +1,45 @@
+{
+  "id": "B1-claim-grant",
+  "title": "crash at claim.grant then restart is atomic",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "boundary": "claim.grant",
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "task": "T1",
+            "next_action": "implement"
+          },
+          "steps": [
+            {
+              "op": "post",
+              "data": {
+                "id": "M-b",
+                "to": "codex",
+                "type": "note",
+                "body": "to self"
+              }
+            }
+          ]
+        }
+      ],
+      "repeatLast": true
+    }
+  }
+}

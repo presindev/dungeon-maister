@@ -1,0 +1,41 @@
+{
+  "id": "E11",
+  "title": "permission answer resumes the task and frees the worker meanwhile",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    },
+    {
+      "id": "T2",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "permission_denied",
+          "operation": "dotnet test"
+        },
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "next_action": "implement"
+          }
+        }
+      ],
+      "repeatLast": true
+    }
+  }
+}

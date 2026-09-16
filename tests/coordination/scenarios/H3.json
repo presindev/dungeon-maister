@@ -1,0 +1,32 @@
+{
+  "id": "H3",
+  "title": "live mailbox survives integration",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "next_action": "implement"
+          }
+        }
+      ],
+      "repeatLast": true
+    }
+  }
+}

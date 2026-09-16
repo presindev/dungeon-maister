@@ -1,0 +1,13 @@
+{
+  "id": "J4",
+  "title": "stale singleton after a dead owner is recovered",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [],
+  "workers": {}
+}

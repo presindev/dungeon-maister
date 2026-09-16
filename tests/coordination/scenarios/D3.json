@@ -1,0 +1,50 @@
+{
+  "id": "D3",
+  "title": "unverifiable process quarantines resource",
+  "goal": {
+    "id": "G1",
+    "criteria": [
+      "c1",
+      "c2"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "T1",
+      "tier": "B",
+      "deps": []
+    }
+  ],
+  "workers": {
+    "codex": {
+      "turns": [
+        {
+          "outcome": "crashed",
+          "steps": [
+            {
+              "op": "lock",
+              "data": {
+                "resources": [
+                  "unity"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "claude": {
+      "turns": [
+        {
+          "outcome": "completed",
+          "result": {
+            "status": "yielded",
+            "task": "T2",
+            "next_action": "implement"
+          }
+        }
+      ],
+      "repeatLast": true
+    }
+  }
+}

@@ -9,14 +9,22 @@ export function tier(paths = [], impact = '') {
   return /^(documentation|presentation|test-addition|evidence-retention)$/.test(impact) ? 'B' : 'A';
 }
 export function initial(adapters) {
-  return { seq: 0, goal: null, paused: false, tasks: {}, claims: {}, locks: {}, workers: Object.fromEntries(PROVIDERS.map(w => [w, { state: adapters[w] ? 'available' : 'unavailable', run: null, quotaFailures: 0, launches: 0 }])), messages: {}, receipts: {}, decisions: {}, ownerRequests: {}, ownerAnswers: {}, reviewDebts: {}, launches: 0, requests: {}, integrations: {}, quarantine: {}, reconciled: false };
+  return { seq: 0, goal: null, paused: false, tasks: {}, claims: {}, locks: {}, workers: Object.fromEntries(PROVIDERS.map(w => [w, { state: adapters[w] ? 'available' : 'unavailable', run: null, quotaFailures: 0, launches: 0 }])), messages: {}, receipts: {}, decisions: {}, ownerRequests: {}, ownerAnswers: {}, reviewDebts: {}, launches: 0, requests: {}, integrations: {}, quarantine: {}, allowance: null, reconciled: false };
+}
+export function workerBusy(s, worker) {
+  return Object.entries(s.claims).some(([id,c]) => c.owner === worker && (s.tasks[id]?.state === 'running' || s.tasks[id]?.state === 'integrating' || (s.tasks[id]?.run && s.tasks[id].run.status !== 'exited') || Object.values(s.locks).some(l => l.task === id)));
+}
+export function archiveAttempt(s, t, disposition, now) {
+  if (t.attempt && !t.history.some(h => h.attempt === t.attempt)) t.history.push(clone({attempt:t.attempt,generation:t.generation,owner:t.owner,worktree:t.worktree,commit:t.commit,run:t.run,evidence:t.evidence,disposition,endedAt:now}));
+  for (const [key,lock] of Object.entries(s.locks)) if (lock.task === t.id) { delete s.locks[key]; delete s.quarantine[key]; }
+  delete s.claims[t.id]; t.owner=null; t.run=null; t.reviews={}; t.generation++;
 }
 function requireOwner(r) { if (r.actor !== 'owner') fail('OWNER_REQUIRED', 'Owner provenance required'); }
 function requireWorker(r) { if (!PROVIDERS.includes(r.actor)) fail('WORKER_REQUIRED', 'Worker identity required'); }
 export function checkGoal(s, r) { if (!s.goal || r.goal !== s.goal.id || r.version !== s.goal.version) fail('STALE_GOAL', 'Goal/version mismatch'); }
 export function attempt(s, r, owner = true) {
   checkGoal(s, r); const t = s.tasks[r.task];
-  if (!t || t.attempt !== r.attempt || t.generation !== r.generation || !s.claims[t.id]) fail('STALE_ATTEMPT', 'Task attempt/generation mismatch');
+  if (!t || t.version !== s.goal.version || t.revisionPending || t.attempt !== r.attempt || t.generation !== r.generation || !s.claims[t.id]) fail('STALE_ATTEMPT', 'Task attempt/generation mismatch');
   if (owner && t.owner !== r.actor) fail('NOT_OWNER', 'Task belongs to another worker');
   return t;
 }
@@ -26,8 +34,8 @@ function grant(s, r, t, root) {
   if (s.paused || s.goal.complete) fail('PAUSED', 'Scheduling paused or goal complete');
   if (t.excludedWorker === r.actor) fail('SELF_REVIEW', 'Author cannot claim retrospective review');
   if (!ready(s, t)) fail('DEPENDENCY', 'Dependencies incomplete');
-  if (Object.values(s.claims).some(c => c.owner === r.actor)) fail('WORKER_BUSY', 'Worker already owns an attempt');
-  t.attempt++; t.generation++; t.owner = r.actor; t.state = 'running'; t.run = null; t.commit = null; t.reviews = {}; t.evidence = [];
+  if (workerBusy(s, r.actor)) fail('WORKER_BUSY', 'Worker already owns an attempt');
+  t.attempt++; if (!t.revoked) t.generation++; t.revoked=false; t.failures=0; t.attemptState='active'; t.recovery=null; t.owner = r.actor; t.state = 'running'; t.run = null; t.commit = null; t.reviews = {}; t.evidence = [];
   t.worktree = path.join(root, 'var/coordination/worktrees', `${t.id}-${t.attempt}`);
   t.authors = [...new Set([...t.authors, r.actor])];
   s.claims[t.id] = { owner: r.actor, attempt: t.attempt, generation: t.generation, worktree: t.worktree };
@@ -36,7 +44,7 @@ function grant(s, r, t, root) {
 export function reduce(state, r, { root, now }) {
   const s = clone(state); const d = r.data ?? {}; let value = null;
   safeId(r.id); if (!['owner', ...PROVIDERS].includes(r.actor)) fail('ACTOR', 'Unknown actor');
-  if (!['goal.set', 'pause', 'resume', 'worker.available'].includes(r.op)) checkGoal(s, r);
+  if (!['goal.set', 'pause', 'resume', 'worker.available', 'allowance.set', 'allowance.extend'].includes(r.op)) checkGoal(s, r);
   switch (r.op) {
     case 'goal.set': {
       requireOwner(r); safeId(d.id);
@@ -47,8 +55,32 @@ export function reduce(state, r, { root, now }) {
     case 'goal.revise': {
       requireOwner(r); if (!Array.isArray(d.criteria) || !d.criteria.length || !d.provenance) fail('GOAL', 'Criteria/provenance required');
       s.goal = { ...s.goal, version: s.goal.version + 1, criteria: d.criteria, provenance: d.provenance, evidence: {}, complete: false }; s.paused = true; s.reconciled = false;
-      for (const t of Object.values(s.tasks)) if (t.state !== 'done') t.state = 'blocked_dependency';
+      for (const t of Object.values(s.tasks)) if (!['done','cancelled'].includes(t.state)) { t.beforeRevision=t.state; t.revisionPending=true; t.state='blocked_dependency'; }
+      const q=`goal-reconcile-${s.goal.version}`; s.ownerRequests[q]={id:q,body:'Adopt or cancel each pending task for the revised goal, then resume.',tasks:[]};
       value = s.goal; break;
+    }
+    case 'task.adopt':
+    case 'task.cancel': {
+      requireOwner(r); const t=s.tasks[d.task]; if (!t || ['done','cancelled'].includes(t.state)) fail('TASK','Unfinished task required'); noLive(t);
+      if (t.state === 'integrating' || Object.values(s.locks).some(l=>l.task===t.id && l.integration)) fail('INTEGRATING','Integration must finish before task adoption/cancellation');
+      if (d.criteria && (!Array.isArray(d.criteria) || !d.criteria.length || d.criteria.some(c=>typeof c!=='string'))) fail('TASK','Adopted criteria must be nonempty text entries');
+      if (r.op === 'task.adopt' && !t.revisionPending) fail('TASK','Task is not pending goal adoption');
+      if (s.claims[t.id]) { archiveAttempt(s,t,r.op,now); t.revoked=true; }
+      t.state=r.op === 'task.cancel' ? 'cancelled' : 'ready'; t.revisionPending=false; t.attemptState=null; t.recovery=null;
+      if (r.op === 'task.adopt') { t.version=s.goal.version; t.goal=s.goal.id; if (d.criteria) t.criteria=clone(d.criteria); }
+      value=t; break;
+    }
+    case 'allowance.set': {
+      requireOwner(r);
+      const {turnsPerWorker,windowMs,minIntervalMs=1000,provenance}=d;
+      if (!Number.isSafeInteger(turnsPerWorker) || turnsPerWorker<1 || !Number.isSafeInteger(windowMs) || windowMs<1 || !Number.isSafeInteger(minIntervalMs) || minIntervalMs<0 || !provenance) fail('ALLOWANCE','Positive limits and owner provenance required');
+      if (s.allowance && !(s.allowance.provenance==='Bootstrap fake-only defaults' && Object.values(s.allowance.used).every(n=>n===0))) fail('ALLOWANCE_EXISTS','Use allowance.extend; changing the goal does not reset usage');
+      s.allowance={turnsPerWorker,windowMs,minIntervalMs,provenance,startAt:now,used:{codex:0,claude:0},revision:1}; value=s.allowance; break;
+    }
+    case 'allowance.extend': {
+      requireOwner(r); const a=s.allowance;
+      if (!a || !d.provenance || !Number.isSafeInteger(d.turnsPerWorker) || d.turnsPerWorker<a.turnsPerWorker || !Number.isSafeInteger(d.windowMs) || d.windowMs<a.windowMs) fail('ALLOWANCE','Extension cannot reset or reduce consumed budget');
+      a.turnsPerWorker=d.turnsPerWorker; a.windowMs=d.windowMs; a.provenance=d.provenance; a.revision++; value=a; break;
     }
     case 'goal.evidence': requireOwner(r); if (!s.goal.criteria.includes(d.criterion) || d.accepted !== true || !d.evidence) fail('EVIDENCE', 'Accepted criterion evidence required'); s.goal.evidence[d.criterion] = clone(d); break;
     case 'goal.complete': {
@@ -57,7 +89,7 @@ export function reduce(state, r, { root, now }) {
       s.goal.complete = true; s.paused = true; break;
     }
     case 'pause': requireOwner(r); s.paused = true; break;
-    case 'resume': requireOwner(r); if (!s.reconciled || Object.keys(s.quarantine).length) fail('RECONCILE', 'Reconciliation required'); s.paused = false; break;
+    case 'resume': requireOwner(r); if (!s.reconciled || Object.keys(s.quarantine).length || Object.values(s.tasks).some(t=>t.revisionPending)) fail('RECONCILE', 'Reconciliation required'); s.paused = false; break;
     case 'task.propose': {
       requireWorker(r); safeId(d.id); if (s.tasks[d.id]) fail('EXISTS', 'Task exists');
       if (!Array.isArray(d.deps) || d.deps.some(id => !s.tasks[id] || id === d.id)) fail('DEPENDENCY', 'Dependencies must already exist; cycles/forward refs refused');
@@ -79,8 +111,8 @@ export function reduce(state, r, { root, now }) {
     case 'takeover': {
       requireWorker(r); const t = s.tasks[d.task]; if (!t || !s.claims[t.id] || t.owner === r.actor) fail('TASK', 'Other worker claim required');
       noLive(t);
-      if (s.workers[t.owner].state === 'running' || s.workers[t.owner].state === 'available') fail('AVAILABLE', 'Partner still available');
-      t.history.push(clone({ attempt: t.attempt, generation: t.generation, owner: t.owner, worktree: t.worktree, commit: t.commit }));
+      if (t.attemptState !== 'failed' && s.workers[t.owner].state !== 'unavailable') fail('AVAILABLE', 'Healthy attempt still owned by partner');
+      if (!t.history.some(h=>h.attempt===t.attempt)) t.history.push(clone({ attempt: t.attempt, generation: t.generation, owner: t.owner, worktree: t.worktree, commit: t.commit, disposition:'failed-takeover' }));
       for (const [k,l] of Object.entries(s.locks)) if (l.task === t.id) delete s.locks[k];
       delete s.claims[t.id]; value = grant(s, r, t, root); break;
     }
@@ -109,7 +141,7 @@ export function reduce(state, r, { root, now }) {
       safeId(d.id); if (s.ownerRequests[d.id]) fail('EXISTS', 'Question immutable');
       for (const id of d.tasks ?? []) if (!s.tasks[id]) fail('TASK', 'Unknown dependent task');
       s.ownerRequests[d.id] = { ...clone(d), actor: r.actor };
-      for (const id of d.tasks ?? []) { s.tasks[id].beforeOwner = s.tasks[id].state; s.tasks[id].state = 'blocked_owner'; }
+      for (const id of d.tasks ?? []) { if (s.tasks[id].state !== 'blocked_owner') s.tasks[id].beforeOwner = s.tasks[id].state; s.tasks[id].state = 'blocked_owner'; }
       break;
     }
     case 'owner-answer': {
@@ -117,7 +149,11 @@ export function reduce(state, r, { root, now }) {
       if (s.ownerAnswers[d.id]) fail('EXISTS', 'Answer immutable'); s.ownerAnswers[d.id] = clone(d);
       const q = s.ownerRequests[d.question]; const texts = new Set(Object.values(s.ownerAnswers).filter(a => a.question === d.question).map(a => a.text));
       q.conflict = texts.size > 1 && d.resolve !== true; q.answer = q.conflict ? null : d.id;
-      for (const id of q.tasks ?? []) s.tasks[id].state = q.conflict ? 'blocked_owner' : (s.tasks[id].beforeOwner ?? 'ready'); break;
+      for (const id of q.tasks ?? []) {
+        const t=s.tasks[id]; if (!t || ['done','cancelled'].includes(t.state)) continue;
+        const blocked=Object.values(s.ownerRequests).some(other=>(other.tasks??[]).includes(id) && (!other.answer || other.conflict));
+        t.state=blocked ? 'blocked_owner' : (s.claims[id] ? (t.beforeOwner === 'review' ? 'review' : 'running') : 'ready');
+      } break;
     }
     case 'evidence': {
       const t = attempt(s, r); if (!d.name || !d.commit || !Array.isArray(d.command) || !Number.isInteger(d.exitCode) || !d.log) fail('EVIDENCE', 'Complete check evidence required');
@@ -139,7 +175,9 @@ export function reduce(state, r, { root, now }) {
     case 'review': {
       requireWorker(r); const t = attempt(s, r, false); if (t.authors.includes(r.actor)) fail('SELF_REVIEW', 'Implementation author is not independent');
       if (d.commit !== t.commit || t.state !== 'review') fail('STALE_REVIEW', 'Review must match current candidate');
-      t.reviews[r.actor] = { ...clone(d), actor: r.actor }; break;
+      t.reviews[r.actor] = { ...clone(d), actor: r.actor };
+      if (d.approved === false) { t.state='running'; t.next_action='Address review findings'; const id=`findings-${t.id}-${t.attempt}-${r.id}`; s.messages[id]={id,from:r.actor,to:t.owner,type:'review-findings',body:JSON.stringify(d)}; }
+      break;
     }
     case 'review.debt': {
       requireWorker(r); const debt = s.reviewDebts[d.id];

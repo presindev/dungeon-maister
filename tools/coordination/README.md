@@ -15,6 +15,7 @@ const s = await createSupervisor({
     args: ['/absolute/fake.mjs'], env: { DM_FAKE_SCENARIO: '/...' },
     timeoutMs: 1000, maxOutputBytes: 1048576 }, claude: { /* ... */ } },
   solo: true,
+  allowance: { turnsPerWorker: 3, windowMs: 14400000, minIntervalMs: 60000 }, // optional fake-test injection
 });
 await s.request({id:'R1', actor:'owner', op:'goal.set',
   data:{id:'G1', criteria:['C1'], provenance:'owner test input'}});
@@ -38,7 +39,10 @@ Every request has unique `id`, `actor`, `op`, `data`. Goal-scoped requests requi
 | Operation | data / behavior |
 | --- | --- |
 | `goal.set` | owner: `{id,criteria:string[],provenance}`; adopts version 1, paused false |
-| `goal.revise` | owner: `{criteria,provenance}`; bumps version, pauses until reconciliation |
+| `goal.revise` | owner: `{criteria,provenance}`; bumps version and pauses; tasks await explicit adoption/cancellation |
+| `task.adopt` / `task.cancel` | owner: `{task,criteria?}`; confirm old process exit, preserve history/worktree, release old claims; adopt changes task version, cancel retires it. Resume only after all revision-pending tasks are handled. |
+| `allowance.set` | owner: `{turnsPerWorker,windowMs,minIntervalMs,provenance}`; durable start and per-provider launch counts; may replace unused fake defaults |
+| `allowance.extend` | owner: `{turnsPerWorker,windowMs,provenance}`; extend ceilings without resetting consumed turns or start time |
 | `goal.evidence` | owner: `{criterion,evidence,accepted:true}` |
 | `goal.complete` | owner requests criteria/review/dependency checks; no automatic assertion |
 | `pause`, `resume` | owner; pause blocks launches/promotions |
@@ -55,7 +59,7 @@ Every request has unique `id`, `actor`, `op`, `data`. Goal-scoped requests requi
 | `review.request` | attempt-scoped `{commit,paths:string[],impact}`; records substantive author |
 | `review` | reviewer attempt-scoped `{commit,approved,findings?}`; non-author only |
 | `worker.available` | owner: `{worker,provenance}`; recovery from unavailable/cooldown |
-| `takeover` | `{task}`; verifies old process tree exited, preserves old attempt, creates new generation |
+| `takeover` | `{task}`; failed attempt or unavailable owner plus confirmed process-tree exit; preserve old work and create new generation |
 
 Tier A overrides include engine, persistence, visibility, save/session behavior, golden expectations, permissions, orchestration, deployment/destruction. Paths **and declared impact** inform classification; unknown impact defaults A. Tier B declaration alone cannot downgrade sensitive paths. No executable command is accepted from a message body.
 
@@ -90,11 +94,27 @@ Development probes passed for claims/locks/answers/messages/restart, real fake s
 Known unfinished acceptance work (not release-ready):
 
 - Task attempt directories are isolated fake-work directories, not yet automatically created Git task branches/worktrees. Candidate verification does create a real disposable Git worktree.
-- Real provider adapters, capability/billing checks, pilot allowance enforcement and session resumption remain disabled/unimplemented. Only fake adapters can launch.
-- Singleton recovery after an actual supervisor OS crash currently requires explicit process reconciliation; normal `close()` and restart are covered. Interrupted candidate integration is quarantined, not automatically finalized.
-- Pause blocks scheduling/promotion but does not yet deliver a cooperative checkpoint request; cancellation and goal-revision reconciliation need the independent lifecycle tests.
-- Automatic takeover selection, review-task context assignment, deadlock/fault matrix and retrospective-review scheduling need further work. Explicit takeover and review APIs exist.
+- Real provider adapters, capability/billing checks and session resumption remain disabled/unimplemented. Only fake adapters can launch. Allowance enforcement is now implemented.
+- Singleton recovery now reclaims a lock only after its recorded PID is confirmed absent. Alive/unknown identities, incomplete lock records and interrupted reclamation require explicit reconciliation. Interrupted candidate integration is quarantined, not automatically finalized.
+- Pause blocks scheduling/promotion but does not yet deliver a cooperative checkpoint request. Task cancellation and explicit goal adoption are implemented and still require independent updated lifecycle tests.
+- Automatic failed-attempt recovery and partner preference are implemented; review-task context assignment, full deadlock/fault matrix and retrospective-review scheduling need further work.
 - Git candidate seam conservatively refuses any dirty throwaway checkout. Live canonical mailbox Git checkpointing is not implemented; no real-root integration is enabled.
 - Runtime records/journal are private local trusted inputs; production worker identity binding and symlink/path hardening require review. Fake adapter injection is a test seam only.
 
 Do not run this against the real project root or describe it as operational autonomy. Claude should bind tests now against this checkpoint; failures drive completion before Tier A approval.
+
+## Review-fix contract — 2026-09-16
+
+**Recovery:** process failure belongs to a task attempt, not automatically to the provider. A failed attempt is preserved immediately in history and released/revoked on the next recovery pass only after confirmed tree exit. The remaining available provider gets preference; the old provider can do other work. Three failed attempts on one task escalate rather than spin indefinitely. Unknown/alive process trees quarantine their resources and worker until confirmed exited. Explicit takeover remains available before automatic recovery. This preserves legacy D2/C1 test sequencing while providing unattended inheritance.
+
+**Parked work:** blocked-owner and review-waiting claims do not occupy the worker unless a process/resource is still live. Permission answers restore a claimed task to running; unrelated tasks can proceed meanwhile. Negative peer review returns the exact task to its author for repair; old approval cannot cover new changes.
+
+**Goal changes:** explicit `task.adopt`/`task.cancel`, not automatic carry-over. Reconciliation releases confirmed-stopped old claims, preserves their work and blocks resume until owner disposition of each task. A late turn from the old goal version is recorded as stale and cannot revive old work. Integration resources are not released while checks are still executing.
+
+**Allowance:** `allowance.set` journals the owner budget before launch. O4 is 20 turns/provider and a four-hour pilot window, whichever is reached first; caller supplies these values and provenance. Usage is reserved durably before spawning and survives restart. `allowance.extend` only increases ceilings, never resets counters/time. Pacing uses `minIntervalMs` between launch starts. Fake-only fixtures without explicit configuration receive labelled bounded defaults (20 turns/provider, four hours, zero virtual pacing for old test compatibility). This default is NOT a real-worker authorization. Real workers remain rejected; no code may enable them without requiring the explicitly adopted allowance and verified account mode.
+
+For independent test E10, the scenario's `allowance` JSON is not automatically discovered by the implementation. The harness must call owner `allowance.set` with `windowMinutes * 60000` and `minIntervalMinutes * 60000`, or pass the documented constructor option. For I7, call `task.adopt`/`task.cancel`, then `resume`; deliberately leaving the goal paused pending those decisions is not orphaning claims.
+
+**Projection and evidence:** unchanged projection files are skipped; restart reconstructs all projections from the journal. Full state snapshots still grow with history, a bounded-bootstrap limitation. Failed integration records retain candidate SHA and every check/log produced before failure. Process-confirmation refusals are journaled and retry by ID exactly like other refusals. A planner that creates no tasks raises a durable owner request after its one bounded planning turn rather than silently polling or relaunching indefinitely.
+
+Codex development regressions: `node --test tools/coordination/checks/review-regressions.test.mjs`. These are author-written supplementary checks, separate from Claude's acceptance suite and not independent approval.

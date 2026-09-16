@@ -19,7 +19,7 @@ function command(executable, args, cwd) {
 async function git(repo, args) { const r = await command('git', ['-c','core.hooksPath=/dev/null',...args], repo); if (r.code !== 0) fail('GIT', r.stderr || r.stdout); return r.stdout.trim(); }
 
 export async function integrateCandidate(s, o) {
-  const id = `I-${randomUUID()}`; let task, base, candidate, target, solo = false;
+  const id = `I-${randomUUID()}`; let task, base, candidate, target, candidateCommit=null, checks=[], solo = false;
   const resources = [...new Set(['integration', ...(o.resources ?? [])])].sort();
   // Avoid holding the state mutex during checks: message/answer delivery remains live.
   await s.serial(async () => {
@@ -55,7 +55,7 @@ export async function integrateCandidate(s, o) {
     await git(repo, ['worktree','add','--detach',candidate,base]);
     // Merge only into isolated candidate; failed merges preserve it for inspection.
     await git(candidate, ['-c','user.name=Coordination candidate','-c','user.email=coordination@localhost','merge','--no-edit','--no-ff',target]);
-    const sha = await git(candidate, ['rev-parse','HEAD']); const checks = [];
+    const sha = await git(candidate, ['rev-parse','HEAD']); candidateCommit=sha;
     for (const check of o.checks) {
       if (typeof check.command !== 'string' || !Array.isArray(check.args)) fail('CHECK', 'Check executable and argument array required');
       const result = await command(check.command, check.args, candidate); const log = path.join(s.runtime,'logs',id,`${checks.length}.json`); await atomic(log,JSON.stringify(result)); checks.push({name:check.name,commit:sha,command:[check.command,...check.args],exitCode:result.code,log});
@@ -86,7 +86,7 @@ export async function integrateCandidate(s, o) {
   } catch (e) {
     if (s.poisoned) throw e;
     await s.serial(async () => {
-      const next = clone(s.state); next.integrations[id] = { ...next.integrations[id],state:'failed',error:e.message,candidate:candidate ?? null,base:base ?? null };
+      const next = clone(s.state); next.integrations[id] = { ...next.integrations[id],state:'failed',error:e.message,candidate:candidate ?? null,base:base ?? null,commit:candidateCommit,checks };
       if (next.tasks[task.id]?.state === 'integrating') next.tasks[task.id].state = 'review';
       for (const resource of resources) if (next.locks[resource]?.integration === id) delete next.locks[resource];
       await s.commit(next,{op:'integration.failed',id});

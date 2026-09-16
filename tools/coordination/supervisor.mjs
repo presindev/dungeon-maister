@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { Journal, atomic, publish, exists, clone, digest, fail, safeId, contained } from './storage.mjs';
-import { initial, reduce, PROVIDERS } from './state.mjs';
+import { initial, reduce, PROVIDERS, workerBusy, archiveAttempt } from './state.mjs';
 import { integrateCandidate } from './integration.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -13,17 +13,17 @@ const failure = e => ({ ok: false, error: { code: e.code ?? 'ERROR', message: e.
 
 export async function createSupervisor(options) { const s = new Supervisor(options); await s.open(); return s; }
 class Supervisor {
-  constructor({ root, clock = Date.now, processStatus, fault = async () => {}, adapters = {}, solo = true }) {
+  constructor({ root, clock = Date.now, processStatus, fault = async () => {}, adapters = {}, solo = true, allowance = null }) {
     if (!path.isAbsolute(root)) fail('ROOT', 'Absolute root required');
     for (const adapter of Object.values(adapters)) if (adapter.kind !== 'fake') fail('REAL_WORKERS_DISABLED', 'Only fake adapters accepted in bootstrap');
     this.root = root; this.runtime = path.join(root, 'var/coordination'); this.public = path.join(root, 'dm/coordination');
-    this.clock = clock; this.processStatus = processStatus; this.fault = fault; this.adapters = adapters; this.solo = solo;
+    this.clock = clock; this.processStatus = processStatus; this.fault = fault; this.adapters = adapters; this.solo = solo; this.initialAllowance=allowance ?? {turnsPerWorker:20,windowMs:4*60*60*1000,minIntervalMs:0,provenance:'Bootstrap fake-only defaults'}; this.projectionCache=new Map();
     this.journal = new Journal(this.runtime, fault); this.state = initial(adapters); this.queue = Promise.resolve(); this.runs = new Map(); this.closed = false; this.poisoned = false; this.token = randomUUID();
   }
   async open() {
     await fs.mkdir(this.root, { recursive: true }); await fs.mkdir(this.runtime, { recursive: true });
     const singleton = path.join(this.runtime, 'supervisor.lock');
-    try { await fs.mkdir(singleton); } catch (e) { if (e.code === 'EEXIST') fail('SINGLETON', 'Supervisor ownership exists; do not remove without process reconciliation'); throw e; }
+    this.reclaimedSingleton = await this.acquireSingleton(singleton);
     this.singleton = singleton;
     try {
       await atomic(path.join(singleton, 'owner.json'), JSON.stringify({ pid: process.pid, token: this.token }));
@@ -31,8 +31,31 @@ class Supervisor {
       if (recovered) this.state = recovered;
       else if (await exists(path.join(this.public, 'STATUS.md'))) this.state.quarantine.runtime = 'Runtime missing with existing projections; operator reconciliation required';
       this.state.reconciled = false;
-      await this.commit(this.state, { op: 'open', recovered: !!recovered });
+      await this.commit(this.state, { op: this.reclaimedSingleton ? 'singleton.stale-recovered' : 'open', recovered: !!recovered, previousOwner:this.reclaimedSingleton });
+      if (!this.state.allowance && this.initialAllowance) {
+        const a=this.initialAllowance; const r={id:`initial-allowance-${randomUUID()}`,actor:'owner',op:'allowance.set',data:{turnsPerWorker:a.turnsPerWorker,windowMs:a.windowMs,minIntervalMs:a.minIntervalMs??0,provenance:a.provenance ?? 'Explicit fake-test constructor allowance'}};
+        // Initial injection is fake-only and can precede a goal.
+        const result=await this.apply(r); if (!result.ok) fail(result.error.code,result.error.message);
+      }
     } catch (e) { await this.removeSingleton(); throw e; }
+  }
+  async acquireSingleton(singleton) {
+    try { await fs.mkdir(singleton); return null; } catch (e) { if (e.code !== 'EEXIST') throw e; }
+    let previous, bytes;
+    try { bytes=await fs.readFile(path.join(singleton,'owner.json'),'utf8'); previous=JSON.parse(bytes); } catch { fail('SINGLETON','Singleton owner incomplete; explicit reconciliation required'); }
+    if (!Number.isSafeInteger(previous.pid) || previous.pid<=0 || typeof previous.token!=='string') fail('SINGLETON','Invalid singleton identity; fail closed');
+    try { process.kill(previous.pid,0); fail('SINGLETON','Supervisor ownership is alive; refusing second instance'); }
+    catch (e) { if (e.code !== 'ESRCH') { if (e.code==='SINGLETON') throw e; fail('SINGLETON','Supervisor liveness unknown'); } }
+    // One claimant per old token. Retain this tombstone: it prevents a stale racing
+    // contender from deleting a successor's lock. An interrupted reclamation fails closed.
+    const marker=path.join(this.runtime,'singleton-reclaims',digest(previous));
+    await fs.mkdir(path.dirname(marker),{recursive:true});
+    try { await fs.mkdir(marker); } catch(e) { if(e.code==='EEXIST') fail('SINGLETON','Stale-owner reclamation already claimed; retry or reconcile interrupted reclamation'); throw e; }
+    await atomic(path.join(marker,'claim.json'),JSON.stringify({pid:process.pid,token:this.token,previous}));
+    if (await fs.readFile(path.join(singleton,'owner.json'),'utf8') !== bytes) fail('SINGLETON','Singleton changed during reclamation');
+    await fs.rename(singleton,path.join(marker,'previous-lock'));
+    try { await fs.mkdir(singleton); } catch(e) { if(e.code==='EEXIST') fail('SINGLETON','Another supervisor acquired ownership'); throw e; }
+    return previous;
   }
   async removeSingleton() {
     if (!this.singleton) return;
@@ -51,17 +74,18 @@ class Supervisor {
   }
   async project() {
     await this.fault('projection.rename', { seq: this.state.seq });
-    await atomic(path.join(this.runtime, 'records/state.json'), JSON.stringify(this.state, null, 2));
+    const cached=async (file,body,immutable=false)=>{ if(this.projectionCache.get(file)===body) return; await (immutable ? publish : atomic)(file,body); this.projectionCache.set(file,body); };
+    await cached(path.join(this.runtime, 'records/state.json'), JSON.stringify(this.state, null, 2));
     const jsonDoc = (title, value) => `# ${title}\n\n\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\`\n`;
-    await atomic(path.join(this.public, 'STATUS.md'), jsonDoc('Coordinator status', { seq: this.state.seq, goal: this.state.goal, paused: this.state.paused, reconciled: this.state.reconciled, workers: this.state.workers, tasks: this.state.tasks, reviewDebts: this.state.reviewDebts, quarantine: this.state.quarantine }));
-    await atomic(path.join(this.public, 'OWNER.md'), jsonDoc('Owner requests and answers — generated index', { requests: this.state.ownerRequests, answers: this.state.ownerAnswers }));
-    if (this.state.goal) await atomic(path.join(this.public, 'GOAL.md'), jsonDoc('Owner-adopted objective', this.state.goal));
-    for (const t of Object.values(this.state.tasks)) await atomic(path.join(this.public, 'tasks', `${t.id}.md`), jsonDoc(t.title, t));
-    for (const m of Object.values(this.state.messages)) await publish(path.join(this.public, 'inbox', m.to, `${m.id}.json`), JSON.stringify(m));
-    for (const [id, r] of Object.entries(this.state.receipts)) { await this.fault('receipt.write', { id }); await publish(path.join(this.public, 'receipts', `${id}.json`), JSON.stringify(r)); }
-    for (const [id, d] of Object.entries(this.state.decisions)) await publish(path.join(this.public, 'decisions', `${id}.md`), jsonDoc(id, d));
-    for (const [id, a] of Object.entries(this.state.ownerAnswers)) await publish(path.join(this.public, 'owner/answers', `${id}.json`), JSON.stringify(a));
-    for (const [id, q] of Object.entries(this.state.ownerRequests)) await atomic(path.join(this.public, 'owner/requests', `${id}.json`), JSON.stringify(q));
+    await cached(path.join(this.public, 'STATUS.md'), jsonDoc('Coordinator status', { seq: this.state.seq, goal: this.state.goal, paused: this.state.paused, reconciled: this.state.reconciled, workers: this.state.workers, tasks: this.state.tasks, reviewDebts: this.state.reviewDebts, allowance:this.state.allowance, quarantine: this.state.quarantine }));
+    await cached(path.join(this.public, 'OWNER.md'), jsonDoc('Owner requests and answers — generated index', { requests: this.state.ownerRequests, answers: this.state.ownerAnswers }));
+    if (this.state.goal) await cached(path.join(this.public, 'GOAL.md'), jsonDoc('Owner-adopted objective', this.state.goal));
+    for (const t of Object.values(this.state.tasks)) await cached(path.join(this.public, 'tasks', `${t.id}.md`), jsonDoc(t.title, t));
+    for (const m of Object.values(this.state.messages)) await cached(path.join(this.public, 'inbox', m.to, `${m.id}.json`), JSON.stringify(m), true);
+    for (const [id, r] of Object.entries(this.state.receipts)) { if (!this.projectionCache.has(path.join(this.public,'receipts',`${id}.json`))) await this.fault('receipt.write', { id }); await cached(path.join(this.public, 'receipts', `${id}.json`), JSON.stringify(r), true); }
+    for (const [id, d] of Object.entries(this.state.decisions)) await cached(path.join(this.public, 'decisions', `${id}.md`), jsonDoc(id, d), true);
+    for (const [id, a] of Object.entries(this.state.ownerAnswers)) await cached(path.join(this.public, 'owner/answers', `${id}.json`), JSON.stringify(a), true);
+    for (const [id, q] of Object.entries(this.state.ownerRequests)) await cached(path.join(this.public, 'owner/requests', `${id}.json`), JSON.stringify(q));
   }
   async request(r) { return this.serial(() => this.apply(r)); }
   async apply(r) {
@@ -70,22 +94,32 @@ class Supervisor {
     const existing = this.state.requests[r.id];
     if (existing) return existing.signature === signature ? clone(existing.response) : failure(Object.assign(new Error('Request ID reused with different payload'), { code: 'ID_REUSE' }));
     let reduced;
-    try { reduced = reduce(this.state, r, { root: this.root, now: this.clock() }); }
-    catch (e) {
+    try {
+      if (['release','takeover','unlock','task.adopt','task.cancel'].includes(r.op)) {
+        const t=this.state.tasks[r.task ?? r.data?.task];
+        if (t?.run && await this.probe(t.run)!=='exited') fail('PROCESS_UNCONFIRMED','Process tree not confirmed exited');
+      }
+      reduced = reduce(this.state, r, { root: this.root, now: this.clock() });
+    } catch (e) {
       const response = failure(e); const next = clone(this.state); next.requests[r.id] = { signature, response };
       await this.commit(next, { op: 'request.refused', id: r.id }); return response;
     }
-    if (['release', 'takeover', 'unlock'].includes(r.op)) {
-      const t = this.state.tasks[r.task ?? r.data.task];
-      if (t?.run && await this.probe(t.run) !== 'exited') return failure(Object.assign(new Error('Process tree not confirmed exited'), { code: 'PROCESS_UNCONFIRMED' }));
+    if(['release','takeover','task.adopt','task.cancel'].includes(r.op)) {
+      const old=this.state.tasks[r.task ?? r.data?.task];
+      if(old?.owner) {
+        delete reduced.state.quarantine[`worker-${old.owner}`];
+        for(const [key,lock] of Object.entries(this.state.locks)) if(lock.task===old.id && !reduced.state.locks[key]) delete reduced.state.quarantine[key];
+      }
     }
     const response = { ok: true, value: reduced.value };
     reduced.state.requests[r.id] = { signature, response };
     if (r.op === 'claim' || r.op === 'takeover') {
-      await this.fault('claim.grant', { request: r });
+      try { await this.fault('claim.grant', { request: r }); } catch (e) { this.poisoned = true; throw e; }
       await fs.mkdir(await contained(this.root, response.value.worktree), { recursive: true });
     }
-    if (r.op === 'lock' || r.op === 'unlock') await this.fault('lock.grant', { request: r });
+    if (r.op === 'lock' || r.op === 'unlock') {
+      try { await this.fault('lock.grant', { request: r }); } catch (e) { this.poisoned = true; throw e; }
+    }
     await this.commit(reduced.state, { op: r.op, id: r.id }); return clone(response);
   }
   async probe(identity) {
@@ -107,32 +141,83 @@ class Supervisor {
       await atomic(result, JSON.stringify(response));
     }
   }
+  quarantineRun(s, t, worker, status) {
+    const reason=`Managed process tree ${status}; cannot release or reassign ${t?.id ?? worker}`;
+    s.quarantine[`worker-${worker}`]=reason;
+    if(t) for(const [resource,lock] of Object.entries(s.locks)) if(lock.task===t.id) s.quarantine[resource]=reason;
+    const id=`process-${t?.run?.run ?? worker}`;
+    s.ownerRequests[id]={id,body:reason,tasks:[]};
+  }
+  markFailed(t, outcome) {
+    if (!t) return;
+    t.attemptState='failed'; t.state='blocked_dependency'; t.recovery={outcome};
+    if(!t.history.some(h=>h.attempt===t.attempt)) t.history.push(clone({attempt:t.attempt,generation:t.generation,owner:t.owner,worktree:t.worktree,commit:t.commit,evidence:t.evidence,run:t.run,disposition:`failed-${outcome}`,endedAt:this.clock()}));
+  }
+  async recoverAttempts(s) {
+    for(const t of Object.values(s.tasks)) {
+      if(!s.claims[t.id]) continue;
+      const worker=s.workers[t.owner];
+      if(t.state==='integrating' || Object.values(s.locks).some(l=>l.task===t.id && l.integration)) continue;
+      const failed=t.attemptState==='failed' || (worker.state==='unavailable' && t.state==='running');
+      const needsProbe=failed || t.revisionPending || s.quarantine[`worker-${t.owner}`] || t.state==='blocked_owner';
+      if(!needsProbe) continue;
+      const status=await this.probe(t.run);
+      if(status!=='exited') { this.quarantineRun(s,t,t.owner,status); continue; }
+      const owner=t.owner;
+      delete s.quarantine[`worker-${owner}`];
+      for(const [resource,lock] of Object.entries(s.locks)) if(lock.task===t.id) { delete s.locks[resource]; delete s.quarantine[resource]; }
+      if(t.run) t.run.status='exited';
+      if(worker.run?.run===t.run?.run) worker.run.status='exited';
+      if(t.revisionPending) { archiveAttempt(s,t,'goal-revision',this.clock()); t.revoked=true; t.state='blocked_dependency'; continue; }
+      if(failed) {
+        const outcome=t.recovery?.outcome ?? worker.lastOutcome ?? 'unavailable';
+        archiveAttempt(s,t,`failed-${outcome}`,this.clock()); t.revoked=true; t.attemptState='failed'; t.state='ready'; t.preferWorker=PROVIDERS.find(w=>w!==owner && this.adapters[w] && s.workers[w].state==='available') ?? owner;
+        // Failure loops are bounded at the attempt as well as by pilot allowance.
+        if(t.history.filter(h=>String(h.disposition).startsWith('failed-')).length>=3) { t.state='blocked_owner'; const id=`repeated-failure-${t.id}`; s.ownerRequests[id]={id,body:'Three failed attempts; inspect before retrying this task.',tasks:[t.id]}; }
+      }
+    }
+  }
   async reconcile() {
     const s = clone(this.state);
     for (const w of PROVIDERS) {
       const worker = s.workers[w]; if (!worker.run || worker.run.status === 'exited') continue;
       const status = await this.probe(worker.run); const t = s.tasks[worker.run.task];
-      if (status === 'exited') { worker.run.status = 'exited'; worker.state = 'unavailable'; if (t?.generation === worker.run.generation && t.run) t.run.status = 'exited'; }
-      else { worker.state = 'unavailable'; s.quarantine[`worker-${w}`] = `Previous managed process ${status}; reconciliation required`; }
+      if (status === 'exited') { worker.run.status = 'exited'; worker.state = 'available'; if (t?.generation === worker.run.generation && t.run) { t.run.status='exited'; this.markFailed(t,'restart'); } }
+      else this.quarantineRun(s,t,w,status);
     }
+    await this.recoverAttempts(s);
     for (const i of Object.values(s.integrations)) if (!['done','failed'].includes(i.state)) {
       s.quarantine[`integration-${i.id}`] = 'Interrupted integration requires Git/process reconciliation; candidate preserved';
       s.ownerRequests[`recover-${i.id}`] = { id: `recover-${i.id}`, body: s.quarantine[`integration-${i.id}`], tasks: [i.task] };
     }
     s.reconciled = true; await this.commit(s, { op: 'reconcile' });
   }
+  async allowanceAllows(w) {
+    const a=this.state.allowance;
+    if(!a) return false; // No launch without durable budget, even for fake workers.
+    const elapsed=this.clock()-a.startAt;
+    const reason=elapsed>=a.windowMs ? 'Pilot allowance window expired' : (a.used[w]>=a.turnsPerWorker ? `${w} turn allowance reached` : null);
+    if(reason) {
+      const id=`allowance-${a.revision}-${elapsed>=a.windowMs ? 'window' : w}`;
+      if(!this.state.ownerRequests[id]) {const s=clone(this.state);s.ownerRequests[id]={id,body:reason+'; owner extension required.',tasks:[]};await this.commit(s,{op:'allowance.exhausted',worker:w});}
+      return false;
+    }
+    return this.clock() >= (this.state.workers[w].nextLaunchAt ?? -Infinity);
+  }
   async tick() {
     await this.pump();
     return this.serial(async () => {
       if (!this.state.reconciled) { await this.reconcile(); return this.status(); }
+      const recovered=clone(this.state); await this.recoverAttempts(recovered); if(digest(recovered)!==digest(this.state)) await this.commit(recovered,{op:'attempts.recover'});
       if (this.state.paused || !this.state.goal || this.state.goal.complete || this.state.quarantine.runtime) return this.status();
       for (const w of PROVIDERS) {
         if (!this.adapters[w] || this.state.quarantine[`worker-${w}`]) continue;
         const worker = this.state.workers[w];
         if (worker.state === 'running' || worker.state === 'unavailable' || (worker.state === 'cooldown' && worker.retryAt > this.clock())) continue;
+        if(!await this.allowanceAllows(w)) continue;
         let t = Object.values(this.state.tasks).find(t => t.owner === w && t.state === 'running' && t.version === this.state.goal.version);
-        if (!t && !Object.values(this.state.claims).some(c => c.owner === w)) {
-          const ready = Object.values(this.state.tasks).filter(t => t.state === 'ready' && t.excludedWorker !== w && t.goal === this.state.goal.id && t.version === this.state.goal.version && t.deps.every(d => this.state.tasks[d]?.state === 'done')).sort((a,b) => (b.priority ?? 0) - (a.priority ?? 0) || a.id.localeCompare(b.id))[0];
+        if (!t && !workerBusy(this.state,w)) {
+          const ready = Object.values(this.state.tasks).filter(t => t.state === 'ready' && (!t.preferWorker || t.preferWorker===w || this.state.workers[t.preferWorker]?.state!=='available') && t.excludedWorker !== w && t.goal === this.state.goal.id && t.version === this.state.goal.version && t.deps.every(d => this.state.tasks[d]?.state === 'done')).sort((a,b) => (b.priority ?? 0) - (a.priority ?? 0) || a.id.localeCompare(b.id))[0];
           if (ready) { await this.apply({ id: `auto-${randomUUID()}`, actor: w, goal: this.state.goal.id, version: this.state.goal.version, op: 'claim', data: { task: ready.id } }); t = this.state.tasks[ready.id]; }
         }
         const unread = Object.values(this.state.messages).filter(m => m.to === w && !this.state.receipts[m.id]);
@@ -149,8 +234,8 @@ class Supervisor {
     const runDir = path.join(this.runtime, 'logs', runId); await fs.mkdir(runDir, { recursive: true });
     const context = { actor: w, worker: w, goal: this.state.goal.id, version: this.state.goal.version, task: task?.id ?? null, attempt: task?.attempt ?? null, generation: task?.generation ?? null, worktree: task?.worktree ?? runDir, turn: runId, goalRecord: this.state.goal, taskRecord: task ?? null, messages: Object.values(this.state.messages).filter(m => m.to === w && !this.state.receipts[m.id]), decisions: this.state.decisions };
     await atomic(path.join(runDir, 'context.json'), JSON.stringify(context));
-    const s = clone(this.state); const identity = { run: runId, worker: w, task: context.task, attempt: context.attempt, generation: context.generation, pid: null, status: 'starting' };
-    s.workers[w].run = identity; s.workers[w].state = 'running'; s.workers[w].lastTrigger = trigger; s.workers[w].launches++; s.launches++;
+    const s = clone(this.state); const identity = { run: runId, worker: w, goal:context.goal, version:context.version, task: context.task, attempt: context.attempt, generation: context.generation, pid: null, status: 'starting' };
+    s.workers[w].run = identity; s.workers[w].state = 'running'; s.workers[w].lastTrigger = trigger; s.workers[w].launches++; s.workers[w].nextLaunchAt=this.clock()+(s.allowance?.minIntervalMs ?? 0); if(s.allowance) s.allowance.used[w]++; s.launches++;
     if (task) s.tasks[task.id].run = clone(identity);
     await this.commit(s, { op: 'launch.prepare', run: runId });
     const env = { PATH: process.env.PATH ?? '/usr/bin:/bin', TMPDIR: process.env.TMPDIR ?? '/tmp', ...adapter.env, DM_COORD_ROOT: this.root, DM_COORD_CLI: path.join(directory, 'coord.mjs'), DM_FAKE_WORKER: w, DM_FAKE_TURN_FILE: path.join(this.runtime, `fake-turn-${w}`), DM_ATTEMPT_WORKTREE: context.worktree, DM_COORD_CONTEXT: path.join(runDir, 'context.json') };
@@ -180,6 +265,7 @@ class Supervisor {
     const s = clone(this.state); const worker = s.workers[w]; const t = identity.task ? s.tasks[identity.task] : null;
     if (worker.run?.run !== identity.run || (t && t.generation !== identity.generation)) return;
     worker.run.status = 'exited'; if (t?.run) t.run.status = 'exited';
+    if(identity.version !== s.goal?.version || identity.goal !== s.goal?.id) { worker.state='available'; worker.lastOutcome='stale_goal'; await this.commit(s,{op:'turn.stale-goal',run:identity.run}); return; }
     let outcome, result;
     if (/FAKE_AUTH_UNCERTAIN/.test(output.stderr)) outcome = 'auth_uncertain';
     else if (output.code === 75 && /FAKE_QUOTA_LIMIT/.test(output.stderr)) outcome = 'quota_limited';
@@ -195,14 +281,33 @@ class Supervisor {
       } catch { outcome = 'malformed_result'; }
     }
     worker.lastOutcome = outcome;
-    if (outcome === 'completed') { worker.state = 'available'; worker.failures = 0; worker.quotaFailures = 0; if (t) { t.next_action = result.next_action; if (result.status === 'blocked') t.state = 'blocked_dependency'; if (result.status === 'task_complete' || result.status === 'review_requested') t.state = 'review'; } }
-    else if (outcome === 'quota_limited') {
-      worker.quotaFailures++; const retry = output.stderr.match(/retry_after_minutes=(\d+)/); worker.retryAt = this.clock() + (retry ? Number(retry[1]) : [15,30,60][Math.min(worker.quotaFailures - 1,2)]) * 60000;
-      worker.state = worker.quotaFailures >= 3 ? 'unavailable' : 'cooldown';
-    } else if (['malformed_result','transport_error','timeout'].includes(outcome)) { worker.failures = (worker.failures ?? 0) + 1; worker.state = worker.failures > 1 ? 'unavailable' : 'cooldown'; worker.retryAt = this.clock() + 1000; }
-    else if (outcome === 'permission_denied') { worker.state = 'available'; if (t) t.state = 'blocked_owner'; const id = `permission-${identity.run}`; s.ownerRequests[id] = { id, body: output.stderr, tasks: t ? [t.id] : [] }; }
-    else worker.state = 'unavailable';
-    if (worker.state === 'unavailable') { const id = `availability-${identity.run}`; s.ownerRequests[id] = { id, body: `${w} unavailable: ${outcome}`, tasks: [] }; }
+    if (outcome === 'completed') {
+      worker.state='available'; worker.quotaFailures=0;
+      if(t) { t.failures=0; t.next_action=result.next_action; if(result.status==='blocked') t.state='blocked_dependency'; if(['task_complete','review_requested'].includes(result.status)) t.state='review'; }
+      else if(worker.lastTrigger?.startsWith('plan-') && !Object.values(s.tasks).some(task=>task.goal===s.goal.id && task.version===s.goal.version)) {
+        const id=`planning-${s.goal.id}-${s.goal.version}`;s.ownerRequests[id]={id,body:'Planning turn produced no tasks; clarify the objective or submit a task plan before retrying.',tasks:[]};
+      }
+    } else if(outcome==='quota_limited') {
+      worker.quotaFailures++; const retry=output.stderr.match(/retry_after_minutes=(\d+)/);
+      worker.retryAt=this.clock()+(retry ? Number(retry[1]) : [15,30,60][Math.min(worker.quotaFailures-1,2)])*60000;
+      worker.state=worker.quotaFailures>=3 ? 'unavailable' : 'cooldown';
+      if(worker.state==='unavailable') this.markFailed(t,outcome);
+    } else if(['malformed_result','transport_error','timeout'].includes(outcome)) {
+      if(t) t.failures=(t.failures??0)+1;
+      else worker.contextFailures=(worker.contextFailures??0)+1;
+      if((t?.failures ?? worker.contextFailures)>1) { this.markFailed(t,outcome);worker.state='available'; }
+      else { worker.state='cooldown';worker.retryAt=this.clock()+1000; }
+    } else if(outcome==='permission_denied') {
+      worker.state='available';if(t) {t.beforeOwner=t.state;t.state='blocked_owner';}
+      const id=`permission-${identity.run}`;s.ownerRequests[id]={id,body:output.stderr,tasks:t?[t.id]:[]};
+    } else if(outcome==='crashed') {worker.state='available';this.markFailed(t,outcome);}
+    else {worker.state='unavailable';this.markFailed(t,outcome);}
+    if(t && (t.attemptState==='failed' || t.state==='blocked_owner')) {
+      const processState=await this.probe(t.run);
+      if(processState!=='exited') this.quarantineRun(s,t,w,processState);
+      else if(t.state==='blocked_owner') for(const [key,lock] of Object.entries(s.locks)) if(lock.task===t.id) delete s.locks[key];
+    }
+    if(worker.state==='unavailable') { const id=`availability-${identity.run}`;s.ownerRequests[id]={id,body:`${w} unavailable: ${outcome}`,tasks:[]}; }
     await this.commit(s, { op: 'turn.finish', run: identity.run, outcome });
   }
   async drain() {

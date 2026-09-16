@@ -3,9 +3,9 @@ export function buildInvocation(options) {
   const invocation = buildBase(options);
   const session = sessionFor(options.context, options.session, 'claude');
   // Keep the observed result-string envelope. Do not assume --json-schema uses the same envelope.
-  const args = ['-p', options.prompt, '--output-format', 'json', '--model', options.model, '--permission-mode', 'dontAsk'];
+  const args = ['-p', ...(options.promptTransport === 'stdin' ? [] : [options.prompt]), '--output-format', 'json', '--model', options.model, '--permission-mode', 'dontAsk'];
   if (session) args.push('--resume', session);
-  return {...invocation, args};
+  return {...invocation, args, ...(options.promptTransport === 'stdin' ? {input:options.prompt} : {})};
 }
 export function normalize(output, context) {
   const transport = transportOutcome(output); if (transport) return transport;

@@ -36,10 +36,12 @@ export function completed(text, sessionId, context) {
     return { outcome: 'completed', result, sessionId };
   } catch { return { outcome: 'malformed_result', reason: 'worker_schema_or_session' }; }
 }
-export function buildBase({command, model, prompt, cwd}) {
+export function buildBase({command, model, prompt, cwd, promptTransport = 'argv'}) {
   for (const [key, value] of Object.entries({command, model, prompt, cwd})) {
     if (typeof value !== 'string' || !value.length || value.includes('\0')) throw new Error(`Invalid ${key}`);
   }
+  if (!['argv','stdin'].includes(promptTransport)) throw new Error('Invalid promptTransport');
+  if (promptTransport === 'argv' && Buffer.byteLength(prompt,'utf8') > 16384) throw new Error('PROMPT_SIZE: use stdin for prompts above 16 KiB');
   if (!command.startsWith('/') || !cwd.startsWith('/')) throw new Error('Absolute executable and cwd required');
   return {command, cwd};
 }

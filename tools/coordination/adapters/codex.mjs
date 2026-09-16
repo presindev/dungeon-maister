@@ -8,8 +8,8 @@ export function buildInvocation(options) {
   else args.push('--sandbox', 'workspace-write');
   args.push('--json', '--output-schema', options.schemaPath, '--model', options.model);
   // Resume retains the original session permissions. Identity checks belong to the launcher.
-  args.push('--'); if (session) args.push(session); args.push(options.prompt);
-  return {...invocation, args};
+  args.push('--'); if (session) args.push(session); args.push(options.promptTransport === 'stdin' ? '-' : options.prompt);
+  return {...invocation, args, ...(options.promptTransport === 'stdin' ? {input:options.prompt} : {})};
 }
 export function normalize(output, context) {
   const transport = transportOutcome(output); if (transport) return transport;

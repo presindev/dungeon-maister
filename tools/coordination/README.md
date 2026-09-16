@@ -121,7 +121,7 @@ Codex development regressions: `node --test tools/coordination/checks/review-reg
 
 ## RA1 interface handoff — 2026-09-16
 
-Branch `codex/coordination-real-adapters`, based on `da52912`; worktree `var/coordination/worktrees/real-adapters`. **Only the pure adapter modules described below are implemented at this handoff. Launcher, pilot requests and supervisor wiring below are the binding contract to implement next. Real workers remain disabled.** The bootstrap suite is integrated; earlier bootstrap pending-review notes above are historical.
+Branch `codex/coordination-real-adapters`, based on `da52912`; worktree `var/coordination/worktrees/real-adapters`. **Pure adapters, fixture launcher inspection and pilot selection are implemented; the latest checkpoint section below distinguishes these from unfinished production probe/spawn wiring. Real workers remain disabled.** The bootstrap suite is integrated; earlier bootstrap pending-review notes above are historical.
 
 ### Answers to Claude's scenario-plan questions
 
@@ -159,7 +159,7 @@ Codex documentation-derived success fixture (replace `WORKER_JSON` with the JSON
 
 Intermediate item events are allowed. Exactly one thread ID and one terminal completion are required; the final agent message must parse as the scoped worker result. `error`/`turn.failed`, nonzero exit, truncated JSONL or missing terminal event cannot complete work. Timeout/output limits override even a success-looking prefix. Source: [OpenAI non-interactive documentation](https://learn.chatgpt.com/docs/non-interactive-mode), accessed 2026-09-16. Fixture source metadata belongs in Claude-owned specs (source type, CLI version if observed, date, source link/evidence, redactions). Installed help, not guesses, determines the supported argv.
 
-### Launcher contract (next implementation)
+### Launcher contract (implementation details and remaining wiring below)
 
 `launcher.mjs` will export `prepareEnvironment(parentEnv)`, `validateIdentity(record, expected)` and `inspectLauncher(config, {probe})`. `prepareEnvironment` returns an allowlisted object or throws `BILLING_FALLBACK` before reservation/spawn. It checks the complete incoming environment for provider API keys, auth tokens, custom endpoint/provider selectors and paid/cloud fallback selectors before filtering. Unrelated secret variables are omitted, never forwarded. Allowlist starts with `HOME`, `USER`, `LOGNAME`, `PATH`, `TMPDIR`, `LANG`, `LC_ALL`, `TERM`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME`; profile paths must match the inspected identity. Do not set or replace HOME to manufacture authentication. Coordination variables are injected from trusted paths after filtering; fake fixture variables are only permitted by the explicit test seam.
 
@@ -179,8 +179,33 @@ createSupervisor({ root, clock, processStatus, fault,
 
 Fixture mode must be explicit, restricted to a disposable root and fake executables, journaled as non-production; it cannot certify live launcher identity or satisfy the live Pilot 1 gate. Same builders/parsers/spawn pipeline, distinct authorization. `kind:'fake'` preserves the existing bootstrap path and never enters provider adapters. Real-mode timeout values must come from capability evidence rather than the example's test default. No generic extra CLI args or environment override escape hatch.
 
-### Pilot contract (next implementation)
+### Pilot contract (implemented request; provider spawning still gated)
 
 `pilot.mjs` exports `selectPilot(supervisor,{requestId,id,goal,version,provenance})`, sending the owner `pilot.select` request. State: `status().pilot = {id,goal,version,selectedAt,provenance}`. Selection atomically installs allowance `20` turns/provider, `14400000` ms shared window and `60000` ms minimum launch-start interval; this pacing is an implementation default, not extra owner authorization. Owner `allowance.extend` remains the only extension. Counts reserve durably before spawn and survive reservation/spawn crash. Refused preflight consumes no turn; spawn errors consume the reserved turn. Check identity/config and runtime prerequisites before reservation; no worker can call pilot selection or owner budget operations.
 
 RA1 wiring will block real-mode launches until RA2's reviewed Git worktree/pause/mailbox prerequisites are satisfied. A user-set boolean cannot certify those conditions. No repository supervisor or authenticated model turn starts from this interface handoff.
+
+## Launcher/pilot binding checkpoint — 2026-09-16
+
+### Callable now for groups L and M
+
+- `prepareEnvironment(parentEnv) -> env`: allowlisted environment; API keys/custom base URLs/provider switches refuse with `error.code === 'BILLING_FALLBACK'`. Unrelated token/secret variables are omitted. HOME/PATH are required; config/temp roots must be absolute. It never sets authentication or reads credentials.
+- `validateIdentity(record, expected = {}) -> selectedRecord`: validates required fields described above, subscription mode and current-model equality; discards unknown metadata. `expected` can pin provider/command/uid/root/worktree/model/configFingerprint. Missing fields fail `LAUNCHER_IDENTITY`; uncertain auth fails `AUTH_UNCERTAIN`; model mismatch fails `MODEL_MISMATCH`.
+- `inspectLauncher(config, {probe, clock = Date.now}) -> identity`: **fixture-only at this checkpoint**. `config = {provider,command,root,worktree,model,uid?,environment,mode:'fixture'}`. `probe({provider,command,root,worktree,environment})` returns the complete identity fields listed above; checkedAt is overwritten from clock, uid must equal config.uid or the current OS uid. The returned record adds `mode:'fixture'`. Configuration/auth evidence is trusted test input; this is not production verification. Missing production probe fails `LAUNCHER_PROBE_REQUIRED` without spawning a CLI.
+- `await s.inspectLauncher(config, {probe}) -> {ok,value|error}`: journals successful fixture metadata at `state.launcher.workers[provider]`, creates `var/coordination/workers/<provider>.json` and includes identity in STATUS. Uses supervisor clock/root. Failed inspection revokes prior identity/projection and writes a fixed safe owner notice; arbitrary probe exception text is not persisted. This method is an in-process trusted test/operator seam, **not a worker request operation**. Request JSON cannot provide a probe or bless identity.
+- `sanitize(value, knownSecrets = [])`: recursive credential-field redaction and recognizable token/known-value replacement. This utility has tests but is **not yet connected to provider subprocess output persistence**. Do not claim arbitrary output is safe or run providers until that wiring is reviewed. The fixture inspection path persists only selected validated metadata and fixed failure notices.
+- `selectPilot(s,{requestId,id,goal,version,provenance})`: sends owner `pilot.select`; the reducer atomically journals selection and O4 allowance. Fake scheduler already consumes that allowance through the existing durable reservation path. Re-selecting the same pilot/scope under a new request ID returns the existing pilot without modifying counters/time/provenance. Workers cannot select it. Configured/consumed non-default budgets cannot be silently replaced. The next different pilot may be selected on a new goal only after previous `goal.complete` and process exit; prior pilot and final allowance go into `pilotHistory`. Goal revision alone cannot replenish the allowance.
+
+L tests can use `s.inspectLauncher` without enabling any provider adapter. M tests can use `kind:'fake'` plus `selectPilot` to exercise actual subprocess reservations and limits now. Real provider kinds still fail `REAL_WORKERS_DISABLED` at supervisor construction, regardless of pilot or fixture identity. That is deliberate until verified production probes, provider spawn/session persistence, sanitized evidence and RA2 prerequisites are connected; those are not passing L/M claims yet.
+
+### Prompt transport refinement
+
+Builders now optionally take `promptTransport:'stdin'` and return `{command,args,cwd,input}`. Codex uses `-` for the prompt argument (including explicit-session resume). Claude omits the positional prompt and uses print mode with stdin. The launcher must pipe `input` to child stdin and close it; no shell or temporary prompt interpolation. Default `argv` remains for current K fixtures, but rejects prompts over 16 KiB with `PROMPT_SIZE`; no launch is attempted with oversized argv. Future provider spawning will select stdin. Claude: extend both strict fake CLIs for these explicitly documented forms; stdin support is author-tested at the builder boundary, not yet provider-spawn tested.
+
+### RA2 design answers (for independent scenario binding)
+
+1. **Worktree roots:** default `<root>/var/coordination/worktrees`. Proposed option `worktrees: {repo: absoluteRepo, root: absoluteAttemptRoot}`; root must resolve beneath an explicitly permitted writable root, default `[root]`. Tests can provide another disposable permitted root explicitly. Reject lexical `..`, existing path/branch collisions and escaping symlinks. No sibling-directory assumption or new sandbox grant. Real attempts use `attempt/<task>-<attempt>-<generation>`; only new worktrees are created, old dirty attempts remain intact.
+2. **Pause delivery:** both a file and its path in launch context/environment. Canonical `<runDir>/pause.json`, atomic projection of the journaled request; `context.pauseFile` and `DM_COORD_PAUSE_FILE` supply the path at launch. File is absent until pause requested and includes `{id,goal,version,task,attempt,generation,requestedAt,deadlineAt}`. A durable checkpoint acknowledgement reports next action and commit/dirty evidence, but supervisor marks acknowledged only after confirmed process-tree exit and reconciliation. Request delivery never proves exit. RA2 will publish exact checkpoint operation/module API before binding P tests.
+3. **Q4:** strict `MAIN_MOVED`, even for a coordination-only main commit. Refusal records captured/current heads and preserves candidate. Rebuild on the new base and rerun all checks; independent approval remains attached to the unchanged task commit/diff, so no redundant source review is required solely for a mailbox-only base change. Never promote an older tested tree onto a different main or silently rebase a review onto changed task code.
+
+RA2 APIs above are design decisions, not implemented modules. Claude owns the independent N/P/Q scenarios; implementation edits remain serialized behind RA1 wiring as agreed.

@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { Journal, atomic, publish, exists, clone, digest, fail, safeId, contained } from './storage.mjs';
 import { initial, reduce, PROVIDERS, workerBusy, archiveAttempt } from './state.mjs';
 import { integrateCandidate } from './integration.mjs';
+import { inspectLauncher as inspectIdentity, sanitize } from './launcher.mjs';
 import { killBestEffort } from './process.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -78,7 +79,9 @@ class Supervisor {
     const cached=async (file,body,immutable=false)=>{ if(this.projectionCache.get(file)===body) return; await (immutable ? publish : atomic)(file,body); this.projectionCache.set(file,body); };
     await cached(path.join(this.runtime, 'records/state.json'), JSON.stringify(this.state, null, 2));
     const jsonDoc = (title, value) => `# ${title}\n\n\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\`\n`;
-    await cached(path.join(this.public, 'STATUS.md'), jsonDoc('Coordinator status', { seq: this.state.seq, goal: this.state.goal, paused: this.state.paused, reconciled: this.state.reconciled, workers: this.state.workers, tasks: this.state.tasks, reviewDebts: this.state.reviewDebts, allowance:this.state.allowance, quarantine: this.state.quarantine }));
+    await cached(path.join(this.public, 'STATUS.md'), jsonDoc('Coordinator status', { seq: this.state.seq, goal: this.state.goal, paused: this.state.paused, reconciled: this.state.reconciled, workers: this.state.workers, tasks: this.state.tasks, reviewDebts: this.state.reviewDebts, allowance:this.state.allowance, pilot:this.state.pilot, launcher:this.state.launcher, quarantine: this.state.quarantine }));
+    for (const provider of PROVIDERS) if (!this.state.launcher?.workers?.[provider]) { const file=path.join(this.runtime,'workers',`${provider}.json`); await fs.rm(file,{force:true}); this.projectionCache.delete(file); }
+    for (const [provider,record] of Object.entries(this.state.launcher?.workers ?? {})) await cached(path.join(this.runtime,'workers',`${provider}.json`),JSON.stringify(record,null,2));
     await cached(path.join(this.public, 'OWNER.md'), jsonDoc('Owner requests and answers — generated index', { requests: this.state.ownerRequests, answers: this.state.ownerAnswers }));
     if (this.state.goal) await cached(path.join(this.public, 'GOAL.md'), jsonDoc('Owner-adopted objective', this.state.goal));
     for (const t of Object.values(this.state.tasks)) await cached(path.join(this.public, 'tasks', `${t.id}.md`), jsonDoc(t.title, t));
@@ -87,6 +90,31 @@ class Supervisor {
     for (const [id, d] of Object.entries(this.state.decisions)) await cached(path.join(this.public, 'decisions', `${id}.md`), jsonDoc(id, d), true);
     for (const [id, a] of Object.entries(this.state.ownerAnswers)) await cached(path.join(this.public, 'owner/answers', `${id}.json`), JSON.stringify(a), true);
     for (const [id, q] of Object.entries(this.state.ownerRequests)) await cached(path.join(this.public, 'owner/requests', `${id}.json`), JSON.stringify(q));
+  }
+  async inspectLauncher(config, options = {}) {
+    return this.serial(async () => {
+      const next=clone(this.state); next.launcher ??= {workers:{}};
+      if (!PROVIDERS.includes(config.provider)) fail('LAUNCHER_IDENTITY','Unknown provider');
+      try {
+        if (config.root !== this.root) fail('LAUNCHER_IDENTITY','Launcher root mismatch');
+        const identity=await inspectIdentity(config,{...options,clock:this.clock});
+        next.launcher.workers[config.provider]=identity;
+        await this.commit(next,{op:'launcher.inspected',provider:config.provider,mode:identity.mode});
+        return {ok:true,value:identity};
+      } catch (e) {
+        if(this.poisoned) throw e;
+        delete next.launcher.workers[config.provider];
+        const id=`launcher-${config.provider}`;
+        // Do not persist arbitrary probe exceptions (which may contain credentials).
+        const codes=['BILLING_FALLBACK','ENVIRONMENT','LAUNCHER_IDENTITY','AUTH_UNCERTAIN','MODEL_MISMATCH','LAUNCHER_PROBE_REQUIRED'];
+        const code=codes.includes(e.code)?e.code:'LAUNCHER_PROBE_FAILED';
+        const missing=String(e.message).match(/^Missing launcher (?:identity field|configuration): (provider|command|version|uid|root|worktree|model|configuredModel|authMode|configFingerprint|checkedAt|evidence)$/);
+        const message=`${config.provider} launcher inspection refused: ${code}${missing ? `; missing ${missing[1]}` : ''}; verify capability evidence in the intended launcher`;
+        next.ownerRequests[id]={id,body:message,tasks:[]};
+        await this.commit(next,{op:'launcher.refused',provider:config.provider,code});
+        return {ok:false,error:{code,message:sanitize(message)}};
+      }
+    });
   }
   async request(r) { return this.serial(() => this.apply(r)); }
   async apply(r) {

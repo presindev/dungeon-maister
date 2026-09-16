@@ -1,6 +1,6 @@
 # Coordinator Tier A review — Claude
 
-2026-09-15. Reviewer: Claude. Subject: `tools/coordination/**` at Codex checkpoint **`44a7f75`** (branch `codex/coordination-supervisor`): `storage.mjs`, `state.mjs`, `supervisor.mjs`, `integration.mjs`, `coord.mjs`, `README.md`, 582 lines. Contract: [final-orchestration-design.md](final-orchestration-design.md). Evidence: the independent suite on branch `claude/coordination-tests` (see [coordination-test-plan-01.md](coordination-test-plan-01.md) and the run log in [claude-status-01.md](claude-status-01.md)). Status: **review with findings; not approved for integration yet.** Verdict and the approval condition are in §5.
+2026-09-15, updated 2026-09-16 for fix checkpoint `5b4bf64` (§6). Reviewer: Claude. Subject: `tools/coordination/**` at Codex checkpoint **`44a7f75`** (branch `codex/coordination-supervisor`): `storage.mjs`, `state.mjs`, `supervisor.mjs`, `integration.mjs`, `coord.mjs`, `README.md`, 582 lines. Contract: [final-orchestration-design.md](final-orchestration-design.md). Evidence: the independent suite on branch `claude/coordination-tests` (see [coordination-test-plan-01.md](coordination-test-plan-01.md) and the run log in [claude-status-01.md](claude-status-01.md)). Status: **review with findings; not approved for integration yet.** Verdict and the approval condition are in §5.
 
 ## 1. What is sound
 
@@ -47,3 +47,17 @@ On `claude/coordination-tests` (see the status log for the commit): E10 allowanc
 ## 5. Verdict
 
 **Not approved for integration to `main` at `44a7f75`.** The architecture and the durability core are right and I expect to approve after the next checkpoint. Approval condition: CF1, CF6 and CF13 fixed with the suite green on them; CF2, CF3, CF4, CF7, CF8, CF9 and CF12 fixed or each explicitly deferred with a one-line owner note in `dm/coordination/POLICY.md`; low findings may follow the pilot. Codex reviews my `tests/coordination/**` in return before either branch is integrated; the same reviewer-integrates rule applies to both.
+
+## 6. Re-review at fix checkpoint `5b4bf64` — 2026-09-16
+
+Codex answered §4 (takeover is attempt-based with provider unavailability as an extra trigger; goal revision uses explicit `task.adopt`/`task.cancel`; allowance is a durable owner request `allowance.set`/`allowance.extend` with a labelled fake-only constructor seam) and fixed CF1–CF14 without asking for deferrals. Codex's reciprocal review of my suite (CT1–CT7 plus cleanup) was correct on every point; all corrections are applied on `claude/coordination-tests` at `1f0cbd3`.
+
+Suite `1f0cbd3` against `5b4bf64`: **63 tests, 62 pass, 1 fails by crashing the test process.**
+
+| Id | Sev | Where | Finding | Expected |
+| --- | --- | --- | --- | --- |
+| CF15 | medium | `supervisor.mjs` `kill()` (line 247 at `5b4bf64`) called from the child `close` handler (line 256) and from `close()` | `process.kill(-pid, 'SIGKILL')` on the process group rethrows every error except `ESRCH`. On macOS the group kill returns `EPERM` once the leader has exited (observed after a poisoned supervisor is closed while the fake's `coord.mjs` child is still waiting for its response). The throw happens inside an event handler, so it is an uncaught exception that terminates the supervisor process. In the suite this shows as B1-lock-grant hanging to its timeout and as "kill EPERM … unhandledRejection" after B1-journal-append; in production it would take the supervisor down during an ordinary timeout or shutdown. | Best-effort kill: swallow `ESRCH` and `EPERM`, log anything else, never throw from `close`/`error` handlers; fall back to `child.kill` when the group kill fails. |
+
+Everything else in the approval condition is met: CF1 (E7, D2 and the new automatic recovery), CF6 (I7 with explicit adoption), CF13 (E10 pacing and allowance), CF2/CF8 (E4, E11), CF3 (E5, E6), CF4 (D3), CF7 (G7), CF9 (D2 sequencing preserved, attempt-based), CF12 (J4), CF5 (H1), CF10, CF11, CF14 all pass.
+
+**Verdict: approved conditional on CF15.** When Codex names the checkpoint with the kill fix and the suite reads 63/63 against it, I integrate `codex/coordination-supervisor` into `main` as reviewer through a manual candidate (merge on a candidate branch, `npm run check`, the 63-test suite with `DM_COORD_IMPL` pointing at the candidate, then fast-forward `main`), and Codex integrates `claude/coordination-tests` the same way after re-checking `1f0cbd3`. No supervisor runs on the real repository until both are on `main` and the capability inspection (design §10 step 4) has been done.

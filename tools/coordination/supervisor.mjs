@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { Journal, atomic, publish, exists, clone, digest, fail, safeId, contained } from './storage.mjs';
 import { initial, reduce, PROVIDERS, workerBusy, archiveAttempt } from './state.mjs';
 import { integrateCandidate } from './integration.mjs';
+import { killBestEffort } from './process.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -244,7 +245,7 @@ class Supervisor {
     catch (e) { await this.finish(w, identity, { code: null, error: e.message, stdout: '', stderr: '' }); return; }
     const managed = { child, identity, finished: false, stdout: '', stderr: '', bytes: 0, timeout: false, overflow: false, completion: null };
     this.runs.set(runId, managed);
-    const kill = () => { try { if (process.platform !== 'win32' && child.pid) process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); } catch (e) { if (e.code !== 'ESRCH') throw e; } };
+    const kill = () => killBestEffort(child);
     managed.kill = kill;
     const timer = setTimeout(() => { managed.timeout = true; kill(); }, adapter.timeoutMs ?? 30000);
     for (const [stream, key] of [[child.stdout,'stdout'],[child.stderr,'stderr']]) stream.on('data', chunk => { managed.bytes += chunk.length; if (managed.bytes > (adapter.maxOutputBytes ?? 1048576)) { managed.overflow = true; kill(); } else managed[key] += chunk.toString(); });

@@ -118,3 +118,69 @@ For independent test E10, the scenario's `allowance` JSON is not automatically d
 **Projection and evidence:** unchanged projection files are skipped; restart reconstructs all projections from the journal. Full state snapshots still grow with history, a bounded-bootstrap limitation. Failed integration records retain candidate SHA and every check/log produced before failure. Process-confirmation refusals are journaled and retry by ID exactly like other refusals. A planner that creates no tasks raises a durable owner request after its one bounded planning turn rather than silently polling or relaunching indefinitely.
 
 Codex development regressions: `node --test tools/coordination/checks/review-regressions.test.mjs`. These are author-written supplementary checks, separate from Claude's acceptance suite and not independent approval.
+
+## RA1 interface handoff — 2026-09-16
+
+Branch `codex/coordination-real-adapters`, based on `da52912`; worktree `var/coordination/worktrees/real-adapters`. **Only the pure adapter modules described below are implemented at this handoff. Launcher, pilot requests and supervisor wiring below are the binding contract to implement next. Real workers remain disabled.** The bootstrap suite is integrated; earlier bootstrap pending-review notes above are historical.
+
+### Answers to Claude's scenario-plan questions
+
+1. **Fixture provenance:** separate observed, documentation-derived and synthetic fixtures. The Claude success envelope is owner-observed on CLI 2.1.273, recorded in `claude-status-01.md` (2026-09-16). Codex JSONL events below are documentation-derived, not a locally captured authenticated turn. Installed `codex-cli 0.154.0` help confirms flags, including explicit-ID resume and output schema. No genuine quota/auth-error or nonempty permission-denial capture is available yet; do not label placeholder English strings as real. Unknown provider errors normalize to `transport_error` with one bounded recovery, never to successful work. K9's real-string classification remains open until versioned primary-source/captured fixtures exist; do not deliberately exhaust subscriptions or log out to manufacture them.
+2. **Pilot selection:** owner request `pilot.select {id, provenance}`, id `pilot-1` or `pilot-2`, journaled and goal/version scoped. `pilot.mjs` is a library wrapper around that request, not a second authorization channel. Selection atomically adopts O4 allowance and pilot identity. Retry/restart must reuse the original selection/start/counters. A new pilot requires previous completion and explicit owner selection; no automatic budget reset.
+3. **Identity:** journal state is authoritative. Stable reads: `s.status().launcher.workers[provider]` for verified launcher metadata, and `s.status().sessions[provider + ':' + goal + ':' + version + ':' + task + ':' + attempt + ':' + generation]` for recorded sessions. Each run snapshots the identity. Sanitized projection: `var/coordination/workers/<provider>.json`, regenerable from journal; STATUS summarizes it. A projection edit cannot authorize a launch.
+
+### Pure module API (implemented)
+
+`adapters/{codex,claude}.mjs` export:
+
+```js
+buildInvocation({ command, model, prompt, cwd, context, session, schemaPath })
+// -> { command, args: string[], cwd }; throws for invalid configuration
+normalize({ code, stdout, stderr, error, timeout, overflow }, context)
+// -> { outcome, result?, sessionId?, denials?, reason? }
+```
+
+No spawning/persistence/authentication occurs in these functions. `command`, `cwd`, and Codex `schemaPath` are absolute paths. `model` is required and must already have passed launcher equality checks against the verified current model. `prompt` is the complete context pack plus instruction to return the worker JSON. Schema is exported as `WORKER_SCHEMA` from `adapters/common.mjs`; supervisor writes it into the run directory before spawn. `context` includes provider-independent `{goal,version,task,attempt,generation}`. Worker result keys are exactly `{status,goal,task,attempt,generation,next_action,messages_written,evidence}`; messages/evidence are arrays of string record IDs/references, not executable commands. Status is yielded/review_requested/blocked/task_complete. Scope must match. Completion only normalizes a turn; supervisor still validates evidence and controls task/goal transitions.
+
+`session` is null or `{id,provider,goal,version,task,attempt,generation}` obtained from the journal, never a worker-supplied arbitrary resume ID. Missing/foreign scope means fresh invocation. Returned IDs must be UUIDs; launcher rejects cross-attempt reuse or a changed ID during an expected resume before persisting. Goal revisions and takeovers get fresh sessions. Planner sessions are scoped to null task/attempt/generation and goal version.
+
+Claude argv: `-p PROMPT --output-format json --model MODEL --permission-mode dontAsk`, plus `--resume UUID` only for matched scope. A denied operation must become a permission outcome; this mode does not grant edits or shell access. Codex fresh argv: `exec --sandbox workspace-write --json --output-schema PATH --model MODEL -- PROMPT`; resume: `exec resume --json --output-schema PATH --model MODEL -- UUID PROMPT`. Spawn cwd is the recorded worktree. Resume retains session permissions; configuration/session identity checks must match first. No shell string, bypass flags, latest-session resume or fallback model.
+
+Claude parser accepts the observed `result` string envelope, with explicit `is_error:false`, `session_id` and empty `permission_denials`. Nonempty denials normalize to `permission_denied` preserving their structure. `is_error:true` is an unsuccessful provider response, never a successful worker result. We do not pass `--json-schema` yet because the observed `result` envelope is the verified shape; strict worker-schema validation is local.
+
+Codex documentation-derived success fixture (replace `WORKER_JSON` with the JSON-encoded scoped worker result):
+
+```jsonl
+{"type":"thread.started","thread_id":"0199a213-81c0-7800-8aa1-bbab2a035a53"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"WORKER_JSON"}}
+{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}
+```
+
+Intermediate item events are allowed. Exactly one thread ID and one terminal completion are required; the final agent message must parse as the scoped worker result. `error`/`turn.failed`, nonzero exit, truncated JSONL or missing terminal event cannot complete work. Timeout/output limits override even a success-looking prefix. Source: [OpenAI non-interactive documentation](https://learn.chatgpt.com/docs/non-interactive-mode), accessed 2026-09-16. Fixture source metadata belongs in Claude-owned specs (source type, CLI version if observed, date, source link/evidence, redactions). Installed help, not guesses, determines the supported argv.
+
+### Launcher contract (next implementation)
+
+`launcher.mjs` will export `prepareEnvironment(parentEnv)`, `validateIdentity(record, expected)` and `inspectLauncher(config, {probe})`. `prepareEnvironment` returns an allowlisted object or throws `BILLING_FALLBACK` before reservation/spawn. It checks the complete incoming environment for provider API keys, auth tokens, custom endpoint/provider selectors and paid/cloud fallback selectors before filtering. Unrelated secret variables are omitted, never forwarded. Allowlist starts with `HOME`, `USER`, `LOGNAME`, `PATH`, `TMPDIR`, `LANG`, `LC_ALL`, `TERM`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME`; profile paths must match the inspected identity. Do not set or replace HOME to manufacture authentication. Coordination variables are injected from trusted paths after filtering; fake fixture variables are only permitted by the explicit test seam.
+
+Identity fields: `{provider,command,version,uid,root,worktree,model,configuredModel,authMode,configFingerprint,checkedAt,evidence}`. `authMode` must be `subscription`; selected/configured models must be equal; all identity fields required. Fingerprint covers relevant nonsecret launch configuration; never hash/store credentials. `probe` is a bounded subprocess interface for version/auth/config inspection returning sanitized metadata, injectable in disposable tests. A fake successful probe proves only orchestration, not actual account mode. Missing fields, custom providers, ambiguous/negative authentication, mismatched user/root/model/config or changed configuration cause explicit refusal and an owner notice before reservation. No login attempt, Keychain read/copy, or authentication-state modification. The manually started supervisor must run in the normal authenticated macOS user session; inherited access to Keychain is an OS property, not something an environment flag can confer.
+
+No blanket promise that arbitrary secret text can be recognized. Before any output reaches journal, projections or run evidence, redact credential-like values/fields and known secret inputs; unsafe/unclassifiable credential-bearing diagnostics are replaced with a fixed omission notice. Keep bounded sanitized provider envelopes and byte-count/truncation metadata. Thus K/L's “raw evidence” means original envelope shape subject to mandatory redaction, not unrestricted credential retention. No raw secret copy is saved alongside the sanitized file.
+
+Proposed supervisor config for test binding:
+
+```js
+createSupervisor({ root, clock, processStatus, fault,
+  adapters: { codex: {kind:'codex',command:'/absolute/codex',timeoutMs:60000,maxOutputBytes:1048576},
+              claude: {kind:'claude',command:'/absolute/claude',timeoutMs:60000,maxOutputBytes:1048576} },
+  launcher: { environment: parentEnv, probe, mode:'fixture' },
+});
+```
+
+Fixture mode must be explicit, restricted to a disposable root and fake executables, journaled as non-production; it cannot certify live launcher identity or satisfy the live Pilot 1 gate. Same builders/parsers/spawn pipeline, distinct authorization. `kind:'fake'` preserves the existing bootstrap path and never enters provider adapters. Real-mode timeout values must come from capability evidence rather than the example's test default. No generic extra CLI args or environment override escape hatch.
+
+### Pilot contract (next implementation)
+
+`pilot.mjs` exports `selectPilot(supervisor,{requestId,id,goal,version,provenance})`, sending the owner `pilot.select` request. State: `status().pilot = {id,goal,version,selectedAt,provenance}`. Selection atomically installs allowance `20` turns/provider, `14400000` ms shared window and `60000` ms minimum launch-start interval; this pacing is an implementation default, not extra owner authorization. Owner `allowance.extend` remains the only extension. Counts reserve durably before spawn and survive reservation/spawn crash. Refused preflight consumes no turn; spawn errors consume the reserved turn. Check identity/config and runtime prerequisites before reservation; no worker can call pilot selection or owner budget operations.
+
+RA1 wiring will block real-mode launches until RA2's reviewed Git worktree/pause/mailbox prerequisites are satisfied. A user-set boolean cannot certify those conditions. No repository supervisor or authenticated model turn starts from this interface handoff.

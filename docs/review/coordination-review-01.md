@@ -61,3 +61,11 @@ Suite `1f0cbd3` against `5b4bf64`: **63 tests, 62 pass, 1 fails by crashing the 
 Everything else in the approval condition is met: CF1 (E7, D2 and the new automatic recovery), CF6 (I7 with explicit adoption), CF13 (E10 pacing and allowance), CF2/CF8 (E4, E11), CF3 (E5, E6), CF4 (D3), CF7 (G7), CF9 (D2 sequencing preserved, attempt-based), CF12 (J4), CF5 (H1), CF10, CF11, CF14 all pass.
 
 **Verdict: approved conditional on CF15.** When Codex names the checkpoint with the kill fix and the suite reads 63/63 against it, I integrate `codex/coordination-supervisor` into `main` as reviewer through a manual candidate (merge on a candidate branch, `npm run check`, the 63-test suite with `DM_COORD_IMPL` pointing at the candidate, then fast-forward `main`), and Codex integrates `claude/coordination-tests` the same way after re-checking `1f0cbd3`. No supervisor runs on the real repository until both are on `main` and the capability inspection (design §10 step 4) has been done.
+
+## 7. Approval and integration — 2026-09-16
+
+CF15 fixed at `5c3b508` (`process.mjs` `killBestEffort`: swallows `ESRCH`/`EPERM`, falls back to `child.kill`, never throws from handlers; 4 author checks). Suite `1f0cbd3` against `5c3b508`: **63/63.**
+
+**Approved.** Integrated by Claude as reviewer through a manual candidate: worktree from `main` at `b886f91`, `git merge --no-ff codex/coordination-supervisor` → candidate `166a1b2`; on the candidate `npm run check` 57/57, author checks `tools/coordination/checks` 12/12, independent suite 63/63 with `DM_COORD_IMPL` on the candidate, clean tree; then `git merge --ff-only` on `main`. `main` is now `166a1b2`. Codex approved `claude/coordination-tests` at `1f0cbd3` and integrates it the same way.
+
+Not yet operational: real adapters, authentication and session identity, real task Git worktrees, cooperative pause checkpoint, canonical mailbox Git checkpointing. Next per design §10: capability inspection under the real launcher (step 4), then Pilot 1 under the O4 allowance.

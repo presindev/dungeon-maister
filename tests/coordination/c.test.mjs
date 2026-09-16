@@ -47,8 +47,6 @@ test('C2 stale generation cannot acquire a lock', async () => {
   } finally { await ctx.cleanup(); }
 });
 
-test.todo('C3 stale review authorization cannot integrate (bound with group H, needs the Git seam)');
-
 test('C4 an approval names a commit and does not carry over to a new commit', async () => {
   const ctx = await openScenario('C4');
   try {

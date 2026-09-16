@@ -33,27 +33,26 @@ test('H1 a failed check leaves main unchanged and preserves the candidate', asyn
   } finally { await ctx.cleanup(); }
 });
 
-test('H2 main moved between capture and promotion: refused, then a rebuilt candidate succeeds', async () => {
+test('H2 main moves between capture and promotion: MAIN_MOVED refused, moved head preserved, rebuilt candidate integrates', async () => {
   const { ctx, r } = await twoWorkers('H2');
   try {
     const sha = r.branch('task/T1', { 'docs/T1.md': 'x\n' });
-    const moved = r.commitOnMain({ 'README.md': 'base moved\n' });
+    let moved = null;                                 // CT4: advance main exactly at the promotion boundary
+    ctx.onFault('integration.promote', async () => { if (!moved) moved = r.commitOnMain({ 'README.md': 'base moved\n' }); });
     const res = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha, paths: r.changedPaths(sha) });
-    if (res.integ?.ok) {
-      assert.notEqual(r.head(), moved, 'if accepted, main advanced past the moved base with the work included');
-      assert.equal(git(r.repo, ['merge-base', '--is-ancestor', moved, 'main'], { allowFail: true }), '', 'moved base is an ancestor of the new main');
-    } else {
-      assert.equal(r.head(), moved, 'refused: main untouched');
-      // rebuild the candidate on the new base and retry
-      git(r.repo, ['checkout', '-q', 'task/T1']); git(r.repo, ['rebase', '-q', 'main']); const sha2 = git(r.repo, ['rev-parse', 'HEAD']); git(r.repo, ['checkout', '-q', 'main']);
-      const res2 = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha: sha2, paths: r.changedPaths(sha2) });
-      assert.ok(res2.integ?.ok, `rebuilt candidate integrates: ${JSON.stringify(res2)}`);
-      assert.equal(r.head(), sha2);
-    }
+    assert.ok(moved, 'race was injected');
+    assert.equal(res.integ?.ok, false, 'promotion race refused');
+    assert.equal(res.integ?.error?.code, 'MAIN_MOVED', JSON.stringify(res.integ?.error));
+    assert.equal(r.head(), moved, 'moved head preserved');
+    const res2 = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'claude', repo: r.repo, branchName: 'task/T1', sha, paths: r.changedPaths(sha) });
+    assert.ok(res2.integ?.ok, `rebuilt candidate integrates: ${JSON.stringify(res2)}`);
+    assert.equal(r.head(), res2.integ.value.commit, 'main is exactly the tested candidate');
+    assert.equal(git(r.repo, ['merge-base', moved, 'main']), moved, 'moved base is an ancestor');
+    assert.equal(git(r.repo, ['merge-base', sha, 'main']), sha, 'reviewed commit is an ancestor');
   } finally { await ctx.cleanup(); }
 });
 
-test('H3 messages posted around an integration survive it', async () => {
+test('H3 runtime messages posted before and while an integration runs are preserved (canonical mailbox Git checkpointing is not exercised here)', async () => {
   const { ctx, r } = await twoWorkers('H3');
   try {
     const sha = r.branch('task/T1', { 'docs/T1.md': 'x\n' });
@@ -106,8 +105,8 @@ test('H6 the promoted head is exactly the tested candidate, descending from both
     assert.equal(r.head(), rec.commit, 'main fast-forwarded to the tested candidate, nothing else');
     assert.ok(rec.checks.every((c) => c.commit === rec.commit), 'every check ran on the promoted commit');
     assert.equal(rec.base, base, 'base captured after main moved');
-    assert.equal(git(r.repo, ['merge-base', '--is-ancestor', base, 'main'], { allowFail: true }), '');
-    assert.equal(git(r.repo, ['merge-base', '--is-ancestor', sha, 'main'], { allowFail: true }), '');
+    assert.equal(git(r.repo, ['merge-base', base, 'main']), base, 'captured base is an ancestor');   // CT5
+    assert.equal(git(r.repo, ['merge-base', sha, 'main']), sha, 'reviewed commit is an ancestor');
     assert.equal(git(r.repo, ['status', '--porcelain']), '', 'root checkout clean after promotion');
   } finally { await ctx.cleanup(); }
 });

@@ -69,10 +69,10 @@ test('F4 crash at lock.grant: after restart the lock is held or free with a jour
   try {
     await ctx.setup();
     await ctx.round();
-    ctx.faults.push({ at: 'lock.grant', onCall: 1 });
+    ctx.armNext('lock.grant');
     let threw = false;
-    try { await ctx.attemptRequest('codex', 'T1', 'lock', { resources: ['unity'] }); } catch (e) { threw = /injected fault/.test(String(e)); }
-    assert.ok(threw || ctx.faultLog.some((f) => f.name === 'lock.grant'), 'fault boundary reached');
+    try { await ctx.attemptRequest('codex', 'T1', 'lock', { resources: ['unity'] }); } catch (e) { threw = /injected fault|closed or recovery/i.test(String(e)); }
+    assert.ok(threw, 'fault actually threw');
     await ctx.reopen();
     const h = holders(ctx.s.status());
     assert.deepEqual(ctx.invariants(), []);

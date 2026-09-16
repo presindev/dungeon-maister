@@ -17,11 +17,12 @@ for (const b of BOUNDARIES) {
         const r = await ctx.s.request({ id: 'seed-post', actor: 'claude', goal: 'G1', version: 1, op: 'post', data: { id: 'M-b', to: 'codex', type: 'note', body: 'seed' } });
         assert.ok(r.ok, JSON.stringify(r));
       }
-      ctx.faults.push({ at: b, onCall: 1 });
+      ctx.armNext(b);                                   // CT3: arm the next call, not call 1
+      const armed = ctx.faults.at(-1).onCall;
       let crashed = false;
-      try { await ctx.round(); } catch (e) { crashed = /injected fault/.test(String(e)); if (!crashed) throw e; }
-      const reached = ctx.faultLog.some((f) => f.name === b);
-      assert.ok(reached, `boundary ${b} was reached during the round`);
+      try { await ctx.round(); } catch (e) { crashed = /injected fault|closed or recovery/i.test(String(e)); if (!crashed) throw e; }
+      assert.ok(crashed, `the newly armed boundary ${b} actually threw`);
+      assert.ok(ctx.faultLog.some((f) => f.name === b && f.call === armed), 'the armed call was the one reached');
       await ctx.reopen();
       const st = ctx.s.status();
       assert.deepEqual(ctx.invariants(), [], 'state consistent after replay');

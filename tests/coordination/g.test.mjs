@@ -1,7 +1,7 @@
 // Group G: review tiers and solo mode. Catalogue §G.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openScenario, makeRepo, reviewAndIntegrate, asList } from './harness.mjs';
+import { openScenario, makeRepo, reviewAndIntegrate, asList, attemptsOf } from './harness.mjs';
 
 test('G1 tier classification uses paths and declared impact; sensitive or unknown defaults to A', async () => {
   const ctx = await openScenario('G1');
@@ -79,17 +79,17 @@ test('G5 Tier A waits for an independent reviewer in solo mode while other branc
   try {
     await ctx.setup();
     await ctx.round();                                // codex→T1 (Tier A)
-    const r = makeRepo(ctx.root);
+    const r = makeRepo(ctx.root); const originalHead = r.head();   // CT6: capture before integration
     const sha = r.branch('task/T1', { 'packages/engine-csharp/Runtime/Engine.cs': 'code\n' });
     const res = await reviewAndIntegrate(ctx, { task: 'T1', author: 'codex', reviewer: 'codex', repo: r.repo, branchName: 'task/T1', sha, paths: r.changedPaths(sha), impact: 'engine', skipReview: true });
     assert.equal(res.integ?.ok, false, 'Tier A cannot integrate without independent review');
-    assert.equal(r.head(), git0(r), 'main unchanged');
-    const st = ctx.s.status();
+    assert.equal(r.head(), originalHead, 'main unchanged');
+    let st = ctx.s.status();
     assert.equal(st.tasks.T1.state, 'review');
-    assert.notEqual(st.tasks.T2.state, 'blocked_dependency');
+    st = await ctx.round(2);                          // CT6: the parked review must not occupy the worker
+    assert.equal(attemptsOf(st, 'T2').length, 1, 'codex proceeds with unrelated T2 while T1 awaits review');
   } finally { await ctx.cleanup(); }
 });
-function git0(r) { return r.head(); }
 
 test('G6 with the solo exception disabled, Tier B also waits for review', async () => {
   const ctx = await openScenario('G6', { solo: false });

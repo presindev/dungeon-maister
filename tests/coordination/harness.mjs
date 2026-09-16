@@ -36,9 +36,11 @@ export async function openScenario(id, options = {}) {
   const faults = [...(scenario.faults ?? [])];
   const faultCalls = {};
   const faultLog = [];
+  const hooks = [];                       // ctx.onFault(name, fn): run fn when the boundary is reached (test-side race injection)
   const fault = async (name, detail) => {
     faultCalls[name] = (faultCalls[name] ?? 0) + 1;
     faultLog.push({ name, call: faultCalls[name], detail });
+    for (const h of hooks) if (h.name === name) await h.fn(detail);
     for (const f of faults) {
       if (f.at === name && (f.onCall ?? 1) === faultCalls[name] && !f.fired) { f.fired = true; throw new Error(`injected fault at ${name}`); }
     }
@@ -58,7 +60,10 @@ export async function openScenario(id, options = {}) {
     processStatus: async (identity) => processes.get(identity?.worker) ?? processes.get('*') ?? 'exited',
   });
   const ctx = {
-    id, scenario, root, clock, processes, faults, faultLog,
+    id, scenario, root, clock, processes, faults, faultLog, faultCalls,
+    onFault(name, fn) { hooks.push({ name, fn }); },
+    /** Arms a crash at the NEXT call of `name`, regardless of how many calls setup already made (CT3). */
+    armNext(name) { faults.push({ at: name, onCall: (faultCalls[name] ?? 0) + 1 }); },
     s: await open(),
     seq: 0,
     nextId(prefix = 'H') { ctx.seq += 1; return `${prefix}-${ctx.seq}`; },
@@ -77,6 +82,11 @@ export async function openScenario(id, options = {}) {
         const pr = await ctx.s.request({ id: ctx.nextId('P'), actor: proposer, goal: g.id, version: 1, op: 'task.propose',
           data: { id: t.id, title: t.title ?? t.id, tier: t.tier ?? 'B', impact: t.impact ?? 'documentation', deps: t.deps ?? [], criteria: t.criteria ?? ['check'], requiredChecks: t.requiredChecks ?? ['unit'] } });
         if (!pr.ok && !t.expectRejected) throw new Error(`task.propose ${t.id} failed: ${JSON.stringify(pr.error)}`);
+      }
+      if (scenario.allowance) {         // CT1: the implementation never reads scenario JSON; the owner records the allowance
+        const a = scenario.allowance;
+        const budget = await ctx.owner('allowance.set', { turnsPerWorker: a.turnsPerWorker, windowMs: a.windowMinutes * 60_000, minIntervalMs: a.minIntervalMinutes * 60_000, provenance: `scenario ${id} owner allowance` });
+        if (!budget.ok) throw new Error(`allowance.set failed: ${JSON.stringify(budget.error)}`);
       }
       await ctx.s.tick();   // reconciliation-only pass required after a fresh open
       return ctx;

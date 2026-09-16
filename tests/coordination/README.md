@@ -24,10 +24,9 @@ Rules
   "goal": { "id": "G1", "criteria": ["c1", "c2"] },
   "tasks": [ { "id": "T1", "tier": "B", "deps": [] } ],
   "workers": {
-    "codex":  { "turns": [ { "outcome": "completed", "steps": [ { "cmd": "claim", "args": ["T1"] } ],
-                             "result": { "status": "yielded", "task": "T1", "next_action": "implement" } } ] },
-    "claude": { "turns": [ { "outcome": "completed", "steps": [ { "cmd": "claim", "args": ["T1"] } ],
-                             "result": { "status": "yielded", "task": "T1", "next_action": "implement" } } ] }
+    "codex":  { "turns": [ { "outcome": "completed", "steps": [ { "op": "lock", "data": { "resources": ["unity"] } } ],
+                             "result": { "status": "yielded", "next_action": "implement" } } ], "repeatLast": true },
+    "claude": { "turns": [ { "outcome": "completed", "result": { "status": "yielded", "next_action": "implement" } } ] }
   },
   "faults": [],                       // e.g. [{ "at": "journal.append", "onCall": 1 }]
   "processes": {},                    // e.g. { "codex": "unknown" } for D-group
@@ -37,8 +36,14 @@ Rules
 
 Turn outcomes the fake worker can produce: `completed`, `quota_limited` (optional `retryAfterMinutes`),
 `permission_denied` (with `operation`), `malformed_result`, `transport_error`, `crashed`, `hang`.
-`steps` are protocol calls the fake performs before emitting its envelope, each `{cmd, args}` mapped to
-`node tools/coordination/coord.mjs <cmd> <args…>` with argument arrays (never a shell string).
+`steps` are protocol calls the fake performs before emitting its envelope: each `{op, data}` becomes a request
+envelope (attempt scope from `DM_COORD_CONTEXT`) sent through `node coord.mjs --root … --worker … request <file>`
+with argument arrays, never a shell string. The scheduler assigns tasks before launching, so fakes do not claim.
+`allowance` (turns per worker, window and minimum interval in minutes) is recorded by the harness through the
+owner `allowance.set` request; the implementation never reads scenario JSON.
+
+Two clocks: scheduling, cooldown, pacing and allowance windows use the injected virtual clock; subprocess
+timeouts (`adapters.<w>.timeoutMs`) use real elapsed time, so `hang` scenarios keep `timeoutMs` short.
 `writes` is an optional list of `{path, content}` written into the attempt worktree to simulate partial work.
 
 ## Fake worker contract (`fakes/worker.mjs`)
@@ -56,5 +61,6 @@ prints garbage for `malformed_result`; prints the provider-shaped limit/permissi
 outcomes; sleeps until killed for `hang`. Exact provider message shapes are bound once Codex's README documents
 what the adapters classify.
 
-Binding status: the `steps` → argv mapping and the provider message shapes are placeholders until
-`tools/coordination/README.md` exists. Everything else is stable.
+Injected `processStatus` answers prove state transitions; they do not prove that production descendant
+processes were actually terminated. That is covered by the real `hang` timeouts (E9, D1, F3) only for the
+supervisor-created process group.

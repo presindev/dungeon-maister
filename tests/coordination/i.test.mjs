@@ -127,19 +127,25 @@ test('I7 tasks and claims survive a goal revision: carried over or explicitly ca
   try {
     await ctx.setup();
     await ctx.round();                                // codex→T1, claude→T2
+    const wt1 = ctx.s.status().tasks.T1.worktree;
     const rev = await ctx.owner('goal.revise', { criteria: ['c1', 'c2', 'c3'], provenance: 'owner' });
     assert.ok(rev.ok);
-    const st = await ctx.round(3);
-    for (const id of ['T1', 'T2']) {
-      const t = st.tasks[id];
-      const carried = t.version === st.goal.version && ['ready', 'running', 'review'].includes(t.state);
-      const cancelled = t.state === 'cancelled' && !st.claims[id];
-      assert.ok(carried || cancelled, `${id} is carried over or cancelled, not orphaned: ${JSON.stringify({ state: t.state, version: t.version, claim: st.claims[id] })}`);
-    }
+    let st = await ctx.round();                       // reconciliation releases confirmed-stopped old claims
+    assert.equal(st.paused, true, 'revision pauses scheduling');
+    const early = await ctx.owner('resume', {});
+    assert.equal(early.ok, false, 'resume refused while tasks await adoption or cancellation');   // CT2
+    assert.ok((await ctx.owner('task.adopt', { task: 'T1' })).ok, 'T1 adopted under the new version');
+    assert.ok((await ctx.owner('task.cancel', { task: 'T2' })).ok, 'T2 cancelled');
+    assert.ok((await ctx.owner('resume', {})).ok, 'resume allowed once every task has a disposition');
+    st = await ctx.round(2);
+    assert.equal(st.tasks.T1.version, st.goal.version, 'adopted task carries the new goal version');
+    assert.ok(['ready', 'running', 'review'].includes(st.tasks.T1.state), `adopted task schedulable: ${st.tasks.T1.state}`);
+    assert.equal(st.tasks.T2.state, 'cancelled'); assert.ok(!st.claims.T2, 'cancelled task holds no claim');
+    assert.ok(fs.existsSync(wt1), 'pre-revision worktree preserved');
     assert.deepEqual(ctx.invariants(), []);
     const p = await ctx.proposeAs('codex', { id: 'T3' });
     assert.ok(p.ok, 'new tasks can be proposed under the new version');
     const after = await ctx.round(2);
-    assert.ok(after.launches > st.launches || Object.values(after.claims).length >= 1, 'workers are not stuck WORKER_BUSY on orphaned claims');
+    assert.ok(Object.values(after.claims).length >= 1 && after.launches > st.launches - 1, 'workers are not stuck WORKER_BUSY on old claims');
   } finally { await ctx.cleanup(); }
 });

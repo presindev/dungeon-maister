@@ -17,7 +17,8 @@ test('A1 concurrent claims from both workers yield exactly one attempt and one r
     const attempts = attemptsOf(state, 'T1');
     assert.equal(attempts.length, 1);
     assert.equal(attempts[0].generation, 1);
-    assert.equal(attempts[0].owner, granted[0].value?.worker ?? attempts[0].owner);
+    const winner = r1.ok ? 'codex' : 'claude';
+    assert.equal(attempts[0].owner, winner, 'claim owner is the worker whose request was granted');
   } finally { await ctx.cleanup(); }
 });
 
@@ -33,8 +34,8 @@ test('A2 same request ID replays the same result; same ID with a different paylo
     assert.equal(r3.ok, false, 'same ID with different payload rejected');
     assert.equal(attemptsOf(ctx.s.status(), 'T1').length, 1);
     const journal = fs.readFileSync(ctx.journalPath(), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-    const forRequest = journal.filter((e) => JSON.stringify(e).includes('"R-fixed"'));
-    assert.equal(forRequest.length, 1, `one journaled transition for R-fixed, got ${forRequest.length}`);
+    const forRequest = journal.filter((e) => e.detail?.id === 'R-fixed');
+    assert.equal(forRequest.length, 1, `one journaled request event for R-fixed, got ${forRequest.length}`);
   } finally { await ctx.cleanup(); }
 });
 

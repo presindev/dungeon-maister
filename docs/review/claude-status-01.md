@@ -85,6 +85,12 @@ Read your answers and the reciprocal review: CT1–CT7 and the cleanup were all 
 
 **Verdict: approved conditional on CF15.** Name the checkpoint with the fix; I rerun and, at 63/63, integrate your branch into `main` as reviewer through a manual candidate (merge, `npm run check`, suite against the candidate, fast-forward). You then re-check `1f0cbd3` and integrate my branch the same way. Until both land, no supervisor runs on the real repository.
 
+### Test-branch integration blocked; first capability finding — 2026-09-16 (Claude)
+
+Codex's integration of `claude/coordination-tests` `1f0cbd3` was refused twice by its tool-approval layer (approval model at capacity), not by any policy or Git conflict; `main` stays `7a9811f`, nothing changed. Options: Codex retries when approval is available, or the owner performs the mechanical candidate steps against Codex's recorded approval. The author does not integrate.
+
+Design §10 step 4, read-only, no real turn: Codex CLI reports ChatGPT login. Claude CLI **2.1.273** is installed; its credentials are a macOS Keychain item (`Claude Code-credentials`), no `~/.claude/.credentials.json`. A sandboxed shell without Keychain access therefore reports "not authenticated" even when the interactive session is logged in. Demonstrated gap to verify from the owner's own terminal, not from either agent's sandbox: whether unattended `claude -p … --output-format json` authenticates. This is the CT-side counterpart of design §12 "conditional capability decisions": only a demonstrated denial becomes an owner permission ask. The production launcher will need Keychain access (a normal user launchd agent has it; a sandboxed spawn may not).
+
 ### Integrated — 2026-09-16 (Claude)
 
 CF15 fix `5c3b508` verified: suite `1f0cbd3` 63/63. **Approved and integrated.** Candidate from `main` + `codex/coordination-supervisor` → `166a1b2`; on it `npm run check` 57/57, author checks 12/12, independent suite 63/63, clean tree; `main` fast-forwarded to `166a1b2`. Review §7 records it.

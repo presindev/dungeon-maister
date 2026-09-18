@@ -121,7 +121,7 @@ Codex development regressions: `node --test tools/coordination/checks/review-reg
 
 ## RA1 interface handoff — 2026-09-16
 
-Branch `codex/coordination-real-adapters`, based on `da52912`; worktree `var/coordination/worktrees/real-adapters`. **Pure adapters, fixture launcher inspection and pilot selection are implemented; the latest checkpoint section below distinguishes these from unfinished production probe/spawn wiring. Real workers remain disabled.** The bootstrap suite is integrated; earlier bootstrap pending-review notes above are historical.
+Branch `codex/coordination-real-adapters`, based on `da52912`; worktree `var/coordination/worktrees/real-adapters`. **RA1 provider wiring is implemented at the completion checkpoint below. Production model turns remain blocked by the separate RA2 prerequisite gate; fixture provider subprocesses exercise the same pipeline.** The bootstrap suite is integrated; earlier bootstrap pending-review notes above are historical.
 
 ### Answers to Claude's scenario-plan questions
 
@@ -209,3 +209,57 @@ Builders now optionally take `promptTransport:'stdin'` and return `{command,args
 3. **Q4:** strict `MAIN_MOVED`, even for a coordination-only main commit. Refusal records captured/current heads and preserves candidate. Rebuild on the new base and rerun all checks; independent approval remains attached to the unchanged task commit/diff, so no redundant source review is required solely for a mailbox-only base change. Never promote an older tested tree onto a different main or silently rebase a review onto changed task code.
 
 RA2 APIs above are design decisions, not implemented modules. Claude owns the independent N/P/Q scenarios; implementation edits remain serialized behind RA1 wiring as agreed.
+
+## RA1 wiring completion checkpoint — 2026-09-18
+
+This section supersedes the earlier “next implementation”/fixture-only pipeline notes. The RA1 implementation is ready for Tier A review; that is not an approval or a claim of live pilot readiness. K9 remains the explicitly documented fixture-provenance todo.
+
+### Integrated provider path
+
+Supervisor accepts `kind:'codex'` / `kind:'claude'` only with an explicit launcher. Adapter configuration is `{kind,command,model,timeoutMs?,maxOutputBytes?}`; arbitrary adapter `args`/`env` are refused. Preflight requires a matching journaled pilot and O4 allowance, filters the constructed environment, repeats identity inspection, checks session ownership/configuration and prepares the schema/context. A refusal creates an owner notice and consumes no turn. Context/identity are captured per run; `launch.prepare` durably reserves the turn before `spawn`. New fault boundary `launch.reserved` tests the reservation/spawn crash gap. Launch errors consume the reservation. An unscoped planning refusal disables that worker until explicit recovery, preventing an idle probe loop.
+
+Provider invocation uses the implemented builders with `promptTransport:'stdin'`, pipes and closes input, and applies the existing output and wall-time limits/process-group cleanup. Bootstrap `kind:'fake'` keeps its original protocol; fake marker strings are **not interpreted by provider adapters**. Provider results go through their normalizers before task transitions. Permission-denial structures are preserved in sanitized owner notices. Unknown provider failures remain bounded failures with no model/provider fallback; no new undocumented K9 message classifier was invented.
+
+Sessions are persisted only from successfully validated normalized results. They include exact provider/goal/version/task/attempt/generation scope, worktree, CLI version, model and configuration fingerprint. Same-scope turns resume the recorded UUID across restart; different attempts get fresh sessions. A returned ID already owned by another scope, a changed ID during resume, or changed launcher configuration is refused. `state.sessionOwners` retains UUID ownership even after an attempt ends. Malformed/partial envelopes never establish a reusable session. CLI-native session stores remain owned by the installed CLI and are not copied or edited.
+
+### Sanitized evidence boundary
+
+Provider stdout/stderr are bounded in memory and sanitized **before** writing `logs/<run>/result.json` or passing results to the reducer. Complete JSON/JSONL envelopes and nested worker-result JSON strings are traversed, credential-bearing fields and recognizable/known token values are redacted, and unparseable credential-bearing diagnostic lines are omitted. Output records retain byte counts and timeout/overflow flags. Raw buffers are cleared after sanitization; no raw companion log is written. Error text from failed capability probes is replaced with fixed refusal codes. This is not a general promise to recognize arbitrary private prose; source/input files outside this evidence boundary and CLI-managed session files are not rewritten by the supervisor.
+
+### Fixture-mode end-to-end configuration
+
+```js
+createSupervisor({ root, clock, processStatus, fault,
+  adapters: { codex: {kind:'codex',command:root+'/codex-cli.mjs',model:'fixture-model',timeoutMs:1000} },
+  launcher: {
+    mode:'fixture', environment:{HOME:testHome,PATH:process.env.PATH},
+    probe: async ({provider,command,root,worktree,environment}) => ({
+      provider,command,root,worktree,uid:process.getuid(),version:'fixture-1',
+      model:'fixture-model',configuredModel:'fixture-model',authMode:'subscription',
+      configFingerprint:'a'.repeat(64),evidence:['fixture:scenario']
+    }),
+    fixtureEnv: {codex:{DM_FAKE_CLI_FIXTURE:root+'/fixture.json',
+      DM_FAKE_CLI_TURN_FILE:root+'/turn-index',DM_FAKE_CLI_DUMP:root+'/dump'}}
+  }
+});
+```
+
+Fixture root must resolve beneath the system temporary directory. Commands must resolve to executable `.mjs` scripts with shebangs beneath that root; fixture paths must stay contained. No real installed executable is accepted as a fixture command. The three displayed fixture environment keys are the only extras allowed. This is a trusted test seam, not a sandbox for hostile JavaScript. Every resulting identity remains labelled `fixture`. Tests must first set a goal and select its pilot; constructor fake defaults alone cannot authorize provider-shaped turns. Plain disposable attempt directories remain acceptable **only** for this fixture pipeline, pending RA2.
+
+### Production inspection and gate
+
+`inspectLauncher(config,{clock})` now supports `mode:'production'` through built-in `productionProbe`; passing an injected `probe` in production is rejected. Production config uses `{provider,command,root,worktree,model,environment,mode:'production'}`. `s.inspectLauncher` journals sanitized results as before. `productionProbe(config,{run})` exposes a pure test seam for command results, but the production entry point never accepts that override.
+
+`runProbe` invokes only `--version` and provider auth-status commands using the same filtered environment/worktree as the future worker. It bounds time/output, does not send prompts, does not call login/logout, and never reads credential files or copies Keychain items. The executable content, inspected noncredential settings and environment contribute to the configuration fingerprint. Codex requires ChatGPT login status; Claude requires logged-in first-party OAuth plus recognized subscription metadata. Missing/ambiguous status refuses with `AUTH_UNCERTAIN`; unknown models refuse with `MODEL_UNRESOLVED`. The operator-supplied model must equal the inspected configured model.
+
+The supported production configuration subset is intentionally conservative: Codex accepts an explicit top-level model/reasoning setting and project trust entries, with custom profiles/providers/extensions/project configuration and managed configuration refused. Claude accepts explicit full model IDs and a small allowlist of user/project settings; provider/environment/helpers, unknown settings and managed settings refuse. This does **not** claim compatibility with arbitrary existing CLI customization or verification of server-side extra-usage settings. Actual launcher inspection under the intended normal macOS user session still supplies live capability evidence before Pilot 1; any refusal is a concrete configuration/probe result to review, not permission to silently strip settings or change models.
+
+Supply a deliberately constructed nonsecret environment rather than forwarding the full shell. Presence of even an unrelated `*_API_KEY` in the supplied environment deliberately refuses launch. Do not alter HOME to manufacture authentication, weaken the filter, enable API fallback, or bypass the user's sandbox. The normal OS user session provides Keychain access; no environment flag grants it.
+
+After production identity inspection, RA1 deliberately returns `RA2_REQUIRED` before reservation/spawn. No `ready` flag or forged fixture identity bypasses this code path. RA2 must replace that refusal with reviewed checks of actual task worktree identity, cooperative pause and mailbox checkpoints; until then the real repository supervisor must not be started for model work.
+
+CLI behavior references: installed help recorded in the earlier interface; [OpenAI non-interactive execution](https://learn.chatgpt.com/docs/non-interactive-mode); [Claude programmatic execution](https://code.claude.com/docs/en/headless), checked 2026-09-18. Claude documents stdin input and warns that bare mode does not use subscription/Keychain login; this adapter does not enable bare mode. Versioned captured quota/login failures for K9 remain outstanding; current web documentation is not falsely labelled an installed-CLI capture.
+
+### Review/verification handoff
+
+Author pipeline regressions: `node --test tools/coordination/checks/provider-pipeline.test.mjs`. They exercise actual local fake subprocesses for both providers, stdin, restart/resume, scope collisions, changed identity, secret output, permission evidence, timeout, reservation crashes, bounded probes, configuration rejection and the production RA2 gate. These supplement Claude's independent suite; they do not replace its Tier A review or live authentication evidence. The independent test branch should extend L/K to exercise this integrated fixture path and keep K9 explicit.

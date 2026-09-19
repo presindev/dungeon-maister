@@ -11,7 +11,7 @@ import { inspectLauncher as inspectIdentity, sanitize, sanitizeOutput, prepareEn
 import { killBestEffort } from './process.mjs';
 import * as codexAdapter from './adapters/codex.mjs';
 import * as claudeAdapter from './adapters/claude.mjs';
-import { WORKER_SCHEMA } from './adapters/common.mjs';
+import { WORKER_SCHEMA, buildPrompt } from './adapters/common.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -25,6 +25,7 @@ class Supervisor {
       if(!PROVIDERS.includes(provider) || !['fake',provider].includes(adapter.kind)) fail('ADAPTER','Invalid provider adapter');
       if(adapter.kind!=='fake' && (!launcher || !['fixture','production'].includes(launcher.mode))) fail('REAL_WORKERS_DISABLED','REAL_WORKERS_DISABLED: explicit launcher mode required');
       if(adapter.kind!=='fake' && launcher?.mode==='fixture' && (typeof adapter.command!=='string' || !path.resolve(adapter.command).startsWith(path.resolve(root)+path.sep))) fail('REAL_WORKERS_DISABLED','REAL_WORKERS_DISABLED: fixture executables must be beneath the disposable root');
+      if(adapter.kind!=='fake' && (!Number.isSafeInteger(adapter.timeoutMs) || adapter.timeoutMs<1 || adapter.timeoutMs>2147483647 || !Number.isSafeInteger(adapter.maxOutputBytes) || adapter.maxOutputBytes<1)) fail('PROVIDER_LIMITS','Provider timeoutMs (1..2147483647) and positive maxOutputBytes must be explicit integers');
       if(adapter.kind!=='fake' && (adapter.args || adapter.env)) fail('ADAPTER','Provider overrides are not allowed');
     }
     this.launcher=launcher;
@@ -209,13 +210,15 @@ class Supervisor {
       const failed=t.attemptState==='failed' || (worker.state==='unavailable' && t.state==='running');
       const needsProbe=failed || t.revisionPending || s.quarantine[`worker-${t.owner}`] || t.state==='blocked_owner';
       if(!needsProbe) continue;
-      const status=await this.probe(t.run);
+      // A parked, never-launched claim has no process to probe or reconcile.
+      if(!t.run && !failed && !t.revisionPending) continue;
+      const status=t.run ? await this.probe(t.run) : 'exited';
       if(status!=='exited') { this.quarantineRun(s,t,t.owner,status); continue; }
       const owner=t.owner;
-      delete s.quarantine[`worker-${owner}`];
+      if(t.run && worker.run && worker.run.run===t.run.run) delete s.quarantine[`worker-${owner}`];
       for(const [resource,lock] of Object.entries(s.locks)) if(lock.task===t.id) { delete s.locks[resource]; delete s.quarantine[resource]; }
       if(t.run) t.run.status='exited';
-      if(worker.run?.run===t.run?.run) worker.run.status='exited';
+      if(t.run && worker.run && worker.run.run===t.run.run) worker.run.status='exited';
       if(t.revisionPending) { archiveAttempt(s,t,'goal-revision',this.clock()); t.revoked=true; t.state='blocked_dependency'; continue; }
       if(failed) {
         const outcome=t.recovery?.outcome ?? worker.lastOutcome ?? 'unavailable';
@@ -290,7 +293,7 @@ class Supervisor {
     const provider=w==='codex'?codexAdapter:claudeAdapter;
     const schemaPath=path.join(runDir,'worker-schema.json');
     await atomic(schemaPath,JSON.stringify(WORKER_SCHEMA));
-    const prompt='Work only in the assigned scope. Return exactly the worker JSON schema; use coord.mjs for durable messages and evidence. Context: '+JSON.stringify(context)+'\nWorker schema: '+JSON.stringify(WORKER_SCHEMA);
+    const prompt=buildPrompt(context);
     const invocation=provider.buildInvocation({command:adapter.command,model:record.model,prompt,cwd:context.worktree,context,session:previous,schemaPath,promptTransport:'stdin'});
     const fixture=launch.fixtureEnv?.[w]??{};
     for(const [name,value] of Object.entries(fixture)) {
@@ -300,9 +303,10 @@ class Supervisor {
     return {invocation,environment,record,key,expectedSession:previous?.id??null};
   }
   async refuseLaunch(w,task,error) {
-    const s=clone(this.state),id=`launch-${w}-${task?.id??'planning'}`;
+    const s=clone(this.state);
     const allowed=['PILOT_REQUIRED','BILLING_FALLBACK','ENVIRONMENT','LAUNCHER_IDENTITY','AUTH_UNCERTAIN','MODEL_MISMATCH','MODEL_UNRESOLVED','LAUNCHER_CONFIG','LAUNCHER_PROBE_REQUIRED','LAUNCHER_PROBE_FAILED','RA2_REQUIRED','SESSION_IDENTITY','FIXTURE_SCOPE','PATH_SCOPE'];
     const code=allowed.includes(error.code)?error.code:'LAUNCHER_PROBE_FAILED';
+    const id=`launch-${w}-${task?.id??'planning'}-${code}`;
     const body=`${w} launch refused before reservation: ${code}`;
     if(!task)s.workers[w].state='unavailable';
     if(task) {const t=s.tasks[task.id];if(t.state!=='blocked_owner')t.beforeOwner=t.state;t.state='blocked_owner';}
@@ -334,8 +338,8 @@ class Supervisor {
     if(prepared) {child.stdin.on('error',()=>{managed.inputError=true;});child.stdin.end(prepared.invocation.input);}
     const kill = () => killBestEffort(child);
     managed.kill = kill;
-    const timer = setTimeout(() => { managed.timeout = true; kill(); }, adapter.timeoutMs ?? 30000);
-    for (const [stream, key] of [[child.stdout,'stdout'],[child.stderr,'stderr']]) stream.on('data', chunk => { managed.bytes += chunk.length; if (managed.bytes > (adapter.maxOutputBytes ?? 1048576)) { managed.overflow = true; kill(); } else managed[key] += chunk.toString(); });
+    const timer = setTimeout(() => { managed.timeout = true; kill(); }, adapter.kind==='fake' ? (adapter.timeoutMs ?? 30000) : adapter.timeoutMs);
+    for (const [stream, key] of [[child.stdout,'stdout'],[child.stderr,'stderr']]) stream.on('data', chunk => { managed.bytes += chunk.length; if (managed.bytes > (adapter.kind==='fake' ? (adapter.maxOutputBytes ?? 1048576) : adapter.maxOutputBytes)) { managed.overflow = true; kill(); } else managed[key] += chunk.toString(); });
     managed.completion = new Promise(resolve => {
       let error = null; child.on('error', e => { error = e.message; });
       child.on('close', async code => {
@@ -343,8 +347,10 @@ class Supervisor {
         // Kill any remaining descendants in this supervisor-created process group.
         kill();
         const raw = { code, error:error??(managed.inputError?'stdin delivery failed':null), stdout: managed.stdout, stderr: managed.stderr, timeout: managed.timeout, overflow: managed.overflow,bytes:managed.bytes };
-        const secrets=Object.entries(this.launcher?.environment??{}).filter(([key])=>/KEY|TOKEN|SECRET|PASSWORD/i.test(key)).map(([,value])=>value);
-        const output=prepared?sanitizeOutput(raw,secrets):raw;
+        // Raw supplied environment, not prepareEnvironment's allowlisted result.
+        // Optional in-memory values for redaction; never forwarded or persisted.
+        const omittedEnvironmentValues=Object.entries(this.launcher?.environment??{}).filter(([key])=>/KEY|TOKEN|SECRET|PASSWORD/i.test(key)).map(([,value])=>value);
+        const output=prepared?sanitizeOutput(raw,omittedEnvironmentValues):raw;
         if(prepared) {managed.stdout='';managed.stderr='';}
         try { await atomic(path.join(runDir, 'result.json'), JSON.stringify(output)); await this.serial(() => this.finish(w, identity, output)); } catch (e) { managed.finishError = e; }
         resolve();

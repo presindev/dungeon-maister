@@ -27,7 +27,7 @@ async function setup({providers=['codex'],kind='success',fault=async()=>{},authM
  await fs.writeFile(command,CLI,{mode:0o755});
  const fixture=path.join(root,'fixture.json'),dump=path.join(root,'dump.jsonl');await fs.writeFile(fixture,JSON.stringify({kind}));
  let now=0,id=0;
- const adapters=Object.fromEntries(providers.map(provider=>[provider,{kind:provider,command,model:'current-model',timeoutMs:1000}]));
+ const adapters=Object.fromEntries(providers.map(provider=>[provider,{kind:provider,command,model:'current-model',timeoutMs:1000,maxOutputBytes:1048576}]));
  const environment={HOME:root,PATH:process.env.PATH,UNRELATED_TOKEN:'TOPPRIVATE'};
  const launcher={mode:'fixture',environment,fixtureEnv:Object.fromEntries(providers.map(p=>[p,{DM_FAKE_CLI_FIXTURE:fixture,DM_FAKE_CLI_DUMP:dump}])),probe:async cfg=>({provider:cfg.provider,command,version:'fixture-1',uid:process.getuid(),root,worktree:cfg.worktree,model:'current-model',configuredModel:'current-model',authMode,configFingerprint:'a'.repeat(64),evidence:['fixture:pipeline']})};
  const open=()=>createSupervisor({root,adapters,launcher,clock:()=>now,fault});
@@ -47,13 +47,13 @@ test('both provider pipelines use stdin, persist sessions and resume exact scope
   assert.equal(s.launches,2);assert.equal(Object.keys(s.sessions).length,2);assert.ok(Object.values(s.sessions).every(v=>v.version===1));
   await c.reopen();c.advance(60000);s=await c.round();assert.equal(s.launches,4);assert.equal(Object.keys(s.sessions).length,2);
   const calls=(await fs.readFile(c.dump,'utf8')).trim().split('\n').map(JSON.parse);
-  assert.ok(calls.every(v=>v.input.includes('Worker schema:')&&!v.environment.UNRELATED_TOKEN));
+  assert.ok(calls.every(v=>v.input.includes('<WORKER_SCHEMA_JSON>')&&!v.environment.UNRELATED_TOKEN));
   assert.equal(calls.filter(v=>v.argv.includes('resume')||v.argv.includes('--resume')).length,2);
  }finally{await c.close();}
 });
 test('missing pilot or uncertain identity refuses before reservation/spawn',async()=>{
  for(const options of [{},{authMode:'unknown'}]) {
-  const c=await setup(options);try{if(options.authMode)await c.select();await c.task();const s=await c.round();assert.equal(s.launches,0);assert.equal(s.allowance.used.codex,0);assert.equal(s.tasks.T1.state,'blocked_owner');assert.ok(Object.values(s.ownerRequests).some(v=>/PILOT_REQUIRED|AUTH_UNCERTAIN/.test(v.body)));await assert.rejects(fs.stat(c.dump),{code:'ENOENT'});}finally{await c.close();}
+  const c=await setup(options);try{if(options.authMode)await c.select();await c.task();const s=await c.round();assert.equal(s.launches,0);assert.equal(s.allowance.used.codex,0);assert.equal(s.tasks.T1.state,'blocked_owner');let probes=0;c.s.processStatus=async()=>{probes++;return 'unknown';};await c.round();await c.round();assert.equal(probes,0,'never-launched parked task requires no process probe');await c.reopen();await c.round();assert.equal(c.s.status().launches,0);assert.ok(Object.values(s.ownerRequests).some(v=>/PILOT_REQUIRED|AUTH_UNCERTAIN/.test(v.body)));await assert.rejects(fs.stat(c.dump),{code:'ENOENT'});}finally{await c.close();}
  }
 });
 test('provider output and permission evidence are sanitized before any persistence',async()=>{
@@ -131,10 +131,18 @@ test('production inspection cannot bypass the RA2 gate with readiness flags',asy
   const command=path.join(root,'probe-cli.mjs'),unexpected=path.join(root,'unexpected-worker');
   await fs.writeFile(command,`#!/usr/bin/env node\nimport fs from 'node:fs';if(process.argv[2]==='--version')console.log('codex-cli 0.154.0');else if(process.argv[2]==='login')console.log('Logged in using ChatGPT');else fs.writeFileSync(${JSON.stringify(unexpected)},'BAD');`,{mode:0o755});
   await fs.mkdir(path.join(home,'.codex'));await fs.writeFile(path.join(home,'.codex/config.toml'),'model = "current-model"\n');
-  s=await createSupervisor({root,adapters:{codex:{kind:'codex',command,model:'current-model'}},launcher:{mode:'production',environment:{HOME:home,PATH:process.env.PATH},ra2Ready:true},clock:()=>0});
+  s=await createSupervisor({root,adapters:{codex:{kind:'codex',command,model:'current-model',timeoutMs:1000,maxOutputBytes:1048576}},launcher:{mode:'production',environment:{HOME:home,PATH:process.env.PATH},ra2Ready:true},clock:()=>0});
   await s.request({id:'G',actor:'owner',op:'goal.set',data:{id:'G1',criteria:['C1'],provenance:'test'}});
   await selectPilot(s,{requestId:'P',id:'pilot-1',goal:'G1',version:1,provenance:'fixture'});
   await s.request({id:'T',actor:'codex',goal:'G1',version:1,op:'task.propose',data:{id:'T1',title:'test',deps:[],criteria:['C1'],requiredChecks:[],impact:'documentation'}});
-  await s.tick();await s.tick();assert.equal(s.status().launches,0);assert.ok(Object.values(s.status().ownerRequests).some(v=>v.body.includes('RA2_REQUIRED')));await assert.rejects(fs.stat(unexpected),{code:'ENOENT'});
+  await s.tick();await s.tick();await s.tick();await s.tick();assert.equal(s.status().launches,0);assert.equal(s.status().tasks.T1.run,null);assert.ok(Object.values(s.status().ownerRequests).some(v=>v.body.includes('RA2_REQUIRED')));await assert.rejects(fs.stat(unexpected),{code:'ENOENT'});
  }finally{await s?.close();await fs.rm(root,{recursive:true,force:true});await fs.rm(home,{recursive:true,force:true});}
+});
+test('RF5 distinct preflight refusal reasons remain visible',async()=>{
+ const c=await setup();try{
+  await c.task();await c.round();const first=Object.values(c.s.status().ownerRequests).find(q=>q.body.includes('PILOT_REQUIRED'));
+  await c.select();await c.request('owner','owner-answer',{id:'pilot-ready',question:first.id,text:'pilot selected',provenance:'author test'});
+  const probe=c.launcher.probe;c.launcher.probe=async cfg=>({...await probe(cfg),authMode:'unknown'});
+  await c.round();const requests=Object.values(c.s.status().ownerRequests);assert.ok(requests.some(q=>q.id===first.id&&q.body.includes('PILOT_REQUIRED')));assert.ok(requests.some(q=>q.body.includes('AUTH_UNCERTAIN')));
+ }finally{await c.close();}
 });

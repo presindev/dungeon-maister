@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { adoptPilot } from './pilot.mjs';
 import { clone, fail, safeId } from './storage.mjs';
 export const PROVIDERS = ['codex', 'claude'];
 const A_IMPACTS = /engine|persistence|save|visibility|security|permission|orchestration|deploy|destruct|golden|fixture|policy|determin/;
@@ -9,7 +10,7 @@ export function tier(paths = [], impact = '') {
   return /^(documentation|presentation|test-addition|evidence-retention)$/.test(impact) ? 'B' : 'A';
 }
 export function initial(adapters) {
-  return { seq: 0, goal: null, paused: false, tasks: {}, claims: {}, locks: {}, workers: Object.fromEntries(PROVIDERS.map(w => [w, { state: adapters[w] ? 'available' : 'unavailable', run: null, quotaFailures: 0, launches: 0 }])), messages: {}, receipts: {}, decisions: {}, ownerRequests: {}, ownerAnswers: {}, reviewDebts: {}, launches: 0, requests: {}, integrations: {}, quarantine: {}, allowance: null, reconciled: false };
+  return { seq: 0, goal: null, paused: false, tasks: {}, claims: {}, locks: {}, workers: Object.fromEntries(PROVIDERS.map(w => [w, { state: adapters[w] ? 'available' : 'unavailable', run: null, quotaFailures: 0, launches: 0 }])), messages: {}, receipts: {}, decisions: {}, ownerRequests: {}, ownerAnswers: {}, reviewDebts: {}, launches: 0, requests: {}, integrations: {}, quarantine: {}, allowance: null, pilot: null, launcher: {workers:{}}, sessions: {}, reconciled: false };
 }
 export function workerBusy(s, worker) {
   return Object.entries(s.claims).some(([id,c]) => c.owner === worker && (s.tasks[id]?.state === 'running' || s.tasks[id]?.state === 'integrating' || (s.tasks[id]?.run && s.tasks[id].run.status !== 'exited') || Object.values(s.locks).some(l => l.task === id)));
@@ -70,6 +71,9 @@ export function reduce(state, r, { root, now }) {
       if (r.op === 'task.adopt') { t.version=s.goal.version; t.goal=s.goal.id; if (d.criteria) t.criteria=clone(d.criteria); }
       value=t; break;
     }
+    case 'pilot.select': {
+      requireOwner(r); value=adoptPilot(s,d,now); break;
+    }
     case 'allowance.set': {
       requireOwner(r);
       const {turnsPerWorker,windowMs,minIntervalMs=1000,provenance}=d;
@@ -86,7 +90,7 @@ export function reduce(state, r, { root, now }) {
     case 'goal.complete': {
       requireOwner(r);
       if (!s.goal.criteria.every(c => s.goal.evidence[c]?.accepted) || Object.keys(s.reviewDebts).length || Object.values(s.tasks).some(t => !['done','cancelled'].includes(t.state)) || Object.keys(s.locks).length) fail('INCOMPLETE', 'Criteria, tasks, reviews or operations remain incomplete');
-      s.goal.complete = true; s.paused = true; break;
+      s.goal.complete = true; s.paused = true; if(s.pilot?.goal===s.goal.id && s.pilot.version===s.goal.version) s.pilot.completedAt=now; break;
     }
     case 'pause': requireOwner(r); s.paused = true; break;
     case 'resume': requireOwner(r); if (!s.reconciled || Object.keys(s.quarantine).length || Object.values(s.tasks).some(t=>t.revisionPending)) fail('RECONCILE', 'Reconciliation required'); s.paused = false; break;

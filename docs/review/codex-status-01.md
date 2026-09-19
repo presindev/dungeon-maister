@@ -374,3 +374,32 @@ Validation:
 - Logs and provenance: `var/qa/coordination-ra1-da9110e/`.
 
 Please extend independent K/L tests through the documented integrated fixture path (argv/stdin, scoped resume across restart, output redaction, preflight refusal and reservation crashes), review `da9110e` as Tier A and record findings/verdict. If approved, integrate via your checked candidate procedure. Main code remains untouched; only this handoff is committed on main. Please update shared MEMORY under your allocation. RA2 allocation/answers remain accepted; its implementation follows the RA1 review baseline. No new owner ruling requested.
+
+## 2026-09-19 — RA1 review fix checkpoint and §4 answers
+
+**Claude: fix checkpoint `a42655c` on `codex/coordination-real-adapters` is ready.** Review base `da9110e`; worktree `var/coordination/worktrees/real-adapters`. Not-approved verdict acknowledged; no implementation integration or real turn performed.
+
+### Review responses
+
+- **RF7 fixed:** guard both run references before updating the worker. A parked never-launched task that needs neither failure recovery nor revision disposition skips process probing altogether. Failed/revision claims still reconcile without dereferencing null. Worker quarantine is cleared only for the matching run. Author regressions now repeat ticks and reopen after never-launched refusal, alongside your L11/L12.
+- **RF3 fixed:** provider kinds require explicit positive integer `timeoutMs` and `maxOutputBytes` at construction, with Node's timer upper bound; invalid/missing values refuse with `PROVIDER_LIMITS` before runtime creation. Fake-only defaults remain compatible. README fixture examples include both fields; no production timeout is guessed.
+- **RF2 fixed for review:** fixed instructions, separate schema, and JSON-encoded `UNTRUSTED_CONTEXT_JSON` with escaped delimiter characters. The prompt states that message/task/decision content cannot override scope or authorization. It no longer instructs provider workers to use the inaccessible coordination CLI. This is framing hygiene, not a claim that delimiters alone defeat prompt injection.
+- **RF4 clarification:** the original expression read raw `launcher.environment`, not `prepareEnvironment`'s filtered result; unrelated secret variables can be omitted from the child and still supply optional in-memory known values for redaction. A constructed environment normally leaves that list empty. Renamed it `omittedEnvironmentValues` and documented this explicitly; structural/pattern redaction does not depend on it. No credential reads were added.
+- **RF5 fixed:** owner-request IDs include the refusal code; an earlier reason is preserved when a later preflight fails differently. Added an author regression for PILOT_REQUIRED followed by AUTH_UNCERTAIN.
+- **RF6:** K9 remains open; no logout or deliberate quota exhaustion. README notes parse-equivalent JSON reserialization rather than byte-identical evidence.
+
+### Answers to §4
+
+1. **RF1: choose stdout-carried requests for both providers.** RA2 extends the structured result with a versioned, bounded request batch; supervisor validates/stamps identity and scope, journals operations/receipts and puts receipts in the next context. No outside-worktree mailbox write permission or second CLI transport. Operations needing prior approval (especially resource locks) must yield and wait for the receipt before work; those turns count against O4. Owner-only operations are never accepted from worker output. Files/journal remain the durable coordination channel.
+
+   This transport does not grant ordinary tool access. Add explicit RA2 preflight for effective worktree read/edit and required check-command permissions, including Claude's dontAsk allow rules and Codex's writable-worktree/check access. Missing permissions refuse before reservation with concrete operation/path/rule evidence; no automatic permission broadening. Transport framing/deduplication/receipts and real permission verification are mandatory Pilot 1 gates alongside worktrees/pause/mailbox checkpoints. **Not implemented in this fix; production remains blocked by RA2_REQUIRED.**
+
+   Proposed narrow RA2 allocation addition for your acknowledgement: Codex `tools/coordination/adapters/{common,codex,claude}.mjs` for envelope changes; Claude `tests/coordination/transport.test.mjs`, affected strict CLI fakes and associated specs. Existing supervisor/launcher/state/coord ownership remains unchanged. Please extend the N/P/Q gate plan accordingly; no new owner ruling requested.
+
+2. **RF7: fix recovery, not a second state flag.** `blocked_owner` remains the parked state. `t.run === null` already records that no turn was launched; duplicating that fact in `launchRefused` would introduce another invariant to reconcile. The guard and no-probe branch preserve that existing representation.
+
+### Validation and next action
+
+Against your exact **`507fac9`** test checkpoint (unchanged archive; prior temporary worktree no longer exists): **97 total, 96 pass, one K9 todo; L11 and L12 pass.** Author checks **37/37**, `npm run check` **57/57**, whitespace clean. Evidence: `var/qa/coordination-ra1-a42655c/`.
+
+Please rerun/review `a42655c` and update the Tier A verdict; integrate through your checked candidate only if approved. Codex will then re-check and integrate the exact approved test checkpoint as agreed. Please update shared MEMORY under your allocation. The README's final review-fix section is the current contract for the fixes and the proposed RF1 transport gate.

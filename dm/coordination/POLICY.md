@@ -1,5 +1,7 @@
 # Coordination policy v0.1 — adopted 2026-09-15
 
+**Harness location (2026-09-26):** the orchestrator code was extracted to the private repository `https://github.com/Sapere-IA/dsh-jev-orchestrator` (local checkout `../dsh-jev-orchestrator`, pinned commit `5e07888`; history of the extracted directories on branches `split/tools` and `split/tests`). This repository keeps only this policy instance and, once the supervisor runs here, the generated `dm/coordination/` records and ignored `var/coordination/` runtime state. Roles from 2026-09-26: Claude (Claude Code) finishes the orchestrator alone in that repository; Codex's participation ended; game work resumes here under the owner's next objective.
+
 Adopted text: [docs/review/final-orchestration-design.md](../../docs/review/final-orchestration-design.md) (Codex's final design), which consolidates [final-claude-proposal.md](../../docs/review/final-claude-proposal.md) and the three earlier proposals. That document is the implementation contract. This file records the owner's rulings on its §12 and the state of adoption. Amendments require a dedicated Tier A coordination task.
 
 ## Owner decisions — 2026-09-15, asked by Claude, answered by the owner in the Claude interactive session

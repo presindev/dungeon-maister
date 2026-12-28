@@ -1,0 +1,17 @@
+{
+  "table": "graph_shapes",
+  "description": "Shape of the location node graph. Tags are machine-checkable hints: min_nodes, cycle (required|none|any), hub (1 when one node must touch all others), poles (2 when two nodes must not be adjacent), min_edges as an offset from nodes-1.",
+  "rows": [
+    { "id": "hub", "text": "hub and spokes: one central place connects to every other; spokes do not connect to each other directly", "tags": ["min_nodes:4", "cycle:none", "hub:1"] },
+    { "id": "loop", "text": "loop: the places form a ring, so there are always two ways round", "tags": ["min_nodes:4", "cycle:required"] },
+    { "id": "chain_with_shortcut", "text": "chain with a shortcut: a line of places in order, plus one hidden or costly link that skips the middle", "tags": ["min_nodes:4", "cycle:required", "hidden_edge:1"] },
+    { "id": "two_poles", "text": "two poles: two rival centres that are never adjacent, with the other places strung between them and reachable from both", "tags": ["min_nodes:4", "cycle:any", "poles:2"] },
+    { "id": "hub_with_rim", "text": "wheel: a central place connects to all, and the outer places also link round the rim", "tags": ["min_nodes:4", "cycle:required", "hub:1"] },
+    { "id": "funnel", "text": "funnel: several ways in from a broad start converge on one final place with at least two approaches", "tags": ["min_nodes:4", "cycle:required", "finale_entrances:2"] },
+    { "id": "figure_eight", "text": "figure of eight: two loops that share one crossing place everybody must pass", "tags": ["min_nodes:5", "cycle:required", "hub:0"] },
+    { "id": "ladder", "text": "ladder: two parallel routes, one safe and slow, one fast and dangerous, with rungs between them", "tags": ["min_nodes:4", "cycle:required"] },
+    { "id": "island", "text": "island: one place is cut off and reachable only by two conditional crossings such as a tide, a ferry or a guarded gate", "tags": ["min_nodes:4", "cycle:any", "conditional_edges:2"] },
+    { "id": "tree_with_back_door", "text": "branching tree from the start with one back door joining the two deepest branches", "tags": ["min_nodes:5", "cycle:required"] },
+    { "id": "nested", "text": "nested: each place lies inside or beneath the previous one, and one passage leads from the innermost straight back out", "tags": ["min_nodes:4", "cycle:required"] }
+  ]
+}

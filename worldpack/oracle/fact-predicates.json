@@ -1,0 +1,25 @@
+{
+  // The closed vocabulary of narrative fact predicates. Product schema, not an extraction ontology.
+  // functional = at most one live value per subject (per holder for beliefs/rumours/claims).
+  // link = one-hop card expansion may follow it from subject to object.
+  "version": "predicates-1",
+  "predicates": [
+    { "id": "is_a",        "definition": "What kind of thing the subject is, in a few words.", "direction": "subject is a <value>", "functional": false, "object": "value",  "phrase": "is a" },
+    { "id": "located_at",  "definition": "Where the subject currently is, at the level of a bible location.", "direction": "subject is at object", "functional": true, "object": "entity", "phrase": "is at", "link": true },
+    { "id": "status",      "definition": "Life or existence state: alive, dead, missing, unknown, destroyed, intact, ruined.", "direction": "subject has status <value>", "functional": true, "object": "value", "phrase": "is" },
+    { "id": "holds_role",  "definition": "An office or job the subject holds.", "direction": "subject holds the role <value>", "functional": false, "object": "value", "phrase": "serves as" },
+    { "id": "member_of",   "definition": "The subject belongs to a faction or group.", "direction": "subject is a member of object", "functional": false, "object": "entity", "phrase": "belongs to", "link": false },
+    { "id": "leads",       "definition": "The subject leads a faction or group.", "direction": "subject leads object", "functional": false, "object": "entity", "phrase": "leads", "link": true },
+    { "id": "wants",       "definition": "A goal the subject is pursuing.", "direction": "subject wants <value>", "functional": false, "object": "value", "phrase": "wants:" },
+    { "id": "fears",       "definition": "Something the subject is afraid of.", "direction": "subject fears <value>", "functional": false, "object": "value", "phrase": "fears:" },
+    { "id": "related_to",  "definition": "A personal or social tie; the value names the tie (sister_of, creditor_of, rival_of).", "direction": "subject is <value> object", "functional": false, "object": "either", "phrase": "is tied to", "link": true },
+    { "id": "owes",        "definition": "The subject owes the object something; the text says what.", "direction": "subject owes object", "functional": false, "object": "entity", "phrase": "owes", "link": true },
+    { "id": "held_by",     "definition": "Narrative custody of an item: who or what place has it. Inventory mechanics stay in the rules engine.", "direction": "subject (item) is held by object", "functional": true, "object": "entity", "phrase": "is held by", "link": true },
+    { "id": "owns_lore",   "definition": "A piece of history or lore about an item, place or group.", "direction": "subject has the history <value>", "functional": false, "object": "value", "phrase": "lore:" },
+    { "id": "describes",   "definition": "A stable descriptive detail (appearance, smell, layout) that later narration must not contradict.", "direction": "subject is described as <value>", "functional": false, "object": "value", "phrase": "detail:" },
+    { "id": "did",         "definition": "Something the subject did, in the past tense.", "direction": "subject did <value> (to object)", "functional": false, "object": "either", "phrase": "did:" },
+    { "id": "caused",      "definition": "The subject brought about the object or value.", "direction": "subject caused object", "functional": false, "object": "either", "phrase": "caused" },
+    { "id": "witnessed",   "definition": "The subject saw an event or act happen.", "direction": "subject witnessed <value or object>", "functional": false, "object": "either", "phrase": "witnessed" },
+    { "id": "states_that", "definition": "A free statement about the subject that fits no other predicate. Use sparingly.", "direction": "about subject: <value>", "functional": false, "object": "value", "phrase": "—" }
+  ]
+}

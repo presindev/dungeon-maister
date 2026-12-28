@@ -1,0 +1,32 @@
+{
+  "culture": "suovan",
+  "notes": "Long vowels and doubled letters; k l n v h j t s. Given ends -o/-i/-a; home-clearing name with -nen/-la/-sto.",
+  "lower_words": ["at", "of", "the", "and"],
+  "lists": {
+    "s_on": ["k", "t", "s", "h", "j", "v", "l", "r"],
+    "s_v": ["aa", "uu", "ii", "oi", "ei", "au", "ie", "uo", "ee", "ai"],
+    "s_med": ["l", "n", "k", "t", "v", "h", "lk", "nt", "rv", "ll", "rj", "lj", "sk"],
+    "f_end": ["a", "i", "ia", "uli", "eva"],
+    "m_end": ["o", "u", "i", "ari", "eli"],
+    "c_stem": ["kelvaa", "tuohi", "haapa", "suovi", "kaarna", "terva", "mehi", "louhi", "sammal", "kuusa", "laahti", "noki", "hiili", "virta"],
+    "c_end": ["nen", "la", "sto", "lainen", "nmaa", "vaara"],
+    "pl_end": ["la", "sto", "vaara", "joki", "suo", "lampi", "salo"],
+    "t_adj": ["quiet", "tarred", "smoked", "third", "slow", "birch-bark", "patient", "banked"],
+    "t_noun": ["hive", "kiln", "steam-hut", "axe", "kettle", "elk", "clamp", "ember-pot", "sledge", "tar-barrel", "bee-tree", "hearthstone"],
+    "goods": ["tar", "charcoal", "honey", "wax", "birch-bark", "sledges", "axes"],
+    "f_adj": ["third-tree", "slow", "quiet", "clamp", "old-wood", "hive-telling"],
+    "f_noun": ["burners", "households", "hive-keepers", "tar-makers", "woodwards", "clearing-kin"]
+  },
+  "patterns": {
+    "given_f": ["{s_on}{s_v}{s_med}{f_end}", "{s_v}{s_med}{f_end}"],
+    "given_m": ["{s_on}{s_v}{s_med}{m_end}", "{s_v}{s_med}{m_end}"],
+    "family": ["{c_stem}{c_end}"],
+    "place": ["{c_stem}{pl_end}", "{c_stem}{pl_end}", "{c_stem}{pl_end}", "{c_stem} clearing"],
+    "tavern": ["the {t_adj} {t_noun}", "the {t_noun} and {t_noun}", "{c_stem}{pl_end} steam-hut"],
+    "shop": ["{@family} {goods}", "{c_stem}{pl_end} {goods}", "{goods} at the {t_adj} {t_noun}"],
+    "faction": ["the {f_adj} {f_noun}", "the {f_noun} of {@place}", "{@family} {f_noun}"],
+    "faction.guild": ["the {f_adj} {f_noun}"],
+    "faction.cult": ["the tellers of the {t_adj} {t_noun}", "the {f_adj} silence"],
+    "faction.militia": ["the {@place} axe-moot", "the {f_adj} wardens"]
+  }
+}

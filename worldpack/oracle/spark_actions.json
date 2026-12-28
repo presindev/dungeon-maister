@@ -1,0 +1,17 @@
+{
+  "table": "spark_actions",
+  "description": "Meaning table, first word: what happens. Paired with a subject and interpreted against canon.",
+  "rows": [
+    "abandon", "accuse", "adopt", "ambush", "apologise", "arrive", "bargain", "betray", "bind", "bless",
+    "borrow", "break", "bribe", "bury", "carry", "celebrate", "challenge", "cheat", "claim", "collapse",
+    "collect", "confess", "conceal", "confuse", "copy", "count", "cross", "cure", "defend", "delay",
+    "demand", "deny", "desert", "disguise", "divide", "drown", "elect", "escape", "evict", "exchange",
+    "expose", "feed", "flatter", "flood", "follow", "forbid", "forget", "forgive", "gamble", "gather",
+    "guard", "harvest", "hide", "hire", "imitate", "inherit", "insult", "interrupt", "invite", "judge",
+    "lend", "lose", "mend", "mislead", "mourn", "name", "neglect", "obey", "offer", "overhear",
+    "overpay", "pardon", "poison", "postpone", "praise", "protect", "pursue", "quarrel", "ransom", "recognise",
+    "refuse", "release", "remember", "repay", "replace", "rescue", "return", "reveal", "ruin", "sell",
+    "shelter", "smuggle", "spoil", "starve", "steal", "swear", "tax", "trade", "trespass", "wait",
+    "warn", "witness", "withhold", "wound"
+  ]
+}

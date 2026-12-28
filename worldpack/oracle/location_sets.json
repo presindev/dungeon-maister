@@ -1,0 +1,340 @@
+{
+ "table": "location_sets",
+ "description": "The join point between narrative variety and what the 3D client can build. kind must be a catalog location kind; flavour is free and evocative; exactly one start per set.",
+ "rows": [
+  {
+   "id": "drowned_valley",
+   "text": "a flooded valley and the people who stayed",
+   "entries": [
+    { "kind": "village", "flavour": "toll-bridge town on stilts", "role": "start" },
+    { "kind": "swamp", "flavour": "salt marsh with a low-tide causeway", "role": "wild" },
+    { "kind": "ruin", "flavour": "drowned monastery, roofs above water", "role": "key" },
+    { "kind": "camp", "flavour": "charcoal burners' camp", "role": "site" },
+    { "kind": "crypt", "flavour": "barrow field's one dry tomb", "role": "finale" }
+   ]
+  },
+  {
+   "id": "company_seam",
+   "text": "a mining town that has dug too far",
+   "entries": [
+    { "kind": "village", "flavour": "company town of identical cottages", "role": "start" },
+    { "kind": "mine", "flavour": "working seam with a sealed gallery", "role": "key" },
+    { "kind": "interior", "flavour": "assay office and pay hall", "role": "site" },
+    { "kind": "cave", "flavour": "natural cavern the miners broke into", "role": "finale" },
+    { "kind": "road", "flavour": "ore road with a weigh-station", "role": "wild" }
+   ]
+  },
+  {
+   "id": "pilgrim_stair",
+   "text": "a shrine road in the off season",
+   "entries": [
+    { "kind": "road", "flavour": "pilgrim road lined with wayside cairns", "role": "start" },
+    { "kind": "camp", "flavour": "pilgrims' hostel camp, half struck", "role": "site" },
+    { "kind": "temple", "flavour": "hill sanctuary with two rival altars", "role": "key" },
+    { "kind": "cave", "flavour": "hermit's cell behind a waterfall", "role": "site" },
+    { "kind": "crypt", "flavour": "ossuary of pilgrims who never went home", "role": "finale" },
+    { "kind": "forest", "flavour": "votive wood hung with offerings", "role": "wild" }
+   ]
+  },
+  {
+   "id": "under_market",
+   "text": "the city ward above and the ward below",
+   "entries": [
+    { "kind": "village", "flavour": "walled market ward on a festival eve", "role": "start" },
+    { "kind": "shop", "flavour": "weights-and-measures office with a back room", "role": "site" },
+    { "kind": "sewer", "flavour": "storm drains used as a goods route", "role": "key" },
+    { "kind": "interior", "flavour": "bonded warehouse", "role": "site" },
+    { "kind": "dungeon", "flavour": "old debtors' cells under the exchange", "role": "finale" }
+   ]
+  },
+  {
+   "id": "bee_commons",
+   "text": "a wood, its hives and its claimants",
+   "entries": [
+    { "kind": "village", "flavour": "hamlet of beekeepers and coopers", "role": "start" },
+    { "kind": "forest", "flavour": "hive wood with marked bee-trees", "role": "key" },
+    { "kind": "manor", "flavour": "new owner's half-built hunting lodge", "role": "site" },
+    { "kind": "camp", "flavour": "commoners' protest camp at the wood gate", "role": "site" },
+    { "kind": "cave", "flavour": "honey cave where the wild swarm lives", "role": "finale" }
+   ]
+  },
+  {
+   "id": "salt_road",
+   "text": "a caravan halt where the caravan cannot leave",
+   "entries": [
+    { "kind": "camp", "flavour": "caravan halt around a brackish well", "role": "start" },
+    { "kind": "road", "flavour": "salt road across white flats", "role": "wild" },
+    { "kind": "ruin", "flavour": "roofless customs fort", "role": "key" },
+    { "kind": "mine", "flavour": "salt workings with pillars left standing", "role": "site" },
+    { "kind": "village", "flavour": "well-town that owns the only sweet water", "role": "finale" }
+   ]
+  },
+  {
+   "id": "flooded_works",
+   "text": "an unfinished dam and what is behind it",
+   "entries": [
+    { "kind": "camp", "flavour": "navvies' camp below the dam", "role": "start" },
+    { "kind": "village", "flavour": "village due to be drowned", "role": "key" },
+    { "kind": "road", "flavour": "new embankment road", "role": "wild" },
+    { "kind": "interior", "flavour": "engineer's drawing office", "role": "site" },
+    { "kind": "sewer", "flavour": "the dam's inspection culverts", "role": "finale" },
+    { "kind": "temple", "flavour": "chapel already moved stone by stone", "role": "site" }
+   ]
+  },
+  {
+   "id": "border_hedge",
+   "text": "a strip of land two lords both tax",
+   "entries": [
+    { "kind": "road", "flavour": "border road with two toll bars", "role": "start" },
+    { "kind": "village", "flavour": "farm hamlet split by the boundary", "role": "key" },
+    { "kind": "tower", "flavour": "watch tower held by a neutral garrison", "role": "site" },
+    { "kind": "forest", "flavour": "thick border hedge grown into a wood", "role": "wild" },
+    { "kind": "ruin", "flavour": "burnt tithe barn", "role": "finale" }
+   ]
+  },
+  {
+   "id": "plague_ward",
+   "text": "a sealed district",
+   "entries": [
+    { "kind": "village", "flavour": "quarantined ward behind a rope line", "role": "start" },
+    { "kind": "house", "flavour": "physician's house turned sickroom", "role": "site" },
+    { "kind": "temple", "flavour": "shrine used as a food store", "role": "key" },
+    { "kind": "sewer", "flavour": "lanes under the ward that bypass the cordon", "role": "site" },
+    { "kind": "crypt", "flavour": "overfull lime pit and burial vault", "role": "finale" }
+   ]
+  },
+  {
+   "id": "barge_winter",
+   "text": "barge families frozen in for the season",
+   "entries": [
+    { "kind": "camp", "flavour": "ice-bound barge moorings", "role": "start" },
+    { "kind": "village", "flavour": "lock-keepers' hamlet", "role": "site" },
+    { "kind": "interior", "flavour": "hold of the largest barge", "role": "key" },
+    { "kind": "swamp", "flavour": "frozen reed beds", "role": "wild" },
+    { "kind": "ruin", "flavour": "abandoned lock and pump house", "role": "finale" }
+   ]
+  },
+  {
+   "id": "school_hill",
+   "text": "a school and the town that feeds it",
+   "entries": [
+    { "kind": "village", "flavour": "hill town under a school's walls", "role": "start" },
+    { "kind": "interior", "flavour": "school refectory and dormitories", "role": "key" },
+    { "kind": "tower", "flavour": "bell tower with the master's rooms", "role": "site" },
+    { "kind": "forest", "flavour": "orchard and coppice worked by pupils", "role": "wild" },
+    { "kind": "dungeon", "flavour": "cellars where the records are kept", "role": "finale" }
+   ]
+  },
+  {
+   "id": "wedding_estate",
+   "text": "two families under one roof for three days",
+   "entries": [
+    { "kind": "manor", "flavour": "bride's family manor dressed for a wedding", "role": "start" },
+    { "kind": "camp", "flavour": "groom's family pavilions on the lawn", "role": "site" },
+    { "kind": "temple", "flavour": "estate chapel booked for noon", "role": "key" },
+    { "kind": "forest", "flavour": "deer park with a folly", "role": "wild" },
+    { "kind": "crypt", "flavour": "family vault opened for an ancestor's blessing", "role": "finale" }
+   ]
+  },
+  {
+   "id": "quarry_saints",
+   "text": "a quarry that has cut into a burial ground",
+   "entries": [
+    { "kind": "village", "flavour": "stonecutters' hamlet", "role": "start" },
+    { "kind": "mine", "flavour": "terraced quarry face", "role": "key" },
+    { "kind": "crypt", "flavour": "rock-cut tombs exposed by blasting", "role": "finale" },
+    { "kind": "road", "flavour": "sled road down to the river", "role": "wild" },
+    { "kind": "temple", "flavour": "half-carved shrine in the quarry wall", "role": "site" }
+   ]
+  },
+  {
+   "id": "fen_parishes",
+   "text": "half-abandoned parishes in a marsh",
+   "entries": [
+    { "kind": "swamp", "flavour": "punt channels between drowned fields", "role": "start" },
+    { "kind": "village", "flavour": "island hamlet of eel-catchers", "role": "key" },
+    { "kind": "temple", "flavour": "leaning fen church", "role": "site" },
+    { "kind": "ruin", "flavour": "sunken manor, upper floor only", "role": "site" },
+    { "kind": "cave", "flavour": "peat cutting that goes too deep", "role": "finale" }
+   ]
+  },
+  {
+   "id": "prison_gate",
+   "text": "a prison and the town at its gate",
+   "entries": [
+    { "kind": "village", "flavour": "gate town of families waiting", "role": "start" },
+    { "kind": "dungeon", "flavour": "working prison with a model wing", "role": "key" },
+    { "kind": "interior", "flavour": "governor's office and visiting room", "role": "site" },
+    { "kind": "sewer", "flavour": "the prison's outfall", "role": "site" },
+    { "kind": "camp", "flavour": "work gang's roadside camp", "role": "wild" },
+    { "kind": "house", "flavour": "released prisoner's lodging", "role": "finale" }
+   ]
+  },
+  {
+   "id": "fair_field",
+   "text": "a seasonal fair on contested ground",
+   "entries": [
+    { "kind": "camp", "flavour": "fairground of booths and wagons", "role": "start" },
+    { "kind": "road", "flavour": "drove road choked with herds", "role": "wild" },
+    { "kind": "tavern", "flavour": "fair court held in an ale tent", "role": "site" },
+    { "kind": "ruin", "flavour": "standing stones used as the auction ring", "role": "key" },
+    { "kind": "forest", "flavour": "copse where deals are done unseen", "role": "finale" }
+   ]
+  },
+  {
+   "id": "mill_race",
+   "text": "one river, three mills",
+   "entries": [
+    { "kind": "village", "flavour": "mill village on a weir", "role": "start" },
+    { "kind": "interior", "flavour": "fulling mill and dye house", "role": "site" },
+    { "kind": "cave", "flavour": "spring head where the river rises", "role": "key" },
+    { "kind": "road", "flavour": "leat path along the mill race", "role": "wild" },
+    { "kind": "ruin", "flavour": "burnt upper mill", "role": "finale" }
+   ]
+  },
+  {
+   "id": "cliff_roost",
+   "text": "a cliff village of fowlers and climbers",
+   "entries": [
+    { "kind": "village", "flavour": "village roped to a sea cliff", "role": "start" },
+    { "kind": "cave", "flavour": "sea cave reached at low water", "role": "key" },
+    { "kind": "road", "flavour": "cliff path with fixed chains", "role": "wild" },
+    { "kind": "tower", "flavour": "beacon tower with a cold lamp", "role": "site" },
+    { "kind": "ruin", "flavour": "wrecked hull lodged in the rocks", "role": "finale" }
+   ]
+  },
+  {
+   "id": "glass_wood",
+   "text": "glassmakers and the forest they burn",
+   "entries": [
+    { "kind": "camp", "flavour": "glassmakers' furnace camp", "role": "start" },
+    { "kind": "forest", "flavour": "coppice cut in numbered sections", "role": "wild" },
+    { "kind": "shop", "flavour": "glass seller's showroom in town", "role": "site" },
+    { "kind": "mine", "flavour": "sand pit and its washing sluices", "role": "key" },
+    { "kind": "ruin", "flavour": "the previous works, abandoned when the wood ran out", "role": "finale" }
+   ]
+  },
+  {
+   "id": "tithe_barns",
+   "text": "a monastery's granaries in a hungry year",
+   "entries": [
+    { "kind": "temple", "flavour": "working abbey with full granaries", "role": "start" },
+    { "kind": "village", "flavour": "tenant village with empty ones", "role": "key" },
+    { "kind": "interior", "flavour": "great tithe barn", "role": "site" },
+    { "kind": "road", "flavour": "grain road watched by both sides", "role": "wild" },
+    { "kind": "dungeon", "flavour": "abbey undercroft and strongroom", "role": "finale" }
+   ]
+  },
+  {
+   "id": "ferry_islands",
+   "text": "river islands joined only by ferry",
+   "entries": [
+    { "kind": "road", "flavour": "ferry landing with a queue", "role": "start" },
+    { "kind": "village", "flavour": "island village of ferrymen", "role": "key" },
+    { "kind": "swamp", "flavour": "reed island used for grazing", "role": "wild" },
+    { "kind": "house", "flavour": "the ferry master's house", "role": "site" },
+    { "kind": "ruin", "flavour": "piers of a bridge that was never finished", "role": "finale" }
+   ]
+  },
+  {
+   "id": "undercity_baths",
+   "text": "an old bath house and what runs beneath it",
+   "entries": [
+    { "kind": "interior", "flavour": "public bath house", "role": "start" },
+    { "kind": "sewer", "flavour": "hot-water conduits and furnace tunnels", "role": "key" },
+    { "kind": "shop", "flavour": "barber-surgeon's premises next door", "role": "site" },
+    { "kind": "cave", "flavour": "the natural hot spring", "role": "finale" },
+    { "kind": "village", "flavour": "laundry quarter along the outflow", "role": "site" }
+   ]
+  },
+  {
+   "id": "hunger_pass",
+   "text": "a mountain pass closing for winter",
+   "entries": [
+    { "kind": "road", "flavour": "mountain pass with a snow gate", "role": "start" },
+    { "kind": "camp", "flavour": "stranded travellers' camp", "role": "site" },
+    { "kind": "tower", "flavour": "pass warden's refuge tower", "role": "key" },
+    { "kind": "cave", "flavour": "bear cave used as a store", "role": "site" },
+    { "kind": "mine", "flavour": "abandoned adit through the ridge", "role": "finale" }
+   ]
+  },
+  {
+   "id": "old_field",
+   "text": "a battlefield twenty years on",
+   "entries": [
+    { "kind": "village", "flavour": "veterans' settlement of both sides", "role": "start" },
+    { "kind": "forest", "flavour": "wood grown over the trench lines", "role": "wild" },
+    { "kind": "ruin", "flavour": "shelled farmhouse kept as a memorial", "role": "key" },
+    { "kind": "crypt", "flavour": "mass grave under a single mound", "role": "site" },
+    { "kind": "dungeon", "flavour": "field magazine never emptied", "role": "finale" }
+   ]
+  },
+  {
+   "id": "heron_estate",
+   "text": "an estate run by its steward",
+   "entries": [
+    { "kind": "manor", "flavour": "shuttered great house", "role": "start" },
+    { "kind": "village", "flavour": "estate village in livery", "role": "site" },
+    { "kind": "swamp", "flavour": "ornamental lake gone to marsh", "role": "wild" },
+    { "kind": "house", "flavour": "steward's lodge", "role": "key" },
+    { "kind": "crypt", "flavour": "mausoleum on the lake island", "role": "finale" },
+    { "kind": "forest", "flavour": "neglected pleasure garden", "role": "site" }
+   ]
+  },
+  {
+   "id": "tanners_row",
+   "text": "the trades nobody wants upwind",
+   "entries": [
+    { "kind": "village", "flavour": "tanners' quarter outside the walls", "role": "start" },
+    { "kind": "sewer", "flavour": "lime pits and drainage cuts", "role": "key" },
+    { "kind": "shop", "flavour": "leather-seller's shop inside the walls", "role": "site" },
+    { "kind": "interior", "flavour": "guildhall with a locked charter chest", "role": "site" },
+    { "kind": "ruin", "flavour": "condemned tannery", "role": "finale" }
+   ]
+  },
+  {
+   "id": "shepherd_heights",
+   "text": "summer pastures and the way down",
+   "entries": [
+    { "kind": "camp", "flavour": "shepherds' summer camp", "role": "start" },
+    { "kind": "road", "flavour": "drove track with stone folds", "role": "wild" },
+    { "kind": "cave", "flavour": "lambing cave with old paintings", "role": "key" },
+    { "kind": "village", "flavour": "winter village in the valley", "role": "site" },
+    { "kind": "temple", "flavour": "boundary shrine where flocks are counted", "role": "finale" }
+   ]
+  },
+  {
+   "id": "lantern_quay",
+   "text": "a river port run on credit",
+   "entries": [
+    { "kind": "village", "flavour": "river quay of chandlers and factors", "role": "start" },
+    { "kind": "tavern", "flavour": "sailors' lodging house", "role": "site" },
+    { "kind": "interior", "flavour": "counting house", "role": "key" },
+    { "kind": "sewer", "flavour": "quay vaults that flood at spring tide", "role": "site" },
+    { "kind": "tower", "flavour": "signal tower at the river mouth", "role": "finale" }
+   ]
+  },
+  {
+   "id": "charcoal_winter",
+   "text": "forest workers in the dark months",
+   "entries": [
+    { "kind": "forest", "flavour": "managed forest of smoking clamps", "role": "start" },
+    { "kind": "camp", "flavour": "colliers' camp of turf huts", "role": "key" },
+    { "kind": "house", "flavour": "woodward's cottage", "role": "site" },
+    { "kind": "road", "flavour": "ice road for hauling timber", "role": "wild" },
+    { "kind": "cave", "flavour": "sawpit and root cellar dug into a bank", "role": "finale" }
+   ]
+  },
+  {
+   "id": "hospice_rock",
+   "text": "a hospice and those who keep it",
+   "entries": [
+    { "kind": "temple", "flavour": "cliff-top hospice", "role": "start" },
+    { "kind": "interior", "flavour": "infirmary ward and still-room", "role": "key" },
+    { "kind": "village", "flavour": "fishing village that supplies it", "role": "site" },
+    { "kind": "crypt", "flavour": "charnel chapel", "role": "site" },
+    { "kind": "cave", "flavour": "tidal grotto with a healing reputation", "role": "finale" }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+  "culture": "pellish",
+  "notes": "Homely, brisk: short given names with -ikin/-et/-a/-y; surnames are trade compounds.",
+  "lower_words": ["of", "the", "and", "at", "on", "under", "by", "for"],
+  "lists": {
+    "g_stem": ["wimm", "joss", "hobb", "tibb", "nedd", "dabb", "gill", "pell", "marg", "bess", "nann", "cobb", "lott", "hodd", "perk", "dunn", "hett", "simm", "watt", "jenn", "tamm", "bart", "doll", "madd"],
+    "f_end": ["a", "ie", "ilda", "ence", "et", "abel"],
+    "m_end": ["ikin", "et", "ard", "y", "ert", "ock", "ins"],
+    "s_a": ["candle", "penny", "under", "tally", "butter", "salt", "fuller", "cooper", "hay", "malt", "barrel", "flax", "ledger", "bell", "mill", "fleece", "barley", "thimble", "needle", "sack", "kettle", "tallow"],
+    "s_b": ["wright", "fold", "hythe", "man", "worth", "croft", "ward", "by", "stead", "bank", "lock"],
+    "pl_a": ["penny", "under", "tally", "malt", "fuller", "hay", "cooper", "barley", "flax", "copper", "kettle", "mill", "fleece", "nether", "upper"],
+    "pl_b": ["hythe", "wick", "ford", "stead", "market", "bridge", "cross", "by", "lock", "staple"],
+    "t_adj": ["honest", "punctual", "minuted", "reasonable", "sober", "brass", "full", "warm", "chartered", "second", "respectable", "freshly-swept"],
+    "t_noun": ["measure", "ledger", "apprentice", "kettle", "bell", "alderman", "goose", "loaf", "hogshead", "quill", "bushel", "seal", "warden", "ladle", "weighbeam"],
+    "goods": ["candles", "cooperage", "drapery", "ironmongery", "weights", "saddlery", "stationery", "provisions", "pies", "remedies"],
+    "f_adj": ["worshipful", "honourable", "united", "amalgamated", "chartered", "free"],
+    "f_noun": ["coopers", "chandlers", "weighers", "fullers", "bargemen", "wardens", "maltsters", "scriveners", "ratepayers", "carters"],
+    "body": ["company", "guild", "committee", "fellowship", "society", "board"]
+  },
+  "patterns": {
+    "given_f": ["{g_stem}{f_end}"],
+    "given_m": ["{g_stem}{m_end}"],
+    "family": ["{s_a}{s_b}"],
+    "place": ["{pl_a}{pl_b}", "{pl_a}{pl_b}", "{pl_a}{pl_b} on the weir", "{pl_a} {pl_b}"],
+    "tavern": ["the {t_adj} {t_noun}", "the {t_noun} and {t_noun}", "the {t_adj} {t_noun}"],
+    "shop": ["{@family} and sons, {goods}", "{@family}'s {goods}", "{@family} and {@family}, {goods}"],
+    "faction": ["the {f_adj} {body} of {f_noun}", "the {@place} {f_noun}", "the {f_noun}' {body}"],
+    "faction.guild": ["the {f_adj} {body} of {f_noun}"],
+    "faction.cult": ["the {body} for the {t_adj} {t_noun}", "the {f_adj} congregation of {f_noun}"],
+    "faction.militia": ["the {@place} street wardens", "the {f_noun}' watch"]
+  }
+}

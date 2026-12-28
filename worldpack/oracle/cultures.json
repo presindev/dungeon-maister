@@ -1,0 +1,90 @@
+{
+  "table": "cultures",
+  "description": "Original cultures. The id is also the id of the name pack in worldpack/names/<id>.json. Cultures are ways of living, not species: any of them can include any ancestry.",
+  "rows": [
+    {
+      "id": "ostrel",
+      "name": "Ostrel",
+      "summary": "Stilt-house people of estuaries and salt marsh: eel-catchers, salt-boilers and pilots who measure wealth in tide rights and treat dry land as a place you visit.",
+      "naming_style": "Soft and liquid: l, r, v, s, th with open a/e/o vowels; given names end in -el, -ane, -ova or -is. The family name is a house-name ending -wen, -holt, -mere or -enthe, taken from the stilt-house a person was born in.",
+      "values": ["a debt is paid at the next slack water", "never refuse a boat a mooring", "what the tide takes was only lent"],
+      "customs": ["contracts are tied as knots on a tally cord and untied in public when discharged", "the dead are given to the outgoing tide with a lamp", "guests are asked their mooring, not their name"],
+      "taboos": ["whistling on the water", "naming a price before the other side has eaten"],
+      "speech": "unhurried, indirect, fond of tide and weather metaphors; says 'at slack water' for 'when the time is right'",
+      "dress": "oiled wool, eel-skin belts, tally cords worn at the wrist",
+      "at_home_in": ["swamp", "village", "road"]
+    },
+    {
+      "id": "karruk",
+      "name": "Karruk",
+      "summary": "Highland quarry and mine clans who hold their workings in common, vote with stones in a helmet, and regard anything above ground as temporary.",
+      "naming_style": "Hard and short: k, g, d, t, b, rr with u/o/a vowels; given names of one or two blunt syllables. The second name is the clan-hall, a compound such as Brakkud or Gorrun, shared by everyone who works the same seam.",
+      "values": ["the seam is everyone's or no one's", "a prop set badly kills a stranger", "say it once and plainly"],
+      "customs": ["disputes are settled by weighed stones cast into a helmet", "every worker carries a lamp token that must be hung up on leaving the mine, so the missing are known", "a new hall is founded only when the old one votes it"],
+      "taboos": ["taking the last lamp", "praising a tunnel before it has stood a winter"],
+      "speech": "blunt, concrete, short sentences; measures time in shifts and trust in props",
+      "dress": "leather caps, layered felt, a lamp token on a neck cord",
+      "at_home_in": ["mine", "cave", "village", "dungeon"]
+    },
+    {
+      "id": "ysmai",
+      "name": "Ysmai",
+      "summary": "Caravan families of the salt roads who carry other people's goods, letters and quarrels, own nothing that cannot be loaded by dusk, and keep every bargain in memory.",
+      "naming_style": "Breathy and sibilant: sh, z, m, y with ai/ei/u vowels; given names end in -ai, -em, -ush or -iya. Lineage follows the particle 'yn' and the name of the wagon-line, as in Zamai yn Tazem.",
+      "values": ["a carried thing is sacred until delivered", "the road is neutral ground", "memory is the only ledger that cannot be stolen"],
+      "customs": ["bargains are sealed by each side reciting the other's terms", "a child is named at the first well reached after birth", "feuds are suspended while both parties share a road"],
+      "taboos": ["opening a parcel in one's charge", "asking how much a wagon carries"],
+      "speech": "quick, courteous, full of recited terms and exact quotations of what others said",
+      "dress": "layered dust-cloths, bells on harness not on people, a knotted sash that records journeys",
+      "at_home_in": ["road", "camp", "ruin"]
+    },
+    {
+      "id": "pellish",
+      "name": "Pellish",
+      "summary": "River-town burghers: guild members, shopkeepers and officials who believe in minutes, receipts and the committee, and who can turn any crisis into a standing agenda item.",
+      "naming_style": "Homely and brisk: given names are short with diminutive endings -ikin, -et, -a or -y, such as Wimmet or Jossa. Surnames are trade compounds like Candlewright, Pennyfold or Underhythe.",
+      "values": ["get it in writing", "pay your dues and take your turn", "a thing done properly is done once"],
+      "customs": ["every street elects a warden for a year and a day", "contracts are read aloud at the market cross", "apprentices are sworn in with a loaf, a coin and a tool"],
+      "taboos": ["working on a guild feast day", "discussing wages across guilds"],
+      "speech": "polite, procedural, fond of 'with respect' and 'as minuted'; complains by formal notice",
+      "dress": "guild colours on collar and cuff, sensible shoes, a seal on a chain",
+      "at_home_in": ["village", "interior", "shop", "tavern", "sewer"]
+    },
+    {
+      "id": "suovan",
+      "name": "Suovan",
+      "summary": "Forest and fen households of charcoal-burners, beekeepers and tar-makers, thinly spread, slow to speak, who hold that the wood has standing in any agreement about it.",
+      "naming_style": "Long vowels and doubled letters: aa, uu, ii, with k, l, n, v, h, j; given names end in -o, -i or -a. The second name is the home-clearing with -nen, -la or -sto, such as Kelvaanen or Tuohila.",
+      "values": ["take the third tree, leave two", "silence is a full answer", "a stranger at the fire is owed the night"],
+      "customs": ["a bargain about land is spoken aloud to the nearest old tree first", "every household keeps a hive that is told of births and deaths", "steam-huts are neutral ground where no weapon enters"],
+      "taboos": ["cutting a marked bee-tree", "filling a silence that someone else began"],
+      "speech": "sparse, literal, long pauses; an answer may come an hour after the question",
+      "dress": "birch-bark shoes, tar-dark smocks, a knife that is never drawn at table",
+      "at_home_in": ["forest", "swamp", "camp", "cave"]
+    },
+    {
+      "id": "qeth",
+      "name": "Qeth",
+      "summary": "Keepers of old stone: surveyors, archivists and ritual specialists who live among the works of their great-grandparents and argue about what was meant by them.",
+      "naming_style": "Clipped and angular: q, x, t, tl, h with i/e/a vowels and frequent final -tl, -ax, -iq or -eth; given names of two short syllables. The second name is an office or archive line, such as Ixtahen or Qamith.",
+      "values": ["what is recorded is real", "precedent outranks preference", "a boundary walked is a boundary kept"],
+      "customs": ["every child walks the district bounds once with a surveyor and is struck lightly at each marker to remember it", "documents are made in three copies held by three rival houses", "the year is opened by reading aloud everything still unresolved"],
+      "taboos": ["erasing rather than striking through", "swearing by anything unwritten"],
+      "speech": "exact, citational, fond of 'as recorded' and of numbering their points",
+      "dress": "pleated linen, ink-stained cuffs worn with pride, a cord of survey knots",
+      "at_home_in": ["ruin", "temple", "crypt", "tower", "interior"]
+    },
+    {
+      "id": "oloa",
+      "name": "Oloa",
+      "summary": "Coast and island sailors, fowlers and net-makers who count kin by boat rather than by blood and settle most things by long, public, sung argument.",
+      "naming_style": "Open syllables and many vowels: only m, n, l, p, h, w, f and ng between a/e/i/o/u, with vowels often meeting. A person is given-name then boat-name, such as Fanelu Hamoea.",
+      "values": ["the boat eats before the house", "a quarrel sung is a quarrel halved", "no one is lost while their name is called at dusk"],
+      "customs": ["names of the missing are called from the shore every evening for a year", "nets are mended in company and the mending circle is the true council", "a newcomer joins a boat by being fed from its pot three times"],
+      "taboos": ["counting a catch before it is landed", "turning a hull over on dry land"],
+      "speech": "musical, repetitive for emphasis, generous with kin-terms for strangers",
+      "dress": "net-knot patterns on cloth, shell toggles, bare feet aboard and at council",
+      "at_home_in": ["village", "cave", "road", "camp"]
+    }
+  ]
+}

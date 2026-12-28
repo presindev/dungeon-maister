@@ -1,0 +1,34 @@
+{
+  "culture": "karruk",
+  "notes": "Hard and blunt: k g d t b rr with u/o/a. Given = onset+vowel+coda or two syllables; clan-hall = root + -ud/-un/-ok/-arn.",
+  "lower_words": ["at", "of", "the", "and"],
+  "lists": {
+    "on": ["k", "g", "d", "t", "b", "br", "dr", "gr", "kr", "th", "h", "m", "n", "v", "sk", "st"],
+    "v": ["a", "o", "u"],
+    "coda": ["k", "g", "d", "rk", "rg", "n", "m", "th", "sk", "rd", "ld"],
+    "med": ["rr", "kk", "dd", "g", "k", "d", "rd", "rg", "ld", "gg", "tt", "nd"],
+    "fin": ["k", "d", "n", "m", "r", "th", "g"],
+    "f_fin": ["a", "ka", "da", "na", "ra", "ga"],
+    "root": ["brakk", "gorr", "dunn", "karr", "thudd", "grum", "vork", "hald", "morg", "tark", "bold", "durr", "skarn", "gudd", "krag", "hurr", "stokk", "tromm"],
+    "suf": ["ud", "un", "ad", "ok", "uld", "arn", "or", "um", "ag"],
+    "pl_a": ["kragg", "dun", "gor", "harr", "stom", "brak", "tor", "karn", "mudd", "oth"],
+    "pl_b": ["hold", "delve", "gate", "pit", "drift", "face", "ridge", "shaft", "stope", "scar"],
+    "t_adj": ["blunt", "sooty", "deep", "last", "lit", "honest", "heavy", "second", "third", "cracked", "level", "propped", "black-damp"],
+    "t_noun": ["lamp", "pick", "prop", "wedge", "helmet", "cage", "ladder", "anvil", "ore-cart", "canary", "seam", "sledge", "token", "pony-post", "bellows"],
+    "goods": ["picks", "lamps", "props", "rope", "ironmongery", "candles", "boots", "wedges", "powder"],
+    "f_adj": ["deep", "lower", "upper", "hard-rock", "third-shift", "lamp-hung", "old-seam"],
+    "f_noun": ["hall", "seam-moot", "delvers", "lampkeepers", "propsetters", "shift", "tally-hall", "drift-kin", "hewers"]
+  },
+  "patterns": {
+    "given_f": ["{on}{v}{med}{f_fin}", "{on}{v}{coda}{f_fin}", "{on}{v}{med}{v}{f_fin}"],
+    "given_m": ["{on}{v}{coda}", "{on}{v}{med}{v}{fin}", "{on}{v}{med}{v}{fin}"],
+    "family": ["{root}{suf}"],
+    "place": ["{pl_a}{pl_b}", "{pl_a} {pl_b}", "{root}{suf} {pl_b}", "{root}{suf}"],
+    "tavern": ["the {t_adj} {t_noun}", "the {t_noun} and {t_noun}", "{t_adj} {t_noun} hall"],
+    "shop": ["{@family} {goods}", "{@family} clan {goods}", "{goods} at the {t_adj} {t_noun}"],
+    "faction": ["{@family} {f_noun}", "the {f_adj} {f_noun}", "the {f_noun} of {@place}"],
+    "faction.guild": ["the {f_adj} {f_noun}", "{@family} {f_noun}"],
+    "faction.cult": ["the {t_adj} {t_noun} vigil", "those who hang the {t_adj} {t_noun}"],
+    "faction.militia": ["the {@place} pickets", "the {f_adj} shift-guard"]
+  }
+}

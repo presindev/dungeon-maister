@@ -1,0 +1,78 @@
+{
+  "version": "banlist_v1",
+  "description": "Names and stock phrases language models produce by default. Seeded from published offenders and the owner's examples; to be re-measured against the DM model (200 unconstrained pitches, ban the top-K). Matching is case/accent-folded and whole-word. 'proper_only' entries are also ordinary words and only count when capitalised.",
+  "entries": [
+    {
+      "category": "person_name",
+      "tokens": [
+        "Elara", "Elias", "Mara", "Lyra", "Kael", "Thorne", "Seraphina", "Lysander", "Elowen", "Kaelen", "Zephyr",
+        "Alaric", "Isolde", "Aldric", "Eldrin", "Thalia", "Cassian", "Silas", "Nyx", "Kaelan", "Kaelith", "Caelum",
+        "Elian", "Eliana", "Elysia", "Elyndra", "Aelar", "Aeris", "Aelin", "Lirael", "Liora", "Lyric", "Lucian",
+        "Draven", "Gideon", "Thaddeus", "Evander", "Theron", "Tobias", "Marcus", "Garrick", "Gareth", "Bram",
+        "Borin", "Thorin", "Durin", "Grimm", "Malakar", "Malachar", "Morwen", "Morgana", "Selene", "Seraphine",
+        "Vesper", "Anya", "Zara", "Kira", "Freya", "Astrid", "Rhea", "Sylas", "Sylvara", "Thalric", "Orin",
+        "Eamon", "Corvin", "Corvus", "Varian", "Valen", "Valerius", "Xander", "Zarek", "Voss", "Blackwood",
+        "Nightshade", "Stormwind", "Ironfist", "Brightblade", "Shadowmere", "Ravenwood", "Whitlock", "Vance",
+        "Chen", "Sarah Chen", "Elena", "Amara", "Lila", "Lena", "Mira", "Nadia", "Kai", "Jax", "Zane", "Ezra"
+      ]
+    },
+    {
+      "category": "person_name_common_word",
+      "proper_only": true,
+      "tokens": [
+        "Aria", "Finn", "Orion", "Luna", "Raven", "Rowan", "Vex", "Sage", "Willow", "Ember", 
+        "Jasper", "Ivy", "Hazel", "Wren", "Robin", "Briar", "Rook", "Nova", "Sable", "Onyx",
+        "Iris"
+      ]
+    },
+    {
+      "category": "place_name",
+      "tokens": [
+        "Whispering Woods", "Shadowfen", "Eldoria", "Silverbrook", "Ravenhollow", "Oakhaven", "Willowbrook",
+        "Stormhaven", "Frostpeak", "Misty Mountains", "Dragon's Rest", "Whispering Pines", "Whisperwind",
+        "Shadowvale", "Shadowmoor", "Shadowkeep", "Ravenloft", "Ravenspire", "Raven's Peak", "Eldergrove",
+        "Eldermoor", "Elderwood", "Eldenwood", "Elysium", "Aethelgard", "Aetheria", "Aethermoor", "Arcadia",
+        "Avalon", "Silverwood", "Silverpine", "Silvermoon", "Silverlake", "Goldcrest", "Ironforge", "Ironhold",
+        "Ironpeak", "Stonehaven", "Stonebridge", "Winterfell", "Winterhold", "Rivendell", "Riverdale",
+        "Rivertown", "Riverwood", "Greenhollow", "Thornwood", "Thornwall", "Darkwood", "Darkwater", "Blackrock",
+        "Blackwater", "Blackmoor", "Brightwater", "Brindlemark", "Emberfall", "Moonhaven", "Moonshadow",
+        "Starfall", "Sunspire", "Highgarden", "Mistwood", "Mistvale", "Crystal Caverns", "Sunken Temple",
+        "Forgotten Realms", "Forgotten Temple", "Verdant Vale", "Neverwinter", "Waterdeep", "Baldur's Gate",
+        "Middle-earth", "Hogwarts", "Azeroth", "Tamriel", "Skyrim", "Westeros", "Narnia", "Hyrule",
+        "Havenbrook", "Haven's Rest", "Millbrook", "Millhaven", "Oakvale", "Pinecrest", "Dunwall", "Greywatch"
+      ]
+    },
+    {
+      "category": "establishment",
+      "tokens": [
+        "Prancing Pony", "Rusty Tankard", "Gilded Griffin", "Drunken Dragon", "Sleeping Dragon", "Green Dragon",
+        "Red Dragon Inn", "Golden Goose", "Golden Griffin", "Silver Stag", "Laughing Dragon", "Rusty Anchor",
+        "Rusty Nail", "Dancing Bear", "Salty Dog", "Drunken Sailor", "Wandering Minstrel", "Weary Traveler",
+        "Weary Traveller", "Leaky Cauldron", "Yawning Portal", "Broken Blade", "Crossed Swords",
+        "Tipsy Unicorn", "Staggering Stag", "Hog's Head", "Black Stag", "Copper Kettle", "Bannered Mare",
+        "Cozy Hearth", "Jolly Roger"
+      ]
+    },
+    {
+      "category": "role",
+      "tokens": [
+        "lighthouse keeper", "clockmaker", "mysterious stranger", "hooded figure", "cloaked figure",
+        "wise old wizard", "dark lord", "chosen one", "grizzled veteran", "kindly innkeeper",
+        "gruff blacksmith", "burly blacksmith", "wizened sage", "enigmatic sorceress", "shadowy cabal"
+      ]
+    },
+    {
+      "category": "phrase",
+      "tokens": [
+        "ancient evil", "ancient prophecy", "tapestry of", "rich tapestry", "testament to", "a testament",
+        "shiver down your spine", "shivers down your spine", "sends a shiver", "the air is thick with",
+        "air thick with", "little did they know", "unbeknownst to", "a sense of foreboding", "in the heart of",
+        "nestled in", "nestled between", "delve into", "delves into", "a dance of", "symphony of",
+        "eyes gleaming", "eyes glinting", "barely above a whisper", "ever-present",
+        "shrouded in mystery", "steeped in history", "long-forgotten", "dark secret", "dark secrets",
+        "whispers of", "echoes of the past", "the fate of the realm", "fate of the world",
+        "ancient artifact", "forbidden knowledge", "eldritch"
+      ]
+    }
+  ]
+}

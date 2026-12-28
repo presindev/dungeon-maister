@@ -1,0 +1,127 @@
+using Dm.Core.Story.Text;
+
+namespace Dm.Core.Story.Context;
+
+public sealed class Utterance
+{
+    public string Id { get; set; } = "";
+    /// <summary>player | dm | npc | system</summary>
+    public string Kind { get; set; } = "dm";
+    /// <summary>Entity id of the speaker: a pc, an npc, or null for the DM voice.</summary>
+    public string? SpeakerId { get; set; }
+    public string Speaker { get; set; } = "";
+    public string Text { get; set; } = "";
+    public long Seq { get; set; }
+    public string SceneId { get; set; } = "";
+    public long WorldMinutes { get; set; }
+}
+
+/// <summary>Ring of the most recent exchanges, verbatim. Older text lives in the event log and in summaries.</summary>
+public sealed class Transcript
+{
+    public int Capacity { get; set; } = 60;
+    public List<Utterance> Items { get; set; } = new();
+    public long NextId { get; set; } = 1;
+
+    public Utterance Add(string kind, string? speakerId, string speaker, string text, long seq, string sceneId, long worldMinutes)
+    {
+        var u = new Utterance { Id = $"utt:{NextId++:00000}", Kind = kind, SpeakerId = speakerId, Speaker = speaker, Text = text, Seq = seq, SceneId = sceneId, WorldMinutes = worldMinutes };
+        Items.Add(u);
+        if (Items.Count > Capacity) Items.RemoveRange(0, Items.Count - Capacity);
+        return u;
+    }
+
+    public Utterance? Get(string id) => Items.FirstOrDefault(u => u.Id == id);
+
+    /// <summary>The newest utterances that fit the token budget, oldest first. Always returns at least the newest one.</summary>
+    public List<Utterance> Recent(int maxCount, int tokenBudget, string? sceneId = null)
+    {
+        var picked = new List<Utterance>();
+        int tokens = 0;
+        for (int i = Items.Count - 1; i >= 0 && picked.Count < maxCount; i--)
+        {
+            var u = Items[i];
+            if (sceneId is not null && u.SceneId != sceneId) continue;
+            int cost = TextNorm.EstimateTokens(u.Text) + 6;
+            if (picked.Count > 0 && tokens + cost > tokenBudget) break;
+            tokens += cost;
+            picked.Add(u);
+        }
+        picked.Reverse();
+        return picked;
+    }
+
+    public static string Render(IEnumerable<Utterance> items) =>
+        string.Join('\n', items.Select(u => $"[{u.Id}] {(u.Speaker.Length > 0 ? u.Speaker : u.Kind)}: {u.Text}"));
+}
+
+public enum SummaryLevel { Scene, Session, Adventure }
+
+public sealed class Summary
+{
+    public string Id { get; set; } = "";
+    public SummaryLevel Level { get; set; }
+    public string? SceneId { get; set; }
+    /// <summary>Source event range. A summary is derived from events, never from another summary, and is replaceable.</summary>
+    public long FromSeq { get; set; }
+    public long ToSeq { get; set; }
+    public string Text { get; set; } = "";
+    public List<string> OpenPoints { get; set; } = new();
+    public List<string> EntityIds { get; set; } = new();
+    /// <summary>True when the text contains only what the party knows; DM-only summaries never reach player-facing tasks.</summary>
+    public bool PartyVisible { get; set; } = true;
+    public long CreatedSeq { get; set; }
+}
+
+/// <summary>Hierarchical summaries: navigation aids only. Loading a campaign works with every summary missing.</summary>
+public sealed class SummaryStore
+{
+    public List<Summary> Items { get; set; } = new();
+    public int NextId { get; set; } = 1;
+
+    /// <summary>Stores a summary; one with the same level, range and visibility replaces the old text.</summary>
+    public Summary Put(SummaryLevel level, long fromSeq, long toSeq, string text, string? sceneId = null, bool partyVisible = true,
+        IEnumerable<string>? openPoints = null, IEnumerable<string>? entityIds = null, long createdSeq = 0)
+    {
+        if (toSeq < fromSeq) throw new ArgumentException("A summary's event range must not be inverted.");
+        var s = Items.FirstOrDefault(x => x.Level == level && x.FromSeq == fromSeq && x.ToSeq == toSeq && x.PartyVisible == partyVisible);
+        if (s is null)
+        {
+            s = new Summary { Id = $"sum:{NextId++:0000}", Level = level, FromSeq = fromSeq, ToSeq = toSeq, PartyVisible = partyVisible };
+            Items.Add(s);
+        }
+        s.SceneId = sceneId;
+        s.Text = text;
+        s.OpenPoints = openPoints?.ToList() ?? new List<string>();
+        s.EntityIds = entityIds?.ToList() ?? new List<string>();
+        s.CreatedSeq = createdSeq;
+        return s;
+    }
+
+    public Summary? Latest(SummaryLevel level, bool partyOnly = false) =>
+        Items.Where(s => s.Level == level && (!partyOnly || s.PartyVisible)).OrderByDescending(s => s.ToSeq).FirstOrDefault();
+
+    /// <summary>The newest scene summaries, oldest first, excluding the given scene.</summary>
+    public List<Summary> PreviousScenes(int count, string? excludeSceneId = null, bool partyOnly = false) =>
+        Items.Where(s => s.Level == SummaryLevel.Scene && s.SceneId != excludeSceneId && (!partyOnly || s.PartyVisible))
+            .OrderByDescending(s => s.ToSeq).Take(count).Reverse().ToList();
+
+    public Summary? ForScene(string sceneId, bool partyOnly = false) =>
+        Items.Where(s => s.Level == SummaryLevel.Scene && s.SceneId == sceneId && (!partyOnly || s.PartyVisible)).OrderByDescending(s => s.ToSeq).FirstOrDefault();
+
+    /// <summary>Event ranges not covered by any scene summary up to <paramref name="headSeq"/>: what the summariser still owes.</summary>
+    public List<(long From, long To)> Gaps(long headSeq)
+    {
+        var gaps = new List<(long, long)>();
+        long cursor = 1;
+        foreach (var s in Items.Where(s => s.Level == SummaryLevel.Scene).OrderBy(s => s.FromSeq))
+        {
+            if (s.FromSeq > cursor) gaps.Add((cursor, s.FromSeq - 1));
+            cursor = Math.Max(cursor, s.ToSeq + 1);
+        }
+        if (cursor <= headSeq) gaps.Add((cursor, headSeq));
+        return gaps;
+    }
+
+    public void DropAll() => Items.Clear();
+}

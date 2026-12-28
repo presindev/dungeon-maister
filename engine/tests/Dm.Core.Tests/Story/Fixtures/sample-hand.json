@@ -1,0 +1,49 @@
+{
+  // Hand-written oracle hand for the sample adventure. Same shape as a hand drawn by OracleTables.Draw.
+  "id": "oh_sample",
+  "tones": [
+    { "table": "tones", "id": "dry_humoured", "text": "dry-humoured" },
+    { "table": "tones", "id": "tender", "text": "tender" }
+  ],
+  "theme": { "table": "themes", "id": "written_off", "text": "what a community owes the people it has written off" },
+  "antagonist": {
+    "archetype": { "table": "antagonist_archetypes", "id": "committee_chair", "text": "the chair of a committee who is only following procedure" },
+    "motive": { "table": "antagonist_motives", "id": "orderly_loss_is_mercy", "text": "sincerely believes an orderly loss now is kinder than a disaster later" },
+    "method": { "table": "antagonist_methods", "id": "minutes_and_motions", "text": "minutes, motions and patience; never raises a voice or a weapon" },
+    "scale": { "table": "antagonist_scales", "id": "one_town", "text": "one small town and the water around it" }
+  },
+  "twist": { "table": "twists", "id": "missing_by_choice", "text": "the missing person arranged their own disappearance and needs it to hold a little longer" },
+  "faction_conflict": { "table": "faction_conflicts", "id": "two_halves_of_one_right", "text": "two bodies each hold half of a right that neither can exercise alone" },
+  "macguffin": {
+    "kind": { "table": "macguffin_kinds", "id": "private_record", "text": "a private record kept by one careful person" },
+    "property": { "table": "macguffin_properties", "id": "right_where_official_is_wrong", "text": "it is right exactly where the official version is wrong" }
+  },
+  "opening_situation": { "table": "opening_situations", "id": "auction_under_way", "text": "a public auction of a missing person's belongings, already under way" },
+  "constraints": [
+    { "table": "constraints", "id": "nobody_is_destined", "text": "nobody is destined for anything; no foretelling of any kind" },
+    { "table": "constraints", "id": "antagonist_unarmed", "text": "the antagonist never fights and never orders violence" },
+    { "table": "constraints", "id": "mundane_cause", "text": "the central problem has an entirely mundane cause" }
+  ],
+  "spark_words": [
+    { "action": "postpone", "subject": "inheritance" },
+    { "action": "measure", "subject": "silence" },
+    { "action": "trade", "subject": "tide" }
+  ],
+  "graph_shape": { "table": "graph_shapes", "id": "island", "text": "island: one place is cut off and reachable only by two conditional crossings such as a tide, a ferry or a guarded gate" },
+  "location_set": {
+    "id": "estuary_works",
+    "text": "an estuary town and the works that keep the sea out of it",
+    "entries": [
+      { "kind": "village", "flavour": "stilt-house salt town at low tide", "role": "start" },
+      { "kind": "interior", "flavour": "counting house with a flood mark on the wall", "role": "key" },
+      { "kind": "road", "flavour": "causeway that drowns twice a day", "role": "site" },
+      { "kind": "swamp", "flavour": "salt marsh of boiling pans", "role": "wild" },
+      { "kind": "ruin", "flavour": "half-drowned sluice works", "role": "finale" }
+    ]
+  },
+  "party_hooks": [
+    { "table": "party_hooks", "id": "owed_wages", "text": "the party is owed wages by someone who is no longer there to pay them" }
+  ],
+  "cultures": ["ostrel", "pellish"],
+  "ban_list_version": "banlist_v1"
+}

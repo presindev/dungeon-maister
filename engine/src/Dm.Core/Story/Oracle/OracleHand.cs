@@ -1,0 +1,200 @@
+using System.Text;
+
+namespace Dm.Core.Story.Oracle;
+
+/// <summary>One drawn row: which table, which row id (stable, used for history) and its text.</summary>
+public sealed class OraclePick
+{
+    public string Table { get; set; } = "";
+    public string Id { get; set; } = "";
+    public string Text { get; set; } = "";
+
+    public OraclePick() { }
+    public OraclePick(string table, string id, string text) { Table = table; Id = id; Text = text; }
+    public override string ToString() => Text;
+}
+
+/// <summary>A Mythic-style two-word meaning prompt: an action and a subject to be interpreted against canon.</summary>
+public sealed class SparkPair
+{
+    public string Action { get; set; } = "";
+    public string Subject { get; set; } = "";
+    public override string ToString() => $"{Action} / {Subject}";
+}
+
+/// <summary>Four independent draws; the combination is what pushes the model off its mode.</summary>
+public sealed class AntagonistDraw
+{
+    public OraclePick Archetype { get; set; } = new();
+    public OraclePick Motive { get; set; } = new();
+    public OraclePick Method { get; set; } = new();
+    public OraclePick Scale { get; set; } = new();
+}
+
+public sealed class MacguffinDraw
+{
+    public OraclePick Kind { get; set; } = new();
+    public OraclePick Property { get; set; } = new();
+}
+
+public sealed class LocationSetEntry
+{
+    /// <summary>A location kind the map generator can build (from the world catalog).</summary>
+    public string Kind { get; set; } = "";
+    /// <summary>Evocative sub-flavour, e.g. kind "ruin" flavour "drowned monastery".</summary>
+    public string Flavour { get; set; } = "";
+    /// <summary>"start", "key", "site", "wild" or "finale".</summary>
+    public string Role { get; set; } = "site";
+}
+
+public sealed class LocationSetDraw
+{
+    public string Id { get; set; } = "";
+    public string Text { get; set; } = "";
+    public List<LocationSetEntry> Entries { get; set; } = new();
+}
+
+/// <summary>
+/// The engine-drawn ingredients of one campaign. Stored with the campaign so it can be audited or regenerated.
+/// The model must reconcile every element; <see cref="Elements"/> gives the stable keys of the coverage report.
+/// </summary>
+public sealed class OracleHand
+{
+    public string Id { get; set; } = "";
+    public List<OraclePick> Tones { get; set; } = new();
+    public OraclePick Theme { get; set; } = new();
+    public AntagonistDraw Antagonist { get; set; } = new();
+    public OraclePick Twist { get; set; } = new();
+    public OraclePick FactionConflict { get; set; } = new();
+    public MacguffinDraw Macguffin { get; set; } = new();
+    public OraclePick OpeningSituation { get; set; } = new();
+    public List<OraclePick> Constraints { get; set; } = new();
+    public List<SparkPair> SparkWords { get; set; } = new();
+    public OraclePick GraphShape { get; set; } = new();
+    public LocationSetDraw LocationSet { get; set; } = new();
+    public List<OraclePick> PartyHooks { get; set; } = new();
+    /// <summary>Culture ids (see <see cref="OracleTables.FindCulture"/>).</summary>
+    public List<string> Cultures { get; set; } = new();
+    public string BanListVersion { get; set; } = "";
+
+    /// <summary>
+    /// Stable keys and texts of every drawn element: "tone:&lt;id&gt;", "theme", "antagonist.archetype",
+    /// "antagonist.motive", "antagonist.method", "antagonist.scale", "twist", "faction_conflict", "macguffin",
+    /// "opening", "constraint:&lt;id&gt;", "spark:&lt;n&gt;", "graph_shape", "location:&lt;n&gt;", "party_hook:&lt;id&gt;",
+    /// "culture:&lt;id&gt;".
+    /// </summary>
+    public IReadOnlyList<(string Key, string Text)> Elements()
+    {
+        var list = new List<(string, string)>();
+        foreach (var t in Tones) list.Add(($"tone:{t.Id}", t.Text));
+        list.Add(("theme", Theme.Text));
+        list.Add(("antagonist.archetype", Antagonist.Archetype.Text));
+        list.Add(("antagonist.motive", Antagonist.Motive.Text));
+        list.Add(("antagonist.method", Antagonist.Method.Text));
+        list.Add(("antagonist.scale", Antagonist.Scale.Text));
+        list.Add(("twist", Twist.Text));
+        list.Add(("faction_conflict", FactionConflict.Text));
+        list.Add(("macguffin", $"{Macguffin.Kind.Text} — {Macguffin.Property.Text}"));
+        list.Add(("opening", OpeningSituation.Text));
+        foreach (var c in Constraints) list.Add(($"constraint:{c.Id}", c.Text));
+        for (int i = 0; i < SparkWords.Count; i++) list.Add(($"spark:{i}", SparkWords[i].ToString()));
+        list.Add(("graph_shape", GraphShape.Text));
+        for (int i = 0; i < LocationSet.Entries.Count; i++)
+        {
+            var e = LocationSet.Entries[i];
+            list.Add(($"location:{i}", $"{e.Kind} ({e.Flavour}) [{e.Role}]"));
+        }
+        foreach (var h in PartyHooks) list.Add(($"party_hook:{h.Id}", h.Text));
+        foreach (var c in Cultures) list.Add(($"culture:{c}", c));
+        return list;
+    }
+
+    /// <summary>Every "table/rowId" this hand consumed, for <see cref="OracleHistory"/>.</summary>
+    public IReadOnlyList<string> RowKeys()
+    {
+        var keys = new List<string>();
+        void Add(OraclePick p) { if (p.Id.Length > 0) keys.Add($"{p.Table}/{p.Id}"); }
+        foreach (var t in Tones) Add(t);
+        Add(Theme);
+        Add(Antagonist.Archetype); Add(Antagonist.Motive); Add(Antagonist.Method); Add(Antagonist.Scale);
+        Add(Twist); Add(FactionConflict); Add(Macguffin.Kind); Add(Macguffin.Property); Add(OpeningSituation);
+        foreach (var c in Constraints) Add(c);
+        Add(GraphShape);
+        if (LocationSet.Id.Length > 0) keys.Add($"{OracleTableNames.LocationSets}/{LocationSet.Id}");
+        foreach (var h in PartyHooks) Add(h);
+        foreach (var c in Cultures) keys.Add($"{OracleTableNames.Cultures}/{c}");
+        return keys;
+    }
+
+    /// <summary>Compact block for the campaign-generator prompt. Every line starts with its coverage key.</summary>
+    public string RenderForPrompt()
+    {
+        var sb = new StringBuilder();
+        sb.Append("ORACLE HAND ").Append(Id).Append(" — drawn by the engine; use EVERY element, reconcile them, do not swap any out.\n");
+        sb.Append("tone: ").Append(string.Join(" + ", Tones.Select(t => t.Text))).Append('\n');
+        sb.Append("theme: ").Append(Theme.Text).Append('\n');
+        sb.Append("antagonist.archetype: ").Append(Antagonist.Archetype.Text).Append('\n');
+        sb.Append("antagonist.motive: ").Append(Antagonist.Motive.Text).Append('\n');
+        sb.Append("antagonist.method: ").Append(Antagonist.Method.Text).Append('\n');
+        sb.Append("antagonist.scale: ").Append(Antagonist.Scale.Text).Append('\n');
+        sb.Append("twist: ").Append(Twist.Text).Append('\n');
+        sb.Append("faction_conflict: ").Append(FactionConflict.Text).Append('\n');
+        sb.Append("macguffin: ").Append(Macguffin.Kind.Text).Append(" — ").Append(Macguffin.Property.Text).Append('\n');
+        sb.Append("opening: ").Append(OpeningSituation.Text).Append('\n');
+        foreach (var c in Constraints) sb.Append("constraint:").Append(c.Id).Append(": ").Append(c.Text).Append('\n');
+        for (int i = 0; i < SparkWords.Count; i++) sb.Append("spark:").Append(i).Append(": ").Append(SparkWords[i]).Append('\n');
+        sb.Append("graph_shape: ").Append(GraphShape.Id).Append(" — ").Append(GraphShape.Text).Append('\n');
+        sb.Append("location set \"").Append(LocationSet.Text).Append("\" (build exactly these places; kind is fixed, flavour is yours to deepen):\n");
+        for (int i = 0; i < LocationSet.Entries.Count; i++)
+        {
+            var e = LocationSet.Entries[i];
+            sb.Append("location:").Append(i).Append(": kind=").Append(e.Kind).Append(" flavour=\"").Append(e.Flavour).Append("\" role=").Append(e.Role).Append('\n');
+        }
+        foreach (var h in PartyHooks) sb.Append("party_hook:").Append(h.Id).Append(": ").Append(h.Text).Append('\n');
+        sb.Append("cultures: ").Append(string.Join(", ", Cultures)).Append(" (names are minted by the engine; never type a proper noun)\n");
+        return sb.ToString();
+    }
+}
+
+public sealed class OracleHistoryEntry
+{
+    public string HandId { get; set; } = "";
+    /// <summary>"table/rowId" strings.</summary>
+    public List<string> Rows { get; set; } = new();
+}
+
+/// <summary>
+/// What recent campaigns on this machine drew. Small and serialisable; the host persists it outside any one
+/// campaign save. Rows used in the last <see cref="Window"/> campaigns are down-weighted, the most recent most.
+/// </summary>
+public sealed class OracleHistory
+{
+    public const int Cap = 24;
+
+    /// <summary>Newest last.</summary>
+    public List<OracleHistoryEntry> Campaigns { get; set; } = new();
+    public int Window { get; set; } = 6;
+
+    public void Record(OracleHand hand)
+    {
+        Campaigns.Add(new OracleHistoryEntry { HandId = hand.Id, Rows = hand.RowKeys().ToList() });
+        if (Campaigns.Count > Cap) Campaigns.RemoveRange(0, Campaigns.Count - Cap);
+    }
+
+    /// <summary>Multiplier in (0, 1] for a row: 1 when unused in the window, about 0.05 when used last campaign.</summary>
+    public double WeightFactor(string table, string rowId)
+    {
+        if (Window <= 0 || Campaigns.Count == 0) return 1.0;
+        string key = $"{table}/{rowId}";
+        double factor = 1.0;
+        int considered = Math.Min(Window, Campaigns.Count);
+        for (int age = 0; age < considered; age++)
+        {
+            var entry = Campaigns[Campaigns.Count - 1 - age];
+            if (!entry.Rows.Contains(key)) continue;
+            double f = 0.05 + 0.75 * age / Window;
+            if (f < factor) factor = f;
+        }
+        return factor;
+    }
+}

@@ -1,0 +1,31 @@
+{
+  "culture": "oloa",
+  "notes": "Open syllables: only m n l p h w f ng between a e i o u, with vowels often meeting. Given-name then boat-name.",
+  "lower_words": ["at", "of", "the", "and"],
+  "lists": {
+    "o_v": ["a", "e", "i", "o", "u"],
+    "o_syl": ["ma", "na", "la", "pa", "ha", "wa", "fa", "nga", "me", "ne", "le", "pe", "he", "we", "fe", "nge", "mi", "ni", "li", "pi", "hi", "wi", "fi", "ngi", "mo", "no", "lo", "po", "ho", "wo", "fo", "ngo", "mu", "nu", "lu", "pu", "hu", "wu", "fu", "ngu"],
+    "f_end": ["lea", "nia", "mea", "lani", "fea", "wea"],
+    "m_end": ["lu", "po", "fu", "no", "mu", "mau"],
+    "boat": ["hamoea", "folunea", "mapelao", "manuhea", "liomai", "penehu", "wailoma", "nupalei", "mofuhea", "falapei", "honolea", "piamoe", "ngalohea"],
+    "pl_a": ["mofu", "wai", "hono", "lae", "mai", "pu", "nga"],
+    "pl_b": ["lani", "nea", "folu", "hema", "loa", "pea", "mano"],
+    "t_adj": ["mended", "sung", "loud", "patient", "three-pot", "dusk-called", "salt-white", "brimming"],
+    "t_noun": ["net", "gull", "paddle", "pot", "hull", "shell", "float", "steering-oar", "tern", "hook", "mending-needle", "outrigger"],
+    "goods": ["nets", "hooks", "cordage", "sailcloth", "floats", "shellwork", "dried-fish"],
+    "f_adj": ["dusk-calling", "net-mending", "three-pot", "long-hull", "shore-singing"],
+    "f_noun": ["boats", "circle", "crews", "fowlers", "net-menders", "callers", "paddlers"]
+  },
+  "patterns": {
+    "given_f": ["{o_syl}{o_v}{f_end}", "{o_v}{o_syl}{f_end}", "{o_syl}{f_end}", "{o_syl}{o_syl}{f_end}"],
+    "given_m": ["{o_syl}{o_v}{m_end}", "{o_v}{o_syl}{m_end}", "{o_syl}{o_syl}{m_end}", "{o_syl}{o_v}{o_syl}"],
+    "family": ["{boat}"],
+    "place": ["{pl_a}{pl_b}", "{pl_a}{o_syl}{pl_b}", "{pl_a}{pl_b}"],
+    "tavern": ["the {t_adj} {t_noun}", "the {t_noun} and {t_noun}", "{boat} cookhouse"],
+    "shop": ["{boat} {goods}", "{@given_f}'s {goods}", "{goods} at the {t_adj} {t_noun}"],
+    "faction": ["the {boat} {f_noun}", "the {f_adj} {f_noun}", "the {f_noun} of {@place}"],
+    "faction.guild": ["the {f_adj} {f_noun}"],
+    "faction.cult": ["the callers of the {t_adj} {t_noun}", "the {f_adj} vigil"],
+    "faction.militia": ["the {@place} shore-watch", "the {f_adj} paddles"]
+  }
+}

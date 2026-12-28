@@ -1,0 +1,17 @@
+{
+  "table": "spark_subjects",
+  "description": "Meaning table, second word: what it happens to.",
+  "rows": [
+    "inheritance", "rumour", "harvest", "promise", "boundary", "debt", "bread", "bridge", "burial", "apprentice",
+    "authority", "bargain", "birthright", "blame", "cargo", "ceremony", "childhood", "courage", "craft", "crossing",
+    "custom", "dowry", "duty", "elder", "evidence", "exile", "faith", "favour", "feast", "fever",
+    "flock", "friendship", "gift", "grief", "grudge", "guest", "habit", "hearth", "honour", "hunger",
+    "illness", "judgment", "keys", "labour", "ladder", "landlord", "letter", "livestock", "lodging", "luck",
+    "marriage", "measure", "medicine", "memory", "messenger", "mill", "mistake", "name", "neighbour", "oath",
+    "office", "orchard", "outsider", "passage", "patience", "payment", "penance", "permission", "pilgrim", "pride",
+    "prisoner", "refuge", "relic", "rent", "reputation", "rival", "road", "roof", "salt", "season",
+    "secret", "shame", "shelter", "signal", "silence", "sleep", "song", "stranger", "tally", "tide",
+    "timber", "toll", "tool", "trust", "truce", "wage", "water", "weather", "widow", "witness",
+    "winter", "work", "youth"
+  ]
+}

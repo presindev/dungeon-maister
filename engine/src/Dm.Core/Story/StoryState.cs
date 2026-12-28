@@ -1,0 +1,126 @@
+using Dm.Core.Story.Bible;
+using Dm.Core.Story.Context;
+using Dm.Core.Story.Drama;
+using Dm.Core.Story.Memory;
+using Dm.Core.Story.Names;
+using Dm.Core.Story.Oracle;
+
+namespace Dm.Core.Story;
+
+/// <summary>Where the story currently is. The host tells the story layer; the world/rules layers stay authoritative for positions.</summary>
+public sealed class SceneCursor
+{
+    public string SceneId { get; set; } = "scn:0000";
+    public int Number { get; set; }
+    public string LocationId { get; set; } = "";
+    public List<string> Present { get; set; } = new();
+    public long WorldMinutes { get; set; }
+    public long StartedWorldMinutes { get; set; }
+    /// <summary>Event sequence at which the scene began; summaries cite ranges from here.</summary>
+    public long StartedSeq { get; set; }
+    /// <summary>Facts established during this scene, in order.</summary>
+    public List<string> FactsEstablished { get; set; } = new();
+    public int Turn { get; set; }
+}
+
+public sealed class PartyMember
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string OneLine { get; set; } = "";
+    public List<string> Aliases { get; set; } = new();
+}
+
+/// <summary>
+/// Everything the story layer knows about one campaign branch. One serialisable root so the campaign save can
+/// embed it (<c>Dm.Core.Common.Json</c>). Pure data plus small helpers; no I/O, no model calls.
+/// </summary>
+public sealed class StoryState
+{
+    public int Version { get; set; } = 1;
+    public OracleHand Hand { get; set; } = new();
+    public AdventureBible Bible { get; set; } = new();
+    public EntityRegister Register { get; set; } = new();
+    public FactStore Facts { get; set; } = new();
+    public Trackers Trackers { get; set; } = new();
+    public Relationships Relationships { get; set; } = new();
+    public SummaryStore Summaries { get; set; } = new();
+    public Transcript Transcript { get; set; } = new();
+    public DramaState Drama { get; set; } = new();
+    public NameRegistry Names { get; set; } = new();
+    public SceneCursor Scene { get; set; } = new();
+    public List<PartyMember> Party { get; set; } = new();
+    /// <summary>Named story flags set by committed events; ending predicates may test them.</summary>
+    public List<string> Flags { get; set; } = new();
+    /// <summary>Bible clue ids already delivered to the party.</summary>
+    public List<string> CluesUsed { get; set; } = new();
+    /// <summary>Corrections the DM owes the player in passing (asynchronous critic hits).</summary>
+    public List<string> CorrectionDebts { get; set; } = new();
+
+    public string Serialize(bool indented = false) => Dm.Core.Common.Json.Serialize(this, indented);
+    public static StoryState Deserialize(string json) => Dm.Core.Common.Json.Deserialize<StoryState>(json);
+
+    /// <summary>Starts a scene: moves the cursor, marks present entities as met, and records where they are.</summary>
+    public void BeginScene(string locationId, IEnumerable<string> present, long worldMinutes, long eventSeq, string eventId)
+    {
+        Scene = new SceneCursor
+        {
+            Number = Scene.Number + 1, SceneId = $"scn:{Scene.Number + 1:0000}", LocationId = locationId, Present = present.Distinct().ToList(),
+            WorldMinutes = worldMinutes, StartedWorldMinutes = worldMinutes, StartedSeq = eventSeq,
+        };
+        Touch(locationId, worldMinutes);
+        foreach (var id in Scene.Present) EnterScene(id, eventId, addToPresent: false);
+    }
+
+    /// <summary>Someone arrives mid-scene (or is spawned).</summary>
+    public void EnterScene(string entityId, string eventId, bool addToPresent = true)
+    {
+        if (addToPresent && !Scene.Present.Contains(entityId)) Scene.Present.Add(entityId);
+        Touch(entityId, Scene.WorldMinutes);
+        if (Ids.Is(entityId, Ids.Npc) && Scene.LocationId.Length > 0 && Facts.LiveValue(entityId, Predicates.LocatedAt) != Scene.LocationId)
+            Facts.Assert(new FactDraft
+            {
+                Subject = entityId, Predicate = Predicates.LocatedAt, Object = Scene.LocationId, Visibility = FactVisibility.Party,
+                ValidFrom = Scene.WorldMinutes, Source = FactSources.Engine, EventId = eventId, AutoSupersede = true,
+            });
+    }
+
+    public void LeaveScene(string entityId) => Scene.Present.Remove(entityId);
+
+    private void Touch(string entityId, long worldMinutes)
+    {
+        var e = Register.Get(entityId);
+        if (e is null) return;
+        e.KnownToParty = true;
+        e.LastSeenScene = Scene.Number;
+        e.LastSeenWorldMinutes = worldMinutes;
+    }
+
+    public bool IsAlive(string entityId) => Facts.LiveValue(entityId, Predicates.Status) is not ("dead" or "destroyed");
+
+    /// <summary>Endings whose predicate currently holds.</summary>
+    public List<BibleEnding> SatisfiedEndings()
+    {
+        var list = new List<BibleEnding>();
+        foreach (var e in Bible.Endings)
+            if (EndingPredicate.TryParse(e.Predicate, out var p, out _) && p.Evaluate(this)) list.Add(e);
+        return list;
+    }
+}
+
+public static class WorldTime
+{
+    public const int MinutesPerDay = 1440;
+    public static int Day(long minutes) => (int)Math.Floor((double)minutes / MinutesPerDay) + 1;
+
+    /// <summary>Absolute world time, never "recently": "day 3, 10:20 (morning)".</summary>
+    public static string Format(long? minutes)
+    {
+        if (minutes is not long m) return "before the campaign";
+        if (m < 0) return $"{(-m + MinutesPerDay - 1) / MinutesPerDay} day(s) before the campaign";
+        long inDay = m % MinutesPerDay;
+        int hour = (int)(inDay / 60);
+        string part = hour switch { < 5 => "night", < 8 => "dawn", < 12 => "morning", < 14 => "midday", < 18 => "afternoon", < 21 => "dusk", _ => "night" };
+        return $"day {Day(m)}, {hour:00}:{inDay % 60:00} ({part})";
+    }
+}

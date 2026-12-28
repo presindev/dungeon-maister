@@ -1,0 +1,32 @@
+{
+  "culture": "qeth",
+  "notes": "Clipped, angular: q x t tl h with i/e/a; finals -tl -ax -iq -eth. Second name is an archive line.",
+  "lower_words": ["at", "of", "the", "and"],
+  "lists": {
+    "q_on": ["q", "x", "t", "h", "ch", "n", "m", "p", "tz", "ik", "ex", "at"],
+    "q_v": ["i", "e", "a"],
+    "q_med": ["x", "q", "t", "tl", "h", "m", "n", "ch", "p"],
+    "f_end": ["i", "a", "eth", "ixa", "ene"],
+    "m_end": ["ax", "iq", "etl", "en", "atl", "eth"],
+    "a_stem": ["ixta", "qami", "texe", "hata", "nechi", "oxte", "patli", "mixe", "chaqe", "tzane", "ichte", "axe", "ometi", "quexa"],
+    "a_end": ["hen", "th", "tl", "q", "x", "n"],
+    "pl_end": ["tlan", "pan", "qet", "nech", "tepe"],
+    "t_adj": ["third", "recorded", "struck-through", "sealed", "measured", "witnessed", "unresolved", "copied", "annotated"],
+    "t_noun": ["stylus", "cord", "marker", "tablet", "seal", "plumb-line", "lintel", "inkstone", "archive", "ledger-stone", "knot"],
+    "goods": ["inks", "cords", "seals", "copies", "survey-stakes", "parchment", "plumb-lines"],
+    "f_adj": ["third-copy", "bound-walking", "recorded", "lintel", "old-survey"],
+    "f_noun": ["archive", "surveyors", "copyists", "witnesses", "bound-walkers", "registrars"]
+  },
+  "patterns": {
+    "given_f": ["{q_on}{q_v}{q_med}{f_end}"],
+    "given_m": ["{q_on}{q_v}{q_med}{m_end}"],
+    "family": ["{a_stem}{a_end}"],
+    "place": ["{a_stem}{pl_end}", "{a_stem}{pl_end}", "{a_stem}{a_end}"],
+    "tavern": ["the {t_adj} {t_noun}", "the {t_noun} and {t_noun}", "house of the {t_adj} {t_noun}"],
+    "shop": ["{@family} {goods}", "house {@family}, {goods}", "{goods} at the {t_adj} {t_noun}"],
+    "faction": ["the {f_adj} {f_noun}", "the {f_noun} of {@place}", "house {@family}"],
+    "faction.guild": ["the {f_adj} {f_noun}", "the college of {f_noun}"],
+    "faction.cult": ["the readers of the {t_adj} {t_noun}", "the {f_adj} rite"],
+    "faction.militia": ["the {@place} marker-guard", "the {f_adj} wardens"]
+  }
+}

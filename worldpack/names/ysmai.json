@@ -1,0 +1,33 @@
+{
+  "culture": "ysmai",
+  "notes": "Breathy, sibilant: sh z m y with ai/ei/u. Given ends -ai/-em/-ush/-iya; lineage after particle 'yn'.",
+  "lower_words": ["at", "yn", "of", "the", "and"],
+  "lists": {
+    "y_on": ["z", "sh", "m", "y", "n", "t", "d", "h", "r", "s", "zh", "kh", "b", "l"],
+    "y_v": ["a", "ai", "ei", "u", "i", "e"],
+    "y_mid": ["m", "z", "sh", "y", "n", "r", "l", "d"],
+    "f_end": ["ai", "iya", "ei", "uma", "esha", "ime", "aya"],
+    "m_end": ["em", "ush", "az", "un", "ir", "ai", "uz"],
+    "line": ["tazem", "shurai", "mezun", "yadesh", "zuhim", "nemaz", "dushai", "rezum", "hayim", "shemuz", "yazir", "mizad", "bezai", "khurem", "lazun", "sahim"],
+    "pl_a": ["zam", "shur", "mez", "yad", "naz", "hesh", "dur", "raz", "bez", "kham"],
+    "pl_b": ["ad", "ai", "un", "esh", "im", "urah", "izan", "em"],
+    "pl_eng": ["well", "halt", "cairn", "gate", "wells", "crossing", "ford"],
+    "t_adj": ["ninth", "dusty", "far", "carried", "counted", "unhurried", "sealed", "remembered", "loaded", "shaded"],
+    "t_noun": ["bell", "wheel", "well", "parcel", "knot", "axle", "lantern", "mule", "saddle", "road", "awning", "waterskin"],
+    "goods": ["harness", "axles", "water", "rope", "spices", "cloth", "lanterns", "carried-goods"],
+    "f_adj": ["far-road", "nine-well", "carrying", "salt-road", "dusk-loading", "remembered"],
+    "f_noun": ["wagons", "carriers", "line", "reckoners", "well-wardens", "road-kin", "bell-drivers"]
+  },
+  "patterns": {
+    "given_f": ["{y_on}{y_v}{y_mid}{f_end}", "{y_on}{y_v}{y_mid}{f_end}", "{y_v}{y_mid}{f_end}"],
+    "given_m": ["{y_on}{y_v}{y_mid}{m_end}", "{y_on}{y_v}{y_mid}{m_end}", "{y_v}{y_mid}{m_end}"],
+    "family": ["yn {line}"],
+    "place": ["{pl_a}{pl_b}", "{pl_a}{pl_b} {pl_eng}", "{pl_a}{pl_b}"],
+    "tavern": ["the {t_adj} {t_noun}", "the {t_noun} and {t_noun}", "{line} halt"],
+    "shop": ["{line} {goods}", "{@given_f} and {@given_m}, {goods}", "{goods} at the {t_adj} {t_noun}"],
+    "faction": ["the {line} {f_noun}", "the {f_adj} {f_noun}", "the {f_noun} of {@place}"],
+    "faction.guild": ["the {f_adj} {f_noun}", "the {line} {f_noun}"],
+    "faction.cult": ["the keepers of the {t_adj} {t_noun}", "the {f_adj} reciters"],
+    "faction.militia": ["the {line} outriders", "the {@place} road-guard"]
+  }
+}

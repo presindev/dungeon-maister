@@ -1,0 +1,32 @@
+{
+  "culture": "ostrel",
+  "notes": "Liquid and soft: l r v s th n with a/e/o. Given = stem + ending; house-name = stem + -wen/-holt/-mere/-enthe.",
+  "lower_words": ["of", "the", "and", "at", "on", "under"],
+  "lists": {
+    "stem": ["sav", "lor", "ven", "thal", "ros", "mel", "sel", "nar", "riv", "vol", "sov", "lev", "ther", "los", "ner", "vas", "tel", "orl", "esv", "alv", "sil", "osth", "evr", "ulv", "ith", "ols", "arv", "nes", "vel", "dov"],
+    "f_end": ["ane", "ova", "is", "ene", "ala", "ira", "eva", "une", "elle", "othe"],
+    "m_end": ["el", "en", "or", "an", "eth", "os", "ar", "em", "ald", "uin"],
+    "h_stem": ["sal", "tid", "lor", "ves", "ath", "ol", "ren", "vel", "sor", "ith", "ner", "lam", "oss", "tor", "vath", "mel", "ruv", "dul", "hes", "arv"],
+    "h_end": ["wen", "holt", "mere", "enthe", "wick", "ard", "anwy", "eness", "eny"],
+    "pl_a": ["salt", "eel", "reed", "ebb", "mud", "lamp", "tide", "slack", "grey", "low", "sedge", "heron", "silt", "brine", "float", "stilt"],
+    "pl_b": ["reach", "staithe", "moor", "water", "mooring", "holm", "ness", "wade", "fleet", "sluice", "ferry", "landing"],
+    "t_adj": ["salted", "patient", "low", "sodden", "lamplit", "ebbing", "tarred", "quiet", "brackish", "drifting", "moored", "half-tide", "thrifty", "grey", "borrowed", "leaning"],
+    "t_noun": ["eel", "heron", "lamp", "pilot", "punt", "oar", "net", "cormorant", "tally", "knot", "otter", "bittern", "mooring", "kettle", "sluice", "pole", "anchor-stone", "crab"],
+    "goods": ["nets", "cordage", "salt", "lamps", "oilskins", "eel-traps", "punts", "tallow", "chandlery", "caulking"],
+    "f_adj": ["slack-water", "tidewise", "salt", "long-oar", "lamp", "reed", "grey-tide", "lower"],
+    "f_noun": ["pilots", "tallymen", "salters", "moorings", "fellowship", "lampwardens", "ferrymen", "eelwives", "netters"]
+  },
+  "patterns": {
+    "given_f": ["{stem}{f_end}"],
+    "given_m": ["{stem}{m_end}"],
+    "family": ["{h_stem}{h_end}"],
+    "place": ["{pl_a}{pl_b}", "{pl_a}{pl_b}", "{h_stem}{h_end} {pl_b}", "{h_stem}{h_end}"],
+    "place.ruin": ["old {pl_a}{pl_b}", "drowned {h_stem}{h_end}"],
+    "tavern": ["the {t_adj} {t_noun}", "the {t_noun} and {t_noun}", "the {t_adj} {t_noun}"],
+    "shop": ["{@family} {goods}", "{@family} and daughters, {goods}", "{goods} at the {t_adj} {t_noun}"],
+    "faction": ["the {f_adj} {f_noun}", "the {f_noun} of {@place}", "{@family} {f_noun}"],
+    "faction.guild": ["the {f_adj} {f_noun}", "the worshipful {f_noun} of {@place}"],
+    "faction.cult": ["the keepers of the {t_adj} {t_noun}", "the {f_adj} vigil"],
+    "faction.militia": ["the {@place} watch", "the {f_adj} oars"]
+  }
+}

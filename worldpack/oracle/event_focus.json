@@ -1,0 +1,18 @@
+{
+  "table": "event_focus",
+  "description": "Random-event focus for scene interrupts and alterations. Closed set of ids (EventFocusIds); weights shape frequency.",
+  "rows": [
+    { "id": "npc_action", "text": "a known NPC acts on their own want, off their own initiative", "weight": 18 },
+    { "id": "thread_advances", "text": "an open thread moves forward without the party pushing it", "weight": 12 },
+    { "id": "close_thread", "text": "an open thread threatens to close, resolved by someone else or lost for good", "weight": 5 },
+    { "id": "new_npc", "text": "someone new enters with their own business", "weight": 10 },
+    { "id": "remote_event", "text": "news arrives of something that happened elsewhere", "weight": 9 },
+    { "id": "faction_moves", "text": "a faction makes a visible move toward its goal", "weight": 10 },
+    { "id": "pc_negative", "text": "something goes against one party member in particular", "weight": 8 },
+    { "id": "pc_positive", "text": "something breaks in favour of one party member in particular", "weight": 7 },
+    { "id": "companion_moment", "text": "a companion's values, fear or history becomes relevant right now", "weight": 6 },
+    { "id": "environment", "text": "the place itself changes: weather, light, structure, crowd or tide", "weight": 7 },
+    { "id": "clue_surfaces", "text": "a floating clue surfaces in an unexpected form", "weight": 5 },
+    { "id": "ambiguous", "text": "something odd and unexplained happens; interpret it from the spark words alone", "weight": 3 }
+  ]
+}

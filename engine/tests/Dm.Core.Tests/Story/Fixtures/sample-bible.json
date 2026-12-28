@@ -1,0 +1,445 @@
+{
+  // Sample adventure bible ("the low-tide auction"), draft stage: exactly what the generator model should write.
+  // Name fields are absent; people, places and factions are referred to by {id} tokens ({id.short} = given name /
+  // name without article). The engine's naming pass (BibleNaming.Apply) mints every name.
+  // Built from Fixtures/sample-hand.json. Also used as the offline demo campaign and as the few-shot example.
+  "premise": {
+    "hook": "Nine days ago the licensed pilot of {loc:town} went out at slack water and did not come back. This morning, at low tide, the {fac:board.short} is auctioning his goods on the quay — his boat, his strongbox, and last of all his tide right, the one thing that has kept the old sluice works open. The party poled his survey boat last season and were never paid; their wages are in the strongbox, lot six.",
+    "central_question": "Who gets to decide when the sea is let in: the people with the keys, the people with the right, or the one man who actually measured it?",
+    "stakes": "In five days the spring tide arrives. If the new channel is cut as surveyed, the sea goes into the lower town instead of past it. If the pan families stop the cut by force, the town loses the works and each other."
+  },
+  "tone": ["dry-humoured", "tender"],
+  "theme": "what a community owes the people it has written off",
+  "pillars": [
+    "Nobody here is wicked: the antagonist is a careful woman following her own minutes toward a flood.",
+    "The missing man is alive and wants to stay missing; finding him is the start of the problem, not the end.",
+    "Everything turns on measurement — a chain, a flood mark, a tide book — never on force or magic."
+  ],
+  "truths": [
+    { "id": "tru:two_halves", "visibility": "public", "text": "The old sluice works need two things to turn a gate: the keys, which the {fac:board.short} holds, and the word of a tide-right holder, which by custom belongs to the pan families. Neither can lawfully work the gates alone." },
+    { "id": "tru:nine_days", "visibility": "public", "text": "By the rules of the {fac:board.short} a person missing nine days is entered as lost and their goods may be auctioned. By the custom of the pan families the wait is a full moon." },
+    { "id": "tru:spring_tide", "visibility": "public", "text": "The highest tide of the season falls on day 6, five days after the auction." },
+    { "id": "tru:old_works_hold", "visibility": "dm", "text": "The old works leak, groan and have drowned three keepers in forty years, but they have never once let the sea into the lower town." },
+    { "id": "tru:cut_floods", "visibility": "dm", "text": "If the new channel is opened where the flags stand, the spring tide will run up it into the lower town and stand a hand deep in the counting house." }
+  ],
+  "factions": [
+    {
+      "id": "fac:board", "culture": "pellish", "kind": "board",
+      "one_line": "The town's sluice committee: five ratepayers, a chair, a clerk and a great many minutes.",
+      "goal": "sell the pilot's tide right to its own nominee, close the old works and open the new channel before the spring tide",
+      "method": "procedure: notices, motions, auctions and hired labour, all properly minuted",
+      "resources": ["the keys to the works", "the counting house and its strongroom", "hired diggers", "two bailiffs"],
+      "attitude_to_party": "indifferent",
+      "leader_npc_id": "npc:chair",
+      "knows": ["tru:two_halves", "tru:nine_days", "tru:spring_tide"],
+      "clock": {
+        "id": "clk:board_cut", "label": "The new channel is cut", "segments": 6, "filled": 1,
+        "portents": [
+          "The auction bell rings on the quay and the pilot's goods are set out in nine lots.",
+          "Printed notices go up on every stilt-post: the old works close in three days.",
+          "Diggers arrive on the causeway with barrows, and a line of little red flags goes out across the mud.",
+          "The sluice keeper is dismissed with a week's pay and the works are chained shut.",
+          "At low water the first cut is opened; the marsh pans begin, slowly, to drain the wrong way.",
+          "Spring tide. The new channel takes the sea straight into the lower town."
+        ],
+        "tick_on": ["day_passes", "party_fails_vs_faction", "neglect"],
+        "reduce_on": ["party_exposes_faction", "party_brokers_deal"],
+        "consequence_at_full": "The lower town floods to the window sills; the counting house, the salt stores and eleven stilt-houses are lost, and everyone knows whose minutes ordered it.",
+        "ending_id": "end:flood"
+      }
+    },
+    {
+      "id": "fac:pans", "culture": "ostrel", "kind": "fellowship",
+      "one_line": "The salt-boiling households of the marsh, who count kin by tide right and settle things by singing at each other in public.",
+      "goal": "keep the pilot's tide right in marsh hands and keep the pans wet",
+      "method": "obstruction: sung objections, pooled salt to outbid the town, and, if that fails, barrows that sink in the night",
+      "resources": ["every punt in the marsh", "the town's whole salt supply", "forty people who can be on the quay by the next tide"],
+      "attitude_to_party": "indifferent",
+      "leader_npc_id": "npc:eeler",
+      "knows": ["tru:two_halves", "tru:nine_days", "tru:spring_tide", "tru:old_works_hold"],
+      "clock": {
+        "id": "clk:pans_rising", "label": "The pan families take the works", "segments": 4, "filled": 0,
+        "portents": [
+          "No salt is landed at the quay; the market stalls stand empty and nobody will say why.",
+          "Three barrows are found sunk to the handles in the marsh, and a digger comes back with a split lip.",
+          "Punts come in from the outer pans all night. By morning forty people with eel-spears are camped below the works.",
+          "The pan families break the chain, take the old works and open every gate at once."
+        ],
+        "tick_on": ["faction_turn", "party_ignores_portent", "neglect"],
+        "reduce_on": ["party_brokers_deal", "party_helps_faction"],
+        "consequence_at_full": "The works are held by force with every gate open; the town is safe from the sea for now, but bailiffs have been hurt and the town and the marsh are done with each other.",
+        "ending_id": "end:seized"
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc:chair", "culture": "pellish", "gender": "f", "role": "antagonist", "occupation": "chair of the sluice committee",
+      "one_line": "Chair of the sluice committee; exact, kindly, immovable once something is minuted.",
+      "faction_id": "fac:board",
+      "want": "close the old works for good and have the new channel open before the spring tide, so that no keeper ever drowns in those gates again",
+      "method": "never argues; moves that the matter be noted, deferred or put to a vote she has already counted",
+      "secret": "sec:within_tolerance",
+      "fear": "that the lower town floods on her watch and the minute that allowed it is in her own hand",
+      "appearance": "Sixty, upright, ink on the right cuff; wears her brother's keeper's whistle on a cord and has never blown it.",
+      "voice": {
+        "register": "measured, courteous, slightly formal even when alone",
+        "tics": ["restates what you said as a motion", "says 'for the record' before anything unkind"],
+        "never_says": ["I promise", "between ourselves"],
+        "sample": "For the record, I am sorry about your wages. Shall we say that the claim is noted, and take it after lot nine?"
+      },
+      "knows": ["tru:two_halves", "tru:nine_days", "tru:spring_tide", "sec:within_tolerance", "sec:short_chain"],
+      "stat_block_ref": "noble", "home_location_id": "loc:counting_house", "home_zone_id": "board_room",
+      "status": "alive", "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:pilot", "culture": "ostrel", "gender": "m", "role": "missing person", "occupation": "licensed pilot",
+      "one_line": "The town's licensed pilot, missing nine days; careful, shy, trusts paper over people.",
+      "faction_id": "fac:pans",
+      "want": "stay lost until he has measured the spring tide itself, so that his numbers cannot be argued with",
+      "method": "hides in the drowned store of the old works and takes soundings at night with a knotted line",
+      "secret": "sec:alive",
+      "fear": "that his arithmetic is wrong and he has put his daughter through a funeral for nothing",
+      "appearance": "Lean, grey-stubbled, hands cracked white with salt; nine days of the same shirt.",
+      "voice": {
+        "register": "quiet, exact, apologetic",
+        "tics": ["gives every distance in fathoms and hands", "answers a question with the measurement that bears on it"],
+        "never_says": ["roughly", "trust me"],
+        "sample": "Two fathoms and a hand at the post, and the printed table says two fathoms. A hand is a ground floor, you see."
+      },
+      "knows": ["tru:two_halves", "tru:nine_days", "tru:spring_tide", "tru:old_works_hold", "tru:cut_floods", "sec:alive", "sec:short_chain"],
+      "stat_block_ref": "scout", "home_location_id": "loc:works", "home_zone_id": "drowned_store",
+      "status": "missing", "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:eeler", "culture": "ostrel", "gender": "f", "role": "ally", "occupation": "eel-catcher",
+      "one_line": "The pilot's daughter, an eel-catcher who speaks for the pan families; grieving loudly and in tune.",
+      "faction_id": "fac:pans",
+      "want": "stop the auction, keep her father's tide right in the marsh, and find his body so he can be given to the water properly",
+      "method": "objects in public, in song, for as long as it takes; shames before she threatens",
+      "secret": "Last winter she quietly sold her own tide right to the committee's nominee to pay her father's debts, and the pan families still think she holds it.",
+      "fear": "that the families learn she has no right left to speak with",
+      "appearance": "Thirty, broad-shouldered, eel-skin wrist straps, a voice that carries across a quay.",
+      "voice": {
+        "register": "blunt, public, rhythmic; half of what she says could be sung",
+        "tics": ["addresses the whole crowd instead of the person in front of her", "calls the town 'dry-foot'"],
+        "never_says": ["privately", "it's complicated"],
+        "sample": "Hear it, all of you: nine days is a dry-foot count. The water has not finished with him, and neither have I."
+      },
+      "knows": ["tru:two_halves", "tru:nine_days", "tru:spring_tide", "tru:old_works_hold"],
+      "stat_block_ref": "scout", "home_location_id": "loc:marsh", "home_zone_id": "pan_platforms",
+      "status": "alive", "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:clerk", "culture": "pellish", "gender": "m", "role": "witness", "occupation": "committee clerk",
+      "one_line": "Clerk to the sluice committee; mild, tidy, and quietly sick about one page of his own minute book.",
+      "faction_id": "fac:board",
+      "want": "have the minutes say what actually happened, without being the one who said it",
+      "method": "asks innocent procedural questions and leaves the right ledger open on the right desk",
+      "secret": "sec:within_tolerance",
+      "fear": "losing his post and the pension that is eleven months away",
+      "appearance": "Small, neat, spectacles on a ribbon; carries the minute book against his chest like a hot dish.",
+      "voice": {
+        "register": "hushed, precise, over-polite",
+        "tics": ["begins with 'Strictly speaking'", "reads dates aloud in full"],
+        "never_says": ["off the record", "who cares"],
+        "sample": "Strictly speaking I cannot show you the closed minutes. I can, however, be called away while the book is open."
+      },
+      "knows": ["tru:two_halves", "tru:nine_days", "tru:spring_tide", "sec:within_tolerance"],
+      "stat_block_ref": "commoner", "home_location_id": "loc:counting_house", "home_zone_id": "clerks_office",
+      "status": "alive", "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:keeper", "culture": "ostrel", "gender": "m", "role": "witness", "occupation": "sluice keeper",
+      "one_line": "Keeper of the old works for thirty-one years; deaf when it suits him.",
+      "faction_id": null,
+      "want": "keep the old gates turning until he dies in the post, and keep his guest fed",
+      "method": "stubborn routine; mishears any question he does not like",
+      "secret": "sec:alive",
+      "fear": "a chain on the landward gate",
+      "appearance": "Seventy, bow-legged, grease to the elbows, a loaf under each arm.",
+      "voice": {
+        "register": "loud, cheerful, evasive",
+        "tics": ["answers a different question from the one asked", "names each gate as if it were a cow"],
+        "never_says": ["I heard you", "upstairs"],
+        "sample": "Bread? Aye, the tide's on the turn, you're quite right. Old Number Three is sticking again, bless her."
+      },
+      "knows": ["tru:two_halves", "tru:spring_tide", "tru:old_works_hold", "sec:alive"],
+      "stat_block_ref": "commoner", "home_location_id": "loc:works", "home_zone_id": "gate_hall",
+      "status": "alive", "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:surveyor", "culture": "pellish", "gender": "f", "role": "witness", "occupation": "hired surveyor",
+      "one_line": "The surveyor who flagged the new channel; competent, underpaid, and counting the days until she can leave.",
+      "faction_id": null,
+      "want": "be paid and be forty miles inland before the spring tide",
+      "method": "technical vagueness; drinks alone so that nobody can ask her anything twice",
+      "secret": "sec:short_chain",
+      "fear": "losing her licence, which is all she owns",
+      "appearance": "Forty, sunburnt, a brass chain coiled over one shoulder that she keeps touching.",
+      "voice": {
+        "register": "clipped, professional, sour when tired",
+        "tics": ["qualifies every statement with a tolerance", "taps her chain when she lies"],
+        "never_says": ["exactly", "I guarantee"],
+        "sample": "The line is where the flags are, give or take. Everything is give or take. That is what the fee is for."
+      },
+      "knows": ["tru:spring_tide", "sec:short_chain", "sec:within_tolerance"],
+      "stat_block_ref": "commoner", "home_location_id": "loc:causeway", "home_zone_id": "diggers_camp",
+      "status": "alive", "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:auctioneer", "culture": "pellish", "gender": "m", "role": "bystander", "occupation": "auctioneer",
+      "one_line": "The auctioneer; jovial, quick, desperate to clear nine lots before the tide comes back over the quay.",
+      "faction_id": null,
+      "want": "knock down all nine lots before the water reaches his boots",
+      "method": "speed, jokes and the bell; treats every objection as a bid",
+      "secret": "He has been told, and paid, to knock down lot nine to the committee's nominee whatever the bidding.",
+      "fear": "a silent crowd",
+      "appearance": "Round, red, a handbell in one fist and a tide-stained ledger in the other.",
+      "voice": {
+        "register": "fast patter, warm, never quite finishing a sentence",
+        "tics": ["rings the bell to end any awkward pause", "prices everything he looks at"],
+        "never_says": ["take your time", "no bids"],
+        "sample": "Lot six, one strongbox, locked, heavy, contents unknown and therefore priceless — do I hear — yes madam, singing counts as interest —"
+      },
+      "knows": ["tru:nine_days", "tru:spring_tide"],
+      "stat_block_ref": "commoner", "home_location_id": "loc:town", "home_zone_id": "quay",
+      "status": "alive", "attitude_to_party": "indifferent"
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc:town", "culture": "ostrel", "name_hint": "village", "epithet": "the salt town",
+      "summary": "A town on stilts over grey mud: plank streets, a long quay that is dry for four hours a tide, and the lower town where the poorest houses stand closest to the water.",
+      "key": false, "oracle_location_index": 0,
+      "spec": {
+        "kind": "village", "theme": "fishing_village", "size": "medium",
+        "description": "Stilt-houses along plank walks above tidal mud; a quay with auction lots laid out in a row; salt stores; the lower town on the seaward side.",
+        "time_of_day": "day", "weather": "overcast", "mood": "festive",
+        "features": ["market_stalls", "well"],
+        "zones": [
+          { "id": "quay", "name": "the quay", "kind": "dock", "size": "large", "description": "A long timber quay, dry at low water, with nine auction lots set out on trestles.", "props": [], "occupants": [], "tags": ["auction"] },
+          { "id": "salt_market", "name": "the salt market", "kind": "market", "size": "medium", "description": "Covered stalls where the marsh salt is weighed and sold.", "props": [], "occupants": [], "tags": [] },
+          { "id": "lower_town", "name": "the lower town", "kind": "house", "size": "medium", "description": "Eleven stilt-houses nearest the water, tarred black to the old tide line.", "props": [], "occupants": [], "tags": ["floods_first"] }
+        ]
+      },
+      "entrances": [
+        { "from": "loc:causeway", "kind": "the landward end of the causeway", "hidden": false, "locked": false },
+        { "from": "loc:marsh", "kind": "plank walk and punt landing", "hidden": false, "locked": false }
+      ],
+      "clue_slots": 2,
+      "encounter_slots": [
+        { "kind": "social", "note": "The auction: nine lots, a singing objector, a clerk writing everything down, and a nominee bidder nobody knows.", "optional": false, "stat_blocks": [] },
+        { "kind": "social", "note": "Two bailiffs sent to quiet the quay; they would much rather not.", "optional": true, "stat_blocks": ["guard"] }
+      ]
+    },
+    {
+      "id": "loc:counting_house", "culture": "pellish", "name_hint": "plain", "epithet": "the counting house",
+      "summary": "The committee's stone counting house on the only solid ground in town. A brass line on the board-room wall marks the highest flood anyone remembers.",
+      "key": true, "oracle_location_index": 1,
+      "spec": {
+        "kind": "interior", "theme": "stone_interior", "size": "small",
+        "description": "A stone counting house: board room with a long table and a brass flood mark at shoulder height, a clerk's office, and a strongroom of minute books below.",
+        "time_of_day": "day", "weather": "overcast", "mood": "warm",
+        "features": [],
+        "zones": [
+          { "id": "front_hall", "name": "the front hall", "kind": "entrance", "size": "small", "description": "A tiled hall with a brass yard-measure let into the step.", "props": [], "occupants": [], "tags": [] },
+          { "id": "board_room", "name": "the board room", "kind": "hall", "size": "medium", "description": "A long table, six chairs, and a brass line on the wall with a date under it.", "props": [], "occupants": [], "tags": ["flood_mark"] },
+          { "id": "clerks_office", "name": "the clerk's office", "kind": "study", "size": "small", "description": "A high desk, pigeonholes, the open minute book.", "props": [], "occupants": [], "tags": [] },
+          { "id": "strongroom", "name": "the strongroom", "kind": "vault", "size": "small", "description": "Iron door, shelves of bound minutes, the closed-session book on the top shelf.", "props": [], "occupants": [], "tags": ["locked"] }
+        ]
+      },
+      "entrances": [
+        { "from": "loc:town", "kind": "the front door, open in office hours", "hidden": false, "locked": false },
+        { "from": "loc:town", "kind": "a coal hatch on the quay side, under water at high tide", "hidden": true, "locked": false }
+      ],
+      "clue_slots": 3,
+      "encounter_slots": [
+        { "kind": "social", "note": "A committee sitting: anything said here is minuted, and the chair will let the party speak for exactly as long as the standing orders allow.", "optional": true, "stat_blocks": [] },
+        { "kind": "exploration", "note": "The strongroom after hours: an iron door, a patient clerk who might leave a key, a bailiff asleep in the hall.", "optional": true, "stat_blocks": ["guard"] }
+      ]
+    },
+    {
+      "id": "loc:causeway", "culture": "pellish", "name_hint": "plain", "epithet": "the causeway",
+      "summary": "A stone causeway across the mud to the old works, passable for three hours either side of low water. The diggers are camped at its landward end beside a line of red flags.",
+      "key": false, "oracle_location_index": 2,
+      "spec": {
+        "kind": "road", "theme": "coast_road", "size": "medium",
+        "description": "A raised stone road over tidal flats; weed-slick setts; a diggers' camp with barrows and a surveyor's tent; little red flags marching off across the mud.",
+        "time_of_day": "day", "weather": "fog", "mood": "desolate",
+        "features": ["campfire", "ford"],
+        "zones": [
+          { "id": "diggers_camp", "name": "the diggers' camp", "kind": "camp", "size": "medium", "description": "Tents, barrows, a cook-fire and the surveyor's tent with a chain hung on its pole.", "props": [], "occupants": [], "tags": [] },
+          { "id": "flag_line", "name": "the flag line", "kind": "clearing", "size": "medium", "description": "Open mud where the new channel is marked out in red flags.", "props": [], "occupants": [], "tags": ["first_cut"] }
+        ]
+      },
+      "entrances": [
+        { "from": "loc:town", "kind": "plank ramp from the town", "hidden": false, "locked": false },
+        { "from": "loc:works", "kind": "the causeway itself, at low water only", "hidden": false, "locked": false }
+      ],
+      "clue_slots": 1,
+      "encounter_slots": [
+        { "kind": "social", "note": "Diggers who were promised dry work and are being paid by the yard; they will down tools for a good enough reason.", "optional": true, "stat_blocks": ["tough"] },
+        { "kind": "hazard", "note": "The tide comes back over the causeway faster than a person walks.", "optional": true, "stat_blocks": [] }
+      ]
+    },
+    {
+      "id": "loc:marsh", "culture": "ostrel", "name_hint": "swamp", "epithet": "the pans",
+      "summary": "Salt marsh cut into hundreds of shallow boiling pans, half of them abandoned. The pan families live on platforms above it and go everywhere by punt.",
+      "key": false, "oracle_location_index": 3,
+      "spec": {
+        "kind": "swamp", "theme": "mire", "size": "large",
+        "description": "Reed channels and square salt pans steaming over peat fires; stilt platforms hung with eel traps; abandoned pans gone green.",
+        "time_of_day": "dusk", "weather": "fog", "mood": "eerie",
+        "features": ["pools", "fog_bank"],
+        "zones": [
+          { "id": "pan_platforms", "name": "the pan platforms", "kind": "camp", "size": "medium", "description": "Timber platforms where the families boil salt and argue.", "props": [], "occupants": [], "tags": [] },
+          { "id": "dead_pans", "name": "the dead pans", "kind": "pool", "size": "medium", "description": "Abandoned pans with a clear view across the water to the seaward wall of the works.", "props": [], "occupants": [], "tags": ["view_of_works"] },
+          { "id": "punt_landing", "name": "the punt landing", "kind": "dock", "size": "small", "description": "A dozen punts and a rack of poles.", "props": [], "occupants": [], "tags": [] }
+        ]
+      },
+      "entrances": [
+        { "from": "loc:town", "kind": "plank walk from the lower town", "hidden": false, "locked": false },
+        { "from": "loc:works", "kind": "by punt up the reed channel", "hidden": false, "locked": false }
+      ],
+      "clue_slots": 1,
+      "encounter_slots": [
+        { "kind": "social", "note": "A sung argument on the platforms about whether to wait or to sink barrows; the party will be asked, publicly, whose side the dry-foots are on.", "optional": false, "stat_blocks": ["scout"] },
+        { "kind": "hazard", "note": "Poling through fog between pans: easy to lose the channel, easy to be seen from the works.", "optional": true, "stat_blocks": [] }
+      ]
+    },
+    {
+      "id": "loc:works", "culture": "ostrel", "name_hint": "ruin", "epithet": "the old works",
+      "summary": "The old sluice works: a brick gatehouse standing in the tide at the end of the causeway, half of it drowned, six iron gates and one keeper. The pilot is hiding in the flooded store beneath the gate hall.",
+      "key": true, "oracle_location_index": 4,
+      "spec": {
+        "kind": "ruin", "theme": "overgrown_ruin", "size": "medium",
+        "description": "A weed-hung brick gatehouse in the water: a gate hall of windlasses, a keeper's loft, and a lower store flooded knee-deep at every tide.",
+        "time_of_day": "night", "weather": "fog", "mood": "eerie",
+        "features": ["flooded", "collapsed_section", "water_channel"],
+        "zones": [
+          { "id": "landward_gate", "name": "the landward gate", "kind": "entrance", "size": "small", "description": "An iron-bound door at the end of the causeway.", "props": [], "occupants": [], "tags": [] },
+          { "id": "gate_hall", "name": "the gate hall", "kind": "hall", "size": "large", "description": "Six windlasses, six gates, the sea audible under the floor.", "props": [], "occupants": [], "tags": [] },
+          { "id": "keepers_loft", "name": "the keeper's loft", "kind": "ruined_room", "size": "small", "description": "A cot, a stove, and two plates on the table.", "props": [], "occupants": [], "tags": ["two_plates"] },
+          { "id": "drowned_store", "name": "the drowned store", "kind": "storage", "size": "medium", "description": "A vaulted store, knee-deep at high water; a hammock slung above the tide line, a knotted sounding line, a book wrapped in oilskin.", "props": [], "occupants": [], "tags": ["hidden"] }
+        ]
+      },
+      "entrances": [
+        { "from": "loc:causeway", "kind": "the causeway at low water; chained once the keeper is dismissed", "hidden": false, "locked": false },
+        { "from": "loc:marsh", "kind": "a seaward water-gate reached by punt, known to the keeper and the pan families", "hidden": true, "locked": false }
+      ],
+      "clue_slots": 2,
+      "encounter_slots": [
+        { "kind": "social", "note": "The keeper, who will mishear every question about his guest until given a reason not to.", "optional": false, "stat_blocks": [] },
+        { "kind": "hazard", "note": "The drowned store on a rising tide; rats driven up from below.", "optional": true, "stat_blocks": ["swarm_of_rats", "giant_rat"] },
+        { "kind": "social", "note": "The pilot, found. He will beg for five more days of being lost, and he can show why.", "optional": false, "stat_blocks": [] }
+      ]
+    }
+  ],
+  "start_location_id": "loc:town",
+  "opening": {
+    "situation": "Low tide, mid-morning, on the quay of {loc:town}. The auction of the missing pilot's goods has reached lot five. {npc:auctioneer} is working the crowd with his bell; {npc:eeler} stands in a punt below the quay singing a formal objection over every bid; {npc:clerk} is writing all of it down. Lot six is a locked strongbox with the party's unpaid wages in it. Lot nine is the tide right.",
+    "present_npc_ids": ["npc:auctioneer", "npc:eeler", "npc:clerk"],
+    "first_beat": "{npc:auctioneer.short} raises his bell over lot six and asks, as the rules require, whether anyone present disputes the lot.",
+    "opening_thread": "Get what the pilot owes us before it is sold"
+  },
+  "items": [
+    { "id": "item:tide_book", "name": "the pilot's tide book", "kind": "handwritten book of soundings", "description": "Eleven years of tide heights in one careful hand, wrapped in oilskin; its figures for every spring tide stand a hand higher than the printed table.", "item_ref": null, "held_by": "npc:pilot", "macguffin": true },
+    { "id": "item:printed_table", "name": "the printed tide table", "kind": "official broadsheet", "description": "The committee's printed table, pinned up in the board room and sold for a penny on the quay.", "item_ref": null, "held_by": "loc:counting_house", "macguffin": false },
+    { "id": "item:strongbox", "name": "the pilot's strongbox", "kind": "locked iron box", "description": "Lot six. It holds the party's wages in a tied purse, and a will leaving the tide right to nobody until 'the tide has been asked'.", "item_ref": null, "held_by": "loc:town", "macguffin": false },
+    { "id": "item:survey_chain", "name": "the surveyor's chain", "kind": "brass measuring chain", "description": "A hundred-link brass chain, one link of which was replaced by a rivet after it snapped last spring.", "item_ref": null, "held_by": "npc:surveyor", "macguffin": false }
+  ],
+  "secrets": [
+    {
+      "id": "sec:alive", "importance": 3, "shared": true,
+      "text": "The pilot is alive. He arranged his own disappearance and is hiding in the drowned store of the old works, fed by the keeper, so that he can measure the spring tide before anyone can stop him.",
+      "points_to": ["npc:pilot", "npc:keeper", "loc:works"],
+      "reveal_conditions": "The party finds him, or the keeper or the pilot tells them. He will ask them to keep it.",
+      "key_terms": ["alive", "hiding", "arranged his own disappearance", "drowned store", "fed by the keeper"]
+    },
+    {
+      "id": "sec:short_chain", "importance": 3, "shared": true,
+      "text": "The new channel was surveyed with a chain one link short. The printed table is a hand too low, and the cut as flagged will carry the spring tide into the lower town.",
+      "points_to": ["npc:surveyor", "fac:board", "item:survey_chain", "item:printed_table"],
+      "reveal_conditions": "The chain is laid against the brass yard, or the tide book is set beside the printed table in front of witnesses.",
+      "key_terms": ["one link short", "chain", "a hand too low", "printed table is wrong", "into the lower town"]
+    },
+    {
+      "id": "sec:within_tolerance", "importance": 2, "shared": true,
+      "text": "The surveyor told the chair about the short chain. The chair had it minuted in closed session as 'within tolerance' and proceeded.",
+      "points_to": ["npc:chair", "npc:clerk", "fac:board"],
+      "reveal_conditions": "The closed-session minute is read, or the clerk or the surveyor says so before witnesses.",
+      "key_terms": ["closed session", "within tolerance", "minuted", "was told"]
+    }
+  ],
+  "clues": [
+    { "id": "clue:coiled_line", "reveals": "sec:alive", "form": "Lot two, 'one skiff, found adrift': its mooring line is not snapped but untied and coiled, in the pilot's own left-handed coil.", "anchors": ["loc:town"], "floating": false },
+    { "id": "clue:night_lamp", "reveals": "sec:alive", "form": "From the dead pans, a shuttered lamp is seen moving low along the seaward wall of the works, well after the keeper's own light has gone up to the loft.", "anchors": ["loc:marsh"], "floating": false },
+    { "id": "clue:two_loaves", "reveals": "sec:alive", "form": "The keeper carries two loaves out to the works every low tide and there are two plates on his table.", "anchors": ["npc:keeper", "loc:works"], "floating": false },
+    { "id": "clue:fresh_tally", "reveals": "sec:alive", "form": "A row of chalk tide-tallies in the pilot's hand, on a post or a gunwale or a wall, with marks for tides that came after he was lost.", "anchors": [], "floating": true },
+    { "id": "clue:brass_yard", "reveals": "sec:short_chain", "form": "Laid along the brass yard-measure in the counting-house step, the surveyor's chain comes up a thumb short in every ten links.", "anchors": ["loc:counting_house", "npc:surveyor"], "floating": false },
+    { "id": "clue:flood_mark", "reveals": "sec:short_chain", "form": "The brass flood mark on the board-room wall stands a hand above the 'highest tide' in the printed table pinned beside it.", "anchors": ["loc:counting_house"], "floating": false },
+    { "id": "clue:tide_book", "reveals": "sec:short_chain", "form": "The pilot's tide book: eleven years of spring tides, each a hand higher than print.", "anchors": ["loc:works", "item:tide_book"], "floating": false },
+    { "id": "clue:ground_floor", "reveals": "sec:short_chain", "form": "Someone who ought to know lets slip that they would not sleep on a ground floor in this town next week, and will not say why.", "anchors": [], "floating": true },
+    { "id": "clue:missing_page", "reveals": "sec:within_tolerance", "form": "The open minute book skips from the ninth sitting to the eleventh; the tenth is 'held in the closed book'.", "anchors": ["loc:counting_house", "npc:clerk"], "floating": false },
+    { "id": "clue:tolerance_phrase", "reveals": "sec:within_tolerance", "form": "A committee member, or a notice, uses the odd phrase 'within tolerance' about the new channel as if quoting something.", "anchors": [], "floating": true }
+  ],
+  "endings": [
+    { "id": "end:flood", "label": "The cut is opened and the lower town floods", "predicate": "clock(clk:board_cut).full", "aftermath_seeds": ["Eleven families need houses", "The committee's minutes become evidence"] },
+    { "id": "end:seized", "label": "The pan families hold the old works by force", "predicate": "clock(clk:pans_rising).full", "aftermath_seeds": ["The town is dry and ungovernable", "Bailiffs want the ringleaders"] },
+    { "id": "end:proved", "label": "The table is proved wrong in public and the cut is stopped", "predicate": "secret(sec:short_chain).revealed and flag(cut_halted)", "aftermath_seeds": ["The pilot must decide whether to come back to life", "Someone has to pay the diggers"] },
+    { "id": "end:settlement", "label": "Keys and rights are shared under new terms", "predicate": "flag(settlement_minuted)", "aftermath_seeds": ["A joint board with a singing quorum", "The old works still leak"] }
+  ],
+  "content_bounds": {
+    "level_min": 1, "level_max": 2,
+    "stat_blocks": ["commoner", "noble", "scout", "guard", "tough", "giant_rat", "swarm_of_rats"],
+    "items": []
+  },
+  "companions": [
+    {
+      "npc_id": "npc:clerk", "class_hint": "an expert with ledgers, locks and procedure rather than a fighter",
+      "hook": "He wrote the page that will drown the lower town, and he wants someone else to open the book.",
+      "join_condition": "The party shows him, with a measurement, that 'within tolerance' was false.",
+      "values": [
+        { "id": "v_record", "statement": "What is written down must be what happened.", "weight": 3, "approves": ["honesty", "secret_exposed"], "objects": ["deception"] },
+        { "id": "v_proper_way", "statement": "There is a proper way to do things, and it is what protects small people from large ones.", "weight": 2, "approves": ["law_kept", "diplomacy", "promise_kept"], "objects": ["law_broken", "violence", "promise_broken"] },
+        { "id": "v_small_people", "statement": "The lower town pays rates too.", "weight": 2, "approves": ["protect_weak", "generosity"], "objects": ["exploit_weak", "greed"] }
+      ],
+      "fears": ["deep water", "being named in the minutes"],
+      "expertise": ["minute books and committee procedure", "handwriting and forged entries", "weights, measures and accounts"],
+      "bonds": ["the chair, whom he has served for nineteen years", "the closed-session minute book"]
+    },
+    {
+      "npc_id": "npc:eeler", "class_hint": "a marsh hunter: punt pole, eel-spear, knows every channel",
+      "hook": "She wants her father's body. She is going to get her father.",
+      "join_condition": "The party publicly takes the pan families' side at the auction, or brings her proof about her father.",
+      "values": [
+        { "id": "v_own", "statement": "You do not leave your own in the water.", "weight": 3, "approves": ["loyalty", "protect_weak", "respect_dead"], "objects": ["betrayal", "desecration"] },
+        { "id": "v_aloud", "statement": "Say it in front of everyone or do not say it.", "weight": 2, "approves": ["honesty", "courage"], "objects": ["deception", "secret_kept", "cowardice"] },
+        { "id": "v_marsh_first", "statement": "The marsh was here before the minutes.", "weight": 1, "approves": ["generosity"], "objects": ["greed", "exploit_weak"] }
+      ],
+      "fears": ["the families learning what she sold", "an empty funeral"],
+      "expertise": ["tides, channels and punts", "eels, reeds and marsh weather", "the customs and songs of the pan families"],
+      "bonds": ["her father, the pilot", "the keeper, who taught her to pole"]
+    }
+  ],
+  "oracle_usage": [
+    { "element": "theme", "refs": ["npc:pilot", "loc:town"], "note": "The pilot is entered as lost after nine days; the lower town is the part of the town the survey wrote off." },
+    { "element": "antagonist.archetype", "refs": ["npc:chair"], "note": "Chair of the sluice committee." },
+    { "element": "antagonist.motive", "refs": ["npc:chair", "tru:old_works_hold"], "note": "Three keepers drowned in the old gates, her brother among them; closing them is mercy as she sees it." },
+    { "element": "antagonist.method", "refs": ["npc:chair", "clk:board_cut"], "note": "Notices, motions, an auction, hired labour; never a raised voice." },
+    { "element": "antagonist.scale", "refs": ["loc:town", "fac:board"], "note": "One town and its estuary." },
+    { "element": "twist", "refs": ["sec:alive", "npc:pilot"], "note": "He is hiding on purpose and asks the party to keep him lost five more days." },
+    { "element": "faction_conflict", "refs": ["tru:two_halves", "fac:board", "fac:pans"], "note": "Keys without the right, right without the keys." },
+    { "element": "macguffin", "refs": ["item:tide_book", "item:printed_table"], "note": "The tide book is correct by a hand exactly where the printed table is wrong." },
+    { "element": "opening", "refs": ["loc:town", "npc:auctioneer", "item:strongbox"], "note": "Play starts at lot five of nine." },
+    { "element": "constraint:nobody_is_destined", "refs": ["npc:pilot"], "note": "The only prediction in the adventure is arithmetic, and it can be checked." },
+    { "element": "constraint:antagonist_unarmed", "refs": ["npc:chair"], "note": "Her bailiffs carry staves and instructions not to use them." },
+    { "element": "constraint:mundane_cause", "refs": ["sec:short_chain", "item:survey_chain"], "note": "A snapped link replaced by a rivet." },
+    { "element": "spark:0", "refs": ["item:strongbox", "tru:nine_days"], "note": "Postpone / inheritance: the will leaves the right to nobody yet; nine days against a full moon." },
+    { "element": "spark:1", "refs": ["npc:pilot", "npc:keeper"], "note": "Measure / silence: soundings by night; a keeper who hears nothing." },
+    { "element": "spark:2", "refs": ["npc:eeler", "fac:pans"], "note": "Trade / tide: she sold her own tide right; the families withhold salt." },
+    { "element": "graph_shape", "refs": ["loc:works", "loc:causeway", "loc:marsh"], "note": "The works are the island: reached by causeway at low water or by punt through a hidden water-gate." },
+    { "element": "party_hook:owed_wages", "refs": ["item:strongbox", "npc:pilot"], "note": "The party's wages are in lot six." }
+  ]
+}

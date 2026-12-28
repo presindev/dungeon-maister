@@ -1,0 +1,2 @@
+thatch_roof_angled — polyhaven — CC0 1.0 — https://polyhaven.com/a/thatch_roof_angled
+Resized to 1K; orm.jpg packs R=AO, G=roughness, B=displacement.

@@ -1,0 +1,146 @@
+{
+ "aliases": [
+  "timber_mine",
+  "abandoned_mine"
+ ],
+ "kinds": [
+  "mine"
+ ],
+ "family": "cave",
+ "surfaces": {
+  "WoodPlanks": {
+   "a": "planks_old",
+   "scale": 3.2
+  },
+  "Carpet": {
+   "a": "fabric",
+   "scale": 1.6,
+   "tint": "#7a2a2a",
+   "macro": 0.1
+  },
+  "Dirt": {
+   "a": "dirt_dark",
+   "scale": 4,
+   "b": "gravel",
+   "blend": 0.35
+  },
+  "Mud": {
+   "a": "mud",
+   "scale": 4,
+   "wet": 0.6
+  },
+  "Sand": {
+   "a": "sand",
+   "scale": 4
+  },
+  "Gravel": {
+   "a": "gravel",
+   "scale": 4
+  },
+  "Moss": {
+   "a": "moss",
+   "scale": 3,
+   "tint": "#8a9a66",
+   "b": "forest_moss",
+   "b_scale": 3,
+   "b_tint": "#8f9870",
+   "blend": 0.45,
+   "normal": 1.5
+  },
+  "Rock": {
+   "a": "rock_strata",
+   "scale": 5
+  },
+  "Ash": {
+   "a": "dirt_dark",
+   "scale": 4,
+   "tint": "#55504c"
+  },
+  "Snow": {
+   "a": "snow",
+   "scale": 4
+  },
+  "Ice": {
+   "a": "snow",
+   "scale": 5,
+   "tint": "#a8d4ea",
+   "rough": 0.25
+  },
+  "Grass": {
+   "a": "grass_wild",
+   "scale": 4
+  },
+  "TallGrass": {
+   "a": "grass_wild",
+   "scale": 4
+  },
+  "Leaves": {
+   "a": "leaves",
+   "scale": 4
+  },
+  "Lava": {
+   "a": "rock_dark",
+   "scale": 4,
+   "tint": "#ff7a30",
+   "glow": 3.0,
+   "glow_tint": "#ff4a10"
+  },
+  "default": {
+   "a": "dirt_dark",
+   "scale": 4,
+   "b": "gravel",
+   "blend": 0.35
+  },
+  "Stone": {
+   "a": "rock_strata",
+   "scale": 5
+  }
+ },
+ "wall": {
+  "a": "rock_strata",
+  "scale": 6,
+  "b": "rock",
+  "blend": 0.3,
+  "tint": "#9a8e80",
+  "height": 3.6,
+  "macro": 0.35
+ },
+ "water": {
+  "shallow": "#4f7a6a",
+  "deep": "#10261f",
+  "clarity": 1.4,
+  "murk": 0.5,
+  "caustics": 0.6
+ },
+ "terrain": {
+  "margin": 3,
+  "relief": 0,
+  "margin_surface": "Rock",
+  "scatter": [
+   {
+    "scenes": [
+     "nature/Pebble_Square_1",
+     "nature/Pebble_Square_2",
+     "nature/Pebble_Square_5",
+     "nature/Pebble_Square_6"
+    ],
+    "density": 0.12,
+    "scale_range": [
+     0.6,
+     1.5
+    ],
+    "where": "playable",
+    "foliage": false,
+    "patchy": 0.5,
+    "tint": "#6a645e"
+   }
+  ]
+ },
+ "env": {
+  "ambient": "#5f5a58",
+  "ambient_energy": 0.32,
+  "fog_color": "#8f8478",
+  "fog_density": 1.0,
+  "void": "#020202"
+ }
+}

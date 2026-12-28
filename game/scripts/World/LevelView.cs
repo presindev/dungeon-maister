@@ -1,0 +1,373 @@
+using System;
+using System.Collections.Generic;
+using Dm.Core.Common;
+using Dm.Core.World;
+using Godot;
+using DmGame.Render;
+
+namespace DmGame.World;
+
+/// <summary>
+/// The built 3D level: root of everything <see cref="LevelBuilder"/> generates for one <see cref="LocationMap"/>.
+/// Owns the per-frame presentation logic that belongs to the level itself: wall cutaway towards the camera,
+/// torch flicker and the shadow budget, roof fading for buildings, and grid/world queries.
+/// It never changes the map; game code calls the public methods to reflect state changes.
+/// </summary>
+public partial class LevelView : Node3D
+{
+    public const float Cell = 2.0f;
+
+    public LocationMap Map { get; internal set; } = null!;
+    public ThemeKit Theme { get; internal set; } = null!;
+    public QualityPreset Quality { get; internal set; } = null!;
+    /// <summary>"built", "cave" or "outdoor".</summary>
+    public string Family { get; internal set; } = "built";
+    /// <summary>World Y of the water surface (same for the whole level).</summary>
+    public float WaterLevel { get; internal set; } = -0.2f;
+    public bool HasWater { get; internal set; }
+    /// <summary>World-space rectangle covered by the map: x, z, width, depth.</summary>
+    public Rect2 MapRect => new(0, 0, Map.Width * Cell, Map.Height * Cell);
+
+    // ---- height data (filled by the builder)
+    internal float[] CellY = Array.Empty<float>();          // built family: floor height per cell
+    internal float[]? FineH;                                  // heightfield families
+    internal int FineW, FineD, FineRes, FineMargin;
+
+    // ---- runtime lists
+    internal readonly List<ShaderMaterial> CutMaterials = new();
+    internal readonly List<ShaderMaterial> WaterAwareMaterials = new();
+    internal readonly List<CutProp> CutProps = new();
+    internal readonly List<LevelLight> Lights = new();
+    internal readonly Dictionary<int, BuildingView> Buildings = new();
+    internal readonly Dictionary<string, Node3D> ObjectNodes = new();
+    internal ShaderMaterial? WaterMaterial;
+    internal MeshInstance3D? WaterMesh;
+
+    /// <summary>Walls between the camera and the floor are lowered when true (default for indoor levels).</summary>
+    public bool Cutaway { get; set; } = true;
+    public float CutHeight { get; set; } = 0.9f;
+    /// <summary>The point lights nearest to this position get the shadow budget. Defaults to the camera's ground target.</summary>
+    public Vector3? Focus { get; set; }
+    public IReadOnlyList<LevelLight> LevelLights => Lights;
+
+    private float _cutBlend = 1f;
+    private double _lightTimer;
+    private float _time;
+    private Vector2 _camDir = new(0, -1);
+
+    internal sealed class CutProp
+    {
+        public Node3D Node = null!;
+        public Vector4 Sides;       // N, E, S, W: floor on that side of the supporting wall
+        public float BaseY;
+        public bool Fade;           // fade instead of lowering
+        public float CutScale = 1f;
+        public List<GeometryInstance3D>? Geo;
+    }
+
+    /// <summary>A light the level owns (torch, brazier, magic glow…).</summary>
+    public sealed class LevelLight
+    {
+        public string ObjectId = "";
+        public OmniLight3D Light = null!;
+        public Node3D? Fx;
+        public float Energy;
+        public bool Flicker;
+        public float Phase;
+        public Vector3 BasePos;
+        public bool Lit = true;
+        public bool WantsShadow = true;
+    }
+
+    internal sealed class BuildingView
+    {
+        public int Zone;
+        public Rect2I Cells;
+        public readonly List<GeometryInstance3D> Roof = new();
+        public readonly List<(GeometryInstance3D Geo, Vector2 Normal)> Facade = new();
+        public ShaderMaterial? InnerWall;
+        public float Open;          // 0 closed … 1 roof hidden
+        public bool TargetOpen;
+        public bool Applied, FacadeDirty;
+    }
+
+    // ------------------------------------------------------------------ grid <-> world
+
+    public Vector3 CellToWorld(GridPos p)
+    {
+        float x = (p.X + 0.5f) * Cell, z = (p.Y + 0.5f) * Cell;
+        return new Vector3(x, StandHeight(x, z), z);
+    }
+
+    public GridPos WorldToCell(Vector3 world) => new(Mathf.FloorToInt(world.X / Cell), Mathf.FloorToInt(world.Z / Cell));
+
+    /// <summary>Ground height (floor, terrain or water bed) under a world position.</summary>
+    public float HeightAt(Vector3 world) => GroundHeight(world.X, world.Z);
+
+    /// <summary>Height a character's feet should be at: the ground, or just under the surface when swimming in deep water.</summary>
+    public float StandHeight(float x, float z)
+    {
+        float g = GroundHeight(x, z);
+        if (!HasWater) return g;
+        return Mathf.Max(g, WaterLevel - 1.15f);
+    }
+
+    public float GroundHeight(float x, float z)
+    {
+        if (FineH != null)
+        {
+            float fx = (x / Cell + FineMargin) * FineRes, fz = (z / Cell + FineMargin) * FineRes;
+            fx = Mathf.Clamp(fx, 0, FineW - 1.001f); fz = Mathf.Clamp(fz, 0, FineD - 1.001f);
+            int ix = (int)fx, iz = (int)fz;
+            float tx = fx - ix, tz = fz - iz;
+            float a = FineH[iz * FineW + ix], b = FineH[iz * FineW + ix + 1];
+            float c = FineH[(iz + 1) * FineW + ix], d = FineH[(iz + 1) * FineW + ix + 1];
+            return Mathf.Lerp(Mathf.Lerp(a, b, tx), Mathf.Lerp(c, d, tx), tz);
+        }
+        var p = new GridPos(Mathf.FloorToInt(x / Cell), Mathf.FloorToInt(z / Cell));
+        return Map.InBounds(p) ? CellY[Map.Index(p)] : 0f;
+    }
+
+    public bool IsWaterCell(GridPos p) => Map.InBounds(p) && Map.Tiles[Map.Index(p)].Kind is TileKind.ShallowWater or TileKind.DeepWater;
+
+    /// <summary>World-space bounds of the playable map (for camera clamping).</summary>
+    public Aabb PlayableBounds => new(new Vector3(0, -2, 0), new Vector3(Map.Width * Cell, 8, Map.Height * Cell));
+
+    /// <summary>Intersects a screen ray with the ground and returns the cell under the cursor.</summary>
+    public bool PickCell(Camera3D cam, Vector2 screenPos, out GridPos cell, out Vector3 hit)
+    {
+        var from = cam.ProjectRayOrigin(screenPos);
+        var dir = cam.ProjectRayNormal(screenPos);
+        hit = default; cell = default;
+        float t = 0, prevT = 0;
+        float prevD = from.Y - GroundHeight(from.X, from.Z);
+        for (int i = 0; i < 400; i++)
+        {
+            t += Mathf.Max(0.25f, Mathf.Abs(prevD) * 0.4f);
+            var p = from + dir * t;
+            float d = p.Y - GroundHeight(p.X, p.Z);
+            if (d <= 0)
+            {
+                float lo = prevT, hi = t;
+                for (int k = 0; k < 12; k++)
+                {
+                    float mid = (lo + hi) * 0.5f;
+                    var q = from + dir * mid;
+                    if (q.Y - GroundHeight(q.X, q.Z) > 0) lo = mid; else hi = mid;
+                }
+                hit = from + dir * hi;
+                cell = WorldToCell(hit);
+                return Map.InBounds(cell);
+            }
+            prevT = t; prevD = d;
+            if (t > 400) break;
+        }
+        return false;
+    }
+
+    public Node3D? ObjectNode(string objectId) => ObjectNodes.TryGetValue(objectId, out var n) ? n : null;
+
+    // ------------------------------------------------------------------ state reflection
+
+    /// <summary>Turns a light source on or off (torch doused, brazier lit).</summary>
+    public void SetObjectLit(string objectId, bool lit)
+    {
+        foreach (var l in Lights)
+            if (l.ObjectId == objectId)
+            {
+                l.Lit = lit;
+                l.Light.Visible = lit;
+                if (l.Fx != null) l.Fx.Visible = lit;
+            }
+    }
+
+    /// <summary>Swings a door open/closed (visual only; the map decides walkability).</summary>
+    public void SetDoorOpen(string objectId, bool open)
+    {
+        if (!ObjectNodes.TryGetValue(objectId, out var n)) return;
+        var leaf = n.FindChild("Leaf", true, false) as Node3D;
+        if (leaf == null) return;
+        var tw = CreateTween();
+        tw.TweenProperty(leaf, "rotation:y", open ? Mathf.DegToRad(-105f) : 0f, 0.45f).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+    }
+
+    /// <summary>Hides the roof (and fades camera-side facades) of the building whose zone contains the cell; pass null to close all.</summary>
+    public void RevealInteriorAt(GridPos? cell)
+    {
+        int zone = -1;
+        if (cell is { } c && Map.InBounds(c))
+        {
+            var t = Map.Tiles[Map.Index(c)];
+            if ((t.Flags & TileFlags.Roofed) != 0) zone = t.Zone;
+        }
+        foreach (var b in Buildings.Values) b.TargetOpen = b.Zone == zone;
+    }
+
+    public void SetBuildingOpen(int zoneIndex, bool open)
+    {
+        if (Buildings.TryGetValue(zoneIndex, out var b)) b.TargetOpen = open;
+    }
+
+    public void SetAllBuildingsOpen(bool open)
+    {
+        foreach (var b in Buildings.Values) b.TargetOpen = open;
+    }
+
+    // ------------------------------------------------------------------ per-frame
+
+    public override void _Process(double delta)
+    {
+        _time += (float)delta;
+        var cam = GetViewport()?.GetCamera3D();
+        if (cam != null)
+        {
+            var f = -cam.GlobalTransform.Basis.Z;
+            var d = new Vector2(f.X, f.Z);
+            if (d.LengthSquared() > 1e-5f) _camDir = d.Normalized();
+        }
+        _cutBlend = Mathf.MoveToward(_cutBlend, Cutaway ? 1f : 0f, (float)delta * 3f);
+        foreach (var m in CutMaterials)
+        {
+            m.SetShaderParameter("cam_dir", _camDir);
+            m.SetShaderParameter("cut_height", CutHeight);
+        }
+        UpdateCutProps();
+        UpdateBuildings((float)delta);
+        UpdateLights((float)delta, cam);
+    }
+
+    internal static float CutWeight(Vector4 sides, Vector2 cam)
+    {
+        float w = Mathf.Max(-cam.Y, 0) * sides.X + Mathf.Max(cam.X, 0) * sides.Y + Mathf.Max(cam.Y, 0) * sides.Z + Mathf.Max(-cam.X, 0) * sides.W;
+        return Mathf.SmoothStep(0.3f, 0.62f, w);
+    }
+
+    private void UpdateCutProps()
+    {
+        foreach (var p in CutProps)
+        {
+            float w = CutWeight(p.Sides, _camDir) * _cutBlend * p.CutScale;
+            if (p.Fade)
+            {
+                if (p.Geo == null)
+                {
+                    p.Geo = new List<GeometryInstance3D>();
+                    CollectGeometry(p.Node, p.Geo);
+                }
+                float tr = w * 0.88f;
+                foreach (var g in p.Geo) g.Transparency = tr;
+            }
+            else
+            {
+                float target = Mathf.Min(p.BaseY, CutHeight * 0.62f);
+                var pos = p.Node.Position;
+                pos.Y = Mathf.Lerp(p.BaseY, target, w);
+                p.Node.Position = pos;
+            }
+        }
+    }
+
+    internal static void CollectGeometry(Node n, List<GeometryInstance3D> into)
+    {
+        if (n is GeometryInstance3D g && n is not GpuParticles3D) into.Add(g);
+        foreach (var c in n.GetChildren()) CollectGeometry(c, into);
+    }
+
+    private void UpdateBuildings(float delta)
+    {
+        foreach (var b in Buildings.Values)
+        {
+            float target = b.TargetOpen ? 1f : 0f;
+            if (Mathf.IsEqualApprox(b.Open, target) && b.Applied) continue;
+            b.Open = Mathf.MoveToward(b.Open, target, delta * 2.5f);
+            b.Applied = true;
+            foreach (var g in b.Roof)
+            {
+                g.Transparency = b.Open;
+                g.Visible = b.Open < 0.995f;
+                g.CastShadow = b.Open > 0.5f ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On;
+            }
+            b.InnerWall?.SetShaderParameter("cut_amount", b.Open);
+        }
+        foreach (var b in Buildings.Values)
+        {
+            if (b.Open <= 0.001f && !b.FacadeDirty) continue;
+            b.FacadeDirty = b.Open > 0.001f;
+            foreach (var (geo, normal) in b.Facade)
+            {
+                // Facades whose outside faces the camera are in the way.
+                float facing = Mathf.Clamp(-normal.Dot(_camDir) * 1.6f, 0f, 1f);
+                geo.Transparency = Mathf.SmoothStep(0.15f, 0.6f, facing) * b.Open * 0.92f;
+            }
+        }
+    }
+
+    private readonly List<(float Dist, LevelLight L)> _lightSort = new();
+
+    private void UpdateLights(float delta, Camera3D? cam)
+    {
+        foreach (var l in Lights)
+        {
+            if (!l.Lit || !l.Flicker) continue;
+            float t = _time * 7.3f + l.Phase;
+            float n = Hash.Noise2(t, l.Phase * 3.1f) * 0.6f + Hash.Noise2(t * 2.7f, l.Phase + 9f) * 0.4f;
+            l.Light.LightEnergy = l.Energy * (0.82f + 0.36f * n);
+            float j = 0.035f;
+            l.Light.Position = l.BasePos + new Vector3((Hash.Noise2(t * 0.9f, 3.3f + l.Phase) - 0.5f) * j, (n - 0.5f) * j, (Hash.Noise2(t * 0.8f, 7.7f + l.Phase) - 0.5f) * j);
+        }
+        _lightTimer -= delta;
+        if (_lightTimer > 0) return;
+        _lightTimer = 0.3;
+        Vector3 focus;
+        if (Focus is { } fpos) focus = fpos;
+        else if (cam != null)
+        {
+            var o = cam.GlobalPosition; var d = -cam.GlobalTransform.Basis.Z;
+            focus = Mathf.Abs(d.Y) > 0.01f ? o + d * (-o.Y / d.Y) : o;
+        }
+        else return;
+        _lightSort.Clear();
+        foreach (var l in Lights)
+            if (l.Lit && l.WantsShadow) _lightSort.Add((l.Light.GlobalPosition.DistanceSquaredTo(focus), l));
+            else l.Light.ShadowEnabled = false;
+        _lightSort.Sort((a, b) => a.Dist.CompareTo(b.Dist));
+        for (int i = 0; i < _lightSort.Count; i++) _lightSort[i].L.Light.ShadowEnabled = i < (Map.Ambience.Outdoors ? Math.Min(Quality.ShadowedLights, 2) : Quality.ShadowedLights);
+    }
+
+    /// <summary>Re-applies quality-dependent settings to things the level owns (after a preset switch).</summary>
+    public void ApplyQuality(QualityPreset q)
+    {
+        Quality = q;
+        _lightTimer = 0;
+        foreach (var l in Lights) l.Light.LightSize = q.OmniLightSize;
+        foreach (var n in FindChildren("*", "GPUParticles3D", true, false))
+            if (n is GpuParticles3D p) p.AmountRatio = q.ParticleRatio;
+        foreach (var m in WaterAwareMaterials) m.SetShaderParameter("caustics", q.Caustics && HasWater ? CausticStrength : 0f);
+        SetupReflection();
+    }
+
+    internal float CausticStrength = 1f;
+    internal PlanarReflection? Reflection;
+
+    /// <summary>Creates or removes the planar reflection pass according to the current quality preset.</summary>
+    internal void SetupReflection()
+    {
+        if (WaterMaterial == null) return;
+        bool want = Quality.PlanarReflection && HasWater;
+        if (want && Reflection == null)
+        {
+            Reflection = new PlanarReflection { Name = "PlanarReflection", PlaneY = WaterLevel, ResolutionScale = Quality.PlanarScale };
+            AddChild(Reflection);
+            WaterMaterial.SetShaderParameter("reflection_tex", Reflection.Texture);
+        }
+        else if (!want && Reflection != null)
+        {
+            Reflection.QueueFree();
+            Reflection = null;
+        }
+        WaterMaterial.SetShaderParameter("reflection_on", want ? 1f : 0f);
+    }
+
+    /// <summary>Give the reflection pass a stripped copy of the scene environment (call after EnvironmentDirector.Apply).</summary>
+    public void SyncReflectionEnvironment(Godot.Environment? env) => Reflection?.SyncEnvironment(env);
+}

@@ -1,0 +1,149 @@
+{
+ "aliases": [
+  "marble_temple",
+  "sun_temple",
+  "sunken_temple"
+ ],
+ "kinds": [
+  "temple"
+ ],
+ "family": "built",
+ "surfaces": {
+  "WoodPlanks": {
+   "a": "planks_dark",
+   "scale": 3.2,
+   "macro": 0.18
+  },
+  "Carpet": {
+   "a": "fabric",
+   "scale": 1.6,
+   "tint": "#8a2430",
+   "macro": 0.1
+  },
+  "Dirt": {
+   "a": "dirt_dark",
+   "scale": 4,
+   "b": "gravel",
+   "blend": 0.25
+  },
+  "Mud": {
+   "a": "mud",
+   "scale": 4,
+   "wet": 0.6
+  },
+  "Sand": {
+   "a": "sand",
+   "scale": 4
+  },
+  "Gravel": {
+   "a": "gravel",
+   "scale": 4
+  },
+  "Moss": {
+   "a": "moss",
+   "scale": 3,
+   "tint": "#8a9a66",
+   "b": "forest_moss",
+   "b_scale": 3,
+   "b_tint": "#8f9870",
+   "blend": 0.45,
+   "normal": 1.5
+  },
+  "Rock": {
+   "a": "rock_dark",
+   "scale": 5
+  },
+  "Ash": {
+   "a": "dirt_dark",
+   "scale": 4,
+   "tint": "#55504c"
+  },
+  "Snow": {
+   "a": "snow",
+   "scale": 4
+  },
+  "Ice": {
+   "a": "snow",
+   "scale": 5,
+   "tint": "#a8d4ea",
+   "rough": 0.25
+  },
+  "Grass": {
+   "a": "grass_wild",
+   "scale": 4
+  },
+  "TallGrass": {
+   "a": "grass_wild",
+   "scale": 4
+  },
+  "Leaves": {
+   "a": "leaves",
+   "scale": 4
+  },
+  "Lava": {
+   "a": "rock_dark",
+   "scale": 4,
+   "tint": "#ff7a30",
+   "glow": 3.0,
+   "glow_tint": "#ff4a10"
+  },
+  "default": {
+   "a": "sandstone_tiles",
+   "scale": 4,
+   "tint": "#d8d0c0",
+   "macro": 0.15,
+   "rough": 0.75
+  },
+  "Stone": {
+   "a": "sandstone_tiles",
+   "scale": 4,
+   "tint": "#d8d0c0",
+   "macro": 0.15,
+   "rough": 0.75
+  },
+  "Flagstone": {
+   "a": "slab_tiles",
+   "scale": 4,
+   "tint": "#cfc8ba",
+   "rough": 0.8
+  },
+  "channel": {
+   "a": "sandstone_tiles",
+   "scale": 3.5,
+   "wet": 0.9,
+   "tint": "#a8b4b0"
+  }
+ },
+ "wall": {
+  "a": "blocks",
+  "scale": 4.2,
+  "tint": "#d4ccbc",
+  "height": 3.9,
+  "jitter": 0.02,
+  "bevel": 0.16,
+  "trim": true,
+  "macro": 0.15
+ },
+ "water": {
+  "shallow": "#4fa8a8",
+  "deep": "#0e3a48",
+  "clarity": 3.0,
+  "murk": 0.08,
+  "caustics": 1.3,
+  "foam_amount": 0.1,
+  "foam": "#a8b8b8"
+ },
+ "env": {
+  "ambient": "#7a7f96",
+  "ambient_energy": 0.5,
+  "fog_color": "#b4b09c",
+  "fog_density": 0.8,
+  "void": "#030304"
+ },
+ "objects": {
+  "pillar": {
+   "proc": "pillar",
+   "tint": "#e8e0d0"
+  }
+ }
+}

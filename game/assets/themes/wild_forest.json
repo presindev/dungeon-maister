@@ -1,0 +1,343 @@
+{
+ "aliases": [
+  "pine_forest",
+  "autumn_forest",
+  "dark_forest",
+  "birch_grove",
+  "country_road",
+  "mountain_pass",
+  "coast_road",
+  "forest_road",
+  "war_camp",
+  "bandit_camp",
+  "caravan_camp",
+  "hunter_camp"
+ ],
+ "kinds": [
+  "forest",
+  "road",
+  "camp"
+ ],
+ "family": "outdoor",
+ "surfaces": {
+  "default": {
+   "a": "grass",
+   "scale": 5
+  },
+  "Grass": {
+   "a": "grass",
+   "scale": 5,
+   "macro": 0.35
+  },
+  "TallGrass": {
+   "a": "ground_grass",
+   "scale": 5,
+   "tint": "#b8c890",
+   "macro": 0.35
+  },
+  "Dirt": {
+   "a": "dirt",
+   "scale": 4.5
+  },
+  "Mud": {
+   "a": "mud",
+   "scale": 4,
+   "wet": 0.55
+  },
+  "Sand": {
+   "a": "sand",
+   "scale": 4
+  },
+  "Gravel": {
+   "a": "gravel",
+   "scale": 4
+  },
+  "Cobble": {
+   "a": "cobble",
+   "scale": 4
+  },
+  "Flagstone": {
+   "a": "flagstone",
+   "scale": 4
+  },
+  "Stone": {
+   "a": "setts",
+   "scale": 4
+  },
+  "Leaves": {
+   "a": "forest_floor",
+   "scale": 5
+  },
+  "Moss": {
+   "a": "forest_moss",
+   "scale": 4
+  },
+  "Rock": {
+   "a": "rock",
+   "scale": 6
+  },
+  "Snow": {
+   "a": "snow",
+   "scale": 5
+  },
+  "Ice": {
+   "a": "snow",
+   "scale": 5,
+   "tint": "#a8d4ea",
+   "rough": 0.25
+  },
+  "Ash": {
+   "a": "dirt_dark",
+   "scale": 4,
+   "tint": "#5a5450"
+  },
+  "WoodPlanks": {
+   "a": "planks_old",
+   "scale": 3.2
+  },
+  "Carpet": {
+   "a": "fabric",
+   "scale": 1.6,
+   "tint": "#7a2a2a"
+  },
+  "Lava": {
+   "a": "rock_dark",
+   "scale": 4,
+   "tint": "#ff7a30"
+  },
+  "Bridge": {
+   "a": "planks_old",
+   "scale": 3
+  }
+ },
+ "wall": {
+  "a": "rustic_wall",
+  "scale": 4,
+  "b": "moss",
+  "blend": 0.3,
+  "blend_up": 0.7,
+  "height": 2.6,
+  "jitter": 0.08,
+  "ruin": 0.6
+ },
+ "water": {
+  "shallow": "#3f9a8a",
+  "deep": "#0c3038",
+  "clarity": 2.2,
+  "murk": 0.18,
+  "caustics": 1.0,
+  "flow": [
+   0.25,
+   0.08
+  ],
+  "foam_amount": 0.32
+ },
+ "terrain": {
+  "margin": 13,
+  "relief": 2.6,
+  "margin_surface": "Leaves",
+  "cliff": {
+   "a": "rock",
+   "scale": 6,
+   "tint": "#a09a90"
+  },
+  "scatter": [
+   {
+    "scenes": [
+     "nature/Grass_Common_Short",
+     "nature/Grass_Common_Short",
+     "nature/Grass_Common_Tall"
+    ],
+    "on": [
+     "Grass",
+     "TallGrass"
+    ],
+    "density": 5.5,
+    "scale_range": [
+     0.28,
+     0.5
+    ],
+    "where": "playable",
+    "patchy": 0.35,
+    "tint": "#a4b486"
+   },
+   {
+    "scenes": [
+     "nature/Grass_Common_Tall",
+     "nature/Grass_Common_Tall",
+     "nature/Grass_Wispy_Tall"
+    ],
+    "on": [
+     "TallGrass"
+    ],
+    "density": 3.5,
+    "scale_range": [
+     0.5,
+     0.75
+    ],
+    "where": "playable",
+    "patchy": 0.15,
+    "tint": "#8f9c70"
+   },
+   {
+    "scenes": [
+     "nature/Flower_3_Group",
+     "nature/Flower_4_Group",
+     "nature/Flower_3_Single",
+     "nature/Clover_1"
+    ],
+    "on": [
+     "Grass",
+     "TallGrass"
+    ],
+    "density": 0.25,
+    "scale_range": [
+     0.28,
+     0.42
+    ],
+    "where": "playable",
+    "patchy": 0.8
+   },
+   {
+    "scenes": [
+     "nature/Pebble_Round_1",
+     "nature/Pebble_Round_3",
+     "nature/Pebble_Square_2",
+     "nature/Pebble_Square_5",
+     "nature/Pebble_Round_5"
+    ],
+    "on": [
+     "Dirt",
+     "Gravel",
+     "Leaves"
+    ],
+    "density": 0.12,
+    "scale_range": [
+     0.6,
+     1.6
+    ],
+    "where": "playable",
+    "foliage": false,
+    "patchy": 0.5
+   },
+   {
+    "scenes": [
+     "nature/Fern_1",
+     "nature/Plant_1"
+    ],
+    "density": 0.18,
+    "scale_range": [
+     0.14,
+     0.24
+    ],
+    "where": "playable",
+    "patchy": 0.5,
+    "on": [
+     "Leaves",
+     "Moss"
+    ]
+   },
+   {
+    "scenes": [
+     "nature/CommonTree_1",
+     "nature/CommonTree_2",
+     "nature/CommonTree_3",
+     "nature/CommonTree_4",
+     "nature/CommonTree_5",
+     "nature/Pine_1",
+     "nature/Pine_2"
+    ],
+    "density": 0.045,
+    "scale_range": [
+     1.0,
+     1.6
+    ],
+    "where": "margin",
+    "patchy": 0.1,
+    "shadow": true,
+    "min_distance": 1.0
+   },
+   {
+    "scenes": [
+     "nature/CommonTree_1",
+     "nature/CommonTree_2",
+     "nature/CommonTree_3",
+     "nature/CommonTree_4",
+     "nature/CommonTree_5"
+    ],
+    "density": 0.035,
+    "scale_range": [
+     0.9,
+     1.3
+    ],
+    "where": "thicket",
+    "patchy": 0.1,
+    "shadow": true,
+    "min_distance": 0
+   },
+   {
+    "scenes": [
+     "nature/Bush_Common_Flowers",
+     "nature/Plant_1_Big",
+     "nature/Plant_7_Big"
+    ],
+    "density": 0.07,
+    "scale_range": [
+     0.6,
+     1.1
+    ],
+    "where": "margin",
+    "patchy": 0.35,
+    "shadow": true,
+    "tint": "#9aa878"
+   },
+   {
+    "scenes": [
+     "nature/Fern_1",
+     "nature/Plant_1"
+    ],
+    "density": 0.2,
+    "scale_range": [
+     0.14,
+     0.24
+    ],
+    "where": "margin",
+    "patchy": 0.5
+   },
+   {
+    "scenes": [
+     "nature/Grass_Common_Tall",
+     "nature/Grass_Common_Short"
+    ],
+    "density": 0.84,
+    "scale_range": [
+     0.45,
+     0.8
+    ],
+    "where": "margin",
+    "patchy": 0.4,
+    "tint": "#9fae80"
+   },
+   {
+    "scenes": [
+     "nature/Rock_Medium_1",
+     "nature/Rock_Medium_2",
+     "nature/Rock_Medium_3"
+    ],
+    "density": 0.01,
+    "scale_range": [
+     0.3,
+     0.9
+    ],
+    "where": "margin",
+    "foliage": false,
+    "patchy": 0.3,
+    "shadow": true
+   }
+  ]
+ },
+ "env": {
+  "fog_color": "#b8c4b0",
+  "fog_density": 1.0
+ }
+}

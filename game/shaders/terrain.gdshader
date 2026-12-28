@@ -1,0 +1,158 @@
+// Heightfield ground for outdoor maps and caves: four splat layers (weights in COLOR) with height-blended,
+// noise-broken transitions, a triplanar cliff/rock layer on steep or rock-marked areas, wetness and caustics
+// near water, darkness falloff into the void (caves) and the same camera cutaway as surface.gdshader.
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+
+#include "res://shaders/inc/common.gdshaderinc"
+
+uniform sampler2D albedo_0 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_0 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D orm_0 : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D albedo_1 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_1 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D orm_1 : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D albedo_2 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_2 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D orm_2 : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D albedo_3 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_3 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D orm_3 : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D albedo_c : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_c : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D orm_c : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D water_map : hint_default_black, filter_linear, repeat_disable;
+uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);
+
+uniform vec4 scales = vec4(0.25);
+uniform float scale_c = 0.2;
+uniform vec3 tint_0 : source_color = vec3(1.0);
+uniform vec3 tint_1 : source_color = vec3(1.0);
+uniform vec3 tint_2 : source_color = vec3(1.0);
+uniform vec3 tint_3 : source_color = vec3(1.0);
+uniform vec3 tint_c : source_color = vec3(1.0);
+uniform vec4 wets = vec4(0.0);
+uniform float normal_strength = 1.0;
+uniform float macro_var = 0.25;
+uniform float cliff_start = 0.8;
+
+uniform vec2 cam_dir = vec2(0.0, -1.0);
+uniform float cut_amount = 0.0;
+uniform float cut_height = 0.9;
+
+uniform float caustics = 0.0;
+uniform vec3 caustic_color : source_color = vec3(0.55, 0.85, 1.0);
+uniform float water_level = -0.2;
+
+varying vec3 wpos;
+varying vec3 tri_w;
+varying vec3 wnormal;
+
+void vertex() {
+	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wpos = p;
+	if (cut_amount > 0.001) {
+		float w = dm_cut_weight(CUSTOM0, cam_dir) * cut_amount;
+		float lowered = min(VERTEX.y, cut_height + VERTEX.y * 0.07);
+		VERTEX.y = mix(VERTEX.y, lowered, w);
+	}
+	vec3 n = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	wnormal = n;
+	TANGENT = vec3(0.0, 0.0, -1.0) * abs(n.x);
+	TANGENT += vec3(1.0, 0.0, 0.0) * abs(n.y);
+	TANGENT += vec3(1.0, 0.0, 0.0) * abs(n.z);
+	TANGENT = inverse(MODEL_NORMAL_MATRIX) * normalize(TANGENT);
+	BINORMAL = vec3(0.0, 1.0, 0.0) * abs(n.x);
+	BINORMAL += vec3(0.0, 0.0, -1.0) * abs(n.y);
+	BINORMAL += vec3(0.0, 1.0, 0.0) * abs(n.z);
+	BINORMAL = inverse(MODEL_NORMAL_MATRIX) * normalize(BINORMAL);
+	tri_w = pow(abs(n), vec3(5.0));
+	tri_w /= dot(tri_w, vec3(1.0));
+}
+
+vec4 tri(sampler2D s, vec3 w, vec3 p) {
+	vec4 c = vec4(0.0);
+	if (w.z > 0.01) c += texture(s, p.xy) * w.z;
+	if (w.y > 0.01) c += texture(s, p.xz) * w.y;
+	if (w.x > 0.01) c += texture(s, p.zy * vec2(-1.0, 1.0)) * w.x;
+	return c / max(dot(step(vec3(0.01), w), w), 0.0001);
+}
+
+void fragment() {
+	if (CAMERA_POSITION_WORLD.y < water_level - 0.01 && wpos.y < water_level) discard; // planar reflection pass
+
+	vec2 uv = wpos.xz;
+	float n1 = texture(noise_tex, uv * 0.011).r;
+	float n2 = texture(noise_tex, uv * 0.047 + vec2(0.37, 0.11)).b;
+	float n3 = texture(noise_tex, uv * 0.19 + vec2(0.13, 0.57)).a;
+
+	// Break up the vertex-interpolated weights with noise, then let texture height decide the seam.
+	vec4 w = COLOR + (vec4(n2, n3, 1.0 - n2, 1.0 - n3) - 0.5) * 0.22 * step(0.02, COLOR) * (1.0 - step(0.98, COLOR));
+	w = max(w, vec4(0.0));
+	vec3 orm0 = texture(orm_0, uv * scales.x).rgb;
+	vec3 orm1 = texture(orm_1, uv * scales.y).rgb;
+	vec3 orm2 = texture(orm_2, uv * scales.z).rgb;
+	vec3 orm3 = texture(orm_3, uv * scales.w).rgb;
+	vec4 hb = vec4(orm0.b, orm1.b, orm2.b, orm3.b) * 0.6 + 0.2;
+	w = w * w * (hb + w);
+	w = pow(w, vec4(2.2));
+	w /= max(dot(w, vec4(1.0)), 0.0001);
+
+	vec3 albedo = vec3(0.0); vec3 nrm = vec3(0.0); vec3 orm = vec3(0.0); float wet = 0.0;
+	if (w.x > 0.004) { albedo += texture(albedo_0, uv * scales.x).rgb * tint_0 * w.x; nrm += texture(normal_0, uv * scales.x).rgb * w.x; orm += orm0 * w.x; wet += wets.x * w.x; }
+	if (w.y > 0.004) { albedo += texture(albedo_1, uv * scales.y).rgb * tint_1 * w.y; nrm += texture(normal_1, uv * scales.y).rgb * w.y; orm += orm1 * w.y; wet += wets.y * w.y; }
+	if (w.z > 0.004) { albedo += texture(albedo_2, uv * scales.z).rgb * tint_2 * w.z; nrm += texture(normal_2, uv * scales.z).rgb * w.z; orm += orm2 * w.z; wet += wets.z * w.z; }
+	if (w.w > 0.004) { albedo += texture(albedo_3, uv * scales.w).rgb * tint_3 * w.w; nrm += texture(normal_3, uv * scales.w).rgb * w.w; orm += orm3 * w.w; wet += wets.w * w.w; }
+
+	// Rock on steep slopes and wherever the builder marked rock (UV.y).
+	float cf = max(smoothstep(cliff_start, cliff_start - 0.22, wnormal.y), smoothstep(0.35, 0.7, UV.y + (n3 - 0.5) * 0.3));
+	if (cf > 0.004) {
+		vec3 pc = wpos * scale_c * vec3(1.0, -1.0, 1.0);
+		vec3 ac = tri(albedo_c, tri_w, pc).rgb * tint_c;
+		vec3 oc = tri(orm_c, tri_w, pc).rgb;
+		cf = clamp(cf * (0.6 + oc.b) , 0.0, 1.0);
+		albedo = mix(albedo, ac, cf);
+		nrm = mix(nrm, tri(normal_c, tri_w, pc).rgb, cf);
+		orm = mix(orm, oc, cf);
+		wet *= 1.0 - cf;
+	}
+
+	float macro = (n1 * 0.65 + n2 * 0.35) * 2.0 - 1.0;
+	albedo *= 1.0 + macro * macro_var;
+	albedo = mix(albedo, albedo * vec3(1.07, 1.0, 0.9), clamp(macro, 0.0, 1.0) * macro_var * 1.6);
+	albedo = mix(albedo, albedo * vec3(0.9, 0.98, 1.06), clamp(-macro, 0.0, 1.0) * macro_var * 1.6);
+
+	float rough = orm.g;
+	vec2 muv = (wpos.xz - map_rect.xy) / map_rect.zw;
+	float wmap = texture(water_map, muv).r;
+	float wetness = 0.0;
+	if (wet > 0.001) {
+		float wn = n2 * 0.7 + n3 * 0.3;
+		wetness = smoothstep(0.62 - wet * 0.35, 0.8 - wet * 0.3, wn + (0.5 - orm.b) * 0.3) * wet * max(wnormal.y, 0.0);
+	}
+	wetness = max(wetness, smoothstep(0.05, 0.6, wmap) * (1.0 - smoothstep(water_level + 0.05, water_level + 0.55, wpos.y)));
+	albedo *= mix(1.0, 0.5, wetness);
+	rough = mix(rough, 0.1, wetness * 0.9);
+	nrm = mix(nrm, vec3(0.5, 0.5, 1.0), wetness * 0.5);
+
+	float shade = UV.x * smoothstep(-8.0, -1.2, wpos.y);
+	ALBEDO = albedo * shade;
+	ROUGHNESS = clamp(rough, 0.03, 1.0);
+	METALLIC = 0.0;
+	SPECULAR = 0.4 * shade;
+	AO = orm.r;
+	AO_LIGHT_AFFECT = 0.3;
+	NORMAL_MAP = nrm;
+	NORMAL_MAP_DEPTH = normal_strength;
+
+	if (caustics > 0.001 && wmap > 0.02) {
+		float below = 1.0 - smoothstep(water_level - 0.02, water_level + 0.1, wpos.y);
+		float above = (1.0 - below) * (1.0 - smoothstep(water_level, water_level + 2.2, wpos.y)) * 0.3 * (1.0 - smoothstep(0.25, 0.65, abs(wnormal.y)));
+		vec2 cuv = mix(wpos.xz, wpos.xy + wpos.zy * vec2(0.7, 0.3), 1.0 - abs(wnormal.y)) * 0.23;
+		float c = dm_caustic(cuv, TIME * 0.55);
+		float c2 = dm_caustic(cuv * 1.37 + 0.31, TIME * 0.43 + 4.0);
+		float k = min(c, c2) * 1.6 + c * 0.35;
+		EMISSION = caustic_color * k * caustics * smoothstep(0.02, 0.5, wmap) * (below + above) * shade;
+	}
+}

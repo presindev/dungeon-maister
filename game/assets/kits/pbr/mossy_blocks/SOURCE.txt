@@ -1,0 +1,2 @@
+PavingStones138 — ambientcg — CC0 1.0 — https://ambientcg.com/view?id=PavingStones138
+Resized to 1K; orm.jpg packs R=AO, G=roughness, B=displacement.

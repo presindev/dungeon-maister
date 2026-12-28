@@ -92,3 +92,18 @@ All four families are under the SIL Open Font License 1.1; each licence text is 
 | `Alegreya-Variable.ttf`, `Alegreya-Italic-Variable.ttf` | Alegreya, Juan Pablo del Peral (Huerta Tipográfica) — Google Fonts | `OFL-Alegreya.txt` | UI body text |
 
 Made in this repository, no third-party source: the 152-glyph icon set (`scripts/UI/Kit/Icons.cs`, SVG path data), all panel frames, parchment grain, bars, clocks and ornaments (drawn in code), the d20 mesh, numeral atlas and materials (`scripts/UI/Dice`, `shaders/ui_dice*.gdshader`), map and place silhouettes. No Kenney UI textures are used.
+
+## Environments (`assets/kits/pbr`, `quaternius/{props,village,nature}`, `sky`, `fx`; used by `scripts/World` and `scripts/Render`)
+
+Everything here is CC0 1.0. Each folder keeps the pack's licence file. About 185 MB in total. The copy/convert step is `assets/kits/_tools/build_kits.py` (reads the git-ignored `assets/third_party/` downloads).
+
+| Folder | Pack and author | Source | Licence file | What is used | Changes made |
+|---|---|---|---|---|---|
+| `kits/pbr/<key>/` | 42 PBR surface sets from ambientCG and Poly Haven | https://ambientcg.com and https://polyhaven.com (the exact asset page for each set is in its `SOURCE.txt`) | `LICENSE-ambientcg.txt`, `LICENSE-polyhaven.txt` | albedo, normal and packed occlusion/roughness/metal maps for floors, walls, rock, ground, wood, roofs, fabric | resized to 1K or 2K JPEG; AO, roughness and metalness packed into one `orm.jpg` |
+| `kits/quaternius/village` | Medieval Village MegaKit (Standard), Quaternius | https://quaternius.com | `License.txt` | wall, window, door, corner, roof, chimney, stair and fence modules with their textures | none |
+| `kits/quaternius/props` | Fantasy Props MegaKit (Standard), Quaternius | https://quaternius.com | `License.txt` | furniture, containers, lights, tools, food and decoration props | none |
+| `kits/quaternius/nature` | Stylized Nature MegaKit (Standard), Quaternius | https://quaternius.com | `License.txt` | trees, bushes, grass, ferns, flowers, mushrooms, rocks, pebbles | none |
+| `kits/sky` | Five HDRI skies, Poly Haven | https://polyhaven.com/hdris | `LICENSE-polyhaven.txt` | `kloofendal_48d_partly_cloudy_puresky`, `kloppenheim_06_puresky`, `belfast_sunset_puresky`, `overcast_soil_puresky`, `rogland_clear_night` | 2K `.hdr` |
+| `kits/fx` | Kenney Particle Pack, Kenney Vleugels | https://kenney.nl/assets/particle-pack | `License-kenney-particle-pack.txt` | flame, fire, smoke, spark, magic and light sprites | none |
+
+Procedural, made in this repository (no third-party source): all level geometry (floors, masonry, cave and outdoor terrain, building shells and roofs, bridges), about 90 prop builders in `scripts/World/ProcProps.cs`, noise and caustic textures (`scripts/Render/ProcTextures.cs`), and the shaders `surface`, `terrain`, `water`, `foliage`, `magic`, `overlay`, `rim`, `fog_of_war`, `particle_add`, `particle_mix`.

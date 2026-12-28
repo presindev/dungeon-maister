@@ -274,3 +274,80 @@ States are methods marked `[LabState("id")]` in `scripts/UI/Lab/UiLab.*.cs`; eac
 - The d20 is a deterministic keyframed throw (no physics, dice do not collide); the gem skin is not refractive.
 - World-space plates and bubbles do not avoid each other; the minimap is cell-blocky.
 - Long content can outgrow fixed windows (very long names, a fifth sheet tab, more than about twelve combatants in the ribbon).
+
+## World, levels and rendering
+
+Turns the engine's semantic `LocationMap` into a 3D scene. Code is in `scripts/World` (namespace `DmGame.World`) and `scripts/Render` (`DmGame.Render`); shaders in `shaders/`; theme data in `assets/themes/`; art in `assets/kits/{pbr,quaternius,sky,fx}`. One grid cell (5 ft) is 2.0 m. Art never decides collision, rules or random draws: all cosmetic variation is hashed from `map.CosmeticSeed` and tile `Variant`.
+
+### Using it
+
+```csharp
+var theme = ThemeKit.For(map.Theme, map.Kind);            // falls back by alias, then by location kind
+var level = LevelBuilder.Build(map, theme, quality);      // returns a LevelView (Node3D); add it to the scene
+level.Focus = partyWorldPosition;                          // nearest torches get the shadow budget
+var env   = new EnvironmentDirector(); AddChild(env);
+env.Apply(map.Ambience, quality, theme);                  // sky, sun or moon, fog, tone map, grade, rain or snow
+var rig = new CameraRig(); AddChild(rig); rig.Bounds = level.MapRect.Grow(6f); rig.HeightAt = p => level.HeightAt(p);
+var fog = new FogOfWar(); AddChild(fog); fog.Setup(level, explored); fog.Update(explored, visibleCells);
+var grid = new GridOverlay(); AddChild(grid); grid.Setup(level);
+```
+
+- `LevelView`: `CellToWorld(GridPos)`, `WorldToCell(Vector3)`, `HeightAt(Vector3)`, `GroundHeight(x, z)`, `PickCell(camera, screenPos, out cell, out hit)`, `IsWaterCell`, `MapRect`, `PlayableBounds`, `SetDoorOpen(objectId, open)`, `SetObjectLit(objectId, lit)`, `RevealInteriorAt(cell)` (hides the roof and camera-side facades of the building the party is in), `SetBuildingOpen`, `SetAllBuildingsOpen`, `Cutaway` (wall cutaway on or off), `Focus`, `ApplyQuality(preset)`, `SyncReflectionEnvironment(env.Env)` (call after `env.Apply` when the level has water).
+- `EnvironmentDirector`: `Apply(Ambience, QualityPreset, ThemeKit?)`, `World`, `Sun`, `Fill`, `Env`, `ToneMapper` (ACES by default; AgX is available). Moods: eerie, warm, sacred, oppressive, festive, desolate, neutral.
+- `QualityPreset.High`, `.Medium`, `.Low`; `Apply(viewport)`. Switch at runtime with `level.ApplyQuality` and `env.Apply`. Scatter density and terrain resolution take effect on the next build.
+- `FogOfWar`: `Setup`, `Update(explored, visible)`, `RevealAll`, `IsCellVisible`, `IsCellExplored`, `SnapNow`, `RevealSeconds`, `Enabled`.
+- `CameraRig`: `Camera`, `Pivot`, `Zoom`, `Yaw`, `Bounds`, `FollowTarget`, `Snap`, `FocusOn(world, seconds)`, `Recenter`, `Shake`, `EdgePan`, `InputEnabled`, and `OverrideDistance`, `OverridePitch`, `OverrideFov` for cinematic shots. WASD or arrows pan, Q/E or middle drag rotate, wheel zooms.
+- `GridOverlay`: `ShowReachable(cells, dashCells)`, `ShowTargetArea`, `SetHoverCell`, `ShowPath`, `SetRing(id, follow, position, radius, color)`, `SetHighlight(node, on, color)`, `ShowCells(layer, …)`, and the matching `Clear…` calls.
+
+### Organisation
+
+| File | Role |
+|---|---|
+| `World/LevelBuilder*.cs` | Build pipeline. `.cs` floors and masonry with cutaway; `.Terrain.cs` cave and outdoor heightfield, scatter (chunked MultiMesh), fog volumes; `.Buildings.cs` village houses (kit facades, thick inner walls, tiled gable roof, lit windows at night); `.Water.cs` water surface and bridges; `.Objects.cs` object placement, lights, flames. |
+| `World/LevelView.cs` | The built scene: grid/world conversion, picking, doors, light flicker and shadow budget, roof fading. |
+| `World/ThemeKit.cs`, `MaterialLibrary.cs` | Theme data model and loader; shared PBR and prop materials. |
+| `World/ProcProps.cs`, `PropBuilder.cs`, `MeshBuilder.cs` | Procedural props and mesh helpers. |
+| `Render/EnvironmentDirector.cs`, `QualityPreset.cs`, `PlanarReflection.cs`, `FogOfWar.cs`, `Fx.cs`, `ProcTextures.cs` | Lighting and post, presets, water mirror, fog of war, particles, generated textures. |
+| `World/Lab/LevelLab.cs`, `scenes/lab/LevelLab.tscn` | Test scene. Maps come from `MapGenerator.Generate`. |
+
+### Themes and object mappings
+
+`assets/themes/<id>.json` holds one theme: `family` (`built`, `cave` or `outdoor`), `surfaces` (tile `Surface` name → PBR set, scale, tint, second blended layer, wetness), `wall`, `water`, `terrain` (margin, relief, scatter lists), `building`, `env`, and `objects` overrides. `aliases` and `kinds` decide which map themes and location kinds resolve to it. Existing: `stone_dungeon`, `crypt`, `temple`, `cave`, `mine`, `wild_forest`, `swamp`, `timber_village`, `interior_tavern`, `interior_stone`, `ruin`.
+
+The theme files are generated: edit `assets/themes/_tools/make_themes.py` and run `python3 -I assets/themes/_tools/make_themes.py` from `game/`. To add a theme, add a `T["new_id"] = {…}` block there (copy the nearest one) and list the catalog theme names it should serve under `aliases`.
+
+`assets/themes/_objects.json` maps every catalog object kind (all 189) to art, shared by all themes. An entry names a kit scene (`"scene": "props/Barrel"`, relative to `assets/kits/quaternius/`) or a procedural builder (`"proc": "table"`, a key of `ProcProps.Table`), plus optional `scale`, `scale_range`, `offset`, `tint`, `variants`, `mount` (`wall`, `in_wall`, `door`, `ceiling`), `random_rot`, `fire` (flame position and size), `fx`, `shadow`. To map a new kind, add one line there; to restyle a kind in one theme, put the entry under that theme's `objects`. An unmapped kind logs a message and gets the generic crate-like prop.
+
+### Lab scene
+
+`godot --path game res://scenes/lab/LevelLab.tscn`, driven by environment variables: `DM_LAB_SHOT` (dungeon, crypt, cave, forest, swamp, village_day, village_night, tavern, ruins, temple, mine, camp, manor, snow), or `DM_LAB_KIND`/`THEME`/`SIZE`/`FEATURES`/`ZONES`/`SEED`; `DM_LAB_TIME`/`WEATHER`/`MOOD`; `DM_LAB_QUALITY`; `DM_LAB_CAM` (`tactical`, `cinematic` or `yaw,dist,pitch[,fov]`); `DM_LAB_FOCUS`; `DM_LAB_FOG=1`; `DM_LAB_OVERLAY=1`; `DM_LAB_PROPS=1` (sheet of every object kind); `DM_LAB_BENCH=1`; `DM_LAB_TONEMAP=agx`; `DM_LAB_ROOFS=off`; `DM_SCREENSHOT=<png>`. Keys: 1/2/3 quality, T time, R weather, F fog of war, G grid overlay, C camera, N next seed. The full list is in the header of `LevelLab.cs`. Gallery shots are `docs/gallery/level-<scene>-<tactical|cinematic>.png`.
+
+### Performance
+
+Frame time in ms at 1600×900 on the Mac mini M4 Pro, from `DM_LAB_BENCH=1` (average over the measured frames, tactical camera). The machine was running other work at the same time, so read these as ±1 ms; several Medium and Low values sit at a 150 fps cap.
+
+| Shot | High | Medium | Low |
+|---|---|---|---|
+| dungeon | 10.9 | 6.7 | 6.7 |
+| crypt | 8.6 | 5.7 | 4.6 |
+| cave | 8.4 | 5.6 | 4.9 |
+| forest | 17.3–17.7 | 8.3 | 7.1 |
+| swamp | 13.4 | 8.0 | 6.7 |
+| village (day) | 12.0 | 6.7 | 6.3 |
+| village (night) | 16.8 | 8.3 | 6.6 |
+| tavern | 8.0 | 5.4 | 5.5 |
+| ruins (rain) | 14.3 | 7.2 | 6.7 |
+
+Cinematic camera: dungeon 12.0 / 6.7 / 6.6; forest 42.2 / 14.2 / 8.6. The 60 fps target on High is met everywhere except the forest: 56–58 fps at tactical zoom and 24 fps in the close cinematic shot, where alpha-tested foliage fills the screen and is drawn a second time for the water mirror.
+
+### Known limits
+
+- The forest on High misses 60 fps (above). Medium is the safe preset for foliage close-ups.
+- Wall cells are a full cell (2 m) thick, so interior walls look heavy from above; the tavern shows this most.
+- Building roofs are one gable over the bounding rectangle of each roofed zone; L-shaped houses get one big roof. Large halls get a shallow pitch.
+- Scatter trees are batched and do not fade individually when they hide the party; only trees placed as map objects fade near the camera.
+- Ruin walls slope between broken heights instead of breaking in clean steps.
+- The map generator sometimes places benches, crates or wall torches on water-channel cells; the renderer draws them where the map says.
+- The planar water mirror refreshes every other frame and skips grass, flowers and pebbles.
+- Contact shadows and multi-bounce AO are project settings and are not switched on; `project.godot` was left untouched. Debanding is turned on per viewport by `QualityPreset.Apply`.
+- The prop sheet was checked at overview distance only; not every one of the 189 kinds was inspected close up.

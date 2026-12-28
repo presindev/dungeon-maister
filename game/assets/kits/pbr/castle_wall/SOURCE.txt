@@ -1,0 +1,2 @@
+castle_wall_slates — polyhaven — CC0 1.0 — https://polyhaven.com/a/castle_wall_slates
+Resized to 1K; orm.jpg packs R=AO, G=roughness, B=displacement.

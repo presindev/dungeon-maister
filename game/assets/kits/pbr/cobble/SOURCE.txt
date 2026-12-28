@@ -1,0 +1,2 @@
+cobblestone_floor_04 — polyhaven — CC0 1.0 — https://polyhaven.com/a/cobblestone_floor_04
+Resized to 1K; orm.jpg packs R=AO, G=roughness, B=displacement.

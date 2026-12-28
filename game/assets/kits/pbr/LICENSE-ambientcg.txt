@@ -1,0 +1,5 @@
+ambientCG materials (ambientcg.com) by Lennart Demes.
+Licence: CC0 1.0 Universal - https://docs.ambientcg.com/license/ , https://creativecommons.org/publicdomain/zero/1.0/
+Downloaded 2026-12-28 from https://ambientcg.com/get?file=<AssetID>_<1K|2K>-JPG.zip ; page per asset: https://ambientcg.com/view?id=<AssetID>
+Kept maps: Color, NormalGL (OpenGL convention, as Godot expects), Roughness, AmbientOcclusion, Displacement, Metalness where present.
+Dropped: NormalDX, preview image, .usdc/.mtlx material files.

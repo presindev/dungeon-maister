@@ -1,0 +1,131 @@
+{
+ "aliases": [
+  "stone_interior",
+  "noble_interior",
+  "haunted_manor",
+  "wizard_tower",
+  "watch_tower"
+ ],
+ "kinds": [
+  "manor",
+  "tower"
+ ],
+ "family": "built",
+ "surfaces": {
+  "WoodPlanks": {
+   "a": "planks_dark",
+   "scale": 3.2
+  },
+  "Carpet": {
+   "a": "fabric",
+   "scale": 1.6,
+   "tint": "#5a2038",
+   "macro": 0.1
+  },
+  "Dirt": {
+   "a": "dirt_dark",
+   "scale": 4,
+   "b": "gravel",
+   "blend": 0.25
+  },
+  "Mud": {
+   "a": "mud",
+   "scale": 4,
+   "wet": 0.6
+  },
+  "Sand": {
+   "a": "sand",
+   "scale": 4
+  },
+  "Gravel": {
+   "a": "gravel",
+   "scale": 4
+  },
+  "Moss": {
+   "a": "moss",
+   "scale": 3,
+   "tint": "#8a9a66",
+   "b": "forest_moss",
+   "b_scale": 3,
+   "b_tint": "#8f9870",
+   "blend": 0.45,
+   "normal": 1.5
+  },
+  "Rock": {
+   "a": "rock_dark",
+   "scale": 5
+  },
+  "Ash": {
+   "a": "dirt_dark",
+   "scale": 4,
+   "tint": "#55504c"
+  },
+  "Snow": {
+   "a": "snow",
+   "scale": 4
+  },
+  "Ice": {
+   "a": "snow",
+   "scale": 5,
+   "tint": "#a8d4ea",
+   "rough": 0.25
+  },
+  "Grass": {
+   "a": "grass_wild",
+   "scale": 4
+  },
+  "TallGrass": {
+   "a": "grass_wild",
+   "scale": 4
+  },
+  "Leaves": {
+   "a": "leaves",
+   "scale": 4
+  },
+  "Lava": {
+   "a": "rock_dark",
+   "scale": 4,
+   "tint": "#ff7a30",
+   "glow": 3.0,
+   "glow_tint": "#ff4a10"
+  },
+  "default": {
+   "a": "flagstone",
+   "scale": 4,
+   "tint": "#b0a898"
+  },
+  "Stone": {
+   "a": "flagstone",
+   "scale": 4,
+   "tint": "#b0a898"
+  },
+  "Flagstone": {
+   "a": "slab_tiles",
+   "scale": 4
+  },
+  "Cobble": {
+   "a": "cobble",
+   "scale": 4
+  }
+ },
+ "wall": {
+  "a": "brick_wall",
+  "scale": 4,
+  "tint": "#b4aca0",
+  "height": 3.4,
+  "jitter": 0.03,
+  "bevel": 0.12,
+  "trim": true
+ },
+ "water": {
+  "shallow": "#3f8a8a",
+  "deep": "#0c3038"
+ },
+ "env": {
+  "ambient": "#5f6480",
+  "ambient_energy": 0.4,
+  "fog_color": "#9a94a0",
+  "fog_density": 0.7,
+  "void": "#020203"
+ }
+}

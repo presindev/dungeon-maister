@@ -1,0 +1,2 @@
+medieval_blocks_03 — polyhaven — CC0 1.0 — https://polyhaven.com/a/medieval_blocks_03
+Resized to 1K; orm.jpg packs R=AO, G=roughness, B=displacement.

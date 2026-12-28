@@ -1,0 +1,2 @@
+mossy_cobblestone — polyhaven — CC0 1.0 — https://polyhaven.com/a/mossy_cobblestone
+Resized to 1K; orm.jpg packs R=AO, G=roughness, B=displacement.

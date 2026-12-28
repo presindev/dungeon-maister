@@ -1,0 +1,2 @@
+brown_mud_leaves_01 — polyhaven — CC0 1.0 — https://polyhaven.com/a/brown_mud_leaves_01
+Resized to 1K; orm.jpg packs R=AO, G=roughness, B=displacement.

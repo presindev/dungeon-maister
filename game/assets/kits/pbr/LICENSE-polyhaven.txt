@@ -1,0 +1,5 @@
+Poly Haven assets (polyhaven.com).
+Licence: CC0 1.0 Universal - https://polyhaven.com/license , https://creativecommons.org/publicdomain/zero/1.0/
+Downloaded 2026-12-28 through https://api.polyhaven.com/files/<asset_id> ; page per asset: https://polyhaven.com/a/<asset_id>
+Textures: Diffuse, nor_gl (OpenGL normal), Rough, AO, Displacement as JPG. HDRIs: 2K Radiance .hdr.
+Authors are listed per asset on its page (see ASSETS.md for the list).

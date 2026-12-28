@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Godot;
+
+namespace DmGame.World;
+
+/// <summary>How one surface (floor, wall, terrain layer) is textured. Keys refer to <c>assets/kits/pbr</c> sets.</summary>
+public class SurfaceArt
+{
+    public string A { get; set; } = "rock";
+    /// <summary>Metres covered by one texture repeat.</summary>
+    public float Scale { get; set; } = 4f;
+    public string? Tint { get; set; }
+    /// <summary>Optional second layer blended in by a noise mask (moss, dirt, damp).</summary>
+    public string? B { get; set; }
+    public float BScale { get; set; } = 3f;
+    public string? BTint { get; set; }
+    /// <summary>0..1 coverage of layer B.</summary>
+    public float Blend { get; set; }
+    public float BlendScale { get; set; } = 0.07f;
+    /// <summary>Bias layer B towards upward-facing surfaces (moss on tops, dirt on flats).</summary>
+    public float BlendUp { get; set; }
+    /// <summary>Bias layer B towards the foot of walls.</summary>
+    public float BlendLow { get; set; }
+    /// <summary>0..1 amount of puddle-like wet patches.</summary>
+    public float Wet { get; set; }
+    public float Rough { get; set; } = 1f;
+    public float Normal { get; set; } = 1f;
+    public float Macro { get; set; } = 0.22f;
+    public float Glow { get; set; }
+    public string? GlowTint { get; set; }
+}
+
+public sealed class WallArt : SurfaceArt
+{
+    public float Height { get; set; } = 3.4f;
+    /// <summary>Random horizontal/vertical irregularity in metres.</summary>
+    public float Jitter { get; set; } = 0.05f;
+    public float Bevel { get; set; } = 0.14f;
+    /// <summary>Adds a protruding base course.</summary>
+    public bool Trim { get; set; } = true;
+    /// <summary>0..1: how ragged/broken the wall tops are (ruins).</summary>
+    public float Ruin { get; set; }
+}
+
+public sealed class ObjectArt
+{
+    /// <summary>Use another kind's art.</summary>
+    public string? Alias { get; set; }
+    /// <summary>Kit scene path relative to <c>assets/kits/quaternius</c>, without extension, e.g. "props/Barrel".</summary>
+    public string? Scene { get; set; }
+    /// <summary>Procedural builder name in <see cref="ProcProps"/>.</summary>
+    public string? Proc { get; set; }
+    /// <summary>Free argument for the procedural builder (variant, colour…).</summary>
+    public string? Arg { get; set; }
+    public float Scale { get; set; } = 1f;
+    /// <summary>[min, max] random uniform scale multiplier.</summary>
+    public float[]? ScaleRange { get; set; }
+    /// <summary>Local offset in metres (x right, y up, z towards the facing direction).</summary>
+    public float[]? Offset { get; set; }
+    /// <summary>Extra yaw in degrees.</summary>
+    public float Rot { get; set; }
+    /// <summary>"none", "any", "quarter", "small" (±12°).</summary>
+    public string RandomRot { get; set; } = "none";
+    public List<ObjectArt>? Variants { get; set; }
+    /// <summary>Extra pieces placed with the main one (same fields).</summary>
+    public List<ObjectArt>? Parts { get; set; }
+    /// <summary>Shift the model so its lowest point rests on the ground.</summary>
+    public bool Ground { get; set; } = true;
+    /// <summary>"floor" (centre of footprint), "wall" (hung on the adjacent wall), "in_wall" (set into a wall cell), "ceiling".</summary>
+    public string Mount { get; set; } = "floor";
+    /// <summary>Flame emitter: [x, y, z, size]. Light and particles are attached there when the object is lit.</summary>
+    public float[]? Fire { get; set; }
+    /// <summary>"fire" (default), "magic", "glow", "none": which effect a lit object gets.</summary>
+    public string Fx { get; set; } = "fire";
+    /// <summary>Apply the wind/translucency foliage shader to leaf surfaces.</summary>
+    public bool Foliage { get; set; }
+    /// <summary>Multiply albedo ("#rrggbb").</summary>
+    public string? Tint { get; set; }
+    /// <summary>Cast shadows (default true).</summary>
+    public bool Shadow { get; set; } = true;
+    /// <summary>Random positional jitter inside the cell, metres.</summary>
+    public float Jitter { get; set; }
+}
+
+public sealed class WaterArt
+{
+    public string Shallow { get; set; } = "#3f8f8a";
+    public string Deep { get; set; } = "#0d2f3d";
+    /// <summary>Metres of water after which the bed is no longer visible.</summary>
+    public float Clarity { get; set; } = 2.4f;
+    public string Foam { get; set; } = "#e9f6f2";
+    public float FoamAmount { get; set; } = 0.6f;
+    public float Wave { get; set; } = 1f;
+    public float[] Flow { get; set; } = { 0.12f, 0.05f };
+    public float Caustics { get; set; } = 1f;
+    public string CausticColor { get; set; } = "#9fd8ff";
+    /// <summary>Murk: 0 clear spring … 1 swamp soup.</summary>
+    public float Murk { get; set; } = 0.15f;
+}
+
+public sealed class ScatterArt
+{
+    /// <summary>Kit scenes ("nature/Grass_Common_Short") drawn as MultiMesh instances.</summary>
+    public List<string> Scenes { get; set; } = new();
+    /// <summary>Surfaces (enum names) this scatter grows on; empty = all terrain layers.</summary>
+    public List<string> On { get; set; } = new();
+    /// <summary>Instances per square metre.</summary>
+    public float Density { get; set; } = 0.5f;
+    public float[] ScaleRange { get; set; } = { 0.8f, 1.3f };
+    /// <summary>"playable", "margin" or "both".</summary>
+    public string Where { get; set; } = "both";
+    public bool Foliage { get; set; } = true;
+    public string? Tint { get; set; }
+    /// <summary>0..1 patchiness: higher means clumps with bare ground between.</summary>
+    public float Patchy { get; set; } = 0.5f;
+    public bool Shadow { get; set; }
+    /// <summary>Keep this far (metres) from playable cells; used for the backdrop tree line.</summary>
+    public float MinDistance { get; set; }
+}
+
+public sealed class TerrainArt
+{
+    /// <summary>Cells of cosmetic terrain around the playable map.</summary>
+    public int Margin { get; set; } = 12;
+    /// <summary>Height of the hills outside the playable area, metres.</summary>
+    public float Relief { get; set; } = 2.2f;
+    /// <summary>Surface (enum name) used for the margin ground.</summary>
+    public string MarginSurface { get; set; } = "Grass";
+    public SurfaceArt Cliff { get; set; } = new() { A = "rock", Scale = 5f };
+    public List<ScatterArt> Scatter { get; set; } = new();
+    /// <summary>"cliff" (rise in the terrain), "ruin" (broken masonry), "building" is automatic for roofed zones.</summary>
+    public string WallAs { get; set; } = "cliff";
+}
+
+public sealed class BuildingArt
+{
+    /// <summary>"plaster" or "brick": which Medieval Village wall family to use for facades.</summary>
+    public string Facade { get; set; } = "plaster";
+    public bool Roofs { get; set; } = true;
+    public SurfaceArt Inner { get; set; } = new() { A = "plaster", Scale = 3f, Tint = "#cfc3ac" };
+}
+
+public sealed class EnvArt
+{
+    /// <summary>Fill light colour/energy for dark interiors so they stay readable.</summary>
+    public string Ambient { get; set; } = "#5d6f8f";
+    public float AmbientEnergy { get; set; } = 0.35f;
+    public string FogColor { get; set; } = "#8fa0b8";
+    public float FogDensity { get; set; } = 1f;
+    public string Void { get; set; } = "#020305";
+    /// <summary>Extra exposure multiplier for this theme.</summary>
+    public float Exposure { get; set; } = 1f;
+}
+
+/// <summary>
+/// Data that maps the semantic map (surfaces, wall cells, object kinds) to art for one theme.
+/// Loaded from <c>res://assets/themes/&lt;id&gt;.json</c> on top of <c>_objects.json</c> (shared object mapping).
+/// </summary>
+public sealed class ThemeKit
+{
+    public string Id { get; set; } = "";
+    public List<string> Aliases { get; set; } = new();
+    /// <summary>Map kinds (<c>LocationMap.Kind</c>) this theme is the default for.</summary>
+    public List<string> Kinds { get; set; } = new();
+    /// <summary>"built" (masonry floors and extruded walls), "cave" (organic rock), "outdoor" (terrain).</summary>
+    public string Family { get; set; } = "built";
+    public Dictionary<string, SurfaceArt> Surfaces { get; set; } = new();
+    public WallArt Wall { get; set; } = new();
+    public WaterArt Water { get; set; } = new();
+    public TerrainArt Terrain { get; set; } = new();
+    public BuildingArt Building { get; set; } = new();
+    public EnvArt Env { get; set; } = new();
+    public Dictionary<string, ObjectArt> Objects { get; set; } = new();
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
+    };
+    private static readonly Dictionary<string, ThemeKit> Cache = new();
+    private static Dictionary<string, ObjectArt>? _baseObjects;
+    private static List<string>? _ids;
+
+    public const string ThemeDir = "res://assets/themes/";
+
+    private static string ReadText(string path)
+    {
+        using var f = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        if (f == null) throw new InvalidOperationException($"ThemeKit: cannot read {path}: {FileAccess.GetOpenError()}");
+        return f.GetAsText();
+    }
+
+    public static IReadOnlyList<string> AllIds()
+    {
+        if (_ids != null) return _ids;
+        _ids = new List<string>();
+        using var d = DirAccess.Open(ThemeDir);
+        if (d != null)
+            foreach (var f in d.GetFiles())
+                if (f.EndsWith(".json") && !f.StartsWith("_")) _ids.Add(f[..^5]);
+        _ids.Sort(StringComparer.Ordinal);
+        return _ids;
+    }
+
+    public static ThemeKit Load(string id)
+    {
+        if (Cache.TryGetValue(id, out var t)) return t;
+        _baseObjects ??= JsonSerializer.Deserialize<Dictionary<string, ObjectArt>>(ReadText(ThemeDir + "_objects.json"), Json)!;
+        t = JsonSerializer.Deserialize<ThemeKit>(ReadText(ThemeDir + id + ".json"), Json)!;
+        t.Id = id;
+        foreach (var (k, v) in _baseObjects)
+            if (!t.Objects.ContainsKey(k)) t.Objects[k] = v;
+        Cache[id] = t;
+        return t;
+    }
+
+    /// <summary>Finds the theme for a map: exact id, then an alias, then the default for the map kind, then stone_dungeon.</summary>
+    public static ThemeKit For(string? theme, string? kind)
+    {
+        var ids = AllIds();
+        if (!string.IsNullOrEmpty(theme))
+        {
+            foreach (var id in ids) if (id == theme) return Load(id);
+            foreach (var id in ids) if (Load(id).Aliases.Contains(theme!)) return Load(id);
+        }
+        if (!string.IsNullOrEmpty(kind))
+            foreach (var id in ids) if (Load(id).Kinds.Contains(kind!)) return Load(id);
+        return Load("stone_dungeon");
+    }
+
+    /// <summary>Art for a surface name (a <c>Surface</c> enum name, "default", or "channel:&lt;Surface&gt;" for water beds).</summary>
+    public SurfaceArt SurfaceFor(string surfaceName)
+    {
+        if (surfaceName.StartsWith("channel:"))
+        {
+            if (Surfaces.TryGetValue("channel", out var c)) return c;
+            surfaceName = surfaceName["channel:".Length..];
+        }
+        return Surfaces.TryGetValue(surfaceName, out var s) ? s : Surfaces.TryGetValue("default", out var d) ? d : new SurfaceArt();
+    }
+
+    /// <summary>Resolves aliases. Returns null if the kind has no art entry at all.</summary>
+    public ObjectArt? ObjectFor(string kind)
+    {
+        for (int hop = 0; hop < 6; hop++)
+        {
+            if (!Objects.TryGetValue(kind, out var a)) return null;
+            if (string.IsNullOrEmpty(a.Alias)) return a;
+            kind = a.Alias!;
+        }
+        return null;
+    }
+}

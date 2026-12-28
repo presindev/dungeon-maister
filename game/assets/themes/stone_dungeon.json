@@ -1,0 +1,178 @@
+{
+ "aliases": [
+  "brick_dungeon",
+  "dwarven_halls",
+  "flooded_dungeon",
+  "brick_sewer",
+  "ancient_aqueduct",
+  "dwarven_mine"
+ ],
+ "kinds": [
+  "dungeon",
+  "sewer"
+ ],
+ "family": "built",
+ "surfaces": {
+  "WoodPlanks": {
+   "a": "planks_dark",
+   "scale": 3.2,
+   "macro": 0.18
+  },
+  "Carpet": {
+   "a": "fabric",
+   "scale": 1.6,
+   "tint": "#7a2a2a",
+   "macro": 0.1
+  },
+  "Dirt": {
+   "a": "dirt_dark",
+   "scale": 4,
+   "b": "gravel",
+   "blend": 0.25
+  },
+  "Mud": {
+   "a": "mud",
+   "scale": 4,
+   "wet": 0.6
+  },
+  "Sand": {
+   "a": "sand",
+   "scale": 4
+  },
+  "Gravel": {
+   "a": "gravel",
+   "scale": 4
+  },
+  "Moss": {
+   "a": "moss",
+   "scale": 3,
+   "tint": "#8a9a66",
+   "b": "forest_moss",
+   "b_scale": 3,
+   "b_tint": "#8f9870",
+   "blend": 0.45,
+   "normal": 1.5
+  },
+  "Rock": {
+   "a": "rock_dark",
+   "scale": 5
+  },
+  "Ash": {
+   "a": "dirt_dark",
+   "scale": 4,
+   "tint": "#55504c"
+  },
+  "Snow": {
+   "a": "snow",
+   "scale": 4
+  },
+  "Ice": {
+   "a": "snow",
+   "scale": 5,
+   "tint": "#a8d4ea",
+   "rough": 0.25
+  },
+  "Grass": {
+   "a": "grass_wild",
+   "scale": 4
+  },
+  "TallGrass": {
+   "a": "grass_wild",
+   "scale": 4
+  },
+  "Leaves": {
+   "a": "leaves",
+   "scale": 4
+  },
+  "Lava": {
+   "a": "rock_dark",
+   "scale": 4,
+   "tint": "#ff7a30",
+   "glow": 3.0,
+   "glow_tint": "#ff4a10"
+  },
+  "default": {
+   "a": "blocks",
+   "scale": 3.2,
+   "tint": "#b9b4ae",
+   "b": "mossy_blocks",
+   "b_scale": 4,
+   "b_tint": "#8f9484",
+   "blend": 0.2,
+   "wet": 0.22,
+   "macro": 0.3
+  },
+  "Stone": {
+   "a": "setts",
+   "scale": 3.5,
+   "tint": "#a6a29c",
+   "b": "mossy_blocks",
+   "b_scale": 4,
+   "b_tint": "#8f9484",
+   "blend": 0.2,
+   "wet": 0.25,
+   "macro": 0.3
+  },
+  "Flagstone": {
+   "a": "blocks",
+   "scale": 3.2,
+   "tint": "#b9b4ae",
+   "b": "mossy_blocks",
+   "b_scale": 4,
+   "b_tint": "#8f9484",
+   "blend": 0.2,
+   "wet": 0.22,
+   "macro": 0.3
+  },
+  "Cobble": {
+   "a": "cobble",
+   "scale": 4,
+   "b": "mossy_cobble",
+   "blend": 0.3,
+   "wet": 0.3
+  },
+  "channel": {
+   "a": "mossy_blocks",
+   "scale": 3.5,
+   "b": "moss",
+   "blend": 0.45,
+   "wet": 0.9,
+   "tint": "#9aa69a"
+  }
+ },
+ "wall": {
+  "a": "rough_wall",
+  "scale": 4.4,
+  "b": "mossy_blocks",
+  "b_scale": 4,
+  "b_tint": "#7f8674",
+  "blend": 0.22,
+  "blend_low": 0.8,
+  "macro": 0.3,
+  "height": 3.4,
+  "jitter": 0.04,
+  "bevel": 0.14,
+  "trim": true,
+  "tint": "#a8a49e"
+ },
+ "water": {
+  "shallow": "#3f8a80",
+  "deep": "#0b2a33",
+  "clarity": 2.0,
+  "murk": 0.3,
+  "caustics": 1.1,
+  "flow": [
+   0.1,
+   0.03
+  ],
+  "foam_amount": 0.12,
+  "foam": "#8fa4a4"
+ },
+ "env": {
+  "ambient": "#5c6676",
+  "ambient_energy": 0.4,
+  "fog_color": "#8a96ac",
+  "fog_density": 1.4,
+  "void": "#020304"
+ }
+}

@@ -1,0 +1,2 @@
+weathered_brown_planks — polyhaven — CC0 1.0 — https://polyhaven.com/a/weathered_brown_planks
+Resized to 1K; orm.jpg packs R=AO, G=roughness, B=displacement.

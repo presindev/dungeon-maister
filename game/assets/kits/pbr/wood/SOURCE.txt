@@ -1,0 +1,2 @@
+medieval_wood — polyhaven — CC0 1.0 — https://polyhaven.com/a/medieval_wood
+Resized to 1K; orm.jpg packs R=AO, G=roughness, B=displacement.

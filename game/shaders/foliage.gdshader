@@ -1,0 +1,53 @@
+// Leaves, grass, flowers, reeds: alpha-scissored cards with wind sway, softened normals and
+// back-lit translucency (light passing through thin leaves).
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx;
+
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 tint : source_color = vec3(1.0);
+uniform float alpha_cut = 0.45;
+uniform float use_vertex_color = 0.0;
+uniform vec2 wind_dir = vec2(0.8, 0.6);
+uniform float wind_strength = 0.12;
+uniform float wind_speed = 1.3;
+uniform float sway_scale = 0.3;      // 1 / height at which the sway is full
+uniform float flutter = 1.0;
+uniform vec3 backlight : source_color = vec3(0.45, 0.55, 0.15);
+uniform float normal_soften = 0.55;
+uniform float roughness = 0.8;
+uniform float hue_var = 0.12;
+
+varying float tone;
+
+void vertex() {
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 origin = MODEL_MATRIX[3].xyz;
+	float h = clamp(VERTEX.y * sway_scale, 0.0, 1.0);
+	h *= h;
+	float t = TIME * wind_speed;
+	float ph = origin.x * 0.31 + origin.z * 0.23;
+	float sway = sin(t + ph) * 0.6 + sin(t * 2.3 + ph * 1.7 + 1.3) * 0.28
+		+ sin(t * 5.1 + wp.x * 2.1 + wp.z * 1.7 + wp.y * 1.3) * 0.1 * flutter;
+	vec3 offs = vec3(wind_dir.x, 0.0, wind_dir.y) * sway * wind_strength * h;
+	offs.y = -abs(sway) * wind_strength * h * 0.25;
+	float s2 = dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
+	VERTEX += (vec4(offs, 0.0) * MODEL_MATRIX).xyz / max(s2, 0.0001);
+	tone = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+void fragment() {
+	vec4 t = texture(albedo_tex, UV);
+	vec3 c = t.rgb * tint;
+	c *= mix(vec3(1.0), COLOR.rgb, use_vertex_color);
+	c *= mix(vec3(1.0 - hue_var, 1.0 - hue_var * 0.5, 1.0 - hue_var), vec3(1.0 + hue_var, 1.0 + hue_var * 0.6, 1.0 - hue_var * 0.5), tone);
+	c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.8) * 0.9;
+	ALBEDO = c;
+	ALPHA = t.a;
+	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+	ROUGHNESS = roughness;
+	SPECULAR = 0.25;
+	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
+	NORMAL = normalize(mix(n, up, normal_soften));
+	BACKLIGHT = backlight * c * 2.0;
+}

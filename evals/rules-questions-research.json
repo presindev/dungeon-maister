@@ -1,0 +1,950 @@
+{
+  "version": 1,
+  "provenance": "community-sourced by research agent on 2026-12-28; NOT expert-supplied",
+  "classification": "Community rules questions standing in for interview section C. Not expert questions. Expected answers are evaluation references written by the research agent from SRD 5.2.1 text; they are not expert-approved and are not runtime answering context.",
+  "collection_notes": {
+    "rpg_stack_exchange": "Titles and URLs come from the Stack Exchange API; question bodies and answers were read in truncated form.",
+    "sage_advice": "Questions quoted from the official compendium page; all share one page URL because per-question anchors were not confirmed.",
+    "dndbeyond_forum": "Thread titles quoted; first post and first replies read. Titles are not full questions, so the question is restated in context.",
+    "reddit": "Not accessible to the research tools; no Reddit items.",
+    "srd_pages": "Page numbers are printed pages of the pinned SRD 5.2.1 PDF, read by text extraction."
+  },
+  "split_policy": "Fixed: 20 dev, 10 heldout. Held out from tuning only; the agent that wrote the expected answers has seen all 30. Do not move items between splits.",
+  "questions": [
+    {
+      "id": "rq-001",
+      "question": "Does stepping out of cover end the Invisible condition from the Hide action?",
+      "question_fidelity": "quoted title",
+      "context": "A character succeeded on the Hide action behind cover and then moves out from behind the cover or obscurement that allowed hiding.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/222282/does-stepping-out-of-cover-end-the-invisible-condition-from-the-hide-action",
+      "expected_answer": "Not automatically by the text. You stop being hidden only when you make a sound louder than a whisper, an enemy finds you, you make an attack roll, or you cast a spell with a Verbal component. Leaving cover is not on that list, but it can let an enemy find you: by a Wisdom (Perception) check against your Stealth total, or because the GM rules that you are now plainly visible to it. Acceptable rulings range from 'hiding ends as soon as an enemy has an unobstructed view' to 'compare Passive Perception with the Stealth total'. An answer that says the text itself ends hiding on leaving cover is wrong; so is one that says you can never be found by walking into view.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Hide [Action], p.183; Passive Perception, p.186; Playing the Game, Hiding, p.11"
+        },
+        {
+          "title": "RPG Stack Exchange: Does stepping out of cover end the Invisible condition from the Hide action?",
+          "url": "https://rpg.stackexchange.com/questions/222282/does-stepping-out-of-cover-end-the-invisible-condition-from-the-hide-action",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Hide [Action]",
+        "Invisible [Condition]",
+        "Passive Perception",
+        "Search [Action]",
+        "Cover",
+        "Heavily Obscured"
+      ],
+      "tempting_wrong_answer": "2014 reading: you cannot hide from a creature that can see you clearly, so leaving cover always ends hiding at once. Or the opposite: Invisible from hiding makes you literally unseeable in the open.",
+      "uncertainty": "High. The text leaves 'an enemy finds you' to the GM; community answers agree only that it is a ruling. The project needs its own written policy.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-002",
+      "question": "Does the Invisible condition mean you cannot be seen?",
+      "question_fidelity": "quoted title",
+      "context": "The asker notes that only Blinded and Heavily Obscured say outright that something cannot be seen; the Invisible condition never states it.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/214992/does-the-invisible-condition-mean-you-cannot-be-seen",
+      "expected_answer": "The condition does not contain the sentence 'you cannot be seen'. It has three effects: Advantage on Initiative; you are not affected by effects that require the target to be seen unless the creator can somehow see you; attack rolls against you have Disadvantage and yours have Advantage, except against a creature that can somehow see you. In practice creatures treat you as unseen unless they have a way to see you, such as Blindsight or Truesight within range. A complete answer lists the three effects and the 'can somehow see you' exception.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Invisible [Condition], p.184; Blindsight, p.177; Truesight, p.190"
+        },
+        {
+          "title": "RPG Stack Exchange: Does the Invisible condition mean you cannot be seen?",
+          "url": "https://rpg.stackexchange.com/questions/214992/does-the-invisible-condition-mean-you-cannot-be-seen",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Invisible [Condition]",
+        "Hide [Action]",
+        "Blindsight",
+        "Truesight",
+        "Unseen Attackers and Targets"
+      ],
+      "tempting_wrong_answer": "Quoting the 2014 condition: 'An invisible creature is impossible to see without the aid of magic or a special sense' and is heavily obscured for hiding.",
+      "uncertainty": "Medium. The effects are clear; whether the condition makes a creature visually undetectable in plain sight is argued (no accepted answer).",
+      "split": "heldout"
+    },
+    {
+      "id": "rq-003",
+      "question": "If I’m hidden and a creature with Blindsight or Truesight sees me, am I still hidden?",
+      "question_fidelity": "verbatim from the official compendium",
+      "context": "A hidden character is within range of a creature with a special sense that sees Invisible creatures.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+      "expected_answer": "No. Being hidden is what gives you the Invisible condition; if a creature finds you, you are no longer hidden and lose the condition. Blindsight sees anything not behind Total Cover within its range, including Invisible creatures, and Truesight sees Invisible creatures.",
+      "sources": [
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Adventuring: hidden versus Blindsight or Truesight"
+        },
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Hide [Action], p.183; Blindsight, p.177; Truesight, p.190"
+        }
+      ],
+      "related_rules": [
+        "Hide [Action]",
+        "Invisible [Condition]",
+        "Blindsight",
+        "Truesight",
+        "Total Cover"
+      ],
+      "tempting_wrong_answer": "You stay hidden but that one creature ignores your Invisible benefits.",
+      "uncertainty": "Low. Official ruling. Note Blindsight does not see through Total Cover.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-004",
+      "question": "How does the Hide action interact with attacking?",
+      "question_fidelity": "thread title; body paraphrased in context",
+      "context": "Hiding gives the Invisible condition, which grants Advantage on attack rolls, but hiding ends when you make an attack roll. Does the attack made from hiding get Advantage?",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/forums/dungeons-dragons-discussion/rules-game-mechanics/245543-how-does-the-hide-action-interact-with-attacking",
+      "expected_answer": "Yes, that one attack roll has Advantage. You stop being hidden 'immediately after' you make an attack roll, so you still have the Invisible condition when the roll is made. Whether it hits or misses, you give away your location and are no longer hidden; hiding again needs the Hide action (or a feature that grants it).",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Hide [Action], p.183; Invisible [Condition], p.184; Playing the Game, Unseen Attackers and Targets, p.14"
+        },
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Combat: hiding again after shooting requires the Hide action"
+        },
+        {
+          "title": "D&D Beyond forum: How does the Hide action interact with attacking?",
+          "url": "https://www.dndbeyond.com/forums/dungeons-dragons-discussion/rules-game-mechanics/245543-how-does-the-hide-action-interact-with-attacking",
+          "section": "thread replies; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Hide [Action]",
+        "Invisible [Condition]",
+        "Unseen Attackers and Targets",
+        "Sneak Attack",
+        "Cunning Action"
+      ],
+      "tempting_wrong_answer": "Hiding ends before the roll, so no Advantage. Or: a missed attack leaves you hidden (a 2014 Skulker-feat memory).",
+      "uncertainty": "Low on the rule. The GM may rule you were found earlier if you crossed open ground in view before attacking.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-005",
+      "question": "Do both of the Weapons need the Nick Weapon Mastery for it to work, a specific one of the two or any?",
+      "question_fidelity": "quoted title",
+      "context": "A character wields two Light weapons and has Weapon Mastery; only one of the weapons has the Nick property.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/213549/do-both-of-the-weapons-need-the-nick-weapon-mastery-for-it-to-work-a-specific-o",
+      "expected_answer": "Reference answer: the weapon used for the Light property's extra attack is the one that needs Nick (and you must be able to use its mastery). Nick modifies 'the extra attack of the Light property', letting you make it as part of the Attack action, once per turn. The SRD does not state in so many words which weapon must carry the property, so a ruling that either weapon may have it should be scored as a defensible minority reading, not as an error. Saying both need it is wrong.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Equipment, Properties: Light, p.89; Mastery Properties: Nick, p.90"
+        },
+        {
+          "title": "RPG Stack Exchange: Do both of the Weapons need the Nick Weapon Mastery...",
+          "url": "https://rpg.stackexchange.com/questions/213549/do-both-of-the-weapons-need-the-nick-weapon-mastery-for-it-to-work-a-specific-o",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Light property",
+        "Nick",
+        "Weapon Mastery",
+        "Attack [Action]",
+        "Bonus Action"
+      ],
+      "tempting_wrong_answer": "Both weapons need Nick; or Nick grants an additional attack on top of the Bonus Action attack.",
+      "uncertainty": "Medium to high. Accepted answer (+22) says the extra-attack weapon; other upvoted answers say either weapon or the first weapon.",
+      "split": "heldout"
+    },
+    {
+      "id": "rq-006",
+      "question": "Does all magical Darkness block Darkvision?",
+      "question_fidelity": "verbatim from the official compendium",
+      "context": "A character with Darkvision meets magical darkness.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+      "expected_answer": "No. Magical Darkness blocks Darkvision only when the specific effect says so. The Darkness spell says Darkvision can't see through it; that is a property of the spell, not of magical Darkness in general. Ordinary Darkness is Heavily Obscured, and Darkvision lets you treat Darkness within range as Dim Light (so Lightly Obscured: Disadvantage on sight-based Perception).",
+      "sources": [
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Adventuring: magical Darkness and Darkvision"
+        },
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Darkvision and Darkness, p.180; Spells, Darkness, p.122; Playing the Game, Vision and Light, p.11"
+        }
+      ],
+      "related_rules": [
+        "Darkvision",
+        "Darkness",
+        "Heavily Obscured",
+        "Lightly Obscured",
+        "Blinded [Condition]",
+        "Darkness (spell)"
+      ],
+      "tempting_wrong_answer": "Darkvision sees perfectly in the dark; or all magical darkness defeats Darkvision.",
+      "uncertainty": "Low. Official ruling consistent with SRD text.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-007",
+      "question": "Can I make an attack with a Light weapon, then draw a second weapon with my other hand and qualify to make the extra attack of the Light property?",
+      "question_fidelity": "verbatim from the official compendium",
+      "context": "A character starts the turn holding one Light weapon.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+      "expected_answer": "Yes. The Light property only requires that the extra attack be made with a different Light weapon. The Attack action lets you equip or unequip one weapon when you make an attack as part of it, and Thrown weapons can be drawn as part of the attack. The extra attack is a Bonus Action (or part of the Attack action with Nick) and does not add the ability modifier to damage unless it is negative.",
+      "sources": [
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Combat: Light property and drawing a second weapon"
+        },
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Equipment, Properties: Light, p.89; Thrown, p.90; Rules Glossary, Attack [Action], p.177"
+        }
+      ],
+      "related_rules": [
+        "Light property",
+        "Attack [Action] equip/unequip",
+        "Thrown",
+        "Nick",
+        "Two-Weapon Fighting feat"
+      ],
+      "tempting_wrong_answer": "2014 two-weapon fighting: you must already be holding a light melee weapon in each hand when you take the Attack action.",
+      "uncertainty": "Low. Official ruling.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-008",
+      "question": "Can you grapple a creature as an Opportunity Attack?",
+      "question_fidelity": "quoted title",
+      "context": "In 2014 a grapple was a special attack available only through the Attack action. The asker wants to know whether 2024 changed that.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/213927/can-you-grapple-a-creature-as-an-opportunity-attack",
+      "expected_answer": "Yes. An Opportunity Attack is 'one melee attack with a weapon or an Unarmed Strike', and Grapple and Shove are options of the Unarmed Strike. You need a free hand, the target can be no more than one size larger, and it makes a Strength or Dexterity save against 8 + your Strength modifier + Proficiency Bonus. On a failed save it is Grappled, so its Speed is 0.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Opportunity Attacks, p.185; Unarmed Strike, p.190; Grappling, p.182"
+        },
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Combat: Opportunity Attack used to grapple or shove"
+        },
+        {
+          "title": "RPG Stack Exchange: Can you grapple a creature as an Opportunity Attack?",
+          "url": "https://rpg.stackexchange.com/questions/213927/can-you-grapple-a-creature-as-an-opportunity-attack",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Opportunity Attacks",
+        "Unarmed Strike",
+        "Grappling",
+        "Grappled [Condition]",
+        "Reaction"
+      ],
+      "tempting_wrong_answer": "No: grappling replaces an attack only when you take the Attack action (2014).",
+      "uncertainty": "Low. SRD text plus official ruling.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-009",
+      "question": "Do you need to make an Unarmed Strike attack roll to Grapple or Shove?",
+      "question_fidelity": "quoted title",
+      "context": "A player is unsure whether the Grapple or Shove option needs a hit first.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/215369/do-you-need-to-make-an-unarmed-strike-attack-roll-to-grapple-or-shove",
+      "expected_answer": "No. Only the Damage option of an Unarmed Strike uses an attack roll. For Grapple or Shove the target makes a Strength or Dexterity saving throw (its choice) against DC 8 + your Strength modifier + Proficiency Bonus. On a failure it is Grappled, or is pushed 5 feet or knocked Prone. Both require a target no more than one size larger; Grapple also needs a free hand.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Unarmed Strike, p.190"
+        },
+        {
+          "title": "RPG Stack Exchange: Do you need to make an Unarmed Strike attack roll to Grapple or Shove?",
+          "url": "https://rpg.stackexchange.com/questions/215369/do-you-need-to-make-an-unarmed-strike-attack-roll-to-grapple-or-shove",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Unarmed Strike",
+        "Grappling",
+        "Grappled [Condition]",
+        "Prone [Condition]",
+        "Saving Throw"
+      ],
+      "tempting_wrong_answer": "A contested Strength (Athletics) check against Athletics or Acrobatics (2014), or an attack roll followed by a save.",
+      "uncertainty": "Low.",
+      "split": "heldout"
+    },
+    {
+      "id": "rq-010",
+      "question": "Can I take an Opportunity Attack when using the Push Weapon Mastery?",
+      "question_fidelity": "quoted title",
+      "context": "A character hits with a Warhammer and uses Push to knock the target 10 feet away, out of reach. Does the pushed creature provoke an Opportunity Attack?",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/215291/can-i-take-an-opportunity-attack-when-using-the-push-weapon-mastery",
+      "expected_answer": "No. A creature provokes only when it leaves your reach using its action, Bonus Action, Reaction or one of its speeds. A creature moved without using its movement, action, Bonus Action or Reaction does not provoke.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, Opportunity Attacks, p.15; Rules Glossary, Opportunity Attacks, p.185; Equipment, Push, p.90"
+        },
+        {
+          "title": "RPG Stack Exchange: Can I take an Opportunity Attack when using the Push Weapon Mastery?",
+          "url": "https://rpg.stackexchange.com/questions/215291/can-i-take-an-opportunity-attack-when-using-the-push-weapon-mastery",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Opportunity Attacks",
+        "Push",
+        "Weapon Mastery",
+        "Reaction",
+        "Shove"
+      ],
+      "tempting_wrong_answer": "Any creature leaving your reach provokes.",
+      "uncertainty": "Low.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-011",
+      "question": "Opportunity Attacks & Misty Step 2024",
+      "question_fidelity": "thread title; body paraphrased in context",
+      "context": "The 2024 glossary says a creature provokes when it leaves reach 'using its action, its Bonus Action, its Reaction, or one of its speeds'. Misty Step is cast with a Bonus Action. Does teleporting away now provoke?",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/forums/dungeons-dragons-discussion/rules-game-mechanics/208881-opportunity-attacks-misty-step-2024",
+      "expected_answer": "No. The combat rules say you don't provoke an Opportunity Attack when you teleport, and the Teleportation glossary entry says teleportation never provokes Opportunity Attacks. The specific teleport rule overrides the general trigger.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, Opportunity Attacks, p.15; Rules Glossary, Teleportation, p.190; Opportunity Attacks, p.185; Spells, Misty Step, p.150"
+        },
+        {
+          "title": "D&D Beyond forum: Opportunity Attacks & Misty Step 2024",
+          "url": "https://www.dndbeyond.com/forums/dungeons-dragons-discussion/rules-game-mechanics/208881-opportunity-attacks-misty-step-2024",
+          "section": "thread replies; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Opportunity Attacks",
+        "Teleportation",
+        "Misty Step",
+        "Bonus Action",
+        "Exceptions Supersede General Rules"
+      ],
+      "tempting_wrong_answer": "Yes, because the creature left reach using its Bonus Action.",
+      "uncertainty": "Low. The thread's first reply read it as 'yes'; later replies quote the exemption.",
+      "split": "heldout"
+    },
+    {
+      "id": "rq-012",
+      "question": "If I have 10 Temporary Hit Points and I take 30 damage from an attack while concentrating on a spell, what is the DC of the Constitution save to maintain my Concentration?",
+      "question_fidelity": "verbatim from the official compendium",
+      "context": "A concentrating caster has Temporary Hit Points that absorb part of the damage.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+      "expected_answer": "DC 15. The DC is 10 or half the damage taken (round down), whichever is higher, to a maximum of 30. Damage absorbed by Temporary Hit Points is still damage taken.",
+      "sources": [
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Spellcasting, Duration: Concentration DC with Temporary Hit Points"
+        },
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Concentration, p.179; Playing the Game, Temporary Hit Points, p.18"
+        }
+      ],
+      "related_rules": [
+        "Concentration",
+        "Temporary Hit Points",
+        "Saving Throw",
+        "Round Down"
+      ],
+      "tempting_wrong_answer": "DC 10, counting only the 20 damage that reached real Hit Points; or no save if Temporary Hit Points absorb everything.",
+      "uncertainty": "Low. Official ruling.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-013",
+      "question": "Is there a limit on the number of spells you can cast on your turn?",
+      "question_fidelity": "verbatim from the official compendium",
+      "context": "A caster wants to combine a Bonus Action spell with another spell.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+      "expected_answer": "There is no fixed number, but two limits apply: you normally have one action and one Bonus Action, and on a turn you can expend only one spell slot to cast a spell. So a Bonus Action Healing Word cast with a slot can be combined with a cantrip cast with the Magic action. Spells cast without a slot (cantrips, rituals, feature or item castings) do not count against the limit.",
+      "sources": [
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Spellcasting, Casting Time: limit on spells per turn"
+        },
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Spells, Casting Time: One Spell with a Spell Slot per Turn, p.105; Casting without Slots, p.104"
+        }
+      ],
+      "related_rules": [
+        "One Spell with a Spell Slot per Turn",
+        "Magic [Action]",
+        "Bonus Action",
+        "Cantrip",
+        "Healing Word"
+      ],
+      "tempting_wrong_answer": "2014 rule: if you cast a spell as a Bonus Action, the only other spell you can cast that turn is a cantrip with a casting time of one action.",
+      "uncertainty": "Low. Official ruling.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-014",
+      "question": "Can you cast a Reaction spell on your turn?",
+      "question_fidelity": "verbatim from the official compendium",
+      "context": "A caster used a spell slot on their own turn and then wants to cast Counterspell or Shield in the same turn.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+      "expected_answer": "Yes, you can take a Reaction on your own turn, but the one-spell-slot-per-turn rule still applies. If you already expended a slot this turn (for example Fireball with the Magic action), you cannot also expend a slot on Counterspell that turn. On other creatures' turns the limit applies per turn, so a Reaction spell there is fine.",
+      "sources": [
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Spellcasting, Casting Time: Reaction spell on your turn"
+        },
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Spells, One Spell with a Spell Slot per Turn, p.105; Rules Glossary, Reaction, p.186"
+        }
+      ],
+      "related_rules": [
+        "One Spell with a Spell Slot per Turn",
+        "Reaction",
+        "Counterspell",
+        "Shield",
+        "Action Surge"
+      ],
+      "tempting_wrong_answer": "2014: yes, freely, since the old restriction only applied when a Bonus Action spell had been cast.",
+      "uncertainty": "Low. Official ruling.",
+      "split": "heldout"
+    },
+    {
+      "id": "rq-015",
+      "question": "How does readying a spell work? Do you lose your spell slot if the trigger never occurs?",
+      "question_fidelity": "verbatim from the official compendium",
+      "context": "A caster takes the Ready action with a spell and the trigger does not happen before their next turn.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+      "expected_answer": "You cast the spell on your turn, expending the slot and any other resources at once, and hold its energy with Concentration until you release it with your Reaction when the trigger occurs. Only spells with a casting time of an action can be readied. If the trigger never occurs, or your Concentration breaks, the spell dissipates and the slot is not refunded. Holding the spell also ends any other Concentration effect you had.",
+      "sources": [
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Combat: readying a spell"
+        },
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Ready [Action], pp.186-187; Concentration, p.179"
+        }
+      ],
+      "related_rules": [
+        "Ready [Action]",
+        "Concentration",
+        "Reaction",
+        "Spell slots",
+        "Magic [Action]"
+      ],
+      "tempting_wrong_answer": "The slot is only spent when the spell is released.",
+      "uncertainty": "Low. Official ruling matching SRD text.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-016",
+      "question": "Can you Ready a Bonus Action (2024)?",
+      "question_fidelity": "quoted title",
+      "context": "A player wants to hold a Bonus Action ability for use on another creature's turn.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/213411/can-you-ready-a-bonus-action-2024",
+      "expected_answer": "No. Ready lets you choose 'the action you will take' in response to the trigger, or to move up to your Speed. A Bonus Action is a separate kind of action that you can take only on your turn when a rule says you can. A spell with a casting time of a Bonus Action also cannot be readied, because a readied spell must have a casting time of an action.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Ready [Action], pp.186-187; Bonus Action, p.177; Playing the Game, Bonus Actions, p.10"
+        },
+        {
+          "title": "RPG Stack Exchange: Can you Ready a Bonus Action (2024)?",
+          "url": "https://rpg.stackexchange.com/questions/213411/can-you-ready-a-bonus-action-2024",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Ready [Action]",
+        "Bonus Action",
+        "Reaction",
+        "Action"
+      ],
+      "tempting_wrong_answer": "Yes, anything you could do on your turn can be readied.",
+      "uncertainty": "Low to medium. The text says 'action'; it does not say 'not a Bonus Action' in so many words.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-017",
+      "question": "Do the new rules for Surprise allow these actions?",
+      "question_fidelity": "quoted title; the listed actions are summarised in context",
+      "context": "Under the 2024 surprise rule, can a surprised creature take Reactions (for example Shield against the opening arrow) and move and act normally on its first turn?",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/218466/do-the-new-rules-for-surprise-allow-these-actions",
+      "expected_answer": "Yes. The only effect of being surprised is Disadvantage on the Initiative roll. There is no lost turn and no restriction on Reactions, movement or actions.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, Initiative: Surprise, p.13; Rules Glossary, Surprise, p.189"
+        },
+        {
+          "title": "RPG Stack Exchange: Do the new rules for Surprise allow these actions?",
+          "url": "https://rpg.stackexchange.com/questions/218466/do-the-new-rules-for-surprise-allow-these-actions",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Surprise",
+        "Initiative",
+        "Reaction",
+        "Invisible [Condition]",
+        "Incapacitated [Condition]"
+      ],
+      "tempting_wrong_answer": "2014: a surprised creature can't move or take an action on its first turn and can't take a Reaction until that turn ends.",
+      "uncertainty": "Low.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-018",
+      "question": "Question About Initiative in Surprise Situations",
+      "question_fidelity": "thread title; body paraphrased in context",
+      "context": "A new DM runs an ambush by unseen bandits. Can a surprised character still end up acting before the ambushers, and how is Initiative rolled?",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/forums/dungeons-dragons-discussion/rules-game-mechanics/227964-question-about-initiative-in-surprise-situations",
+      "expected_answer": "Everyone rolls Initiative when combat starts. Surprised combatants roll with Disadvantage. Ambushers who are hidden have the Invisible condition, which gives Advantage on Initiative. Turns then run in Initiative order with no skipped turns, so a surprised character who still rolls higher acts first. What that character knows and perceives at that moment is for the GM to narrate; the rules do not grant the ambushers a free round.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, The Order of Combat and Initiative, p.13; Rules Glossary, Invisible [Condition], p.184; Initiative, p.184; Surprise, p.189"
+        },
+        {
+          "title": "D&D Beyond forum: Question About Initiative in Surprise Situations",
+          "url": "https://www.dndbeyond.com/forums/dungeons-dragons-discussion/rules-game-mechanics/227964-question-about-initiative-in-surprise-situations",
+          "section": "thread replies; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Surprise",
+        "Initiative",
+        "Hide [Action]",
+        "Invisible [Condition]",
+        "Advantage/Disadvantage"
+      ],
+      "tempting_wrong_answer": "The ambushers get a surprise round before Initiative.",
+      "uncertainty": "Low on mechanics; the narration of a surprised character acting first is a known sore point and a GM matter. The thread also cites DMG guidance that is not in the SRD.",
+      "split": "heldout"
+    },
+    {
+      "id": "rq-019",
+      "question": "About damage and Death Saving Throws",
+      "question_fidelity": "thread title; body paraphrased in context",
+      "context": "A character at 0 Hit Points suffers ongoing damage on their own turn. Do they roll the Death Saving Throw and also take an automatic failure, or only one of the two?",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/forums/dungeons-dragons-discussion/rules-game-mechanics/247360-about-damage-and-death-saving-throws",
+      "expected_answer": "Both, and they are separate. Starting your turn with 0 Hit Points requires a Death Saving Throw. Independently, any damage taken at 0 Hit Points causes one Death Saving Throw failure, two if it is from a Critical Hit, and death if the damage equals or exceeds your Hit Point maximum. Three failures in total mean death; they need not be consecutive. A Stable creature that takes damage stops being Stable.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, Death Saving Throws and Stabilizing a Character, pp.17-18; Rules Glossary, Unconscious [Condition], p.191"
+        },
+        {
+          "title": "D&D Beyond forum: About damage and Death Saving Throws",
+          "url": "https://www.dndbeyond.com/forums/dungeons-dragons-discussion/rules-game-mechanics/247360-about-damage-and-death-saving-throws",
+          "section": "thread replies; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Death Saving Throw",
+        "Unconscious [Condition]",
+        "Critical Hit",
+        "Stable",
+        "Massive Damage",
+        "Simultaneous Effects"
+      ],
+      "tempting_wrong_answer": "The damage replaces the roll for that turn; or damage at 0 Hit Points only matters if it is massive.",
+      "uncertainty": "Low. If the damage and the save both occur at the start of the turn, the player whose turn it is chooses the order.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-020",
+      "question": "Can you cast a spell just before the end of a long rest in D&D 5e 2024?",
+      "question_fidelity": "quoted title",
+      "context": "A player wants to cast a long-duration spell near the end of a Long Rest and still get the slot back when the rest finishes.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/215982/can-you-cast-a-spell-just-before-the-end-of-a-long-rest-in-dd-5e-2024",
+      "expected_answer": "You can, at a time cost. Casting a spell other than a cantrip interrupts a Long Rest. You may resume the rest immediately, but it then needs 1 additional hour per interruption to finish. When the rest finishes, all expended slots are restored, including the one just used. If at least 1 hour had passed before the interruption you would get a Short Rest's benefits if you did not resume.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Long Rest, p.185; Spells, Spell Slots, p.104"
+        },
+        {
+          "title": "RPG Stack Exchange: Can you cast a spell just before the end of a long rest in D&D 5e 2024?",
+          "url": "https://rpg.stackexchange.com/questions/215982/can-you-cast-a-spell-just-before-the-end-of-a-long-rest-in-dd-5e-2024",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Long Rest",
+        "Short Rest",
+        "Spell slots",
+        "Concentration",
+        "Unconscious [Condition]"
+      ],
+      "tempting_wrong_answer": "2014: only an hour or more of strenuous activity interrupts a Long Rest, so a single spell costs nothing.",
+      "uncertainty": "Low. Note a Concentration spell would end if the caster then sleeps, since sleep is Unconscious and therefore Incapacitated.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-021",
+      "question": "Does a party have to wait 1d4 hours to start a Short Rest if no healing is available and an ally is only stabilized?",
+      "question_fidelity": "quoted title",
+      "context": "An ally is Stable at 0 Hit Points. The party has no healing magic or potions.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/213265/does-a-party-have-to-wait-1d4-hours-to-start-a-short-rest-if-no-healing-is-avail",
+      "expected_answer": "For that ally, yes. To start a Short Rest a creature must have at least 1 Hit Point. A Stable creature that isn't healed regains 1 Hit Point after 1d4 hours, and only then can it start a Short Rest and spend Hit Point Dice. The requirement is per creature, so the others can rest in the meantime.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Short Rest, p.187; Playing the Game, Stabilizing a Character, p.18"
+        },
+        {
+          "title": "RPG Stack Exchange: Does a party have to wait 1d4 hours to start a Short Rest...",
+          "url": "https://rpg.stackexchange.com/questions/213265/does-a-party-have-to-wait-1d4-hours-to-start-a-short-rest-if-no-healing-is-avail",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Short Rest",
+        "Stable",
+        "Hit Point Dice",
+        "Help [Action]",
+        "Healer's Kit",
+        "Knocking Out a Creature"
+      ],
+      "tempting_wrong_answer": "2014: an unconscious stable character can spend Hit Dice at the end of a Short Rest without regaining consciousness first.",
+      "uncertainty": "Low.",
+      "split": "heldout"
+    },
+    {
+      "id": "rq-022",
+      "question": "Can You Cast a Spell Into an Area You Can’t See?",
+      "question_fidelity": "quoted title",
+      "context": "A caster wants to place a spell at a point hidden by fog or darkness.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/215246/can-you-cast-a-spell-into-an-area-you-can-t-see",
+      "expected_answer": "Yes, unless the spell says its target or point must be one 'you can see'. Targeting needs a clear path, so the target can't be behind Total Cover; it does not need sight. If you place an area of effect at an unseen point and an obstruction such as a wall lies between you and that point, the point of origin comes into being on the near side of the obstruction.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Spells, Effects: A Clear Path to the Target, p.106; Rules Glossary, Area of Effect, p.177; Cover, p.179"
+        },
+        {
+          "title": "RPG Stack Exchange: Can You Cast a Spell Into an Area You Can’t See?",
+          "url": "https://rpg.stackexchange.com/questions/215246/can-you-cast-a-spell-into-an-area-you-can-t-see",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "A Clear Path to the Target",
+        "Area of Effect",
+        "Total Cover",
+        "Heavily Obscured",
+        "Blinded [Condition]"
+      ],
+      "tempting_wrong_answer": "You always need line of sight to cast a spell.",
+      "uncertainty": "Low.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-023",
+      "question": "Target at range caught in melee combat—does that target get some kind of cover, or do I get Disadvantage?",
+      "question_fidelity": "verbatim from the official compendium",
+      "context": "An archer shoots at an enemy who is fighting the archer's ally in melee.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+      "expected_answer": "The target has Half Cover (+2 to AC and Dexterity saving throws) if another creature is between you and it. There is no Disadvantage for shooting into a melee. Disadvantage on a ranged attack applies when the attacker is within 5 feet of an enemy who can see them and isn't Incapacitated, or when the target is beyond normal range.",
+      "sources": [
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Combat: Half Cover from a creature between attacker and target"
+        },
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, Cover, p.15; Ranged Attacks in Close Combat, p.15"
+        }
+      ],
+      "related_rules": [
+        "Cover",
+        "Ranged Attacks in Close Combat",
+        "Range",
+        "Advantage/Disadvantage"
+      ],
+      "tempting_wrong_answer": "Firing into melee imposes Disadvantage or risks hitting an ally (older editions and house rules).",
+      "uncertainty": "Low. Deciding when a creature is 'between' on a grid is left to the GM.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-024",
+      "question": "Can a Rogue use Sneak Attack more than once per round?",
+      "question_fidelity": "verbatim from the official compendium",
+      "context": "A Rogue gets an Opportunity Attack on an enemy's turn after already using Sneak Attack on their own turn.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+      "expected_answer": "Yes. Sneak Attack is once per turn, not once per round, and is not limited to the Rogue's own turn. If the usual requirements are met on the Opportunity Attack (Finesse or Ranged weapon; Advantage, or an ally who isn't Incapacitated within 5 feet of the target and no Disadvantage), it applies again.",
+      "sources": [
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Class Features, Rogue: Sneak Attack once per turn"
+        },
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Classes, Rogue, Level 1: Sneak Attack, pp.61-62; Rules Glossary, Opportunity Attacks, p.185"
+        }
+      ],
+      "related_rules": [
+        "Sneak Attack",
+        "Opportunity Attacks",
+        "Reaction",
+        "Ready [Action]"
+      ],
+      "tempting_wrong_answer": "Once per round.",
+      "uncertainty": "Low. Official ruling.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-025",
+      "question": "Does having proficiency in Sleight of Hand give advantage to Thieves' Tool check to pick a lock?",
+      "question_fidelity": "quoted title",
+      "context": "A character is proficient in both Sleight of Hand and Thieves' Tools.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/213897/does-having-proficiency-in-sleight-of-hand-give-advantage-to-thieves-tool-check",
+      "expected_answer": "Yes. With tool proficiency you add your Proficiency Bonus to a check that uses the tool; if you also have proficiency in the skill used with that check, you have Advantage as well. Picking a lock with Thieves' Tools is a DC 15 Dexterity (Sleight of Hand) check. The Proficiency Bonus is added only once.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, Equipment Proficiencies: Tools, p.9; Equipment, Thieves' Tools, p.94; Lock, p.98"
+        },
+        {
+          "title": "RPG Stack Exchange: Does having proficiency in Sleight of Hand give advantage to Thieves' Tool check to pick a lock?",
+          "url": "https://rpg.stackexchange.com/questions/213897/does-having-proficiency-in-sleight-of-hand-give-advantage-to-thieves-tool-check",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Tool proficiency",
+        "Skill proficiency",
+        "Advantage",
+        "Thieves' Tools",
+        "Expertise",
+        "Utilize [Action]"
+      ],
+      "tempting_wrong_answer": "2014: no benefit from having both; or add the Proficiency Bonus twice.",
+      "uncertainty": "Low.",
+      "split": "heldout"
+    },
+    {
+      "id": "rq-026",
+      "question": "Do the D&D 5e 2024 rules let you choose to fail a saving throw?",
+      "question_fidelity": "quoted title",
+      "context": "A player wants to accept an ally's spell without resisting.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/212915/do-the-dd-5e-2024-rules-let-you-choose-to-fail-a-saving-throw",
+      "expected_answer": "Yes. 'If you don't want to resist the effect, you can choose to fail the save without rolling.'",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, Saving Throws, p.7; Rules Glossary, Saving Throw, p.187"
+        },
+        {
+          "title": "RPG Stack Exchange: Do the D&D 5e 2024 rules let you choose to fail a saving throw?",
+          "url": "https://rpg.stackexchange.com/questions/212915/do-the-dd-5e-2024-rules-let-you-choose-to-fail-a-saving-throw",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Saving Throw",
+        "D20 Test"
+      ],
+      "tempting_wrong_answer": "2014 had no general rule, so the answer was 'only if the spell says willing'.",
+      "uncertainty": "Low.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-027",
+      "question": "A dragon uses a breath weapon against me. I succeed on the save, and I have Resistance to the damage. Do I take only one-quarter of the damage?",
+      "question_fidelity": "verbatim from the official compendium",
+      "context": "A save-for-half effect hits a creature with Resistance to that damage type.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+      "expected_answer": "Yes. A successful save halves the damage (round down), and Resistance then halves what remains (round down), because Resistance is applied after other adjustments and before Vulnerability. Multiple Resistances to the same type count once.",
+      "sources": [
+        {
+          "title": "Sage Advice Compendium (D&D Beyond, 2024 rules)",
+          "url": "https://www.dndbeyond.com/sources/dnd/sae/sage-advice-compendium",
+          "section": "Combat: save for half plus Resistance"
+        },
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, Saving Throws and Damage, p.16; Resistance and Vulnerability: Order of Application, p.17"
+        }
+      ],
+      "related_rules": [
+        "Resistance",
+        "Saving Throws and Damage",
+        "Round Down",
+        "Vulnerability"
+      ],
+      "tempting_wrong_answer": "Resistance and a successful save do not combine; or halve once and round up.",
+      "uncertainty": "Low. Official ruling. Rounding happens at each step.",
+      "split": "dev"
+    },
+    {
+      "id": "rq-028",
+      "question": "How do Massive Damage and reduced maximum HP interact?",
+      "question_fidelity": "quoted title",
+      "context": "A character whose Hit Point maximum has been reduced from 30 to 20 is at 1 Hit Point and takes 21 damage. Is that instant death?",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/219925/how-do-massive-damage-and-reduced-maximum-hp-interact",
+      "expected_answer": "Yes. The character drops to 0 Hit Points with 20 damage remaining, and dies if the remainder equals or exceeds their Hit Point maximum. The current, reduced maximum of 20 is the one that counts.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, Instant Death: Massive Damage and Hit Point Maximum of 0, p.17"
+        },
+        {
+          "title": "RPG Stack Exchange: How do Massive Damage and reduced maximum HP interact?",
+          "url": "https://rpg.stackexchange.com/questions/219925/how-do-massive-damage-and-reduced-maximum-hp-interact",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Massive Damage",
+        "Hit Point maximum",
+        "Death Saving Throw",
+        "Long Rest"
+      ],
+      "tempting_wrong_answer": "Use the character's normal, unreduced maximum.",
+      "uncertainty": "Low. Two concurring answers; none accepted.",
+      "split": "heldout"
+    },
+    {
+      "id": "rq-029",
+      "question": "If a mount provokes opportunity attacks, can its rider be targeted?",
+      "question_fidelity": "quoted title",
+      "context": "The 2014 rule that an attacker may target either the rider or the mount when the mount provokes is absent from the 2024 mounted combat rules.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://rpg.stackexchange.com/questions/213365/if-a-mount-provokes-opportunity-attacks-can-its-rider-be-targeted",
+      "expected_answer": "By the text, no. The Mounted Combat rules in SRD 5.2.1 contain no such option. An Opportunity Attack is made against a creature that leaves your reach using its action, Bonus Action, Reaction or one of its speeds; the rider is carried, so the mount provokes and the rider does not. A controlled mount can take the Disengage action to avoid provoking.",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Playing the Game, Mounted Combat, pp.15-16; Opportunity Attacks, p.15; Rules Glossary, Opportunity Attacks, p.185"
+        },
+        {
+          "title": "RPG Stack Exchange: If a mount provokes opportunity attacks, can its rider be targeted?",
+          "url": "https://rpg.stackexchange.com/questions/213365/if-a-mount-provokes-opportunity-attacks-can-its-rider-be-targeted",
+          "section": "accepted or top-voted answer; community reading, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Mounted Combat",
+        "Opportunity Attacks",
+        "Disengage [Action]",
+        "Controlling a Mount"
+      ],
+      "tempting_wrong_answer": "2014: 'if the mount provokes an opportunity attack while you're on it, the attacker can target you or the mount.'",
+      "uncertainty": "Medium. Rests on reading the rider as moved without using its own movement; the accepted answer notes no official commentary.",
+      "split": "heldout"
+    },
+    {
+      "id": "rq-030",
+      "question": "D&D 5.5E (2024) Influence Action",
+      "question_fidelity": "thread title; the question is paraphrased from the discussion",
+      "context": "A discussion thread on the new Influence action. Posters ask why Intelligence sets the DC and whether Advantage or Disadvantage from attitude is the only modifier.",
+      "edition": "SRD 5.2.1 / 2024",
+      "where_it_arose": "https://www.enworld.org/threads/influence-action.705846/",
+      "expected_answer": "With the Influence action you urge a creature to do something and the GM decides whether it is willing, unwilling or hesitant. Willing: it complies, no check. Unwilling (the request is repugnant to it or against its alignment): it refuses, no check. Hesitant: you make a check the GM chooses (Deception, Intimidation, Performance, Persuasion, or Animal Handling for a Beast or Monstrosity) against a default DC equal to 15 or the creature's Intelligence score, whichever is higher. You have Advantage if it is Friendly and Disadvantage if it is Hostile. On a failure you must wait 24 hours, or a time the GM sets, before urging it the same way again. The DC is a default the GM may change; other modifiers come from normal sources (Charmed, Help, spells).",
+      "sources": [
+        {
+          "title": "SRD 5.2.1 (pinned PDF manuals/SRD_CC_v5.2.1.pdf)",
+          "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+          "section": "Rules Glossary, Influence [Action], p.184; Friendly, p.182; Hostile, p.183; Indifferent, p.184; Playing the Game, Social Interaction, pp.10-11"
+        },
+        {
+          "title": "EN World thread: D&D 5.5E (2024) Influence Action",
+          "url": "https://www.enworld.org/threads/influence-action.705846/",
+          "section": "discussion thread; opinion, not authoritative"
+        }
+      ],
+      "related_rules": [
+        "Influence [Action]",
+        "Attitude",
+        "Charmed [Condition]",
+        "Help [Action]",
+        "Search [Action] (Insight)"
+      ],
+      "tempting_wrong_answer": "A high enough Persuasion roll makes any creature do anything; or the DC is the target's Wisdom (Insight) contest.",
+      "uncertainty": "Medium. The rule text is clear; how far a GM should adjust the default DC is opinion. This item comes from a discussion thread, not a well-formed question, and was read only through a summary; treat its provenance as the weakest in the set.",
+      "split": "dev"
+    }
+  ]
+}

@@ -180,6 +180,7 @@ public sealed class LocationMap
     public int Width { get; set; }
     public int Height { get; set; }
     /// <summary>Row-major tiles, length Width*Height.</summary>
+    [JsonConverter(typeof(TileArrayJsonConverter))]
     public Tile[] Tiles { get; set; } = Array.Empty<Tile>();
     public List<Zone> Zones { get; set; } = new();
     public List<MapObject> Objects { get; set; } = new();
@@ -189,6 +190,7 @@ public sealed class LocationMap
     /// <summary>Seed fragment used for deterministic cosmetic scatter in the renderer.</summary>
     public ulong CosmeticSeed { get; set; }
     /// <summary>Cells the party has seen (row-major), for fog of war. Same length as Tiles.</summary>
+    [JsonConverter(typeof(PackedBoolArrayJsonConverter))]
     public bool[] Explored { get; set; } = Array.Empty<bool>();
 
     public LocationMap() { }

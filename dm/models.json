@@ -1,0 +1,75 @@
+{
+  // Model routing for Dungeon mAIster. Read by Dm.Core.Llm.ModelRoutingConfig (comments allowed).
+  // Each role lists providers in order of preference; the next one is used when the previous fails
+  // (rate limit, usage limit, not logged in, timeout, server down) and the answer is flagged from_fallback.
+  // Claude runs through the locally logged-in `claude` CLI on the owner's subscription. No API key is ever used.
+  // Measurements behind these defaults: docs/research/llm-provider-spike.md
+  "version": 1,
+  "default_role": "dm_turn",
+
+  "roles": {
+    // The turn plan: structured, streamed (narration first). ~10-15 s complete, first text after ~5-8 s.
+    "dm_turn": [
+      { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 75 },
+      { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "timeout_s": 45 },
+      { "provider": "ollama", "model": "qwen3:14b", "max_output_tokens": 900, "timeout_s": 120 }
+    ],
+
+    // Short reactive narration and major-NPC speech where first text within ~1.5 s matters more than depth.
+    "dm_fast": [
+      { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "timeout_s": 30 },
+      { "provider": "ollama", "model": "qwen3:14b", "timeout_s": 60 }
+    ],
+
+    // Campaign bible and other one-off generation; latency does not matter.
+    "bible": [
+      { "provider": "claude", "model": "opus", "effort": "high", "timeout_s": 600 },
+      { "provider": "claude", "model": "sonnet", "effort": "high", "timeout_s": 600 }
+    ],
+
+    // Minor NPC barks and short replies: local first (first word in ~0.3 s, whole bark in ~1 s when loaded).
+    "npc_minor": [
+      { "provider": "ollama", "model": "qwen3:14b", "max_output_tokens": 80, "temperature": 0.8, "timeout_s": 20 },
+      { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "timeout_s": 20 }
+    ],
+
+    // Background jobs: free and unlimited locally; Claude only if Ollama is down.
+    "summary": [
+      { "provider": "ollama", "model": "qwen3:14b", "timeout_s": 120 },
+      { "provider": "claude", "model": "haiku", "effort": "low", "timeout_s": 60 }
+    ],
+    "critic": [
+      { "provider": "ollama", "model": "qwen3:14b", "temperature": 0, "timeout_s": 120 },
+      { "provider": "claude", "model": "haiku", "effort": "low", "timeout_s": 60 }
+    ]
+  },
+
+  "embeddings": { "provider": "ollama", "model": "bge-m3" },
+
+  "claude": {
+    // null: first `claude` on PATH, then ~/.local/bin/claude.
+    "cli_path": null,
+    "default_model": "sonnet"
+  },
+
+  "ollama": {
+    "base_url": "http://127.0.0.1:11434",
+    "default_model": "qwen3:14b",
+    "keep_alive": "30m",
+    // One context size for every call to a model: changing it reloads the model (~7 s).
+    "num_ctx": 16384,
+    "embedding_model": "bge-m3"
+  },
+
+  // Seconds a provider is left alone after a failure.
+  "breaker": {
+    "rate_limited_s": 300,
+    "rate_limited_max_s": 21600,
+    "not_logged_in_s": 300,
+    "not_installed_s": 600,
+    "unavailable_s": 30,
+    "model_missing_s": 600,
+    "timeout_s": 60,
+    "timeouts_to_open": 2
+  }
+}

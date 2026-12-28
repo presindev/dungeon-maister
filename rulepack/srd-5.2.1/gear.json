@@ -1,0 +1,1908 @@
+[
+  {
+    "id": "acid",
+    "name": "Acid",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Adventuring Gear > Acid"
+    },
+    "kind": "gear",
+    "weight": 1,
+    "cost_gp": 25,
+    "description": "When you take the Attack action, you can replace one of your attacks with throwing a vial of Acid. Target one creature or object you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or take 2d6 Acid damage.",
+    "use": {
+      "cost": "action",
+      "target": "creature",
+      "consumed": true,
+      "effects": [
+        {
+          "type": "damage",
+          "dice": "2d6",
+          "damage_type": "acid",
+          "save": {
+            "ability": "dex",
+            "on_success": "none"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "alchemists_fire",
+    "name": "Alchemist's Fire",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Adventuring Gear > Alchemist's Fire"
+    },
+    "kind": "gear",
+    "weight": 1,
+    "cost_gp": 50,
+    "description": "When you take the Attack action, you can replace one of your attacks with throwing a flask of Alchemist's Fire. Target one creature or object you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or take 1d4 Fire damage and start burning (see \"Rules Glossary\"). Burning [Hazard]: A burning creature or object takes 1d4 Fire damage at the start of each of its turns. As an action, you can extinguish fire on yourself by giving yourself the Prone condition and rolling on the ground. The fire also goes out if it is doused, submerged, or suffocated.",
+    "use": {
+      "cost": "action",
+      "target": "creature",
+      "consumed": true,
+      "effects": [],
+      "handler": "alchemists_fire"
+    }
+  },
+  {
+    "id": "arrow",
+    "name": "Arrow",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Ammunition table"
+    },
+    "kind": "ammunition",
+    "weight": 0.05,
+    "cost_gp": 0.05,
+    "description": "Ammunition for a weapon with the Ammunition property (Shortbow, Longbow). Sold as Arrows: 20 for 1 GP, weighing 1 lb. in total; typically stored in a Quiver."
+  },
+  {
+    "id": "bolt",
+    "name": "Bolt",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Ammunition table"
+    },
+    "kind": "ammunition",
+    "weight": 0.075,
+    "cost_gp": 0.05,
+    "description": "Ammunition for a weapon with the Ammunition property (Light, Hand and Heavy Crossbows). Sold as Bolts: 20 for 1 GP, weighing 1 1/2 lb. in total; typically stored in a Crossbow Bolt Case."
+  },
+  {
+    "id": "firearm_bullet",
+    "name": "Firearm Bullet",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Ammunition table"
+    },
+    "kind": "ammunition",
+    "weight": 0.2,
+    "cost_gp": 0.3,
+    "description": "Ammunition for a weapon with the Ammunition property (Musket, Pistol). Sold as Bullets, Firearm: 10 for 3 GP, weighing 2 lb. in total; typically stored in a Pouch."
+  },
+  {
+    "id": "sling_bullet",
+    "name": "Sling Bullet",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Ammunition table"
+    },
+    "kind": "ammunition",
+    "weight": 0.075,
+    "cost_gp": 0.002,
+    "description": "Ammunition for a weapon with the Ammunition property (Sling). Sold as Bullets, Sling: 20 for 4 CP, weighing 1 1/2 lb. in total; typically stored in a Pouch."
+  },
+  {
+    "id": "needle",
+    "name": "Needle",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Ammunition table"
+    },
+    "kind": "ammunition",
+    "weight": 0.02,
+    "cost_gp": 0.02,
+    "description": "Ammunition for a weapon with the Ammunition property (Blowgun). Sold as Needles: 50 for 1 GP, weighing 1 lb. in total; typically stored in a Pouch."
+  },
+  {
+    "id": "antitoxin",
+    "name": "Antitoxin",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Antitoxin"
+    },
+    "kind": "potion",
+    "weight": 0,
+    "cost_gp": 50,
+    "description": "As a Bonus Action, you can drink a vial of Antitoxin to gain Advantage on saving throws to avoid or end the Poisoned condition for 1 hour.",
+    "use": {
+      "cost": "bonus",
+      "target": "self",
+      "consumed": true,
+      "effects": [
+        {
+          "type": "modify",
+          "duration": {
+            "unit": "hours",
+            "amount": 1
+          },
+          "modifiers": [
+            {
+              "stat": "save",
+              "adv": "advantage",
+              "condition": "poisoned",
+              "label": "Antitoxin"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "arcane_focus",
+    "name": "Arcane Focus",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Arcane Focus"
+    },
+    "kind": "focus",
+    "weight": 1,
+    "cost_gp": 10,
+    "description": "An Arcane Focus takes one of the forms in the Arcane Focuses table and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus. Forms: Crystal (1 lb., 10 GP), Orb (3 lb., 20 GP), Rod (2 lb., 10 GP), Staff (also a Quarterstaff; 4 lb., 5 GP), Wand (1 lb., 10 GP). Weight and cost recorded here are those of the Crystal."
+  },
+  {
+    "id": "backpack",
+    "name": "Backpack",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Backpack"
+    },
+    "kind": "container",
+    "weight": 5,
+    "cost_gp": 2,
+    "description": "A Backpack holds up to 30 pounds within 1 cubic foot. It can also serve as a saddlebag."
+  },
+  {
+    "id": "ball_bearings",
+    "name": "Ball Bearings",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Ball Bearings"
+    },
+    "kind": "gear",
+    "weight": 2,
+    "cost_gp": 1,
+    "description": "As a Utilize action, you can spill Ball Bearings from their pouch. They spread to cover a level, 10-foot-square area within 10 feet of yourself. A creature that enters this area for the first time on a turn must succeed on a DC 10 Dexterity saving throw or have the Prone condition. It takes 10 minutes to recover the Ball Bearings.",
+    "use": {
+      "cost": "action",
+      "target": "self",
+      "consumed": true,
+      "effects": [],
+      "handler": "ball_bearings"
+    }
+  },
+  {
+    "id": "barrel",
+    "name": "Barrel",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Barrel"
+    },
+    "kind": "container",
+    "weight": 70,
+    "cost_gp": 2,
+    "description": "A Barrel holds up to 40 gallons of liquid or up to 4 cubic feet of dry goods."
+  },
+  {
+    "id": "basket",
+    "name": "Basket",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Basket"
+    },
+    "kind": "container",
+    "weight": 2,
+    "cost_gp": 0.4,
+    "description": "A Basket holds up to 40 pounds within 2 cubic feet."
+  },
+  {
+    "id": "bedroll",
+    "name": "Bedroll",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Bedroll"
+    },
+    "kind": "gear",
+    "weight": 7,
+    "cost_gp": 1,
+    "description": "A Bedroll sleeps one Small or Medium creature. While in a Bedroll, you automatically succeed on saving throws against extreme cold (see \"Gameplay Toolbox\")."
+  },
+  {
+    "id": "bell",
+    "name": "Bell",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Bell"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 1,
+    "description": "When rung as a Utilize action, a Bell produces a sound that can be heard up to 60 feet away."
+  },
+  {
+    "id": "blanket",
+    "name": "Blanket",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Blanket"
+    },
+    "kind": "gear",
+    "weight": 3,
+    "cost_gp": 0.5,
+    "description": "While wrapped in a blanket, you have Advantage on saving throws against extreme cold (see \"Gameplay Toolbox\")."
+  },
+  {
+    "id": "block_and_tackle",
+    "name": "Block and Tackle",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Block and Tackle"
+    },
+    "kind": "gear",
+    "weight": 5,
+    "cost_gp": 1,
+    "description": "A Block and Tackle allows you to hoist up to four times the weight you can normally lift."
+  },
+  {
+    "id": "book",
+    "name": "Book",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Book"
+    },
+    "kind": "gear",
+    "weight": 5,
+    "cost_gp": 25,
+    "description": "A Book contains fiction or nonfiction. If you consult an accurate nonfiction Book about its topic, you gain a +5 bonus to Intelligence (Arcana, History, Nature, or Religion) checks you make about that topic."
+  },
+  {
+    "id": "glass_bottle",
+    "name": "Glass Bottle",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Bottle, Glass"
+    },
+    "kind": "container",
+    "weight": 2,
+    "cost_gp": 2,
+    "description": "A Glass Bottle holds up to 1 1/2 pints."
+  },
+  {
+    "id": "bucket",
+    "name": "Bucket",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Bucket"
+    },
+    "kind": "container",
+    "weight": 2,
+    "cost_gp": 0.05,
+    "description": "A Bucket holds up to half a cubic foot of contents."
+  },
+  {
+    "id": "burglars_pack",
+    "name": "Burglar's Pack",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Burglar's Pack"
+    },
+    "kind": "pack",
+    "weight": 42,
+    "cost_gp": 16,
+    "description": "A Burglar's Pack contains the following items: Backpack, Ball Bearings, Bell, 10 Candles, Crowbar, Hooded Lantern, 7 flasks of Oil, 5 days of Rations, Rope, Tinderbox, and Waterskin.",
+    "contents": [
+      {
+        "item": "backpack",
+        "qty": 1
+      },
+      {
+        "item": "ball_bearings",
+        "qty": 1
+      },
+      {
+        "item": "bell",
+        "qty": 1
+      },
+      {
+        "item": "candle",
+        "qty": 10
+      },
+      {
+        "item": "crowbar",
+        "qty": 1
+      },
+      {
+        "item": "lantern_hooded",
+        "qty": 1
+      },
+      {
+        "item": "oil",
+        "qty": 7
+      },
+      {
+        "item": "rations",
+        "qty": 5
+      },
+      {
+        "item": "rope",
+        "qty": 1
+      },
+      {
+        "item": "tinderbox",
+        "qty": 1
+      },
+      {
+        "item": "waterskin",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "id": "caltrops",
+    "name": "Caltrops",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Caltrops"
+    },
+    "kind": "gear",
+    "weight": 2,
+    "cost_gp": 1,
+    "description": "As a Utilize action, you can spread Caltrops from their bag to cover a 5-foot-square area within 5 feet of yourself. A creature that enters this area for the first time on a turn must succeed on a DC 15 Dexterity saving throw or take 1 Piercing damage and have its Speed reduced to 0 until the start of its next turn. It takes 10 minutes to recover the Caltrops.",
+    "use": {
+      "cost": "action",
+      "target": "self",
+      "consumed": true,
+      "effects": [],
+      "handler": "caltrops"
+    }
+  },
+  {
+    "id": "candle",
+    "name": "Candle",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Candle"
+    },
+    "kind": "light",
+    "weight": 0,
+    "cost_gp": 0.01,
+    "description": "For 1 hour, a lit Candle sheds Bright Light in a 5-foot radius and Dim Light for an additional 5 feet.",
+    "light": {
+      "bright": 5,
+      "dim": 5,
+      "minutes": 60
+    }
+  },
+  {
+    "id": "crossbow_bolt_case",
+    "name": "Crossbow Bolt Case",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Case, Crossbow Bolt"
+    },
+    "kind": "container",
+    "weight": 1,
+    "cost_gp": 1,
+    "description": "A Crossbow Bolt Case holds up to 20 Bolts."
+  },
+  {
+    "id": "map_or_scroll_case",
+    "name": "Map or Scroll Case",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Case, Map or Scroll"
+    },
+    "kind": "container",
+    "weight": 1,
+    "cost_gp": 1,
+    "description": "A Map or Scroll Case holds up to 10 sheets of paper or 5 sheets of parchment."
+  },
+  {
+    "id": "chain",
+    "name": "Chain",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 96,
+      "section": "Equipment > Adventuring Gear > Chain"
+    },
+    "kind": "gear",
+    "weight": 10,
+    "cost_gp": 5,
+    "description": "As a Utilize action, you can wrap a Chain around an unwilling creature within 5 feet of yourself that has the Grappled, Incapacitated, or Restrained condition if you succeed on a DC 13 Strength (Athletics) check. If the creature's legs are bound, the creature has the Restrained condition until it escapes. Escaping the Chain requires the creature to make a successful DC 18 Dexterity (Acrobatics) check as an action. Bursting the Chain requires a successful DC 20 Strength (Athletics) check as an action.",
+    "use": {
+      "cost": "action",
+      "target": "creature",
+      "consumed": false,
+      "effects": [],
+      "handler": "chain"
+    }
+  },
+  {
+    "id": "chest",
+    "name": "Chest",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Chest"
+    },
+    "kind": "container",
+    "weight": 25,
+    "cost_gp": 5,
+    "description": "A Chest holds up to 12 cubic feet of contents."
+  },
+  {
+    "id": "climbers_kit",
+    "name": "Climber's Kit",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Climber's Kit"
+    },
+    "kind": "kit",
+    "weight": 12,
+    "cost_gp": 25,
+    "description": "A Climber's Kit includes boot tips, gloves, pitons, and a harness. As a Utilize action, you can use the Climber's Kit to anchor yourself; when you do, you can't fall more than 25 feet from the anchor point, and you can't move more than 25 feet from there without undoing the anchor as a Bonus Action."
+  },
+  {
+    "id": "fine_clothes",
+    "name": "Fine Clothes",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Clothes, Fine"
+    },
+    "kind": "clothing",
+    "weight": 6,
+    "cost_gp": 15,
+    "description": "Fine Clothes are made of expensive fabrics and adorned with expertly crafted details. Some events and locations admit only people wearing these clothes."
+  },
+  {
+    "id": "travelers_clothes",
+    "name": "Traveler's Clothes",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Clothes, Traveler's"
+    },
+    "kind": "clothing",
+    "weight": 4,
+    "cost_gp": 2,
+    "description": "Traveler's Clothes are resilient garments designed for travel in various environments."
+  },
+  {
+    "id": "component_pouch",
+    "name": "Component Pouch",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Component Pouch"
+    },
+    "kind": "focus",
+    "weight": 2,
+    "cost_gp": 25,
+    "description": "A Component Pouch is watertight and filled with compartments that hold all the free Material components of your spells."
+  },
+  {
+    "id": "costume",
+    "name": "Costume",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Costume"
+    },
+    "kind": "clothing",
+    "weight": 4,
+    "cost_gp": 5,
+    "description": "While wearing a Costume, you have Advantage on any ability check you make to impersonate the person or type of person it represents."
+  },
+  {
+    "id": "crowbar",
+    "name": "Crowbar",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Crowbar"
+    },
+    "kind": "gear",
+    "weight": 5,
+    "cost_gp": 2,
+    "description": "Using a Crowbar gives you Advantage on Strength checks where the Crowbar's leverage can be applied."
+  },
+  {
+    "id": "diplomats_pack",
+    "name": "Diplomat's Pack",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Diplomat's Pack"
+    },
+    "kind": "pack",
+    "weight": 39,
+    "cost_gp": 39,
+    "description": "A Diplomat's Pack contains the following items: Chest, Fine Clothes, Ink, 5 Ink Pens, Lamp, 2 Map or Scroll Cases, 4 flasks of Oil, 5 sheets of Paper, 5 sheets of Parchment, Perfume, and Tinderbox.",
+    "contents": [
+      {
+        "item": "chest",
+        "qty": 1
+      },
+      {
+        "item": "fine_clothes",
+        "qty": 1
+      },
+      {
+        "item": "ink",
+        "qty": 1
+      },
+      {
+        "item": "ink_pen",
+        "qty": 5
+      },
+      {
+        "item": "lamp",
+        "qty": 1
+      },
+      {
+        "item": "map_or_scroll_case",
+        "qty": 2
+      },
+      {
+        "item": "oil",
+        "qty": 4
+      },
+      {
+        "item": "paper",
+        "qty": 5
+      },
+      {
+        "item": "parchment",
+        "qty": 5
+      },
+      {
+        "item": "perfume",
+        "qty": 1
+      },
+      {
+        "item": "tinderbox",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "id": "druidic_focus",
+    "name": "Druidic Focus",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Druidic Focus"
+    },
+    "kind": "focus",
+    "weight": 0,
+    "cost_gp": 1,
+    "description": "A Druidic Focus takes one of the forms in the Druidic Focuses table and is carved, tied with ribbon, or painted to channel primal magic. A Druid or Ranger can use such an object as a Spellcasting Focus. Forms: Sprig of mistletoe (no weight, 1 GP), Wooden staff (also a Quarterstaff; 4 lb., 5 GP), Yew wand (1 lb., 10 GP). Weight and cost recorded here are those of the Sprig of mistletoe."
+  },
+  {
+    "id": "dungeoneers_pack",
+    "name": "Dungeoneer's Pack",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Dungeoneer's Pack"
+    },
+    "kind": "pack",
+    "weight": 55,
+    "cost_gp": 12,
+    "description": "A Dungeoneer's Pack contains the following items: Backpack, Caltrops, Crowbar, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, 10 Torches, and Waterskin.",
+    "contents": [
+      {
+        "item": "backpack",
+        "qty": 1
+      },
+      {
+        "item": "caltrops",
+        "qty": 1
+      },
+      {
+        "item": "crowbar",
+        "qty": 1
+      },
+      {
+        "item": "oil",
+        "qty": 2
+      },
+      {
+        "item": "rations",
+        "qty": 10
+      },
+      {
+        "item": "rope",
+        "qty": 1
+      },
+      {
+        "item": "tinderbox",
+        "qty": 1
+      },
+      {
+        "item": "torch",
+        "qty": 10
+      },
+      {
+        "item": "waterskin",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "id": "entertainers_pack",
+    "name": "Entertainer's Pack",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Entertainer's Pack"
+    },
+    "kind": "pack",
+    "weight": 58.5,
+    "cost_gp": 40,
+    "description": "An Entertainer's Pack contains the following items: Backpack, Bedroll, Bell, Bullseye Lantern, 3 Costumes, Mirror, 8 flasks of Oil, 9 days of Rations, Tinderbox, and Waterskin.",
+    "contents": [
+      {
+        "item": "backpack",
+        "qty": 1
+      },
+      {
+        "item": "bedroll",
+        "qty": 1
+      },
+      {
+        "item": "bell",
+        "qty": 1
+      },
+      {
+        "item": "lantern_bullseye",
+        "qty": 1
+      },
+      {
+        "item": "costume",
+        "qty": 3
+      },
+      {
+        "item": "mirror",
+        "qty": 1
+      },
+      {
+        "item": "oil",
+        "qty": 8
+      },
+      {
+        "item": "rations",
+        "qty": 9
+      },
+      {
+        "item": "tinderbox",
+        "qty": 1
+      },
+      {
+        "item": "waterskin",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "id": "explorers_pack",
+    "name": "Explorer's Pack",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Explorer's Pack"
+    },
+    "kind": "pack",
+    "weight": 55,
+    "cost_gp": 10,
+    "description": "An Explorer's Pack contains the following items: Backpack, Bedroll, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, 10 Torches, and Waterskin.",
+    "contents": [
+      {
+        "item": "backpack",
+        "qty": 1
+      },
+      {
+        "item": "bedroll",
+        "qty": 1
+      },
+      {
+        "item": "oil",
+        "qty": 2
+      },
+      {
+        "item": "rations",
+        "qty": 10
+      },
+      {
+        "item": "rope",
+        "qty": 1
+      },
+      {
+        "item": "tinderbox",
+        "qty": 1
+      },
+      {
+        "item": "torch",
+        "qty": 10
+      },
+      {
+        "item": "waterskin",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "id": "flask",
+    "name": "Flask",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Flask"
+    },
+    "kind": "container",
+    "weight": 1,
+    "cost_gp": 0.02,
+    "description": "A Flask holds up to 1 pint."
+  },
+  {
+    "id": "grappling_hook",
+    "name": "Grappling Hook",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Grappling Hook"
+    },
+    "kind": "gear",
+    "weight": 4,
+    "cost_gp": 2,
+    "description": "As a Utilize action, you can throw the Grappling Hook at a railing, a ledge, or another catch within 50 feet of yourself, and the hook catches on if you succeed on a DC 13 Dexterity (Acrobatics) check. If you tied a Rope to the hook, you can then climb it."
+  },
+  {
+    "id": "healers_kit",
+    "name": "Healer's Kit",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Healer's Kit"
+    },
+    "kind": "kit",
+    "weight": 3,
+    "cost_gp": 5,
+    "description": "A Healer's Kit has ten uses. As a Utilize action, you can expend one of its uses to stabilize an Unconscious creature that has 0 Hit Points without needing to make a Wisdom (Medicine) check.",
+    "use": {
+      "cost": "action",
+      "target": "creature",
+      "consumed": false,
+      "effects": [],
+      "handler": "healers_kit"
+    }
+  },
+  {
+    "id": "holy_symbol",
+    "name": "Holy Symbol",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Holy Symbol"
+    },
+    "kind": "focus",
+    "weight": 1,
+    "cost_gp": 5,
+    "description": "A Holy Symbol takes one of the forms in the Holy Symbol table and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus. The table indicates whether a Holy Symbol needs to be held, worn, or borne on fabric (such as a tabard or banner) or a Shield. Forms: Amulet (worn or held; 1 lb., 5 GP), Emblem (borne on fabric or a Shield; no weight, 5 GP), Reliquary (held; 2 lb., 5 GP). Weight recorded here is that of the Amulet."
+  },
+  {
+    "id": "holy_water",
+    "name": "Holy Water",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Holy Water"
+    },
+    "kind": "gear",
+    "weight": 1,
+    "cost_gp": 25,
+    "description": "When you take the Attack action, you can replace one of your attacks with throwing a flask of Holy Water. Target one creature you can see within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or take 2d8 Radiant damage if it is a Fiend or an Undead.",
+    "use": {
+      "cost": "action",
+      "target": "creature",
+      "consumed": true,
+      "effects": [
+        {
+          "type": "damage",
+          "dice": "2d8",
+          "damage_type": "radiant",
+          "save": {
+            "ability": "dex",
+            "on_success": "none"
+          },
+          "creature_types": [
+            "fiend",
+            "undead"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "hunting_trap",
+    "name": "Hunting Trap",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 97,
+      "section": "Equipment > Adventuring Gear > Hunting Trap"
+    },
+    "kind": "gear",
+    "weight": 25,
+    "cost_gp": 5,
+    "description": "As a Utilize action, you can set a Hunting Trap, which is a sawtooth steel ring that snaps shut when a creature steps on a pressure plate in the center. The trap is affixed by a heavy chain to an immobile object, such as a tree or a spike driven into the ground. A creature that steps on the plate must succeed on a DC 13 Dexterity saving throw or take 1d4 Piercing damage and have its Speed reduced to 0 until the start of its next turn. Thereafter, until the creature breaks free of the trap, its movement is limited by the length of the chain (typically 3 feet). A creature can use its action to make a DC 13 Strength (Athletics) check, freeing itself or another creature within its reach on a success. Each failed check deals 1 Piercing damage to the trapped creature."
+  },
+  {
+    "id": "ink",
+    "name": "Ink",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Ink"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 10,
+    "description": "Ink comes in a 1-ounce bottle, which provides enough ink to write about 500 pages."
+  },
+  {
+    "id": "ink_pen",
+    "name": "Ink Pen",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Ink Pen"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 0.02,
+    "description": "Using Ink, an Ink Pen is used to write or draw."
+  },
+  {
+    "id": "jug",
+    "name": "Jug",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Jug"
+    },
+    "kind": "container",
+    "weight": 4,
+    "cost_gp": 0.02,
+    "description": "A Jug holds up to 1 gallon."
+  },
+  {
+    "id": "ladder",
+    "name": "Ladder",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Ladder"
+    },
+    "kind": "gear",
+    "weight": 25,
+    "cost_gp": 0.1,
+    "description": "A Ladder is 10 feet tall. You must climb to move up or down it."
+  },
+  {
+    "id": "lamp",
+    "name": "Lamp",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Lamp"
+    },
+    "kind": "light",
+    "weight": 1,
+    "cost_gp": 0.5,
+    "description": "A Lamp burns Oil as fuel to cast Bright Light in a 15-foot radius and Dim Light for an additional 30 feet. Once lit, a flask of Oil burns for 6 hours in a Lamp or Lantern.",
+    "light": {
+      "bright": 15,
+      "dim": 30,
+      "minutes": 360
+    }
+  },
+  {
+    "id": "lantern_bullseye",
+    "name": "Bullseye Lantern",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Lantern, Bullseye"
+    },
+    "kind": "light",
+    "weight": 2,
+    "cost_gp": 10,
+    "description": "A Bullseye Lantern burns Oil as fuel to cast Bright Light in a 60-foot Cone and Dim Light for an additional 60 feet. Once lit, a flask of Oil burns for 6 hours in a Lamp or Lantern.",
+    "light": {
+      "bright": 60,
+      "dim": 60,
+      "minutes": 360
+    }
+  },
+  {
+    "id": "lantern_hooded",
+    "name": "Hooded Lantern",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Lantern, Hooded"
+    },
+    "kind": "light",
+    "weight": 2,
+    "cost_gp": 5,
+    "description": "A Hooded Lantern burns Oil as fuel to cast Bright Light in a 30-foot radius and Dim Light for an additional 30 feet. As a Bonus Action, you can lower the hood, reducing the light to Dim Light in a 5-foot radius, or raise it again. Once lit, a flask of Oil burns for 6 hours in a Lamp or Lantern.",
+    "light": {
+      "bright": 30,
+      "dim": 30,
+      "minutes": 360
+    }
+  },
+  {
+    "id": "lock",
+    "name": "Lock",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Lock"
+    },
+    "kind": "gear",
+    "weight": 1,
+    "cost_gp": 10,
+    "description": "A Lock comes with a key. Without the key, a creature can use Thieves' Tools to pick this Lock with a successful DC 15 Dexterity (Sleight of Hand) check."
+  },
+  {
+    "id": "magnifying_glass",
+    "name": "Magnifying Glass",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Magnifying Glass"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 100,
+    "description": "A Magnifying Glass grants Advantage on any ability check made to appraise or inspect a highly detailed item. Lighting a fire with a Magnifying Glass requires light as bright as sunlight to focus, tinder to ignite, and about 5 minutes for the fire to ignite."
+  },
+  {
+    "id": "manacles",
+    "name": "Manacles",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Manacles"
+    },
+    "kind": "gear",
+    "weight": 6,
+    "cost_gp": 2,
+    "description": "As a Utilize action, you can use Manacles to bind an unwilling Small or Medium creature within 5 feet of yourself that has the Grappled, Incapacitated, or Restrained condition if you succeed on a DC 13 Dexterity (Sleight of Hand) check. While bound, a creature has Disadvantage on attack rolls, and the creature is Restrained if the Manacles are attached to a chain or hook that is fixed in place. Escaping the Manacles requires a successful DC 20 Dexterity (Sleight of Hand) check as an action. Bursting them requires a successful DC 25 Strength (Athletics) check as an action. Each set of Manacles comes with a key. Without the key, a creature can use Thieves' Tools to pick the Manacles' lock with a successful DC 15 Dexterity (Sleight of Hand) check.",
+    "use": {
+      "cost": "action",
+      "target": "creature",
+      "consumed": false,
+      "effects": [],
+      "handler": "manacles"
+    }
+  },
+  {
+    "id": "map",
+    "name": "Map",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Map"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 1,
+    "description": "If you consult an accurate Map, you gain a +5 bonus to Wisdom (Survival) checks you make to find your way in the place represented on it."
+  },
+  {
+    "id": "mirror",
+    "name": "Mirror",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Mirror"
+    },
+    "kind": "gear",
+    "weight": 0.5,
+    "cost_gp": 5,
+    "description": "A handheld steel Mirror is useful for personal cosmetics but also for peeking around corners and reflecting light as a signal."
+  },
+  {
+    "id": "net",
+    "name": "Net",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Net"
+    },
+    "kind": "gear",
+    "weight": 3,
+    "cost_gp": 1,
+    "description": "When you take the Attack action, you can replace one of your attacks with throwing a Net. Target a creature you can see within 15 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or have the Restrained condition until it escapes. The target succeeds automatically if it is Huge or larger. To escape, the target or a creature within 5 feet of it must take an action to make a DC 10 Strength (Athletics) check, freeing the Restrained creature on a success. Destroying the Net (AC 10; 5 HP; Immunity to Bludgeoning, Poison, and Psychic damage) also frees the target, ending the effect.",
+    "use": {
+      "cost": "action",
+      "target": "creature",
+      "consumed": true,
+      "effects": [],
+      "handler": "net"
+    }
+  },
+  {
+    "id": "oil",
+    "name": "Oil",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 98,
+      "section": "Equipment > Adventuring Gear > Oil"
+    },
+    "kind": "gear",
+    "weight": 1,
+    "cost_gp": 0.1,
+    "description": "You can douse a creature, object, or space with Oil or use it as fuel, as detailed below. Dousing a Creature or an Object. When you take the Attack action, you can replace one of your attacks with throwing an Oil flask. Target one creature or object within 20 feet of yourself. The target must succeed on a Dexterity saving throw (DC 8 plus your Dexterity modifier and Proficiency Bonus) or be covered in oil. If the target takes Fire damage before the oil dries (after 1 minute), the target takes an extra 5 Fire damage from burning oil. Dousing a Space. You can take the Utilize action to pour an Oil flask on level ground to cover a 5-foot-square area within 5 feet of yourself. If lit, the oil burns until the end of the turn 2 rounds from when the oil was lit (or 12 seconds) and deals 5 Fire damage to any creature that enters the area or ends its turn there. A creature can take this damage only once per turn. Fuel. Oil serves as fuel for Lamps and Lanterns. Once lit, a flask of Oil burns for 6 hours in a Lamp or Lantern. That duration doesn't need to be consecutive; you can extinguish the burning Oil (as a Utilize action) and rekindle it again until it has burned for a total of 6 hours.",
+    "use": {
+      "cost": "action",
+      "target": "creature",
+      "consumed": true,
+      "effects": [],
+      "handler": "oil"
+    }
+  },
+  {
+    "id": "paper",
+    "name": "Paper",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Paper"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 0.2,
+    "description": "One sheet of Paper can hold about 250 handwritten words."
+  },
+  {
+    "id": "parchment",
+    "name": "Parchment",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Parchment"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 0.1,
+    "description": "One sheet of Parchment can hold about 250 handwritten words."
+  },
+  {
+    "id": "perfume",
+    "name": "Perfume",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Perfume"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 5,
+    "description": "Perfume comes in a 4-ounce vial. For 1 hour after applying Perfume to yourself, you have Advantage on Charisma (Persuasion) checks made to influence an Indifferent Humanoid within 5 feet of yourself."
+  },
+  {
+    "id": "basic_poison",
+    "name": "Basic Poison",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Poison, Basic"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 100,
+    "description": "As a Bonus Action, you can use a vial of Basic Poison to coat one weapon or up to three pieces of ammunition. A creature that takes Piercing or Slashing damage from the poisoned weapon or ammunition takes an extra 1d4 Poison damage. Once applied, the poison retains potency for 1 minute or until its damage is dealt, whichever comes first.",
+    "use": {
+      "cost": "bonus",
+      "target": "self",
+      "consumed": true,
+      "effects": [],
+      "handler": "basic_poison"
+    }
+  },
+  {
+    "id": "pole",
+    "name": "Pole",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Pole"
+    },
+    "kind": "gear",
+    "weight": 7,
+    "cost_gp": 0.05,
+    "description": "A Pole is 10 feet long. You can use it to touch something up to 10 feet away. If you must make a Strength (Athletics) check as part of a High or Long Jump, you can use the Pole to vault, giving yourself Advantage on the check."
+  },
+  {
+    "id": "iron_pot",
+    "name": "Iron Pot",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Pot, Iron"
+    },
+    "kind": "container",
+    "weight": 10,
+    "cost_gp": 2,
+    "description": "An Iron Pot holds up to 1 gallon."
+  },
+  {
+    "id": "potion_of_healing",
+    "name": "Potion of Healing",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Potion of Healing"
+    },
+    "kind": "potion",
+    "weight": 0.5,
+    "cost_gp": 50,
+    "description": "This potion is a magic item. As a Bonus Action, you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks the magical red fluid in this vial regains 2d4 + 2 Hit Points.",
+    "use": {
+      "cost": "bonus",
+      "target": "creature",
+      "consumed": true,
+      "effects": [
+        {
+          "type": "heal",
+          "dice": "2d4+2"
+        }
+      ]
+    }
+  },
+  {
+    "id": "potion_of_healing_greater",
+    "name": "Potion of Healing (greater)",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 236,
+      "section": "Magic Items A-Z > Potions of Healing"
+    },
+    "kind": "potion",
+    "weight": 0.5,
+    "cost_gp": 200,
+    "description": "Potion, Uncommon. You regain Hit Points when you drink this potion: 4d4 + 4. Whatever its potency, the potion's red liquid glimmers when agitated. Drinking a potion or administering it to another creature requires a Bonus Action (Magic Items > Potions, p.204). Value: Uncommon 400 GP, halved for a consumable item (p.206); weight assumed equal to the Potion of Healing in the Adventuring Gear table.",
+    "use": {
+      "cost": "bonus",
+      "target": "creature",
+      "consumed": true,
+      "effects": [
+        {
+          "type": "heal",
+          "dice": "4d4+4"
+        }
+      ]
+    }
+  },
+  {
+    "id": "pouch",
+    "name": "Pouch",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Pouch"
+    },
+    "kind": "container",
+    "weight": 1,
+    "cost_gp": 0.5,
+    "description": "A Pouch holds up to 6 pounds within one-fifth of a cubic foot."
+  },
+  {
+    "id": "priests_pack",
+    "name": "Priest's Pack",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Priest's Pack"
+    },
+    "kind": "pack",
+    "weight": 29,
+    "cost_gp": 33,
+    "description": "A Priest's Pack contains the following items: Backpack, Blanket, Holy Water, Lamp, 7 days of Rations, Robe, and Tinderbox.",
+    "contents": [
+      {
+        "item": "backpack",
+        "qty": 1
+      },
+      {
+        "item": "blanket",
+        "qty": 1
+      },
+      {
+        "item": "holy_water",
+        "qty": 1
+      },
+      {
+        "item": "lamp",
+        "qty": 1
+      },
+      {
+        "item": "rations",
+        "qty": 7
+      },
+      {
+        "item": "robe",
+        "qty": 1
+      },
+      {
+        "item": "tinderbox",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "id": "quiver",
+    "name": "Quiver",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Quiver"
+    },
+    "kind": "container",
+    "weight": 1,
+    "cost_gp": 1,
+    "description": "A Quiver holds up to 20 Arrows."
+  },
+  {
+    "id": "portable_ram",
+    "name": "Portable Ram",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Ram, Portable"
+    },
+    "kind": "gear",
+    "weight": 35,
+    "cost_gp": 4,
+    "description": "You can use a Portable Ram to break down doors. When doing so, you gain a +4 bonus to the Strength check. One other character can help you use the ram, giving you Advantage on this check."
+  },
+  {
+    "id": "rations",
+    "name": "Rations",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Rations"
+    },
+    "kind": "gear",
+    "weight": 2,
+    "cost_gp": 0.5,
+    "description": "Rations consist of travel-ready food, including jerky, dried fruit, hardtack, and nuts. See \"Malnutrition\" in \"Rules Glossary\" for the risks of not eating. One unit is one day of Rations."
+  },
+  {
+    "id": "robe",
+    "name": "Robe",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Robe"
+    },
+    "kind": "clothing",
+    "weight": 4,
+    "cost_gp": 1,
+    "description": "A Robe has vocational or ceremonial significance. Some events and locations admit only people wearing a Robe bearing certain colors or symbols."
+  },
+  {
+    "id": "rope",
+    "name": "Rope",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Rope"
+    },
+    "kind": "gear",
+    "weight": 5,
+    "cost_gp": 1,
+    "description": "As a Utilize action, you can tie a knot with Rope if you succeed on a DC 10 Dexterity (Sleight of Hand) check. The Rope can be burst with a successful DC 20 Strength (Athletics) check. You can bind an unwilling creature with the Rope only if the creature has the Grappled, Incapacitated, or Restrained condition. If the creature's legs are bound, the creature has the Restrained condition until it escapes. Escaping the Rope requires the creature to make a successful DC 15 Dexterity (Acrobatics) check as an action."
+  },
+  {
+    "id": "sack",
+    "name": "Sack",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Sack"
+    },
+    "kind": "container",
+    "weight": 0.5,
+    "cost_gp": 0.01,
+    "description": "A Sack holds up to 30 pounds within 1 cubic foot."
+  },
+  {
+    "id": "scholars_pack",
+    "name": "Scholar's Pack",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Scholar's Pack"
+    },
+    "kind": "pack",
+    "weight": 22,
+    "cost_gp": 40,
+    "description": "A Scholar's Pack contains the following items: Backpack, Book, Ink, Ink Pen, Lamp, 10 flasks of Oil, 10 sheets of Parchment, and Tinderbox.",
+    "contents": [
+      {
+        "item": "backpack",
+        "qty": 1
+      },
+      {
+        "item": "book",
+        "qty": 1
+      },
+      {
+        "item": "ink",
+        "qty": 1
+      },
+      {
+        "item": "ink_pen",
+        "qty": 1
+      },
+      {
+        "item": "lamp",
+        "qty": 1
+      },
+      {
+        "item": "oil",
+        "qty": 10
+      },
+      {
+        "item": "parchment",
+        "qty": 10
+      },
+      {
+        "item": "tinderbox",
+        "qty": 1
+      }
+    ]
+  },
+  {
+    "id": "shovel",
+    "name": "Shovel",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Shovel"
+    },
+    "kind": "gear",
+    "weight": 5,
+    "cost_gp": 2,
+    "description": "Working for 1 hour, you can use a Shovel to dig a hole that is 5 feet on each side in soil or similar material."
+  },
+  {
+    "id": "signal_whistle",
+    "name": "Signal Whistle",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 99,
+      "section": "Equipment > Adventuring Gear > Signal Whistle"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 0.05,
+    "description": "When blown as a Utilize action, a Signal Whistle produces a sound that can be heard up to 600 feet away."
+  },
+  {
+    "id": "iron_spikes",
+    "name": "Iron Spikes",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 100,
+      "section": "Equipment > Adventuring Gear > Spikes, Iron"
+    },
+    "kind": "gear",
+    "weight": 5,
+    "cost_gp": 1,
+    "description": "Iron Spikes come in bundles of ten. As a Utilize action, you can use a blunt object, such as a Light Hammer, to hammer a spike into wood, earth, or a similar material. You can do so to jam a door shut or to then tie a Rope or Chain to the Spike."
+  },
+  {
+    "id": "spyglass",
+    "name": "Spyglass",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 100,
+      "section": "Equipment > Adventuring Gear > Spyglass"
+    },
+    "kind": "gear",
+    "weight": 1,
+    "cost_gp": 1000,
+    "description": "Objects viewed through a Spyglass are magnified to twice their size."
+  },
+  {
+    "id": "string",
+    "name": "String",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 100,
+      "section": "Equipment > Adventuring Gear > String"
+    },
+    "kind": "gear",
+    "weight": 0,
+    "cost_gp": 0.1,
+    "description": "String is 10 feet long. You can tie a knot in it as a Utilize action."
+  },
+  {
+    "id": "tent",
+    "name": "Tent",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 100,
+      "section": "Equipment > Adventuring Gear > Tent"
+    },
+    "kind": "gear",
+    "weight": 20,
+    "cost_gp": 2,
+    "description": "A Tent sleeps up to two Small or Medium creatures."
+  },
+  {
+    "id": "tinderbox",
+    "name": "Tinderbox",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 100,
+      "section": "Equipment > Adventuring Gear > Tinderbox"
+    },
+    "kind": "gear",
+    "weight": 1,
+    "cost_gp": 0.5,
+    "description": "A Tinderbox is a small container holding flint, fire steel, and tinder (usually dry cloth soaked in light oil) used to kindle a fire. Using it to light a Candle, Lamp, Lantern, or Torch—or anything else with exposed fuel—takes a Bonus Action. Lighting any other fire takes 1 minute."
+  },
+  {
+    "id": "torch",
+    "name": "Torch",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 100,
+      "section": "Equipment > Adventuring Gear > Torch"
+    },
+    "kind": "light",
+    "weight": 1,
+    "cost_gp": 0.01,
+    "description": "A Torch burns for 1 hour, casting Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. When you take the Attack action, you can attack with the Torch, using it as a Simple Melee weapon. On a hit, the target takes 1 Fire damage.",
+    "light": {
+      "bright": 20,
+      "dim": 20,
+      "minutes": 60
+    }
+  },
+  {
+    "id": "vial",
+    "name": "Vial",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 100,
+      "section": "Equipment > Adventuring Gear > Vial"
+    },
+    "kind": "container",
+    "weight": 0,
+    "cost_gp": 1,
+    "description": "A Vial holds up to 4 ounces."
+  },
+  {
+    "id": "waterskin",
+    "name": "Waterskin",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 100,
+      "section": "Equipment > Adventuring Gear > Waterskin"
+    },
+    "kind": "container",
+    "weight": 5,
+    "cost_gp": 0.2,
+    "description": "A Waterskin holds up to 4 pints. If you don't drink sufficient water, you risk dehydration (see \"Rules Glossary\"). Weight is 5 lb. when full."
+  },
+  {
+    "id": "spellbook",
+    "name": "Spellbook",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 78,
+      "section": "Classes > Wizard > Spellcasting > Spellbook"
+    },
+    "kind": "focus",
+    "weight": 3,
+    "cost_gp": 0,
+    "description": "A Wizard's spellbook is a Tiny object that weighs 3 pounds, contains 100 pages, and can be read only by its owner or someone casting Identify. The book contains the level 1+ spells the Wizard knows. A Wizard can use an Arcane Focus or their spellbook as a Spellcasting Focus for Wizard spells. No purchase cost is listed in SRD 5.2.1."
+  },
+  {
+    "id": "alchemists_supplies",
+    "name": "Alchemist's Supplies",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Alchemist's Supplies"
+    },
+    "kind": "tool",
+    "weight": 8,
+    "cost_gp": 50,
+    "description": "Ability: Intelligence. Utilize: Identify a substance (DC 15), or start a fire (DC 15). Craft: Acid, Alchemist's Fire, Component Pouch, Oil, Paper, Perfume.",
+    "tool_ability": "int"
+  },
+  {
+    "id": "brewers_supplies",
+    "name": "Brewer's Supplies",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Brewer's Supplies"
+    },
+    "kind": "tool",
+    "weight": 9,
+    "cost_gp": 20,
+    "description": "Ability: Intelligence. Utilize: Detect poisoned drink (DC 15), or identify alcohol (DC 10). Craft: Antitoxin.",
+    "tool_ability": "int"
+  },
+  {
+    "id": "calligraphers_supplies",
+    "name": "Calligrapher's Supplies",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Calligrapher's Supplies"
+    },
+    "kind": "tool",
+    "weight": 5,
+    "cost_gp": 10,
+    "description": "Ability: Dexterity. Utilize: Write text with impressive flourishes that guard against forgery (DC 15). Craft: Ink, Spell Scroll.",
+    "tool_ability": "dex"
+  },
+  {
+    "id": "carpenters_tools",
+    "name": "Carpenter's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Carpenter's Tools"
+    },
+    "kind": "tool",
+    "weight": 6,
+    "cost_gp": 8,
+    "description": "Ability: Strength. Utilize: Seal or pry open a door or container (DC 20). Craft: Club, Greatclub, Quarterstaff, Barrel, Chest, Ladder, Pole, Portable Ram, Torch.",
+    "tool_ability": "str"
+  },
+  {
+    "id": "cartographers_tools",
+    "name": "Cartographer's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Cartographer's Tools"
+    },
+    "kind": "tool",
+    "weight": 6,
+    "cost_gp": 15,
+    "description": "Ability: Wisdom. Utilize: Draft a map of a small area (DC 15). Craft: Map.",
+    "tool_ability": "wis"
+  },
+  {
+    "id": "cobblers_tools",
+    "name": "Cobbler's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Cobbler's Tools"
+    },
+    "kind": "tool",
+    "weight": 5,
+    "cost_gp": 5,
+    "description": "Ability: Dexterity. Utilize: Modify footwear to give Advantage on the wearer's next Dexterity (Acrobatics) check (DC 10). Craft: Climber's Kit.",
+    "tool_ability": "dex"
+  },
+  {
+    "id": "cooks_utensils",
+    "name": "Cook's Utensils",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Cook's Utensils"
+    },
+    "kind": "tool",
+    "weight": 8,
+    "cost_gp": 1,
+    "description": "Ability: Wisdom. Utilize: Improve food's flavor (DC 10), or detect spoiled or poisoned food (DC 15). Craft: Rations.",
+    "tool_ability": "wis"
+  },
+  {
+    "id": "glassblowers_tools",
+    "name": "Glassblower's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Glassblower's Tools"
+    },
+    "kind": "tool",
+    "weight": 5,
+    "cost_gp": 30,
+    "description": "Ability: Intelligence. Utilize: Discern what a glass object held in the past 24 hours (DC 15). Craft: Glass Bottle, Magnifying Glass, Spyglass, Vial.",
+    "tool_ability": "int"
+  },
+  {
+    "id": "jewelers_tools",
+    "name": "Jeweler's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Jeweler's Tools"
+    },
+    "kind": "tool",
+    "weight": 2,
+    "cost_gp": 25,
+    "description": "Ability: Intelligence. Utilize: Discern a gem's value (DC 15). Craft: Arcane Focus, Holy Symbol.",
+    "tool_ability": "int"
+  },
+  {
+    "id": "leatherworkers_tools",
+    "name": "Leatherworker's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Leatherworker's Tools"
+    },
+    "kind": "tool",
+    "weight": 5,
+    "cost_gp": 5,
+    "description": "Ability: Dexterity. Utilize: Add a design to a leather item (DC 10). Craft: Sling, Whip, Hide Armor, Leather Armor, Studded Leather Armor, Backpack, Crossbow Bolt Case, Map or Scroll Case, Parchment, Pouch, Quiver, Waterskin.",
+    "tool_ability": "dex"
+  },
+  {
+    "id": "masons_tools",
+    "name": "Mason's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Mason's Tools"
+    },
+    "kind": "tool",
+    "weight": 8,
+    "cost_gp": 10,
+    "description": "Ability: Strength. Utilize: Chisel a symbol or hole in stone (DC 10). Craft: Block and Tackle.",
+    "tool_ability": "str"
+  },
+  {
+    "id": "painters_supplies",
+    "name": "Painter's Supplies",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Painter's Supplies"
+    },
+    "kind": "tool",
+    "weight": 5,
+    "cost_gp": 10,
+    "description": "Ability: Wisdom. Utilize: Paint a recognizable image of something you've seen (DC 10). Craft: Druidic Focus, Holy Symbol.",
+    "tool_ability": "wis"
+  },
+  {
+    "id": "potters_tools",
+    "name": "Potter's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Potter's Tools"
+    },
+    "kind": "tool",
+    "weight": 3,
+    "cost_gp": 10,
+    "description": "Ability: Intelligence. Utilize: Discern what a ceramic object held in the past 24 hours (DC 15). Craft: Jug, Lamp.",
+    "tool_ability": "int"
+  },
+  {
+    "id": "smiths_tools",
+    "name": "Smith's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 93,
+      "section": "Equipment > Tools > Artisan's Tools > Smith's Tools"
+    },
+    "kind": "tool",
+    "weight": 8,
+    "cost_gp": 20,
+    "description": "Ability: Strength. Utilize: Pry open a door or container (DC 20). Craft: Any Melee weapon (except Club, Greatclub, Quarterstaff, and Whip), Medium armor (except Hide), Heavy armor, Ball Bearings, Bucket, Caltrops, Chain, Crowbar, Firearm Bullets, Grappling Hook, Iron Pot, Iron Spikes, Sling Bullets.",
+    "tool_ability": "str"
+  },
+  {
+    "id": "tinkers_tools",
+    "name": "Tinker's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Artisan's Tools > Tinker's Tools"
+    },
+    "kind": "tool",
+    "weight": 10,
+    "cost_gp": 50,
+    "description": "Ability: Dexterity. Utilize: Assemble a Tiny item composed of scrap, which falls apart in 1 minute (DC 20). Craft: Musket, Pistol, Bell, Bullseye Lantern, Flask, Hooded Lantern, Hunting Trap, Lock, Manacles, Mirror, Shovel, Signal Whistle, Tinderbox.",
+    "tool_ability": "dex"
+  },
+  {
+    "id": "weavers_tools",
+    "name": "Weaver's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Artisan's Tools > Weaver's Tools"
+    },
+    "kind": "tool",
+    "weight": 5,
+    "cost_gp": 1,
+    "description": "Ability: Dexterity. Utilize: Mend a tear in clothing (DC 10), or sew a Tiny design (DC 10). Craft: Padded Armor, Basket, Bedroll, Blanket, Fine Clothes, Net, Robe, Rope, Sack, String, Tent, Traveler's Clothes.",
+    "tool_ability": "dex"
+  },
+  {
+    "id": "woodcarvers_tools",
+    "name": "Woodcarver's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Artisan's Tools > Woodcarver's Tools"
+    },
+    "kind": "tool",
+    "weight": 5,
+    "cost_gp": 1,
+    "description": "Ability: Dexterity. Utilize: Carve a pattern in wood (DC 10). Craft: Club, Greatclub, Quarterstaff, Ranged weapons (except Pistol, Musket, and Sling), Arcane Focus, Arrows, Bolts, Druidic Focus, Ink Pen, Needles.",
+    "tool_ability": "dex"
+  },
+  {
+    "id": "disguise_kit",
+    "name": "Disguise Kit",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Other Tools > Disguise Kit"
+    },
+    "kind": "tool",
+    "weight": 3,
+    "cost_gp": 25,
+    "description": "Ability: Charisma. Utilize: Apply makeup (DC 10). Craft: Costume.",
+    "tool_ability": "cha"
+  },
+  {
+    "id": "forgery_kit",
+    "name": "Forgery Kit",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Other Tools > Forgery Kit"
+    },
+    "kind": "tool",
+    "weight": 5,
+    "cost_gp": 15,
+    "description": "Ability: Dexterity. Utilize: Mimic 10 or fewer words of someone else's handwriting (DC 15), or duplicate a wax seal (DC 20).",
+    "tool_ability": "dex"
+  },
+  {
+    "id": "gaming_set",
+    "name": "Gaming Set",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Other Tools > Gaming Set"
+    },
+    "kind": "tool",
+    "weight": 0,
+    "cost_gp": 0.1,
+    "description": "Ability: Wisdom. Utilize: Discern whether someone is cheating (DC 10), or win the game (DC 20). Variants: Dice (1 SP), dragonchess (1 GP), playing cards (5 SP), three-dragon ante (1 GP). Each variant requires a separate proficiency. The SRD lists the cost as \"Varies\"; the cost recorded here is that of the Dice variant.",
+    "tool_ability": "wis"
+  },
+  {
+    "id": "herbalism_kit",
+    "name": "Herbalism Kit",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Other Tools > Herbalism Kit"
+    },
+    "kind": "tool",
+    "weight": 3,
+    "cost_gp": 5,
+    "description": "Ability: Intelligence. Utilize: Identify a plant (DC 10). Craft: Antitoxin, Candle, Healer's Kit, Potion of Healing.",
+    "tool_ability": "int"
+  },
+  {
+    "id": "musical_instrument",
+    "name": "Musical Instrument",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Other Tools > Musical Instrument"
+    },
+    "kind": "tool",
+    "weight": 1,
+    "cost_gp": 2,
+    "description": "Ability: Charisma. Utilize: Play a known tune (DC 10), or improvise a song (DC 15). Variants: Bagpipes (30 GP, 6 lb.), drum (6 GP, 3 lb.), dulcimer (25 GP, 10 lb.), flute (2 GP, 1 lb.), horn (3 GP, 2 lb.), lute (35 GP, 2 lb.), lyre (30 GP, 2 lb.), pan flute (12 GP, 2 lb.), shawm (2 GP, 1 lb.), viol (30 GP, 1 lb.). Each variant requires a separate proficiency. The SRD lists cost and weight as \"Varies\"; the values recorded here are those of the flute.",
+    "tool_ability": "cha"
+  },
+  {
+    "id": "navigators_tools",
+    "name": "Navigator's Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Other Tools > Navigator's Tools"
+    },
+    "kind": "tool",
+    "weight": 2,
+    "cost_gp": 25,
+    "description": "Ability: Wisdom. Utilize: Plot a course (DC 10), or determine position by stargazing (DC 15).",
+    "tool_ability": "wis"
+  },
+  {
+    "id": "poisoners_kit",
+    "name": "Poisoner's Kit",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Other Tools > Poisoner's Kit"
+    },
+    "kind": "tool",
+    "weight": 2,
+    "cost_gp": 50,
+    "description": "Ability: Intelligence. Utilize: Detect a poisoned object (DC 10). Craft: Basic Poison.",
+    "tool_ability": "int"
+  },
+  {
+    "id": "thieves_tools",
+    "name": "Thieves' Tools",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 94,
+      "section": "Equipment > Tools > Other Tools > Thieves' Tools"
+    },
+    "kind": "tool",
+    "weight": 1,
+    "cost_gp": 25,
+    "description": "Ability: Dexterity. Utilize: Pick a lock (DC 15), or disarm a trap (DC 15).",
+    "tool_ability": "dex"
+  }
+]

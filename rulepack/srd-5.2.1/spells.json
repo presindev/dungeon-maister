@@ -1,0 +1,1896 @@
+[
+  {
+    "id": "acid_splash",
+    "name": "Acid Splash",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 107,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You create an acidic bubble at a point within range, where it explodes in a 5-foot-radius Sphere. Each creature in that Sphere must succeed on a Dexterity saving throw or take 1d6 Acid damage.",
+    "higher_levels": "The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
+    "role": "damage",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "sphere",
+        "size_ft": 5,
+        "origin": "point"
+      }
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d6",
+        "damage_type": "acid",
+        "save": {
+          "ability": "dex",
+          "on_success": "none"
+        },
+        "scaling": {
+          "cantrip": true
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "chill_touch",
+    "name": "Chill Touch",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 115,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "necromancy",
+    "classes": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "Channeling the chill of the grave, make a melee spell attack against a target within reach. On a hit, the target takes 1d10 Necrotic damage, and it can’t regain Hit Points until the end of your next turn.",
+    "higher_levels": "The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10).",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d10",
+        "damage_type": "necrotic",
+        "attack": {
+          "kind": "melee_spell"
+        },
+        "scaling": {
+          "cantrip": true
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "fire_bolt",
+    "name": "Fire Bolt",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 132,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 120,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You hurl a mote of fire at a creature or an object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Fire damage. A flammable object hit by this spell starts burning if it isn’t being worn or carried.",
+    "higher_levels": "The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10).",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d10",
+        "damage_type": "fire",
+        "attack": {
+          "kind": "ranged_spell"
+        },
+        "scaling": {
+          "cantrip": true
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "guidance",
+    "name": "Guidance",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 138,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "divination",
+    "classes": [
+      "cleric",
+      "druid"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill.",
+    "role": "buff",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "check",
+            "dice": "1d4",
+            "skills": [
+              "$skill"
+            ]
+          }
+        ],
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "light",
+    "name": "Light",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 144,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "evocation",
+    "classes": [
+      "bard",
+      "cleric",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,M",
+    "material": "a firefly or phosphorescent moss",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "You touch one Large or smaller object that isn’t being worn or carried by someone else. Until the spell ends, the object sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The light can be colored as you like. Covering the object with something opaque blocks the light. The spell ends if you cast it again.",
+    "role": "utility",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "any"
+    },
+    "effects": [
+      {
+        "type": "light",
+        "bright": 20,
+        "dim": 20,
+        "duration": {
+          "unit": "hours",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "mage_hand",
+    "name": "Mage Hand",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 145,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "conjuration",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 30,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "A spectral, floating hand appears at a point you choose within range. The hand lasts for the duration. The hand vanishes if it is ever more than 30 feet away from you or if you cast this spell again. When you cast the spell, you can use the hand to manipulate an object, open an unlocked door or container, stow or retrieve an item from an open container, or pour the contents out of a vial. As a Magic action on your later turns, you can control the hand thus again. As part of that action, you can move the hand up to 30 feet. The hand can’t attack, activate magic items, or carry more than 10 pounds.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "mending",
+    "name": "Mending",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 148,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "classes": [
+      "bard",
+      "cleric",
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "minute",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "two lodestones",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "This spell repairs a single break or tear in an object you touch, such as a broken chain link, two halves of a broken key, a torn cloak, or a leaking wineskin. As long as the break or tear is no larger than 1 foot in any dimension, you mend it, leaving no trace of the former damage. This spell can physically repair a magic item, but it can’t restore magic to such an object.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "poison_spray",
+    "name": "Poison Spray",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 153,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "necromancy",
+    "classes": [
+      "druid",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 30,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You spray toxic mist at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d12 Poison damage.",
+    "higher_levels": "The damage increases by 1d12 when you reach levels 5 (2d12), 11 (3d12), and 17 (4d12).",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d12",
+        "damage_type": "poison",
+        "attack": {
+          "kind": "ranged_spell"
+        },
+        "scaling": {
+          "cantrip": true
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "prestidigitation",
+    "name": "Prestidigitation",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 154,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 10,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "You create a magical effect within range. Choose the effect from the options below. If you cast this spell multiple times, you can have up to three of its non-instantaneous effects active at a time. Sensory Effect. You create an instantaneous, harmless sensory effect, such as a shower of sparks, a puff of wind, faint musical notes, or an odd odor. Fire Play. You instantaneously light or snuff out a candle, a torch, or a small campfire. Clean or Soil. You instantaneously clean or soil an object no larger than 1 cubic foot. Minor Sensation. You chill, warm, or flavor up to 1 cubic foot of nonliving material for 1 hour. Magic Mark. You make a color, a small mark, or a symbol appear on an object or a surface for 1 hour. Minor Creation. You create a nonmagical trinket or an illusory image that can fit in your hand. It lasts until the end of your next turn. A trinket can deal no damage and has no monetary worth.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "ray_of_frost",
+    "name": "Ray of Frost",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 157,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "A frigid beam of blue-white light streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 1d8 Cold damage, and its Speed is reduced by 10 feet until the start of your next turn.",
+    "higher_levels": "The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d8",
+        "damage_type": "cold",
+        "attack": {
+          "kind": "ranged_spell"
+        },
+        "scaling": {
+          "cantrip": true
+        },
+        "on_hit": [
+          {
+            "type": "modify",
+            "modifiers": [
+              {
+                "stat": "speed",
+                "value": -10
+              }
+            ],
+            "duration": {
+              "unit": "source_turn_start",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "sacred_flame",
+    "name": "Sacred Flame",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 159,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "evocation",
+    "classes": [
+      "cleric"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "Flame-like radiance descends on a creature that you can see within range. The target must succeed on a Dexterity saving throw or take 1d8 Radiant damage. The target gains no benefit from Half Cover or Three-Quarters Cover for this save.",
+    "higher_levels": "The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d8",
+        "damage_type": "radiant",
+        "save": {
+          "ability": "dex",
+          "on_success": "none",
+          "ignore_cover": true
+        },
+        "scaling": {
+          "cantrip": true
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "shocking_grasp",
+    "name": "Shocking Grasp",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 162,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "Lightning springs from you to a creature that you try to touch. Make a melee spell attack against the target. On a hit, the target takes 1d8 Lightning damage, and it can’t make Opportunity Attacks until the start of its next turn.",
+    "higher_levels": "The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d8",
+        "damage_type": "lightning",
+        "attack": {
+          "kind": "melee_spell"
+        },
+        "scaling": {
+          "cantrip": true
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "spare_the_dying",
+    "name": "Spare the Dying",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 163,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "necromancy",
+    "classes": [
+      "cleric",
+      "druid"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 15,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "Choose a creature within range that has 0 Hit Points and isn’t dead. The creature becomes Stable.",
+    "higher_levels": "Cantrip Upgrade. The range doubles when you reach levels 5 (30 feet), 11 (60 feet), and 17 (120 feet).",
+    "role": "heal",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "ally"
+    },
+    "effects": [],
+    "handler": "spare_the_dying"
+  },
+  {
+    "id": "thaumaturgy",
+    "name": "Thaumaturgy",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 169,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "classes": [
+      "cleric"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 30,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "You manifest a minor wonder within range. You create one of the effects below within range. If you cast this spell multiple times, you can have up to three of its 1-minute effects active at a time. Altered Eyes. You alter the appearance of your eyes for 1 minute. Booming Voice. Your voice booms up to three times as loud as normal for 1 minute. For the duration, you have Advantage on Charisma (Intimidation) checks. Fire Play. You cause flames to flicker, brighten, dim, or change color for 1 minute. Invisible Hand. You instantaneously cause an unlocked door or window to fly open or slam shut. Phantom Sound. You create an instantaneous sound that originates from a point of your choice within range, such as a rumble of thunder, the cry of a raven, or ominous whispers. Tremors. You cause harmless tremors in the ground for 1 minute.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "bless",
+    "name": "Bless",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 113,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "classes": [
+      "cleric",
+      "paladin"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a Holy Symbol worth 5+ GP",
+    "range_ft": 30,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You bless up to three creatures within range. Whenever a target makes an attack roll or a saving throw before the spell ends, the target adds 1d4 to the attack roll or save.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 1.",
+    "role": "buff",
+    "targeting": {
+      "kind": "creature",
+      "count": 3,
+      "count_per_slot_level": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "attack",
+            "dice": "1d4"
+          },
+          {
+            "stat": "save",
+            "dice": "1d4"
+          }
+        ],
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "burning_hands",
+    "name": "Burning Hands",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 114,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 0,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "A thin sheet of flames shoots forth from you. Each creature in a 15-foot Cone makes a Dexterity saving throw, taking 3d6 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the Cone that aren’t being worn or carried start burning.",
+    "higher_levels": "The damage increases by 1d6 for each spell slot level above 1.",
+    "role": "damage",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "cone",
+        "size_ft": 15,
+        "origin": "self"
+      }
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "3d6",
+        "damage_type": "fire",
+        "save": {
+          "ability": "dex",
+          "on_success": "half"
+        },
+        "scaling": {
+          "dice_per_slot_level": "1d6"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "cure_wounds",
+    "name": "Cure Wounds",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 121,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "classes": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "A creature you touch regains a number of Hit Points equal to 2d8 plus your spellcasting ability modifier.",
+    "higher_levels": "The healing increases by 2d8 for each spell slot level above 1.",
+    "role": "heal",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "heal",
+        "dice": "2d8",
+        "add_ability_mod": true,
+        "scaling": {
+          "dice_per_slot_level": "2d8"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "detect_magic",
+    "name": "Detect Magic",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 123,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "divination",
+    "classes": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": true,
+    "components": "V,S",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "For the duration, you sense the presence of magical effects within 30 feet of yourself. If you sense such effects, you can take the Magic action to see a faint aura around any visible creature or object in the area that bears the magic, and if an effect was created by a spell, you learn the spell’s school of magic. The spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "faerie_fire",
+    "name": "Faerie Fire",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 129,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "evocation",
+    "classes": [
+      "bard",
+      "druid"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "Objects in a 20-foot Cube within range are outlined in blue, green, or violet light (your choice). Each creature in the Cube is also outlined if it fails a Dexterity saving throw. For the duration, objects and affected creatures shed Dim Light in a 10-foot radius and can’t benefit from the Invisible condition. Attack rolls against an affected creature or object have Advantage if the attacker can see it.",
+    "role": "control",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "cube",
+        "size_ft": 20,
+        "origin": "point"
+      }
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "attacked",
+            "adv": "advantage"
+          }
+        ],
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "save": {
+          "ability": "dex"
+        },
+        "on_fail": [
+          {
+            "type": "light",
+            "dim": 10,
+            "duration": {
+              "unit": "minutes",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "false_life",
+    "name": "False Life",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 129,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "necromancy",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a drop of alcohol",
+    "range_ft": 0,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You gain 2d4 + 4 Temporary Hit Points.",
+    "higher_levels": "You gain 5 additional Temporary Hit Points for each spell slot level above 1.",
+    "role": "defense",
+    "targeting": {
+      "kind": "self"
+    },
+    "effects": [
+      {
+        "type": "temp_hp",
+        "dice": "2d4+4",
+        "scaling": {
+          "amount_per_slot_level": 5
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "guiding_bolt",
+    "name": "Guiding Bolt",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 138,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "evocation",
+    "classes": [
+      "cleric"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 120,
+    "duration": {
+      "unit": "rounds",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "You hurl a bolt of light toward a creature within range. Make a ranged spell attack against the target. On a hit, it takes 4d6 Radiant damage, and the next attack roll made against it before the end of your next turn has Advantage.",
+    "higher_levels": "The damage increases by 1d6 for each spell slot level above 1.",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "4d6",
+        "damage_type": "radiant",
+        "attack": {
+          "kind": "ranged_spell"
+        },
+        "scaling": {
+          "dice_per_slot_level": "1d6"
+        },
+        "on_hit": [
+          {
+            "type": "modify",
+            "modifiers": [
+              {
+                "stat": "attacked",
+                "adv": "advantage",
+                "uses": 1
+              }
+            ],
+            "duration": {
+              "unit": "source_turn_end",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "healing_word",
+    "name": "Healing Word",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 139,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "classes": [
+      "bard",
+      "cleric",
+      "druid"
+    ],
+    "casting_time": "bonus",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier.",
+    "higher_levels": "The healing increases by 2d4 for each spell slot level above 1.",
+    "role": "heal",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "heal",
+        "dice": "2d4",
+        "add_ability_mod": true,
+        "scaling": {
+          "dice_per_slot_level": "2d4"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "inflict_wounds",
+    "name": "Inflict Wounds",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 143,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "necromancy",
+    "classes": [
+      "cleric"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "A creature you touch makes a Constitution saving throw, taking 2d10 Necrotic damage on a failed save or half as much damage on a successful one.",
+    "higher_levels": "The damage increases by 1d10 for each spell slot level above 1.",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "2d10",
+        "damage_type": "necrotic",
+        "save": {
+          "ability": "con",
+          "on_success": "half"
+        },
+        "scaling": {
+          "dice_per_slot_level": "1d10"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "mage_armor",
+    "name": "Mage Armor",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 145,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a piece of cured leather",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 8
+    },
+    "concentration": false,
+    "description": "You touch a willing creature who isn’t wearing armor. Until the spell ends, the target’s base AC becomes 13 plus its Dexterity modifier. The spell ends early if the target dons armor.",
+    "role": "defense",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "ac_base",
+            "value": 13,
+            "when": "unarmored"
+          }
+        ],
+        "duration": {
+          "unit": "hours",
+          "amount": 8
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "magic_missile",
+    "name": "Magic Missile",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 146,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 120,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range. A dart deals 1d4 + 1 Force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several.",
+    "higher_levels": "The spell creates one more dart for each spell slot level above 1.",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 3,
+      "count_per_slot_level": 1,
+      "allow_repeat": true,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d4+1",
+        "damage_type": "force"
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "shield",
+    "name": "Shield",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 161,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "reaction",
+    "reaction_trigger": "hit_by_attack",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 0,
+    "duration": {
+      "unit": "rounds",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "Casting Time: Reaction, which you take when you are hit by an attack roll or targeted by the Magic Missile spell. An imperceptible barrier of magical force protects you. Until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and you take no damage from Magic Missile.",
+    "role": "defense",
+    "targeting": {
+      "kind": "self"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "ac",
+            "value": 5
+          }
+        ],
+        "duration": {
+          "unit": "source_turn_start",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "shield_of_faith",
+    "name": "Shield of Faith",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 162,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "classes": [
+      "cleric",
+      "paladin"
+    ],
+    "casting_time": "bonus",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a prayer scroll",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "A shimmering field surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration.",
+    "role": "defense",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "ac",
+            "value": 2
+          }
+        ],
+        "duration": {
+          "unit": "minutes",
+          "amount": 10
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "sleep",
+    "name": "Sleep",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 163,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a pinch of sand or rose petals",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "Each creature of your choice in a 5-foot-radius Sphere centered on a point within range must succeed on a Wisdom saving throw or have the Incapacitated condition until the end of its next turn, at which point it must repeat the save. If the target fails the second save, the target has the Unconscious condition for the duration. The spell ends on a target if it takes damage or someone within 5 feet of it takes an action to shake it out of the spell’s effect. Creatures that don’t sleep, such as elves, or that have Immunity to the Exhaustion condition automatically succeed on saves against this spell.",
+    "role": "control",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "sphere",
+        "size_ft": 5,
+        "origin": "point"
+      },
+      "choose_creatures": true
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "incapacitated",
+        "duration": {
+          "unit": "target_turn_end",
+          "amount": 1
+        },
+        "save": {
+          "ability": "wis"
+        },
+        "ends_on_damage": true,
+        "save_ends": {
+          "when": "end",
+          "escalate": {
+            "type": "condition",
+            "condition": "unconscious",
+            "duration": {
+              "unit": "minutes",
+              "amount": 1
+            },
+            "ends_on_damage": true
+          }
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "thunderwave",
+    "name": "Thunderwave",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 169,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "evocation",
+    "classes": [
+      "bard",
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 0,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You unleash a wave of thunderous energy. Each creature in a 15-foot Cube originating from you makes a Constitution saving throw. On a failed save, a creature takes 2d8 Thunder damage and is pushed 10 feet away from you. On a successful save, a creature takes half as much damage only. In addition, unsecured objects that are entirely within the Cube are pushed 10 feet away from you, and a thunderous boom is audible within 300 feet.",
+    "higher_levels": "The damage increases by 1d8 for each spell slot level above 1.",
+    "role": "damage",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "cube",
+        "size_ft": 15,
+        "origin": "self"
+      }
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "2d8",
+        "damage_type": "thunder",
+        "save": {
+          "ability": "con",
+          "on_success": "half"
+        },
+        "scaling": {
+          "dice_per_slot_level": "1d8"
+        },
+        "on_fail": [
+          {
+            "type": "move",
+            "feet": 10,
+            "direction": "away"
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "aid",
+    "name": "Aid",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 107,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "classes": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a strip of white cloth",
+    "range_ft": 30,
+    "duration": {
+      "unit": "hours",
+      "amount": 8
+    },
+    "concentration": false,
+    "description": "Choose up to three creatures within range. Each target’s Hit Point maximum and current Hit Points increase by 5 for the duration.",
+    "higher_levels": "Each target’s Hit Points increase by 5 for each spell slot level above 2.",
+    "role": "buff",
+    "targeting": {
+      "kind": "creature",
+      "count": 3,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "max_hp",
+            "value": 5
+          }
+        ],
+        "duration": {
+          "unit": "hours",
+          "amount": 8
+        },
+        "scaling": {
+          "amount_per_slot_level": 5
+        }
+      },
+      {
+        "type": "heal",
+        "amount": 5,
+        "scaling": {
+          "amount_per_slot_level": 5
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "hold_person",
+    "name": "Hold Person",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 141,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "cleric",
+      "druid",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a straight piece of iron",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "Choose a Humanoid that you can see within range. The target must succeed on a Wisdom saving throw or have the Paralyzed condition for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.",
+    "higher_levels": "You can target one additional Humanoid for each spell slot level above 2.",
+    "role": "control",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "count_per_slot_level": 1,
+      "filter": "enemy",
+      "creature_types": [
+        "humanoid"
+      ]
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "paralyzed",
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "save": {
+          "ability": "wis"
+        },
+        "save_ends": {
+          "when": "end"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "lesser_restoration",
+    "name": "Lesser Restoration",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 144,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "classes": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger"
+    ],
+    "casting_time": "bonus",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned.",
+    "role": "heal",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "remove_condition",
+        "condition": "blinded"
+      },
+      {
+        "type": "remove_condition",
+        "condition": "deafened"
+      },
+      {
+        "type": "remove_condition",
+        "condition": "paralyzed"
+      },
+      {
+        "type": "remove_condition",
+        "condition": "poisoned"
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "misty_step",
+    "name": "Misty Step",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 150,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "conjuration",
+    "classes": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "bonus",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 0,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see.",
+    "role": "utility",
+    "targeting": {
+      "kind": "self"
+    },
+    "effects": [
+      {
+        "type": "teleport",
+        "feet": 30
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "scorching_ray",
+    "name": "Scorching Ray",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 159,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 120,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You hurl three fiery rays. You can hurl them at one target within range or at several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 Fire damage.",
+    "higher_levels": "You create one additional ray for each spell slot level above 2.",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 3,
+      "count_per_slot_level": 1,
+      "allow_repeat": true,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "2d6",
+        "damage_type": "fire",
+        "attack": {
+          "kind": "ranged_spell"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "shatter",
+    "name": "Shatter",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 161,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "evocation",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a chip of mica",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "A loud noise erupts from a point of your choice within range. Each creature in a 10-foot-radius Sphere centered there makes a Constitution saving throw, taking 3d8 Thunder damage on a failed save or half as much damage on a successful one. A Construct has Disadvantage on the save. A nonmagical object that isn’t being worn or carried also takes the damage if it’s in the spell’s area.",
+    "higher_levels": "The damage increases by 1d8 for each spell slot level above 2.",
+    "role": "damage",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "sphere",
+        "size_ft": 10,
+        "origin": "point"
+      }
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "3d8",
+        "damage_type": "thunder",
+        "save": {
+          "ability": "con",
+          "on_success": "half"
+        },
+        "scaling": {
+          "dice_per_slot_level": "1d8"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "spiritual_weapon",
+    "name": "Spiritual Weapon",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 165,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "evocation",
+    "classes": [
+      "cleric"
+    ],
+    "casting_time": "bonus",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier. As a Bonus Action on your later turns, you can move the force up to 20 feet and repeat the attack against a creature within 5 feet of it.",
+    "higher_levels": "The damage increases by 1d8 for every slot level above 2.",
+    "role": "damage",
+    "targeting": {
+      "kind": "point"
+    },
+    "effects": [
+      {
+        "type": "summon",
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "summon": {
+          "id": "spiritual_weapon",
+          "name": "Spiritual Weapon",
+          "move_ft": 20,
+          "cost": "bonus",
+          "attack": {
+            "type": "damage",
+            "dice": "1d8",
+            "damage_type": "force",
+            "add_ability_mod": true,
+            "attack": {
+              "kind": "melee_spell"
+            },
+            "scaling": {
+              "dice_per_slot_level": "1d8"
+            }
+          }
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "fireball",
+    "name": "Fireball",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 131,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a ball of bat guano and sulfur",
+    "range_ft": 150,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "A bright streak flashes from you to a point you choose within range and then blossoms with a low roar into a fiery explosion. Each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw, taking 8d6 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the area that aren’t being worn or carried start burning.",
+    "higher_levels": "The damage increases by 1d6 for each spell slot level above 3.",
+    "role": "damage",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "sphere",
+        "size_ft": 20,
+        "origin": "point"
+      }
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "8d6",
+        "damage_type": "fire",
+        "save": {
+          "ability": "dex",
+          "on_success": "half"
+        },
+        "scaling": {
+          "dice_per_slot_level": "1d6"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "lightning_bolt",
+    "name": "Lightning Bolt",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 144,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a bit of fur and a crystal rod",
+    "range_ft": 0,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "A stroke of lightning forming a 100-foot-long, 5-foot-wide Line blasts out from you in a direction you choose. Each creature in the Line makes a Dexterity saving throw, taking 8d6 Lightning damage on a failed save or half as much damage on a successful one.",
+    "higher_levels": "The damage increases by 1d6 for each spell slot level above 3.",
+    "role": "damage",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "line",
+        "size_ft": 100,
+        "origin": "self",
+        "width_ft": 5
+      }
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "8d6",
+        "damage_type": "lightning",
+        "save": {
+          "ability": "dex",
+          "on_success": "half"
+        },
+        "scaling": {
+          "dice_per_slot_level": "1d6"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "mass_healing_word",
+    "name": "Mass Healing Word",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 148,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "abjuration",
+    "classes": [
+      "bard",
+      "cleric"
+    ],
+    "casting_time": "bonus",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "Up to six creatures of your choice that you can see within range regain Hit Points equal to 2d4 plus your spellcasting ability modifier.",
+    "higher_levels": "The healing increases by 1d4 for each spell slot level above 3.",
+    "role": "heal",
+    "targeting": {
+      "kind": "creature",
+      "count": 6,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "heal",
+        "dice": "2d4",
+        "add_ability_mod": true,
+        "scaling": {
+          "dice_per_slot_level": "1d4"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "revivify",
+    "name": "Revivify",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 159,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "necromancy",
+    "classes": [
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a diamond worth 300+ GP, which the spell consumes",
+    "material_cost_gp": 300,
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You touch a creature that has died within the last minute. That creature revives with 1 Hit Point. This spell can’t revive a creature that has died of old age, nor does it restore any missing body parts.",
+    "role": "heal",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "dead"
+    },
+    "effects": [
+      {
+        "type": "revive",
+        "amount": 1
+      }
+    ],
+    "handler": null
+  }
+]

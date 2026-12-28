@@ -1,0 +1,223 @@
+[
+  {
+    "id": "padded_armor",
+    "name": "Padded Armor",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Light Armor"
+    },
+    "category": "light",
+    "base_ac": 11,
+    "dex_cap": null,
+    "ac_bonus": 0,
+    "strength_required": 0,
+    "stealth_disadvantage": true,
+    "weight": 8,
+    "cost_gp": 5
+  },
+  {
+    "id": "leather_armor",
+    "name": "Leather Armor",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Light Armor"
+    },
+    "category": "light",
+    "base_ac": 11,
+    "dex_cap": null,
+    "ac_bonus": 0,
+    "strength_required": 0,
+    "stealth_disadvantage": false,
+    "weight": 10,
+    "cost_gp": 10
+  },
+  {
+    "id": "studded_leather_armor",
+    "name": "Studded Leather Armor",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Light Armor"
+    },
+    "category": "light",
+    "base_ac": 12,
+    "dex_cap": null,
+    "ac_bonus": 0,
+    "strength_required": 0,
+    "stealth_disadvantage": false,
+    "weight": 13,
+    "cost_gp": 45
+  },
+  {
+    "id": "hide_armor",
+    "name": "Hide Armor",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Medium Armor"
+    },
+    "category": "medium",
+    "base_ac": 12,
+    "dex_cap": 2,
+    "ac_bonus": 0,
+    "strength_required": 0,
+    "stealth_disadvantage": false,
+    "weight": 12,
+    "cost_gp": 10
+  },
+  {
+    "id": "chain_shirt",
+    "name": "Chain Shirt",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Medium Armor"
+    },
+    "category": "medium",
+    "base_ac": 13,
+    "dex_cap": 2,
+    "ac_bonus": 0,
+    "strength_required": 0,
+    "stealth_disadvantage": false,
+    "weight": 20,
+    "cost_gp": 50
+  },
+  {
+    "id": "scale_mail",
+    "name": "Scale Mail",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Medium Armor"
+    },
+    "category": "medium",
+    "base_ac": 14,
+    "dex_cap": 2,
+    "ac_bonus": 0,
+    "strength_required": 0,
+    "stealth_disadvantage": true,
+    "weight": 45,
+    "cost_gp": 50
+  },
+  {
+    "id": "breastplate",
+    "name": "Breastplate",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Medium Armor"
+    },
+    "category": "medium",
+    "base_ac": 14,
+    "dex_cap": 2,
+    "ac_bonus": 0,
+    "strength_required": 0,
+    "stealth_disadvantage": false,
+    "weight": 20,
+    "cost_gp": 400
+  },
+  {
+    "id": "half_plate_armor",
+    "name": "Half Plate Armor",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Medium Armor"
+    },
+    "category": "medium",
+    "base_ac": 15,
+    "dex_cap": 2,
+    "ac_bonus": 0,
+    "strength_required": 0,
+    "stealth_disadvantage": true,
+    "weight": 40,
+    "cost_gp": 750
+  },
+  {
+    "id": "ring_mail",
+    "name": "Ring Mail",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Heavy Armor"
+    },
+    "category": "heavy",
+    "base_ac": 14,
+    "dex_cap": 0,
+    "ac_bonus": 0,
+    "strength_required": 0,
+    "stealth_disadvantage": true,
+    "weight": 40,
+    "cost_gp": 30
+  },
+  {
+    "id": "chain_mail",
+    "name": "Chain Mail",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Heavy Armor"
+    },
+    "category": "heavy",
+    "base_ac": 16,
+    "dex_cap": 0,
+    "ac_bonus": 0,
+    "strength_required": 13,
+    "stealth_disadvantage": true,
+    "weight": 55,
+    "cost_gp": 75
+  },
+  {
+    "id": "splint_armor",
+    "name": "Splint Armor",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Heavy Armor"
+    },
+    "category": "heavy",
+    "base_ac": 17,
+    "dex_cap": 0,
+    "ac_bonus": 0,
+    "strength_required": 15,
+    "stealth_disadvantage": true,
+    "weight": 60,
+    "cost_gp": 200
+  },
+  {
+    "id": "plate_armor",
+    "name": "Plate Armor",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Heavy Armor"
+    },
+    "category": "heavy",
+    "base_ac": 18,
+    "dex_cap": 0,
+    "ac_bonus": 0,
+    "strength_required": 15,
+    "stealth_disadvantage": true,
+    "weight": 65,
+    "cost_gp": 1500
+  },
+  {
+    "id": "shield",
+    "name": "Shield",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 92,
+      "section": "Equipment > Armor table > Shield"
+    },
+    "category": "shield",
+    "base_ac": 0,
+    "dex_cap": null,
+    "ac_bonus": 2,
+    "strength_required": 0,
+    "stealth_disadvantage": false,
+    "weight": 6,
+    "cost_gp": 10
+  }
+]

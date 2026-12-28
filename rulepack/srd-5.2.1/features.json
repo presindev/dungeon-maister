@@ -1,0 +1,960 @@
+[
+ {
+  "id": "darkvision_60",
+  "name": "Darkvision (60 ft)",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Elf"
+  },
+  "kind": "species_trait",
+  "description": "You have Darkvision with a range of 60 feet.",
+  "modifiers": [
+   {
+    "stat": "darkvision",
+    "value": 60
+   }
+  ]
+ },
+ {
+  "id": "darkvision_120",
+  "name": "Darkvision (120 ft)",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dwarf"
+  },
+  "kind": "species_trait",
+  "description": "You have Darkvision with a range of 120 feet.",
+  "modifiers": [
+   {
+    "stat": "darkvision",
+    "value": 120
+   }
+  ]
+ },
+ {
+  "id": "dwarven_resilience",
+  "name": "Dwarven Resilience",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dwarf"
+  },
+  "kind": "species_trait",
+  "description": "Resistance to Poison damage; Advantage on saving throws to avoid or end the Poisoned condition.",
+  "modifiers": [
+   {
+    "stat": "resistance",
+    "damage_type": "poison"
+   },
+   {
+    "stat": "save",
+    "adv": "advantage",
+    "condition": "poisoned"
+   }
+  ]
+ },
+ {
+  "id": "dwarven_toughness",
+  "name": "Dwarven Toughness",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dwarf"
+  },
+  "kind": "species_trait",
+  "description": "Your Hit Point maximum increases by 1, and by 1 again whenever you gain a level.",
+  "modifiers": [
+   {
+    "stat": "hp_per_level",
+    "value": 1
+   }
+  ]
+ },
+ {
+  "id": "stonecunning",
+  "name": "Stonecunning",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dwarf"
+  },
+  "kind": "species_trait",
+  "description": "Bonus Action: Tremorsense 60 ft for 10 minutes while on or touching stone; Proficiency Bonus uses per Long Rest. Narrative only: the engine tracks the uses but has no tremorsense.",
+  "resource": {
+   "id": "stonecunning",
+   "max_from": "proficiency",
+   "recharge": "long_rest"
+  }
+ },
+ {
+  "id": "fey_ancestry",
+  "name": "Fey Ancestry",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Elf"
+  },
+  "kind": "species_trait",
+  "description": "Advantage on saving throws to avoid or end the Charmed condition.",
+  "modifiers": [
+   {
+    "stat": "save",
+    "adv": "advantage",
+    "condition": "charmed"
+   }
+  ]
+ },
+ {
+  "id": "keen_senses",
+  "name": "Keen Senses",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Elf"
+  },
+  "kind": "species_trait",
+  "description": "Proficiency in the Insight, Perception, or Survival skill.",
+  "grants": {
+   "skill_choice": {
+    "count": 1,
+    "from": [
+     "perception",
+     "insight",
+     "survival"
+    ]
+   }
+  }
+ },
+ {
+  "id": "trance",
+  "name": "Trance",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Elf"
+  },
+  "kind": "species_trait",
+  "description": "You don't need to sleep and magic can't put you to sleep. A Long Rest takes 4 hours of trance."
+ },
+ {
+  "id": "brave",
+  "name": "Brave",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Halfling"
+  },
+  "kind": "species_trait",
+  "description": "Advantage on saving throws to avoid or end the Frightened condition.",
+  "modifiers": [
+   {
+    "stat": "save",
+    "adv": "advantage",
+    "condition": "frightened"
+   }
+  ]
+ },
+ {
+  "id": "halfling_nimbleness",
+  "name": "Halfling Nimbleness",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Halfling"
+  },
+  "kind": "species_trait",
+  "description": "You can move through the space of any creature a size larger than you, but can't stop there."
+ },
+ {
+  "id": "luck",
+  "name": "Luck",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Halfling"
+  },
+  "kind": "species_trait",
+  "description": "When you roll a 1 on the d20 of a D20 Test, you can reroll the die and must use the new roll."
+ },
+ {
+  "id": "naturally_stealthy",
+  "name": "Naturally Stealthy",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Halfling"
+  },
+  "kind": "species_trait",
+  "description": "You can take the Hide action even when obscured only by a creature at least one size larger than you."
+ },
+ {
+  "id": "resourceful",
+  "name": "Resourceful",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Human"
+  },
+  "kind": "species_trait",
+  "description": "You gain Heroic Inspiration whenever you finish a Long Rest.",
+  "grants": {
+   "heroic_inspiration_on_long_rest": true
+  }
+ },
+ {
+  "id": "skillful",
+  "name": "Skillful",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Human"
+  },
+  "kind": "species_trait",
+  "description": "Proficiency in one skill of your choice.",
+  "grants": {
+   "skill_choice": {
+    "count": 1,
+    "from": []
+   }
+  }
+ },
+ {
+  "id": "versatile",
+  "name": "Versatile",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Human"
+  },
+  "kind": "species_trait",
+  "description": "You gain an Origin feat of your choice. Skilled is recommended.",
+  "grants": {
+   "feat_choice": "origin"
+  }
+ },
+ {
+  "id": "adrenaline_rush",
+  "name": "Adrenaline Rush",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Orc"
+  },
+  "kind": "species_trait",
+  "description": "Take the Dash action as a Bonus Action and gain Temporary Hit Points equal to your Proficiency Bonus. Proficiency Bonus uses; all return on a Short or Long Rest.",
+  "resource": {
+   "id": "adrenaline_rush",
+   "max_from": "proficiency",
+   "recharge": "short_rest"
+  },
+  "actions": [
+   {
+    "id": "adrenaline_rush",
+    "name": "Adrenaline Rush",
+    "description": "Dash as a Bonus Action; gain Temporary Hit Points equal to your Proficiency Bonus.",
+    "cost": "bonus",
+    "resource": "adrenaline_rush",
+    "target": "self",
+    "effects": [
+     {
+      "type": "temp_hp",
+      "amount_from": "proficiency"
+     }
+    ],
+    "handler": "adrenaline_rush"
+   }
+  ]
+ },
+ {
+  "id": "relentless_endurance",
+  "name": "Relentless Endurance",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Orc"
+  },
+  "kind": "species_trait",
+  "description": "When reduced to 0 Hit Points but not killed outright, drop to 1 Hit Point instead. Once per Long Rest.",
+  "resource": {
+   "id": "relentless_endurance",
+   "max_by_level": [
+    1
+   ],
+   "recharge": "long_rest"
+  }
+ },
+ {
+  "id": "fighting_style",
+  "name": "Fighting Style",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 47,
+   "section": "Fighter"
+  },
+  "kind": "class_feature",
+  "description": "You gain a Fighting Style feat of your choice. Defense is recommended.",
+  "grants": {
+   "feat_choice": "fighting_style"
+  }
+ },
+ {
+  "id": "second_wind",
+  "name": "Second Wind",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 47,
+   "section": "Fighter"
+  },
+  "kind": "class_feature",
+  "description": "Bonus Action: regain 1d10 + Fighter level Hit Points. Regain one use on a Short Rest and all on a Long Rest.",
+  "resource": {
+   "id": "second_wind",
+   "max_by_level": [
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4
+   ],
+   "recharge": "long_rest",
+   "short_rest_regain": 1
+  },
+  "actions": [
+   {
+    "id": "second_wind",
+    "name": "Second Wind",
+    "description": "Regain 1d10 + Fighter level Hit Points.",
+    "cost": "bonus",
+    "resource": "second_wind",
+    "target": "self",
+    "effects": [
+     {
+      "type": "heal",
+      "dice": "1d10",
+      "amount_from": "level"
+     }
+    ],
+    "handler": "second_wind"
+   }
+  ]
+ },
+ {
+  "id": "weapon_mastery",
+  "name": "Weapon Mastery",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 47,
+   "section": "Fighter"
+  },
+  "kind": "class_feature",
+  "description": "You can use the mastery properties of a number of kinds of weapons you are trained with; you can change one after a Long Rest."
+ },
+ {
+  "id": "action_surge",
+  "name": "Action Surge",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 48,
+   "section": "Fighter"
+  },
+  "kind": "class_feature",
+  "description": "On your turn, take one additional action, except the Magic action. Once per Short or Long Rest.",
+  "resource": {
+   "id": "action_surge",
+   "max_by_level": [
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "recharge": "short_rest"
+  },
+  "actions": [
+   {
+    "id": "action_surge",
+    "name": "Action Surge",
+    "description": "Take one additional action this turn (not the Magic action).",
+    "cost": "free",
+    "resource": "action_surge",
+    "target": "self",
+    "handler": "action_surge"
+   }
+  ]
+ },
+ {
+  "id": "tactical_mind",
+  "name": "Tactical Mind",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 48,
+   "section": "Fighter"
+  },
+  "kind": "class_feature",
+  "description": "When you fail an ability check, you can expend a use of Second Wind to add 1d10 to the roll; if it still fails, the use isn't expended."
+ },
+ {
+  "id": "improved_critical",
+  "name": "Improved Critical",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 49,
+   "section": "Champion"
+  },
+  "kind": "class_feature",
+  "description": "Your attack rolls with weapons and Unarmed Strikes score a Critical Hit on a roll of 19 or 20.",
+  "modifiers": [
+   {
+    "stat": "crit_range",
+    "value": 19,
+    "when": "weapon"
+   },
+   {
+    "stat": "crit_range",
+    "value": 19,
+    "when": "unarmed"
+   }
+  ]
+ },
+ {
+  "id": "remarkable_athlete",
+  "name": "Remarkable Athlete",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 49,
+   "section": "Champion"
+  },
+  "kind": "class_feature",
+  "description": "Advantage on Initiative rolls and Strength (Athletics) checks. After you score a Critical Hit you can move up to half your Speed without provoking Opportunity Attacks (the free move is not automated).",
+  "modifiers": [
+   {
+    "stat": "initiative",
+    "adv": "advantage"
+   },
+   {
+    "stat": "check",
+    "adv": "advantage",
+    "skills": [
+     "athletics"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "ability_score_improvement",
+  "name": "Ability Score Improvement",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 87,
+   "section": "Feats"
+  },
+  "kind": "feat",
+  "description": "Increase one ability score by 2, or two ability scores by 1, to a maximum of 20 (or take another feat you qualify for).",
+  "category": "general"
+ },
+ {
+  "id": "extra_attack",
+  "name": "Extra Attack",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 48,
+   "section": "Fighter"
+  },
+  "kind": "class_feature",
+  "description": "You can attack twice instead of once whenever you take the Attack action on your turn.",
+  "grants": {
+   "attacks_per_action": 2
+  }
+ },
+ {
+  "id": "tactical_shift",
+  "name": "Tactical Shift",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 48,
+   "section": "Fighter"
+  },
+  "kind": "class_feature",
+  "description": "Whenever you activate Second Wind with a Bonus Action, you can move up to half your Speed without provoking Opportunity Attacks."
+ },
+ {
+  "id": "expertise",
+  "name": "Expertise",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 61,
+   "section": "Rogue"
+  },
+  "kind": "class_feature",
+  "description": "Expertise in two of your skill proficiencies. Sleight of Hand and Stealth are recommended.",
+  "grants": {
+   "expertise_count": 2
+  }
+ },
+ {
+  "id": "sneak_attack",
+  "name": "Sneak Attack",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 61,
+   "section": "Rogue"
+  },
+  "kind": "class_feature",
+  "description": "Once per turn, deal extra damage to one creature you hit with a Finesse or Ranged weapon attack if you have Advantage, or if an ally who isn't Incapacitated is within 5 feet of the target and you don't have Disadvantage.",
+  "scale": {
+   "dice": [
+    1,
+    1,
+    2,
+    2,
+    3,
+    3,
+    4,
+    4,
+    5,
+    5,
+    6,
+    6,
+    7,
+    7,
+    8,
+    8,
+    9,
+    9,
+    10,
+    10
+   ]
+  }
+ },
+ {
+  "id": "thieves_cant",
+  "name": "Thieves' Cant",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 61,
+   "section": "Rogue"
+  },
+  "kind": "class_feature",
+  "description": "You know Thieves' Cant and one other language of your choice.",
+  "grants": {
+   "languages": [
+    "thieves_cant"
+   ]
+  }
+ },
+ {
+  "id": "cunning_action",
+  "name": "Cunning Action",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 62,
+   "section": "Rogue"
+  },
+  "kind": "class_feature",
+  "description": "On your turn, you can take the Dash, Disengage, or Hide action as a Bonus Action.",
+  "grants": {
+   "bonus_action_options": [
+    "dash",
+    "disengage",
+    "hide"
+   ]
+  }
+ },
+ {
+  "id": "steady_aim",
+  "name": "Steady Aim",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 62,
+   "section": "Rogue"
+  },
+  "kind": "class_feature",
+  "description": "Bonus Action: Advantage on your next attack roll this turn. Only if you haven't moved this turn; your Speed is 0 until the end of the turn.",
+  "actions": [
+   {
+    "id": "steady_aim",
+    "name": "Steady Aim",
+    "description": "Advantage on your next attack roll this turn; your Speed becomes 0 until the end of the turn.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "steady_aim"
+   }
+  ]
+ },
+ {
+  "id": "fast_hands",
+  "name": "Fast Hands",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 63,
+   "section": "Thief"
+  },
+  "kind": "class_feature",
+  "description": "As a Bonus Action you can make a Dexterity (Sleight of Hand) check to pick a lock, disarm a trap or pick a pocket, or take the Utilize action."
+ },
+ {
+  "id": "second_story_work",
+  "name": "Second-Story Work",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 63,
+   "section": "Thief"
+  },
+  "kind": "class_feature",
+  "description": "Climb Speed equal to your Speed; you can use Dexterity instead of Strength for jump distance. Narrative: the engine has no climbing or jumping model."
+ },
+ {
+  "id": "cunning_strike",
+  "name": "Cunning Strike",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 62,
+   "section": "Rogue"
+  },
+  "kind": "class_feature",
+  "description": "When you deal Sneak Attack damage you can forgo 1d6 of it to add an effect: Poison (Constitution save or Poisoned for 1 minute, repeating the save at the end of each turn), Trip (Dexterity save or Prone, Large or smaller), or Withdraw (move up to half your Speed without provoking Opportunity Attacks). DC 8 + Dexterity modifier + Proficiency Bonus."
+ },
+ {
+  "id": "uncanny_dodge",
+  "name": "Uncanny Dodge",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 62,
+   "section": "Rogue"
+  },
+  "kind": "class_feature",
+  "description": "When an attacker you can see hits you with an attack roll, you can take a Reaction to halve the attack's damage against you (round down)."
+ },
+ {
+  "id": "spellcasting_cleric",
+  "name": "Spellcasting",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 36,
+   "section": "Cleric"
+  },
+  "kind": "class_feature",
+  "description": "You cast Cleric spells using Wisdom; you prepare spells from the whole Cleric list after a Long Rest."
+ },
+ {
+  "id": "divine_order",
+  "name": "Divine Order",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 37,
+   "section": "Cleric"
+  },
+  "kind": "class_feature",
+  "description": "Choose Protector (Martial weapons and Heavy armor training) or Thaumaturge (one extra cantrip and a bonus equal to your Wisdom modifier, minimum +1, to Intelligence (Arcana or Religion) checks).",
+  "options": [
+   "protector",
+   "thaumaturge"
+  ]
+ },
+ {
+  "id": "protector",
+  "name": "Protector",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 37,
+   "section": "Cleric"
+  },
+  "kind": "class_feature",
+  "description": "Trained for battle: proficiency with Martial weapons and training with Heavy armor.",
+  "grants": {
+   "weapon_training": [
+    "martial"
+   ],
+   "armor_training": [
+    "heavy"
+   ]
+  }
+ },
+ {
+  "id": "thaumaturge",
+  "name": "Thaumaturge",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 37,
+   "section": "Cleric"
+  },
+  "kind": "class_feature",
+  "description": "You know one extra Cleric cantrip, and you add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Religion) checks.",
+  "modifiers": [
+   {
+    "stat": "check",
+    "value_from": "wis_mod_min1",
+    "abilities": [
+     "int"
+    ],
+    "skills": [
+     "arcana",
+     "religion"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "channel_divinity",
+  "name": "Channel Divinity",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 37,
+   "section": "Cleric"
+  },
+  "kind": "class_feature",
+  "description": "Channel divine energy to fuel Divine Spark or Turn Undead. Regain one use on a Short Rest and all on a Long Rest.",
+  "resource": {
+   "id": "channel_divinity",
+   "max_by_level": [
+    0,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4
+   ],
+   "recharge": "long_rest",
+   "short_rest_regain": 1
+  },
+  "actions": [
+   {
+    "id": "divine_spark",
+    "name": "Divine Spark",
+    "description": "Magic action: a creature within 30 feet regains 1d8 + Wisdom modifier Hit Points, or makes a Constitution save, taking that much Necrotic or Radiant damage on a failure or half on a success.",
+    "cost": "magic",
+    "resource": "channel_divinity",
+    "target": "creature",
+    "range_ft": 30,
+    "ability": "wis",
+    "handler": "divine_spark"
+   },
+   {
+    "id": "turn_undead",
+    "name": "Turn Undead",
+    "description": "Magic action: each Undead of your choice within 30 feet makes a Wisdom save or has the Frightened and Incapacitated conditions for 1 minute, ending early if it takes damage.",
+    "cost": "magic",
+    "resource": "channel_divinity",
+    "target": "creatures",
+    "range_ft": 30,
+    "ability": "wis",
+    "handler": "turn_undead",
+    "effects": [
+     {
+      "type": "condition",
+      "condition": "frightened",
+      "save": {
+       "ability": "wis"
+      },
+      "creature_types": [
+       "undead"
+      ],
+      "duration": {
+       "unit": "minutes",
+       "amount": 1
+      },
+      "ends_on_damage": true,
+      "on_fail": [
+       {
+        "type": "condition",
+        "condition": "incapacitated",
+        "duration": {
+         "unit": "minutes",
+         "amount": 1
+        },
+        "ends_on_damage": true
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "disciple_of_life",
+  "name": "Disciple of Life",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 40,
+   "section": "Life Domain"
+  },
+  "kind": "class_feature",
+  "description": "When a spell you cast with a spell slot restores Hit Points to a creature, it regains additional Hit Points equal to 2 + the slot's level on the turn you cast the spell."
+ },
+ {
+  "id": "life_domain_spells",
+  "name": "Life Domain Spells",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 40,
+   "section": "Life Domain"
+  },
+  "kind": "class_feature",
+  "description": "You always have certain spells prepared: Aid, Bless, Cure Wounds, Lesser Restoration (level 3); Mass Healing Word, Revivify (level 5)."
+ },
+ {
+  "id": "preserve_life",
+  "name": "Preserve Life",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 40,
+   "section": "Life Domain"
+  },
+  "kind": "class_feature",
+  "description": "Magic action, one use of Channel Divinity: restore 5 × Cleric level Hit Points divided among Bloodied creatures within 30 feet, none above half its Hit Point maximum.",
+  "actions": [
+   {
+    "id": "preserve_life",
+    "name": "Preserve Life",
+    "description": "Divide 5 × Cleric level Hit Points among Bloodied creatures within 30 feet (each up to half its maximum).",
+    "cost": "magic",
+    "resource": "channel_divinity",
+    "target": "creatures",
+    "range_ft": 30,
+    "ability": "wis",
+    "handler": "preserve_life"
+   }
+  ]
+ },
+ {
+  "id": "sear_undead",
+  "name": "Sear Undead",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 38,
+   "section": "Cleric"
+  },
+  "kind": "class_feature",
+  "description": "Whenever you use Turn Undead, roll d8s equal to your Wisdom modifier (minimum 1d8): each Undead that fails its save takes that much Radiant damage, which doesn't end the turn effect."
+ },
+ {
+  "id": "spellcasting_wizard",
+  "name": "Spellcasting",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 77,
+   "section": "Wizard"
+  },
+  "kind": "class_feature",
+  "description": "You cast Wizard spells using Intelligence; you prepare spells from your spellbook after a Long Rest."
+ },
+ {
+  "id": "ritual_adept",
+  "name": "Ritual Adept",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 78,
+   "section": "Wizard"
+  },
+  "kind": "class_feature",
+  "description": "You can cast any spell as a Ritual if it has the Ritual tag and is in your spellbook; it needn't be prepared."
+ },
+ {
+  "id": "arcane_recovery",
+  "name": "Arcane Recovery",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 78,
+   "section": "Wizard"
+  },
+  "kind": "class_feature",
+  "description": "When you finish a Short Rest, recover expended spell slots with a combined level up to half your Wizard level (round up), none of level 6+. Once per Long Rest.",
+  "resource": {
+   "id": "arcane_recovery",
+   "max_by_level": [
+    1
+   ],
+   "recharge": "long_rest"
+  }
+ },
+ {
+  "id": "scholar",
+  "name": "Scholar",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 78,
+   "section": "Wizard"
+  },
+  "kind": "class_feature",
+  "description": "Expertise in one of Arcana, History, Investigation, Medicine, Nature or Religion in which you are proficient."
+ },
+ {
+  "id": "evocation_savant",
+  "name": "Evocation Savant",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 81,
+   "section": "Evoker"
+  },
+  "kind": "class_feature",
+  "description": "Add two Evocation spells of level 2 or lower to your spellbook for free, and one more whenever you gain access to a new level of spell slots."
+ },
+ {
+  "id": "potent_cantrip",
+  "name": "Potent Cantrip",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 81,
+   "section": "Evoker"
+  },
+  "kind": "class_feature",
+  "description": "Your damaging cantrips affect even creatures that avoid the brunt: on a miss or a successful save the target takes half the cantrip's damage (if any) but no additional effect."
+ },
+ {
+  "id": "memorize_spell",
+  "name": "Memorize Spell",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 78,
+   "section": "Wizard"
+  },
+  "kind": "class_feature",
+  "description": "Whenever you finish a Short Rest, you can replace one prepared level 1+ Wizard spell with another from your spellbook."
+ }
+]

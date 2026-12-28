@@ -1,0 +1,29 @@
+{
+ "id": "srd-5.2.1-patches",
+ "version": 1,
+ "base": "SRD 5.2.1 (pinned PDF in manuals/)",
+ "note": "Official errata applied on top of the pinned SRD text. The pinned source files are never edited; each patch names the rule it changes, the corrected wording and where the engine applies it.",
+ "patches": [
+  {
+   "id": "stabilize-within-5-feet",
+   "target": "rules_glossary/stable + first aid (Medicine DC 10)",
+   "summary": "Stabilizing a creature with a DC 10 Wisdom (Medicine) check requires the creature to be within 5 feet of you.",
+   "origin": "Player's Handbook (2024) errata, as reported in docs/expert-review/research-answers-rules.md",
+   "applies_to": "engine",
+   "status": "applied",
+   "applied_in": "CombatEngine Stabilize command; Items healers_kit"
+  },
+  {
+   "id": "flaming-sphere-evocation",
+   "target": "spells/flaming_sphere",
+   "summary": "Flaming Sphere is an Evocation spell (the pinned text prints Conjuration).",
+   "origin": "Player's Handbook (2024) errata, as reported in docs/expert-review/research-answers-rules.md",
+   "applies_to": "data",
+   "set": {
+    "school": "evocation"
+   },
+   "status": "applied",
+   "applied_in": "Rulepack loader sets spells/flaming_sphere.school when that spell is present (it is not in the level 1-5 seed list yet)"
+  }
+ ]
+}

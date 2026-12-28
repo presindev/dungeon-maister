@@ -1,0 +1,821 @@
+[
+ {
+  "id": "fighter",
+  "name": "Fighter",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 47,
+   "section": "Fighter"
+  },
+  "description": "A master of martial combat, skilled with a variety of weapons and armor.",
+  "hit_die": 10,
+  "primary_abilities": [
+   "str",
+   "dex"
+  ],
+  "save_proficiencies": [
+   "str",
+   "con"
+  ],
+  "skill_choices": {
+   "count": 2,
+   "from": [
+    "acrobatics",
+    "animal_handling",
+    "athletics",
+    "history",
+    "insight",
+    "intimidation",
+    "persuasion",
+    "perception",
+    "survival"
+   ]
+  },
+  "weapon_training": [
+   "simple",
+   "martial"
+  ],
+  "armor_training": [
+   "light",
+   "medium",
+   "heavy",
+   "shield"
+  ],
+  "tool_proficiencies": [],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "chain_mail",
+      "qty": 1
+     },
+     {
+      "item": "greatsword",
+      "qty": 1
+     },
+     {
+      "item": "flail",
+      "qty": 1
+     },
+     {
+      "item": "javelin",
+      "qty": 8
+     },
+     {
+      "item": "dungeoneers_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 4
+   },
+   {
+    "id": "b",
+    "items": [
+     {
+      "item": "studded_leather_armor",
+      "qty": 1
+     },
+     {
+      "item": "scimitar",
+      "qty": 1
+     },
+     {
+      "item": "shortsword",
+      "qty": 1
+     },
+     {
+      "item": "longbow",
+      "qty": 1
+     },
+     {
+      "item": "arrow",
+      "qty": 20
+     },
+     {
+      "item": "quiver",
+      "qty": 1
+     },
+     {
+      "item": "dungeoneers_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 11
+   },
+   {
+    "id": "c",
+    "items": [],
+    "gp": 155
+   }
+  ],
+  "weapon_mastery_count": [
+   3,
+   3,
+   3,
+   4,
+   4
+  ],
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "fighting_style",
+     "second_wind",
+     "weapon_mastery"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "action_surge",
+     "tactical_mind"
+    ]
+   },
+   {
+    "level": 3,
+    "features": []
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "extra_attack",
+     "tactical_shift"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "champion",
+    "name": "Champion",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 49,
+     "section": "Champion"
+    },
+    "description": "Pursue physical excellence in combat.",
+    "features": {
+     "3": [
+      "improved_critical",
+      "remarkable_athlete"
+     ]
+    }
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 15,
+    "dex": 13,
+    "con": 14,
+    "int": 8,
+    "wis": 12,
+    "cha": 10
+   },
+   "background": "soldier",
+   "skills": [
+    "perception",
+    "survival"
+   ],
+   "equipment_package": "a",
+   "weapon_masteries": [
+    "greatsword",
+    "javelin",
+    "flail",
+    "longbow"
+   ],
+   "feature_choices": {
+    "fighting_style": "defense"
+   },
+   "asi_order": [
+    "str"
+   ]
+  }
+ },
+ {
+  "id": "rogue",
+  "name": "Rogue",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 61,
+   "section": "Rogue"
+  },
+  "description": "A scoundrel who uses stealth and trickery to overcome obstacles and enemies.",
+  "hit_die": 8,
+  "primary_abilities": [
+   "dex"
+  ],
+  "save_proficiencies": [
+   "dex",
+   "int"
+  ],
+  "skill_choices": {
+   "count": 4,
+   "from": [
+    "acrobatics",
+    "athletics",
+    "deception",
+    "insight",
+    "intimidation",
+    "investigation",
+    "perception",
+    "persuasion",
+    "sleight_of_hand",
+    "stealth"
+   ]
+  },
+  "weapon_training": [
+   "simple",
+   "martial_finesse_or_light"
+  ],
+  "armor_training": [
+   "light"
+  ],
+  "tool_proficiencies": [
+   "thieves_tools"
+  ],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "leather_armor",
+      "qty": 1
+     },
+     {
+      "item": "dagger",
+      "qty": 2
+     },
+     {
+      "item": "shortsword",
+      "qty": 1
+     },
+     {
+      "item": "shortbow",
+      "qty": 1
+     },
+     {
+      "item": "arrow",
+      "qty": 20
+     },
+     {
+      "item": "quiver",
+      "qty": 1
+     },
+     {
+      "item": "thieves_tools",
+      "qty": 1
+     },
+     {
+      "item": "burglars_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 8
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 100
+   }
+  ],
+  "weapon_mastery_count": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "expertise",
+     "sneak_attack",
+     "thieves_cant",
+     "weapon_mastery"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "cunning_action"
+    ]
+   },
+   {
+    "level": 3,
+    "features": [
+     "steady_aim"
+    ]
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "cunning_strike",
+     "uncanny_dodge"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "thief",
+    "name": "Thief",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 63,
+     "section": "Thief"
+    },
+    "description": "Hone your skills in the larcenous arts.",
+    "features": {
+     "3": [
+      "fast_hands",
+      "second_story_work"
+     ]
+    }
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 12,
+    "dex": 15,
+    "con": 13,
+    "int": 14,
+    "wis": 10,
+    "cha": 8
+   },
+   "background": "criminal",
+   "skills": [
+    "acrobatics",
+    "perception",
+    "insight",
+    "investigation",
+    "deception",
+    "athletics"
+   ],
+   "expertise": [
+    "stealth",
+    "sleight_of_hand"
+   ],
+   "equipment_package": "a",
+   "weapon_masteries": [
+    "shortsword",
+    "shortbow"
+   ],
+   "asi_order": [
+    "dex"
+   ]
+  }
+ },
+ {
+  "id": "cleric",
+  "name": "Cleric",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 36,
+   "section": "Cleric"
+  },
+  "description": "A miracle worker who draws power from the divine.",
+  "hit_die": 8,
+  "primary_abilities": [
+   "wis"
+  ],
+  "save_proficiencies": [
+   "wis",
+   "cha"
+  ],
+  "skill_choices": {
+   "count": 2,
+   "from": [
+    "history",
+    "insight",
+    "medicine",
+    "persuasion",
+    "religion"
+   ]
+  },
+  "weapon_training": [
+   "simple"
+  ],
+  "armor_training": [
+   "light",
+   "medium",
+   "shield"
+  ],
+  "tool_proficiencies": [],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "chain_shirt",
+      "qty": 1
+     },
+     {
+      "item": "shield",
+      "qty": 1
+     },
+     {
+      "item": "mace",
+      "qty": 1
+     },
+     {
+      "item": "holy_symbol",
+      "qty": 1
+     },
+     {
+      "item": "priests_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 7
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 110
+   }
+  ],
+  "spellcasting": {
+   "ability": "wis",
+   "cantrips_known": [
+    3,
+    3,
+    3,
+    4,
+    4
+   ],
+   "prepared": [
+    4,
+    5,
+    6,
+    7,
+    9
+   ],
+   "slots": [
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     4,
+     3,
+     2
+    ]
+   ]
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "spellcasting_cleric",
+     "divine_order"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "channel_divinity"
+    ]
+   },
+   {
+    "level": 3,
+    "features": []
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "sear_undead"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "life",
+    "name": "Life Domain",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 40,
+     "section": "Life Domain"
+    },
+    "description": "Soothe the hurts of the world.",
+    "features": {
+     "3": [
+      "disciple_of_life",
+      "life_domain_spells",
+      "preserve_life"
+     ]
+    },
+    "always_prepared": {
+     "3": [
+      "aid",
+      "bless",
+      "cure_wounds",
+      "lesser_restoration"
+     ],
+     "5": [
+      "mass_healing_word",
+      "revivify"
+     ]
+    }
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 14,
+    "dex": 8,
+    "con": 13,
+    "int": 10,
+    "wis": 15,
+    "cha": 12
+   },
+   "background": "acolyte",
+   "skills": [
+    "medicine",
+    "persuasion",
+    "history"
+   ],
+   "equipment_package": "a",
+   "cantrips": [
+    "guidance",
+    "sacred_flame",
+    "thaumaturgy",
+    "light"
+   ],
+   "prepared_spells": [
+    "bless",
+    "cure_wounds",
+    "guiding_bolt",
+    "shield_of_faith"
+   ],
+   "feature_choices": {
+    "divine_order": "protector"
+   },
+   "asi_order": [
+    "wis"
+   ],
+   "spell_priority": [
+    "healing_word",
+    "inflict_wounds",
+    "spiritual_weapon",
+    "hold_person",
+    "aid",
+    "lesser_restoration",
+    "mass_healing_word",
+    "revivify",
+    "faerie_fire",
+    "detect_magic"
+   ]
+  }
+ },
+ {
+  "id": "wizard",
+  "name": "Wizard",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 77,
+   "section": "Wizard"
+  },
+  "description": "A scholarly magic-user who commands arcane spells.",
+  "hit_die": 6,
+  "primary_abilities": [
+   "int"
+  ],
+  "save_proficiencies": [
+   "int",
+   "wis"
+  ],
+  "skill_choices": {
+   "count": 2,
+   "from": [
+    "arcana",
+    "history",
+    "insight",
+    "investigation",
+    "medicine",
+    "nature",
+    "religion"
+   ]
+  },
+  "weapon_training": [
+   "simple"
+  ],
+  "armor_training": [],
+  "tool_proficiencies": [],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "dagger",
+      "qty": 2
+     },
+     {
+      "item": "quarterstaff",
+      "qty": 1
+     },
+     {
+      "item": "robe",
+      "qty": 1
+     },
+     {
+      "item": "spellbook",
+      "qty": 1
+     },
+     {
+      "item": "scholars_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 5
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 55
+   }
+  ],
+  "spellcasting": {
+   "ability": "int",
+   "cantrips_known": [
+    3,
+    3,
+    3,
+    4,
+    4
+   ],
+   "prepared": [
+    4,
+    5,
+    6,
+    7,
+    9
+   ],
+   "slots": [
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     4,
+     3,
+     2
+    ]
+   ],
+   "spellbook": true,
+   "spellbook_start": 6,
+   "spellbook_per_level": 2
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "spellcasting_wizard",
+     "ritual_adept",
+     "arcane_recovery"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "scholar"
+    ]
+   },
+   {
+    "level": 3,
+    "features": []
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "memorize_spell"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "evoker",
+    "name": "Evoker",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 81,
+     "section": "Evoker"
+    },
+    "description": "Create explosive elemental effects. (Sculpt Spells arrives at level 6, beyond this rulepack's level range.)",
+    "features": {
+     "3": [
+      "evocation_savant",
+      "potent_cantrip"
+     ]
+    }
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 8,
+    "dex": 14,
+    "con": 13,
+    "int": 15,
+    "wis": 12,
+    "cha": 10
+   },
+   "background": "sage",
+   "skills": [
+    "investigation",
+    "insight",
+    "medicine"
+   ],
+   "equipment_package": "a",
+   "cantrips": [
+    "fire_bolt",
+    "light",
+    "ray_of_frost",
+    "mage_hand",
+    "shocking_grasp"
+   ],
+   "spellbook": [
+    "detect_magic",
+    "mage_armor",
+    "magic_missile",
+    "sleep",
+    "thunderwave",
+    "shield",
+    "burning_hands",
+    "false_life",
+    "scorching_ray",
+    "shatter",
+    "misty_step",
+    "hold_person",
+    "fireball",
+    "lightning_bolt"
+   ],
+   "prepared_spells": [
+    "mage_armor",
+    "magic_missile",
+    "sleep",
+    "shield"
+   ],
+   "asi_order": [
+    "int"
+   ],
+   "spell_priority": [
+    "thunderwave",
+    "scorching_ray",
+    "misty_step",
+    "shatter",
+    "fireball",
+    "burning_hands",
+    "hold_person",
+    "lightning_bolt",
+    "false_life",
+    "detect_magic"
+   ]
+  }
+ }
+]

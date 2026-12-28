@@ -1,0 +1,834 @@
+[
+  {
+    "id": "club",
+    "name": "Club",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Melee Weapons"
+    },
+    "category": "simple",
+    "ranged": false,
+    "damage": "1d4",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "light"
+    ],
+    "mastery": "slow",
+    "weight": 2,
+    "cost_gp": 0.1
+  },
+  {
+    "id": "dagger",
+    "name": "Dagger",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Melee Weapons"
+    },
+    "category": "simple",
+    "ranged": false,
+    "damage": "1d4",
+    "damage_type": "piercing",
+    "properties": [
+      "finesse",
+      "light",
+      "thrown"
+    ],
+    "range": {
+      "normal": 20,
+      "long": 60
+    },
+    "mastery": "nick",
+    "weight": 1,
+    "cost_gp": 2
+  },
+  {
+    "id": "greatclub",
+    "name": "Greatclub",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Melee Weapons"
+    },
+    "category": "simple",
+    "ranged": false,
+    "damage": "1d8",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "two_handed"
+    ],
+    "mastery": "push",
+    "weight": 10,
+    "cost_gp": 0.2
+  },
+  {
+    "id": "handaxe",
+    "name": "Handaxe",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Melee Weapons"
+    },
+    "category": "simple",
+    "ranged": false,
+    "damage": "1d6",
+    "damage_type": "slashing",
+    "properties": [
+      "light",
+      "thrown"
+    ],
+    "range": {
+      "normal": 20,
+      "long": 60
+    },
+    "mastery": "vex",
+    "weight": 2,
+    "cost_gp": 5
+  },
+  {
+    "id": "javelin",
+    "name": "Javelin",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Melee Weapons"
+    },
+    "category": "simple",
+    "ranged": false,
+    "damage": "1d6",
+    "damage_type": "piercing",
+    "properties": [
+      "thrown"
+    ],
+    "range": {
+      "normal": 30,
+      "long": 120
+    },
+    "mastery": "slow",
+    "weight": 2,
+    "cost_gp": 0.5
+  },
+  {
+    "id": "light_hammer",
+    "name": "Light Hammer",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Melee Weapons"
+    },
+    "category": "simple",
+    "ranged": false,
+    "damage": "1d4",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "light",
+      "thrown"
+    ],
+    "range": {
+      "normal": 20,
+      "long": 60
+    },
+    "mastery": "nick",
+    "weight": 2,
+    "cost_gp": 2
+  },
+  {
+    "id": "mace",
+    "name": "Mace",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Melee Weapons"
+    },
+    "category": "simple",
+    "ranged": false,
+    "damage": "1d6",
+    "damage_type": "bludgeoning",
+    "properties": [],
+    "mastery": "sap",
+    "weight": 4,
+    "cost_gp": 5
+  },
+  {
+    "id": "quarterstaff",
+    "name": "Quarterstaff",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Melee Weapons"
+    },
+    "category": "simple",
+    "ranged": false,
+    "damage": "1d6",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "versatile"
+    ],
+    "versatile_damage": "1d8",
+    "mastery": "topple",
+    "weight": 4,
+    "cost_gp": 0.2
+  },
+  {
+    "id": "sickle",
+    "name": "Sickle",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Melee Weapons"
+    },
+    "category": "simple",
+    "ranged": false,
+    "damage": "1d4",
+    "damage_type": "slashing",
+    "properties": [
+      "light"
+    ],
+    "mastery": "nick",
+    "weight": 2,
+    "cost_gp": 1
+  },
+  {
+    "id": "spear",
+    "name": "Spear",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Melee Weapons"
+    },
+    "category": "simple",
+    "ranged": false,
+    "damage": "1d6",
+    "damage_type": "piercing",
+    "properties": [
+      "thrown",
+      "versatile"
+    ],
+    "versatile_damage": "1d8",
+    "range": {
+      "normal": 20,
+      "long": 60
+    },
+    "mastery": "sap",
+    "weight": 3,
+    "cost_gp": 1
+  },
+  {
+    "id": "dart",
+    "name": "Dart",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Ranged Weapons"
+    },
+    "category": "simple",
+    "ranged": true,
+    "damage": "1d4",
+    "damage_type": "piercing",
+    "properties": [
+      "finesse",
+      "thrown"
+    ],
+    "range": {
+      "normal": 20,
+      "long": 60
+    },
+    "mastery": "vex",
+    "weight": 0.25,
+    "cost_gp": 0.05
+  },
+  {
+    "id": "light_crossbow",
+    "name": "Light Crossbow",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Ranged Weapons"
+    },
+    "category": "simple",
+    "ranged": true,
+    "damage": "1d8",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "loading",
+      "two_handed"
+    ],
+    "range": {
+      "normal": 80,
+      "long": 320
+    },
+    "ammunition": "bolt",
+    "mastery": "slow",
+    "weight": 5,
+    "cost_gp": 25
+  },
+  {
+    "id": "shortbow",
+    "name": "Shortbow",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Ranged Weapons"
+    },
+    "category": "simple",
+    "ranged": true,
+    "damage": "1d6",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "two_handed"
+    ],
+    "range": {
+      "normal": 80,
+      "long": 320
+    },
+    "ammunition": "arrow",
+    "mastery": "vex",
+    "weight": 2,
+    "cost_gp": 25
+  },
+  {
+    "id": "sling",
+    "name": "Sling",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Simple Ranged Weapons"
+    },
+    "category": "simple",
+    "ranged": true,
+    "damage": "1d4",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "ammunition"
+    ],
+    "range": {
+      "normal": 30,
+      "long": 120
+    },
+    "ammunition": "sling_bullet",
+    "mastery": "slow",
+    "weight": 0,
+    "cost_gp": 0.1
+  },
+  {
+    "id": "battleaxe",
+    "name": "Battleaxe",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d8",
+    "damage_type": "slashing",
+    "properties": [
+      "versatile"
+    ],
+    "versatile_damage": "1d10",
+    "mastery": "topple",
+    "weight": 4,
+    "cost_gp": 10
+  },
+  {
+    "id": "flail",
+    "name": "Flail",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d8",
+    "damage_type": "bludgeoning",
+    "properties": [],
+    "mastery": "sap",
+    "weight": 2,
+    "cost_gp": 10
+  },
+  {
+    "id": "glaive",
+    "name": "Glaive",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d10",
+    "damage_type": "slashing",
+    "properties": [
+      "heavy",
+      "reach",
+      "two_handed"
+    ],
+    "mastery": "graze",
+    "weight": 6,
+    "cost_gp": 20
+  },
+  {
+    "id": "greataxe",
+    "name": "Greataxe",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d12",
+    "damage_type": "slashing",
+    "properties": [
+      "heavy",
+      "two_handed"
+    ],
+    "mastery": "cleave",
+    "weight": 7,
+    "cost_gp": 30
+  },
+  {
+    "id": "greatsword",
+    "name": "Greatsword",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "2d6",
+    "damage_type": "slashing",
+    "properties": [
+      "heavy",
+      "two_handed"
+    ],
+    "mastery": "graze",
+    "weight": 6,
+    "cost_gp": 50
+  },
+  {
+    "id": "halberd",
+    "name": "Halberd",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d10",
+    "damage_type": "slashing",
+    "properties": [
+      "heavy",
+      "reach",
+      "two_handed"
+    ],
+    "mastery": "cleave",
+    "weight": 6,
+    "cost_gp": 20
+  },
+  {
+    "id": "lance",
+    "name": "Lance",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d10",
+    "damage_type": "piercing",
+    "properties": [
+      "heavy",
+      "reach",
+      "two_handed"
+    ],
+    "mastery": "topple",
+    "weight": 6,
+    "cost_gp": 10,
+    "description": "Properties: Heavy, Reach, Two-Handed (unless mounted)."
+  },
+  {
+    "id": "longsword",
+    "name": "Longsword",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d8",
+    "damage_type": "slashing",
+    "properties": [
+      "versatile"
+    ],
+    "versatile_damage": "1d10",
+    "mastery": "sap",
+    "weight": 3,
+    "cost_gp": 15
+  },
+  {
+    "id": "maul",
+    "name": "Maul",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "2d6",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "heavy",
+      "two_handed"
+    ],
+    "mastery": "topple",
+    "weight": 10,
+    "cost_gp": 10
+  },
+  {
+    "id": "morningstar",
+    "name": "Morningstar",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d8",
+    "damage_type": "piercing",
+    "properties": [],
+    "mastery": "sap",
+    "weight": 4,
+    "cost_gp": 15
+  },
+  {
+    "id": "pike",
+    "name": "Pike",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d10",
+    "damage_type": "piercing",
+    "properties": [
+      "heavy",
+      "reach",
+      "two_handed"
+    ],
+    "mastery": "push",
+    "weight": 18,
+    "cost_gp": 5
+  },
+  {
+    "id": "rapier",
+    "name": "Rapier",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d8",
+    "damage_type": "piercing",
+    "properties": [
+      "finesse"
+    ],
+    "mastery": "vex",
+    "weight": 2,
+    "cost_gp": 25
+  },
+  {
+    "id": "scimitar",
+    "name": "Scimitar",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d6",
+    "damage_type": "slashing",
+    "properties": [
+      "finesse",
+      "light"
+    ],
+    "mastery": "nick",
+    "weight": 3,
+    "cost_gp": 25
+  },
+  {
+    "id": "shortsword",
+    "name": "Shortsword",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d6",
+    "damage_type": "piercing",
+    "properties": [
+      "finesse",
+      "light"
+    ],
+    "mastery": "vex",
+    "weight": 2,
+    "cost_gp": 10
+  },
+  {
+    "id": "trident",
+    "name": "Trident",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d8",
+    "damage_type": "piercing",
+    "properties": [
+      "thrown",
+      "versatile"
+    ],
+    "versatile_damage": "1d10",
+    "range": {
+      "normal": 20,
+      "long": 60
+    },
+    "mastery": "topple",
+    "weight": 4,
+    "cost_gp": 5
+  },
+  {
+    "id": "warhammer",
+    "name": "Warhammer",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d8",
+    "damage_type": "bludgeoning",
+    "properties": [
+      "versatile"
+    ],
+    "versatile_damage": "1d10",
+    "mastery": "push",
+    "weight": 5,
+    "cost_gp": 15
+  },
+  {
+    "id": "war_pick",
+    "name": "War Pick",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d8",
+    "damage_type": "piercing",
+    "properties": [
+      "versatile"
+    ],
+    "versatile_damage": "1d10",
+    "mastery": "sap",
+    "weight": 2,
+    "cost_gp": 5
+  },
+  {
+    "id": "whip",
+    "name": "Whip",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Melee Weapons"
+    },
+    "category": "martial",
+    "ranged": false,
+    "damage": "1d4",
+    "damage_type": "slashing",
+    "properties": [
+      "finesse",
+      "reach"
+    ],
+    "mastery": "slow",
+    "weight": 3,
+    "cost_gp": 2
+  },
+  {
+    "id": "blowgun",
+    "name": "Blowgun",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Ranged Weapons"
+    },
+    "category": "martial",
+    "ranged": true,
+    "damage": "1",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "loading"
+    ],
+    "range": {
+      "normal": 25,
+      "long": 100
+    },
+    "ammunition": "needle",
+    "mastery": "vex",
+    "weight": 1,
+    "cost_gp": 10
+  },
+  {
+    "id": "hand_crossbow",
+    "name": "Hand Crossbow",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Ranged Weapons"
+    },
+    "category": "martial",
+    "ranged": true,
+    "damage": "1d6",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "light",
+      "loading"
+    ],
+    "range": {
+      "normal": 30,
+      "long": 120
+    },
+    "ammunition": "bolt",
+    "mastery": "vex",
+    "weight": 3,
+    "cost_gp": 75
+  },
+  {
+    "id": "heavy_crossbow",
+    "name": "Heavy Crossbow",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Ranged Weapons"
+    },
+    "category": "martial",
+    "ranged": true,
+    "damage": "1d10",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "heavy",
+      "loading",
+      "two_handed"
+    ],
+    "range": {
+      "normal": 100,
+      "long": 400
+    },
+    "ammunition": "bolt",
+    "mastery": "push",
+    "weight": 18,
+    "cost_gp": 50
+  },
+  {
+    "id": "longbow",
+    "name": "Longbow",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Ranged Weapons"
+    },
+    "category": "martial",
+    "ranged": true,
+    "damage": "1d8",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "heavy",
+      "two_handed"
+    ],
+    "range": {
+      "normal": 150,
+      "long": 600
+    },
+    "ammunition": "arrow",
+    "mastery": "slow",
+    "weight": 2,
+    "cost_gp": 50
+  },
+  {
+    "id": "musket",
+    "name": "Musket",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Ranged Weapons"
+    },
+    "category": "martial",
+    "ranged": true,
+    "damage": "1d12",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "loading",
+      "two_handed"
+    ],
+    "range": {
+      "normal": 40,
+      "long": 120
+    },
+    "ammunition": "firearm_bullet",
+    "mastery": "slow",
+    "weight": 10,
+    "cost_gp": 500
+  },
+  {
+    "id": "pistol",
+    "name": "Pistol",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 91,
+      "section": "Equipment > Weapons table > Martial Ranged Weapons"
+    },
+    "category": "martial",
+    "ranged": true,
+    "damage": "1d10",
+    "damage_type": "piercing",
+    "properties": [
+      "ammunition",
+      "loading"
+    ],
+    "range": {
+      "normal": 30,
+      "long": 90
+    },
+    "ammunition": "firearm_bullet",
+    "mastery": "vex",
+    "weight": 3,
+    "cost_gp": 250
+  }
+]

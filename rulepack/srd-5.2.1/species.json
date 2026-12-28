@@ -1,0 +1,140 @@
+[
+ {
+  "id": "human",
+  "name": "Human",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Human"
+  },
+  "creature_type": "humanoid",
+  "sizes": [
+   "medium",
+   "small"
+  ],
+  "speed": 30,
+  "description": "Adaptable and ambitious; found everywhere.",
+  "traits": [
+   "resourceful",
+   "skillful",
+   "versatile"
+  ]
+ },
+ {
+  "id": "elf",
+  "name": "Elf",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Elf"
+  },
+  "creature_type": "humanoid",
+  "sizes": [
+   "medium"
+  ],
+  "speed": 30,
+  "description": "Long-lived folk with keen senses and a touch of the Feywild.",
+  "traits": [
+   "darkvision_60",
+   "fey_ancestry",
+   "keen_senses",
+   "trance"
+  ],
+  "lineages": [
+   {
+    "id": "wood_elf",
+    "name": "Wood Elf",
+    "description": "Speed 35 feet. Lineage spells (Druidcraft, Longstrider, Pass without Trace) are outside this rulepack's spell list.",
+    "speed": 35
+   },
+   {
+    "id": "high_elf",
+    "name": "High Elf",
+    "description": "You know Prestidigitation; Detect Magic at level 3 and Misty Step at level 5, each castable once per Long Rest without a slot.",
+    "cantrips": [
+     "prestidigitation"
+    ],
+    "spells_by_level": {
+     "3": "detect_magic",
+     "5": "misty_step"
+    }
+   },
+   {
+    "id": "drow",
+    "name": "Drow",
+    "description": "Darkvision 120 feet; Faerie Fire at level 3 once per Long Rest without a slot. (Dancing Lights and Darkness are outside this rulepack's spell list.)",
+    "modifiers": [
+     {
+      "stat": "darkvision",
+      "value": 120
+     }
+    ],
+    "spells_by_level": {
+     "3": "faerie_fire"
+    }
+   }
+  ]
+ },
+ {
+  "id": "dwarf",
+  "name": "Dwarf",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dwarf"
+  },
+  "creature_type": "humanoid",
+  "sizes": [
+   "medium"
+  ],
+  "speed": 30,
+  "description": "Stout, resilient folk of stone and forge.",
+  "traits": [
+   "darkvision_120",
+   "dwarven_resilience",
+   "dwarven_toughness",
+   "stonecunning"
+  ]
+ },
+ {
+  "id": "halfling",
+  "name": "Halfling",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Halfling"
+  },
+  "creature_type": "humanoid",
+  "sizes": [
+   "small"
+  ],
+  "speed": 30,
+  "description": "Small, lucky and brave.",
+  "traits": [
+   "brave",
+   "halfling_nimbleness",
+   "luck",
+   "naturally_stealthy"
+  ]
+ },
+ {
+  "id": "orc",
+  "name": "Orc",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Orc"
+  },
+  "creature_type": "humanoid",
+  "sizes": [
+   "medium"
+  ],
+  "speed": 30,
+  "description": "Tireless and tough, blessed with endurance.",
+  "traits": [
+   "adrenaline_rush",
+   "darkvision_120",
+   "relentless_endurance"
+  ]
+ }
+]

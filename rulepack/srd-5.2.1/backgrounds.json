@@ -1,0 +1,232 @@
+[
+ {
+  "id": "acolyte",
+  "name": "Acolyte",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 83,
+   "section": "Acolyte"
+  },
+  "description": "You devoted yourself to service in a temple.",
+  "ability_scores": [
+   "int",
+   "wis",
+   "cha"
+  ],
+  "feat": "magic_initiate",
+  "feat_choices": {
+   "spell_list": "cleric"
+  },
+  "skill_proficiencies": [
+   "insight",
+   "religion"
+  ],
+  "tool_proficiency": "calligraphers_supplies",
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "calligraphers_supplies",
+      "qty": 1
+     },
+     {
+      "item": "book",
+      "qty": 1
+     },
+     {
+      "item": "holy_symbol",
+      "qty": 1
+     },
+     {
+      "item": "parchment",
+      "qty": 10
+     },
+     {
+      "item": "robe",
+      "qty": 1
+     }
+    ],
+    "gp": 8
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 50
+   }
+  ]
+ },
+ {
+  "id": "criminal",
+  "name": "Criminal",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 83,
+   "section": "Criminal"
+  },
+  "description": "You eked out a living in dark alleyways, cutting purses or burgling shops.",
+  "ability_scores": [
+   "dex",
+   "con",
+   "int"
+  ],
+  "feat": "alert",
+  "skill_proficiencies": [
+   "sleight_of_hand",
+   "stealth"
+  ],
+  "tool_proficiency": "thieves_tools",
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "dagger",
+      "qty": 2
+     },
+     {
+      "item": "thieves_tools",
+      "qty": 1
+     },
+     {
+      "item": "crowbar",
+      "qty": 1
+     },
+     {
+      "item": "pouch",
+      "qty": 2
+     },
+     {
+      "item": "travelers_clothes",
+      "qty": 1
+     }
+    ],
+    "gp": 16
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 50
+   }
+  ]
+ },
+ {
+  "id": "sage",
+  "name": "Sage",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 83,
+   "section": "Sage"
+  },
+  "description": "You spent your formative years travelling between manors and monasteries, studying.",
+  "ability_scores": [
+   "con",
+   "int",
+   "wis"
+  ],
+  "feat": "magic_initiate",
+  "feat_choices": {
+   "spell_list": "wizard"
+  },
+  "skill_proficiencies": [
+   "arcana",
+   "history"
+  ],
+  "tool_proficiency": "calligraphers_supplies",
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "quarterstaff",
+      "qty": 1
+     },
+     {
+      "item": "calligraphers_supplies",
+      "qty": 1
+     },
+     {
+      "item": "book",
+      "qty": 1
+     },
+     {
+      "item": "parchment",
+      "qty": 8
+     },
+     {
+      "item": "robe",
+      "qty": 1
+     }
+    ],
+    "gp": 8
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 50
+   }
+  ]
+ },
+ {
+  "id": "soldier",
+  "name": "Soldier",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 83,
+   "section": "Soldier"
+  },
+  "description": "You began training for war as soon as you reached adulthood.",
+  "ability_scores": [
+   "str",
+   "dex",
+   "con"
+  ],
+  "feat": "savage_attacker",
+  "skill_proficiencies": [
+   "athletics",
+   "intimidation"
+  ],
+  "tool_proficiency": "gaming_set",
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "spear",
+      "qty": 1
+     },
+     {
+      "item": "shortbow",
+      "qty": 1
+     },
+     {
+      "item": "arrow",
+      "qty": 20
+     },
+     {
+      "item": "gaming_set",
+      "qty": 1
+     },
+     {
+      "item": "healers_kit",
+      "qty": 1
+     },
+     {
+      "item": "quiver",
+      "qty": 1
+     },
+     {
+      "item": "travelers_clothes",
+      "qty": 1
+     }
+    ],
+    "gp": 14
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 50
+   }
+  ]
+ }
+]

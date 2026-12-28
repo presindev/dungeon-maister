@@ -1,0 +1,131 @@
+[
+ {
+  "id": "alert",
+  "name": "Alert",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 87,
+   "section": "Origin Feats"
+  },
+  "kind": "feat",
+  "description": "Add your Proficiency Bonus to Initiative rolls. Immediately after rolling Initiative you can swap with a willing ally (the swap is not automated).",
+  "category": "origin",
+  "modifiers": [
+   {
+    "stat": "initiative",
+    "value_from": "proficiency"
+   }
+  ]
+ },
+ {
+  "id": "magic_initiate",
+  "name": "Magic Initiate",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 87,
+   "section": "Origin Feats"
+  },
+  "kind": "feat",
+  "description": "Learn two cantrips and one level 1 spell from the Cleric, Druid or Wizard list. The level 1 spell is always prepared and can be cast once per Long Rest without a slot (or with your slots).",
+  "category": "origin",
+  "resource": {
+   "id": "magic_initiate",
+   "max_by_level": [
+    1
+   ],
+   "recharge": "long_rest"
+  }
+ },
+ {
+  "id": "savage_attacker",
+  "name": "Savage Attacker",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 87,
+   "section": "Origin Feats"
+  },
+  "kind": "feat",
+  "description": "Once per turn when you hit a target with a weapon, you can roll the weapon's damage dice twice and use either roll.",
+  "category": "origin"
+ },
+ {
+  "id": "skilled",
+  "name": "Skilled",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 87,
+   "section": "Origin Feats"
+  },
+  "kind": "feat",
+  "description": "Proficiency in any combination of three skills or tools of your choice.",
+  "category": "origin",
+  "grants": {
+   "skill_choice": {
+    "count": 3,
+    "from": []
+   }
+  }
+ },
+ {
+  "id": "archery",
+  "name": "Archery",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 88,
+   "section": "Fighting Style Feats"
+  },
+  "kind": "feat",
+  "description": "+2 bonus to attack rolls you make with Ranged weapons.",
+  "category": "fighting_style",
+  "modifiers": [
+   {
+    "stat": "attack",
+    "value": 2,
+    "when": "ranged,weapon"
+   }
+  ]
+ },
+ {
+  "id": "defense",
+  "name": "Defense",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 88,
+   "section": "Fighting Style Feats"
+  },
+  "kind": "feat",
+  "description": "While you're wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class.",
+  "category": "fighting_style",
+  "modifiers": [
+   {
+    "stat": "ac",
+    "value": 1,
+    "when": "armored"
+   }
+  ]
+ },
+ {
+  "id": "great_weapon_fighting",
+  "name": "Great Weapon Fighting",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 88,
+   "section": "Fighting Style Feats"
+  },
+  "kind": "feat",
+  "description": "When you roll damage for an attack with a Melee weapon held in two hands, treat any 1 or 2 on a damage die as a 3 (Two-Handed or Versatile weapon).",
+  "category": "fighting_style"
+ },
+ {
+  "id": "two_weapon_fighting",
+  "name": "Two-Weapon Fighting",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 88,
+   "section": "Fighting Style Feats"
+  },
+  "kind": "feat",
+  "description": "When you make an extra attack as a result of using a Light weapon, you can add your ability modifier to its damage.",
+  "category": "fighting_style"
+ }
+]

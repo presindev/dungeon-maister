@@ -1,0 +1,19 @@
+{
+  "dice.roll": "Roll",
+  "dice.think_again": "Think again",
+  "dice.continue": "Continue",
+  "dice.advantage": "Advantage",
+  "dice.disadvantage": "Disadvantage",
+  "dice.risk.high": "High stakes",
+  "dice.risk.low": "Low risk",
+  "dice.target_hidden": "{0} hidden",
+  "dice.total": "Total",
+  "dice.vs": "vs",
+  "dice.success": "Success",
+  "dice.failure": "Failure",
+  "dice.crit_success": "Critical success",
+  "dice.crit_failure": "Critical failure",
+  "dice.crit_short": "Critical",
+  "dice.fumble_short": "Fumble",
+  "dice.target": "Target"
+}

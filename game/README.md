@@ -170,3 +170,107 @@ The headless run uses Godot's dummy audio driver: it proves that ids resolve, fi
 - No speech assets; no per-surface creature footsteps; no bow draw or reload sounds; one chest and few lever/trap variants.
 - Reverb is one bus-wide preset per location, not per room, and there is no occlusion by walls.
 - Godot prints "resources still in use at exit" after the lab; these are streams still referenced from C# when the process quits.
+
+## UI
+
+Everything the player reads or clicks lives in `scripts/UI` (namespace `DmGame.UI`), built in code: no `.tscn` per widget, no 9-slice textures. Widgets are **dumb**: each renders a view model and raises C# events. View models (`scripts/UI/Models`, namespace `DmGame.UI.Models`) are plain records of primitives, strings and lists, so the session adapter is the only code that knows both the engine and the UI. Fonts are in `assets/fonts` (SIL OFL), strings in `ui/strings*.{en,es}.json`, dice shaders in `shaders/ui_dice*.gdshader`.
+
+The design resolution is 1600×900 (the project stretches canvas items with `expand`), checked at 1440×900 and 1920×1080.
+
+### Theme and kit (`scripts/UI/Kit`)
+
+| File | What it gives you |
+|---|---|
+| `UiTheme.cs` | Tokens and the code-built `Theme` (`UiTheme.Theme`; set it on the root control). Colours: `Night0..4` (HUD glass), `Parchment*` and `Ink*` (documents and cards), `Brass*` (structure and emphasis), `Text/TextDim/TextFaint`, semantic `Success/Failure/Crit/Blood/Ember/Verdigris/Azure/Violet/Steel`, `DamageColor(type)`, `AttitudeColor(word)`, `VoiceColor(speakerId)`. Spacing `S1..S7` (4–48 px). Fonts: `Display()` Cinzel for titles and small-caps labels, `Deco()` Cinzel Decorative for the logo only, `Narration()` EB Garamond for the DM's prose, `Body()` Alegreya for UI text and numbers. Theme type variations: `LabelH1/H2/H3/Caps/Narration/Ink…`, `ButtonPrimary/Ghost/Danger/Ink/InkPrimary/Menu/Tab`. |
+| `UiKit.cs` | Factories: `Label(text, TextStyle)`, `Caps`, `Rich` (BBCode), `Icon`, `Button(text, ButtonStyle, icon)`, `IconButton`, `Chip`, `Key`, `VBox/HBox/Margin/Spacer/Scroll/Scrim/Header`, `Esc` (escape model text before BBCode), and tooltips: `UiKit.Tip(control, new Tip(title, body, subtitle, footer, icon, warn))`. `UiServices.Portrait` resolves a view model's `PortraitKey` to a texture; `UiServices.Sound` receives every audio hook (`ui.click`, `dice.land`, `check.success`, `combat.turn`…). |
+| `Controls.cs` | `Frame` (`Glass`, `GlassPlain`, `Parchment`, `Inset`, `Veil`; drawn procedurally), `Bar` (HP with temp layer, ticks, ghost trail), `ClockDial` (segmented clock, `Advance`), `PortraitFrame` (ring or tile, glow, dimmed, initial fallback), `Divider`, `Pips`. |
+| `Icons.cs` | 152 icons on a 24 px grid as SVG path data, rasterised at run time and tinted. Ids follow the rules vocabulary (`poisoned`, `fire`, `evocation`, `str`…), so `Icons.Get(condition.Id)` needs no mapping. Add an icon by adding a row. |
+| `Motion.cs` | `FadeIn/FadeOut/SlideIn/SlideOut/Pop/Breathe/Typewriter/CountTo`; all jump to the end state when `Motion.Reduced` is set. Also `Loc` (see below). |
+| `TooltipLayer.cs`, `ModalDialog.cs` | The rich tooltip layer (add one per scene; `GameHud` does) and the confirmation dialog. |
+
+### Widgets
+
+| Area | Classes | Main API | Events |
+|---|---|---|---|
+| Narration (`Hud/`) | `NarrationPanel`, `QuillIndicator` | `AddLine(NarrationLineVm)`, `BeginLine` → `AppendDelta(string)` → `EndLine`, `SkipReveal`, `SetActivity(DmActivity)`, `SetBackend(DmBackend)`, `SetTranscript`, `Expanded`, `Compact`, `Place(left, bottom)` | `ExpandedChanged`, `SpeakerClicked(id)` |
+| Composer (`Hud/`) | `Composer` | `SetModel(ComposerVm)`, `SetAddressee(id)`, `CycleAddressee`, `FocusInput(prefill)`, `Draft`, `Busy`, `CancelQueued`, `EnterReserved`, `Place(bottom)` | `TextSubmitted(text, addresseeId)`, `TextQueued`, `QueueCancelled`, `AddresseeChanged`, `DraftChanged`, `InputFocusChanged` |
+| HUD (`Hud/`) | `GameHud`, `MenuDock`, `SceneCaption` | `Mode`, `OpenJournal/OpenSheet/OpenInventory/OpenMap/OpenPanel`, `ClosePanel`, `ShowModal`, `BeginTargeting/EndTargeting`; `Caption.ShowCaption(title, subtitle)`; `Dock.SetWhereWhen`, `SetJournalBadge` | `PanelClosed`; dock `JournalRequested/CharacterRequested/InventoryRequested/MapRequested/MenuRequested` |
+| Dice (`Dice/`) | `DiceOverlay`, `DiceTray`, `D20Geometry` | `ShowCheck(CheckVm)`, `Task<bool> AskGoAhead()`, `Task PlayRoll(RollVm)`, `PlayRollCompact(RollVm)`, `Dismiss`, `Skin` (bone, brass, gem) | `Rolled`, `Answered`, `Dismissed` |
+| Party (`Party/`) | `PartyBar`, `CharacterSheetPanel`, `InventoryPanel`, `LevelUpScreen` | `SetModel(…)`, `PartyBar.UpdateMember`, `CharacterSheetPanel.UpdateHp/ShowTab`, `InventoryPanel.Select/SetFilter` | `MemberSelected/MemberOpened/LevelUpRequested`; `Closed`, `SpellInspected`, `RuleRequested`, `InventoryRequested`; `ItemActivated`, `EquipRequested(item, slot)`, `UnequipRequested`, `DropRequested`, `ItemInspected`, `SheetRequested`; `Confirmed(LevelUpChoiceVm)`, `Cancelled` |
+| Combat (`Combat/`) | `InitiativeRibbon`, `ActionBar`, `TargetBanner`, `TargetPreviewTip`, `ReactionPrompt`, `CombatBanner`, `FloatingTextLayer`, `CombatLog` | `SetModel(…)`, `InitiativeRibbon.Advance(activeId)`, `ActionBar.OpenFlyout`, `FloatingTextLayer.Spawn(worldPos, FloatingTextVm)`, `CombatLog.Append`, `TargetPreviewTip.PlaceNear` | `CombatantHovered/Clicked`; `ActionChosen(actionId)`, `EndTurnRequested`, `ActionHovered`; `Cancelled`; `Answered(reactionId, accept)`; `RuleRequested(ref)` |
+| Journal (`Journal/`) | `JournalPanel` (tabs: story, threads, people, places, clocks, promises, rulings, rules) | `SetModel(JournalVm)`, `Open(tab, selectId)`, `ShowRule(ref)` | `Closed`, `TabChanged`, `ThreadPinned`, `PersonSelected`, `RuleSearchChanged`, `AskDmAbout(text)` |
+| World space (`World3D/`) | `WorldUiLayer` (`Nameplate`, `SpeechBubble`, `InteractPrompt`, `ContextRadial`, `CreatureHoverTip`), `Minimap`, `MapOverview`, `ToastStack` | `UpsertNameplate/FollowNameplate`, `Say(SpeechBubbleVm, pos)`, `ShowPrompt`, `OpenRadial`, `ShowCreatureTip`; `Minimap.SetModel(MinimapVm)`; `ToastStack.Push(ToastVm)` | `VerbChosen(targetId, verbId)`, `DescribeRequested(targetId)`, `SpeechFinished`; `CellClicked(x, y)`, `ExpandRequested`; `ToastActivated(kind, refId)` |
+| Shell (`Screens/`) | `TitleScreen`, `PauseMenu`, `CampaignShelf`, `NewCampaignFlow`, `ForgingScreen`, `SettingsScreen`, `SaveBrowser`, `DeathDialog`, `EndingScreen` | `SetModel(…)`; `ForgingScreen.RevealCard/AddProgressLine/SetStage/Complete` | `ContinueRequested/NewRequested/…`, `PlayRequested(id)`, `DeleteConfirmed(id)`, `Submitted(NewCampaignRequestVm)`, `BeginRequested`, `Changed(key, value)`, `LoadRequested/BranchRequested`, `Chosen(kind, companionId)`, `ContinueWorldRequested` |
+
+Rules the widgets keep:
+
+- **The composer is always available.** It never takes focus by itself, never submits a partial draft, and keeps its draft through blur, panels and interruptions. Enter or `/` focuses it, Esc leaves it, Tab cycles the addressee, ↑ walks history. While `Busy` it still accepts text: Enter queues one message (shown as a cancellable chip, ↑ pulls it back) and sends it when `Busy` clears. Hints are open-ended examples, never a choice menu.
+- **Hotkeys never fire while a text field has focus.** Widgets use `_UnhandledKeyInput` and check the focus owner.
+- **No widget computes rules.** Totals, outcomes, legality, hit chances and disabled reasons arrive in the view model. The d20 lands on the `Natural` it is given.
+- Text from the game or a model is plain and is escaped before it is shown; only fields documented as rules text (`RulesText`, `Description`, `MasteryText`, `Tip.Body`) are BBCode.
+- Settings screens emit `Changed(key, value)` and apply nothing themselves; nothing in the UI enables paid model calls.
+
+### Hooking the UI to a session
+
+`GameHud` is the in-play root: add it over the 3D world, then write one adapter that maps session state to view models and UI events to session commands.
+
+```csharp
+var hud = new GameHud();
+uiLayer.AddChild(hud);                                  // a CanvasLayer above the world
+UiServices.Portrait = key => portraits.TryGetCached(key);
+UiServices.Sound += id => audio.PlayUi(id);
+
+hud.Composer.SetModel(new ComposerVm(speaker, addressees));
+hud.Composer.TextSubmitted += async (text, to) =>
+{
+    hud.Composer.Busy = true;
+    hud.Narration.AddLine(new NarrationLineVm(id, NarrationKind.Player, text, pcId, pcName, pcId, "to " + toName), false);
+    hud.Narration.SetActivity(DmActivity.Thinking);
+    await foreach (var ev in session.Submit(text, to))  // whatever the session streams
+        switch (ev)
+        {
+            case NarrationDelta d: hud.Narration.AppendDelta(d.Text); break;
+            case SpeechStarted s:  hud.Narration.BeginLine(new NarrationLineVm(s.Id, NarrationKind.NpcSpeech, "", s.NpcId, s.Name, s.NpcId)); break;
+            case CheckOffered c:
+                hud.Dice.ShowCheck(ToVm(c));
+                if (c.HighRisk && !await hud.Dice.AskGoAhead()) { session.Withdraw(c); break; }
+                await hud.Dice.PlayRoll(ToVm(session.Resolve(c)));   // the engine rolled; the die shows it
+                break;
+        }
+    hud.Narration.EndLine();
+    hud.Narration.SetActivity(DmActivity.Idle);
+    hud.Composer.Busy = false;                          // a queued message is sent now
+};
+hud.Actions.ActionChosen += id => /* legal action → target mode or command */;
+hud.World.VerbChosen += (target, verb) => /* context action */;
+hud.Dock.JournalRequested += () => hud.OpenJournal(BuildJournalVm());
+```
+
+`GameHud` already wires the UI-only links: "…or describe what you do" focuses the composer, clicking a speaker in the narration sets the addressee, the journal's "Ask the DM" prefills a draft, Enter is reserved for the dice card while a check is pending, and the narration column shrinks while a panel is open. Shell screens are independent full-rect controls: add one over any 3D backdrop and listen to its events.
+
+### Localisation
+
+`Loc.T("combat.end_turn")` reads flat key → string tables: `ui/strings.{en,es}.json` plus the per-area fragments `ui/strings.<area>.{en,es}.json` (dice, party, combat, journal, world, shell), merged at load. Missing keys fall back to English, then to the key. `Loc.Language = "es"` switches (build screens after setting it; `Loc.Changed` fires for live rebuilds). Only chrome goes through `Loc`; narration, names and rules text arrive from the game in the play language. The JSON files are not Godot resources: add `ui/*.json` to the export filter when exporting.
+
+### Lab and gallery
+
+`scenes/lab/UiLab.tscn` renders every widget with mock data from the showcase adventure (`scripts/UI/Lab/Mock*.cs`) over a dim 3D backdrop and needs a real window:
+
+```sh
+. tools/env.sh
+dotnet build game/DmGame.csproj
+DM_UI=list "$GODOT" --path game res://scenes/lab/UiLab.tscn                       # print state ids
+DM_UI=hud,hud-combat,dice-result-crit "$GODOT" --path game --resolution 1600x900 res://scenes/lab/UiLab.tscn
+DM_UI=all DM_LANG=es DM_OUT=/tmp/ui-es "$GODOT" --path game --resolution 1440x900 res://scenes/lab/UiLab.tscn
+DM_UI=hud-demo DM_UI_HOLD=1 "$GODOT" --path game res://scenes/lab/UiLab.tscn      # hands-on: type, Tab, J/C/I/M
+```
+
+States are methods marked `[LabState("id")]` in `scripts/UI/Lab/UiLab.*.cs`; each saves `docs/gallery/ui-<id>.png`. Groups: `kit`, `hud*` (composed HUD, narration, composer), `dice-*`, `party-*`, `combat-*`, `journal-*`, `world-*`, `shell-*`. `hud-demo` is a stand-in loop with no model behind it. `DM_UI=test-input` takes no screenshot: it drives the composed HUD with synthetic key events and prints PASS/FAIL for the keyboard contract (focus, send, queue, history, addressee, hotkeys silent while typing, Enter and Esc on a pending check).
+
+### Known limits
+
+- Screenshots verify layout and rendering. The keyboard contract of the composer, dock, action bar and dice card is covered by `test-input`; mouse paths (hover tooltips, drag and drop, radial, clicks) are wired but were not driven by automated input.
+- Rule cards, page citations and all numbers in the lab are mock data, not the knowledge base.
+- The d20 is a deterministic keyframed throw (no physics, dice do not collide); the gem skin is not refractive.
+- World-space plates and bubbles do not avoid each other; the minimap is cell-blocky.
+- Long content can outgrow fixed windows (very long names, a fifth sheet tab, more than about twelve combatants in the ribbon).

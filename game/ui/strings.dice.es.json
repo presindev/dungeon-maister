@@ -1,0 +1,19 @@
+{
+  "dice.roll": "Tirar",
+  "dice.think_again": "Pensarlo mejor",
+  "dice.continue": "Continuar",
+  "dice.advantage": "Ventaja",
+  "dice.disadvantage": "Desventaja",
+  "dice.risk.high": "Mucho en juego",
+  "dice.risk.low": "Poco riesgo",
+  "dice.target_hidden": "{0} oculta",
+  "dice.total": "Total",
+  "dice.vs": "contra",
+  "dice.success": "Éxito",
+  "dice.failure": "Fallo",
+  "dice.crit_success": "Éxito crítico",
+  "dice.crit_failure": "Fallo crítico",
+  "dice.crit_short": "Crítico",
+  "dice.fumble_short": "Pifia",
+  "dice.target": "Objetivo"
+}

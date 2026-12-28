@@ -79,3 +79,16 @@ Everything here is CC0 1.0 or made in this repository. Source files were read fr
 Made in this repository, no third-party source (38 files, synthesised by the build script): `ambience/room_tone.ogg`, `ambience/wind_low.ogg`, `music/dread_drone.ogg`, `music/mystery_pad.ogg`, `music/sacred_pad.ogg`, `music/stingers/crit.ogg`, `music/stingers/danger.ogg`, `music/stingers/death.ogg`, `music/stingers/discovery.ogg`, `music/stingers/level_up.ogg`, `music/stingers/quest.ogg`, `music/stingers/roll_failure.ogg`, `music/stingers/roll_success.ogg`, `music/tension_pulse.ogg`, `music/war_drums.ogg`, `sfx/amb/drip_1.ogg`, `sfx/amb/drip_2.ogg`, `sfx/amb/drip_3.ogg`, `sfx/amb/frog_1.ogg`, `sfx/amb/frog_2.ogg`, `sfx/amb/frog_3.ogg`, `sfx/amb/owl_1.ogg`, `sfx/amb/owl_2.ogg`, `sfx/creature/bat_attack_1.ogg`, `sfx/creature/bat_hurt_1.ogg`, `sfx/creature/insect_attack_1.ogg`, `sfx/creature/insect_attack_2.ogg`, `sfx/creature/insect_death_1.ogg`, `sfx/creature/insect_hurt_1.ogg`, `sfx/creature/insect_idle_1.ogg`, `sfx/creature/insect_idle_2.ogg`, `sfx/creature/snake_death_1.ogg`, `sfx/creature/snake_hurt_1.ogg`, `sfx/creature/snake_idle_1.ogg`, `sfx/creature/snake_idle_2.ogg`, `sfx/heartbeat/heartbeat_1.ogg`, `sfx/spell/thunder_cast_1.ogg`, `sfx/spell/thunder_cast_2.ogg`.
 
 Not used although present in `third_party/`: Kenney Music Jingles, 30 CC0 SFX loops except `water_boiling`, `crowded_pub_2025_2.mp3`, `Loop_Market_Day_0.mp3`, and the rest of each pack listed above.
+
+## UI fonts (`assets/fonts/`, used by `scripts/UI`)
+
+All four families are under the SIL Open Font License 1.1; each licence text is beside the files. Copied unchanged from `assets/third_party/fonts`; the variable fonts were renamed because Godot resource paths should not contain brackets.
+
+| Files | Family and source | Licence file | Used for |
+|---|---|---|---|
+| `Cinzel-Variable.ttf` (was `Cinzel[wght].ttf`) | Cinzel, Natanael Gama — Google Fonts | `OFL-Cinzel.txt` | titles, small-caps labels, buttons, numerals |
+| `CinzelDecorative-Bold.ttf`, `CinzelDecorative-Regular.ttf` | Cinzel Decorative, Natanael Gama — Google Fonts | `OFL-CinzelDecorative.txt` | the logo and rare flourishes |
+| `EBGaramond-Variable.ttf`, `EBGaramond-Italic-Variable.ttf` | EB Garamond, Georg Duffner and Octavio Pardo — Google Fonts | `OFL-EBGaramond.txt` | the DM's narration, stakes and epilogue prose |
+| `Alegreya-Variable.ttf`, `Alegreya-Italic-Variable.ttf` | Alegreya, Juan Pablo del Peral (Huerta Tipográfica) — Google Fonts | `OFL-Alegreya.txt` | UI body text |
+
+Made in this repository, no third-party source: the 152-glyph icon set (`scripts/UI/Kit/Icons.cs`, SVG path data), all panel frames, parchment grain, bars, clocks and ornaments (drawn in code), the d20 mesh, numeral atlas and materials (`scripts/UI/Dice`, `shaders/ui_dice*.gdshader`), map and place silhouettes. No Kenney UI textures are used.

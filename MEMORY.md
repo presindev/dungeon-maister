@@ -10,11 +10,19 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 ## State
 
 - Toolchain is user-local (Homebrew needs admin here): .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`.
-- `engine/Dm.sln`: `Dm.Core` (Common done; Rules, World, Story, Llm in progress), `Dm.Cli`, tests.
-- `game/`: Godot project builds, runs, and saves screenshots (`DM_SCREENSHOT=<path>`).
-- Verified: `claude -p` with `--json-schema`, no tools, neutral directory answers in about 2.5 s (Haiku, Sonnet).
-- Research: `docs/research/` (tech stack, DM architecture, ICM and knowledge organisation).
+- Engine (`engine/Dm.sln`, 1470 tests green on 2026-12-28): Rules (SRD 5.2.1 levels 1-5, 40 spells, 55 monsters,
+  tactical AI), World (six map families, catalog, pathfinding, sight, light), Story (oracle, names, bible, fact
+  store, context assembly, drama manager, export), Llm (Claude CLI + Ollama router), Knowledge (167 rule cards,
+  rulings override layer), Campaign store, AdventureForge.
+- First real adventure forged end to end: `docs/showcase/adventure-wow-001.json` (about 10 min on Opus high).
+- Measured: a full DM turn through the Claude CLI is 10-16 s; narration must be streamed (first text ~6 s).
+- Research-provisional answers to the expert interview: `docs/expert-review/research-answers-*.md`,
+  `dm/policy/dm-policy.research-v1.json`. Decision: official errata go in `rulepack/srd-5.2.1/rules_patches.json`.
+- Art direction: Quaternius megakits + ambientCG/Poly Haven PBR; 1 grid cell (5 ft) = 2 m. Raw downloads are
+  local only (`game/assets/third_party`, 1 GB); used files are copied to `game/assets/kits`.
+- In progress: GameSession + Director turn loop + CLI play; 3D level renderer; characters, animation, VFX.
 
 ## Next
 
-Director (turn loop, bible generation), campaign save, CLI play, then the 3D level builder, characters, UI.
+Godot game shell on top of GameSession (menus, composer, narration, dice, combat HUD, journal), audio, then
+long-play coherence evals and tuning. Shorten forge time (try lower effort).

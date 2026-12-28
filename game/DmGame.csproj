@@ -1,0 +1,15 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>DmGame</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../engine/src/Dm.Core/Dm.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="assets/third_party/**" />
+  </ItemGroup>
+</Project>

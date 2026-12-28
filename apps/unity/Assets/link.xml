@@ -1,4 +1,0 @@
-<linker>
-  <assembly fullname="DungeonMaister.Engine" preserve="all" />
-  <assembly fullname="Newtonsoft.Json" preserve="all" />
-</linker>

@@ -1,37 +1,25 @@
-node_modules/
-var/
 .DS_Store
 .env
 .env.*
-coverage/
-
-# Unity and standalone C# generated artifacts
+var/
 **/bin/
 **/obj/
-apps/unity/Library/
-apps/unity/Temp/
-apps/unity/Logs/
-apps/unity/UserSettings/
-apps/unity/Builds/
-
-# IDE and per-user files
 .vs/
 .idea/
 .vscode/
 *.user
 *.suo
-*.csproj.user
 
-# Unity generates these at the project root when an IDE opens the project
-apps/unity/*.sln
-apps/unity/*.csproj
-apps/unity/Assets/AssetStoreTools*
-apps/unity/*.pidb
-apps/unity/*.booproj
-apps/unity/*.svd
+# Godot
+game/.godot/
+game/*.sln
+game/export/
+*.translation
 
-# Held out of the baseline until reuse terms are confirmed (see manuals/README.md and docs/review/claude-baseline-01.md)
+# Raw third-party downloads stay local; curated, used assets live under game/assets/kits (see tools/fetch-assets)
+game/assets/third_party/*
+!game/assets/third_party/ASSETS.md
+!game/assets/third_party/.gdignore
+
+# Held out until reuse terms are confirmed (see manuals/README.md)
 manuals/converting-to-srd-5.2.1.pdf
-
-# coordination runtime state (design: docs/review/final-orchestration-design.md §3)
-var/coordination/

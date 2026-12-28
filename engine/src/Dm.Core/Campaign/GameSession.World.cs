@@ -1,0 +1,496 @@
+using Dm.Core.Common;
+using Dm.Core.Rules;
+using Dm.Core.Rules.Combat;
+using Dm.Core.Story;
+using Dm.Core.Story.Bible;
+using Dm.Core.Story.Drama;
+using Dm.Core.Story.Memory;
+using Dm.Core.Story.Names;
+using Dm.Core.World;
+using Dm.Core.World.Gen;
+using Dm.Core.World.Spatial;
+using RulesAttitude = Dm.Core.Rules.Attitude;
+
+namespace Dm.Core.Campaign;
+
+public sealed partial class GameSession
+{
+    public const int DefaultTravelMinutes = 15;
+
+    // ------------------------------------------------------------------ maps
+
+    /// <summary>
+    /// Returns the map of a bible location, generating it on first use from the bible's spec with the "world"
+    /// random stream. The map is stored in the campaign state and never generated again.
+    /// </summary>
+    internal LocationMap Materialise(string locationId)
+    {
+        if (State.Locations.TryGetValue(locationId, out var existing)) return existing;
+        var loc = Story.Bible.Location(locationId) ?? throw new KeyNotFoundException($"No location '{locationId}' in this adventure.");
+        var spec = Json.Clone(loc.Spec);
+        if (spec.Id.Length == 0) spec.Id = locationId;
+        if (spec.Name.Length == 0) spec.Name = loc.Name;
+        var map = MapGenerator.Generate(spec, State.Rng.Get(RngStreams.World), Packs.Catalog, out _);
+        map.Id = locationId;
+        if (map.Name.Length == 0) map.Name = loc.Name;
+        State.Locations[locationId] = map;
+        State.SeenObjects[locationId] = new List<string>();
+        FillContainers(map);
+        PlaceOccupants(map, loc);
+        return map;
+    }
+
+    /// <summary>Small deterministic loot for containers, drawn from the "loot" stream when the map is first made.</summary>
+    private void FillContainers(LocationMap map)
+    {
+        var rng = State.Rng.Get(RngStreams.Loot);
+        var rules = Packs.Rules;
+        string[] mundane = { "rations", "torch", "rope", "candle", "oil", "flask", "sack", "string", "bedroll", "blanket" };
+        foreach (var o in map.Objects.OrderBy(o => o.Id, StringComparer.Ordinal))
+        {
+            var def = Packs.Catalog.FindObjectKind(o.Kind);
+            if (def is null || !def.Container || o.Contents.Count > 0) continue;
+            string table = def.LootTable ?? "";
+            int roll = rng.Next(100);
+            bool rich = table is "chest_treasure" or "strongbox" or "display_case" or "offerings";
+            if (roll < (rich ? 90 : 35))
+            {
+                int coins = rich ? rng.Range(40, 400) : rng.Range(1, 30);
+                o.Contents["coins_cp"] = coins;
+            }
+            if (rng.Next(100) < (rich ? 60 : 30))
+            {
+                string pick = table == "potions" || (rich && rng.Next(4) == 0) ? "potion_of_healing" : rng.Pick(mundane);
+                if (rules.Items.ContainsKey(pick)) o.Contents[pick] = 1;
+            }
+        }
+    }
+
+    private GridPos? FreeCellNear(LocationMap map, GridPos origin, int maxRadius = 6, Func<GridPos, bool>? extra = null)
+    {
+        for (int r = 0; r <= maxRadius; r++)
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
+                    var p = new GridPos(origin.X + dx, origin.Y + dy);
+                    if (!map.IsWalkable(p) || map.TileOrVoid(p).Kind == TileKind.DeepWater) continue;
+                    if (State.Creatures.Values.Any(c => c.LocationId == map.Id && !c.Dead && c.Pos == p)) continue;
+                    if (extra is not null && !extra(p)) continue;
+                    return p;
+                }
+        return null;
+    }
+
+    private void PlaceOccupants(LocationMap map, BibleLocation loc)
+    {
+        var used = new HashSet<string>();
+        // Reserved spawn points: named NPCs go to theirs; stat-block occupants become unnamed creatures there.
+        foreach (var sp in map.Spawns.Where(s => s.ReservedFor is { Length: > 0 }).OrderBy(s => s.Id, StringComparer.Ordinal))
+        {
+            string who = sp.ReservedFor!;
+            if (who.StartsWith("npc:", StringComparison.Ordinal))
+            {
+                if (!State.Creatures.TryGetValue(who, out var npc) || npc.Dead || used.Contains(who)) continue;
+                if (IsPartyMember(who) || (npc.LocationId.Length > 0 && npc.LocationId != map.Id)) continue;   // travelling with the party, or moved elsewhere
+                npc.LocationId = map.Id;
+                npc.Pos = FreeCellNear(map, sp.Pos) ?? sp.Pos;
+                used.Add(who);
+            }
+            else if (Packs.Rules.Monsters.ContainsKey(who))
+            {
+                var pos = FreeCellNear(map, sp.Pos) ?? sp.Pos;
+                var zone = sp.ZoneId is null ? null : map.Zones.FirstOrDefault(z => z.Id == sp.ZoneId);
+                bool hiddenZone = zone is not null && (zone.Tags.Contains("secret") || zone.Tags.Contains("hidden") || zone.Tags.Contains("behind_locked_door"));
+                SpawnFromStatBlock(who, map.Id, pos, name: null, role: null, attitude: null, announce: false, hiddenFromRegister: hiddenZone);
+            }
+        }
+        // Bible NPCs whose home is here but who got no reserved point.
+        foreach (var n in Story.Bible.Npcs.Where(n => n.HomeLocationId == map.Id))
+        {
+            if (used.Contains(n.Id) || !State.Creatures.TryGetValue(n.Id, out var npc) || npc.Dead || IsPartyMember(n.Id)) continue;
+            if (npc.LocationId.Length > 0 && npc.LocationId != map.Id) continue;
+            var zone = map.Zones.FirstOrDefault(z => z.Id == n.HomeZoneId);
+            var anchor = zone?.Center ?? map.Spawns.FirstOrDefault(s => s.Tag == "npc")?.Pos ?? new GridPos(map.Width / 2, map.Height / 2);
+            npc.LocationId = map.Id;
+            npc.Pos = FreeCellNear(map, anchor, 12) ?? anchor;
+        }
+    }
+
+    /// <summary>
+    /// Creates a creature from a rulepack stat block, registers it in the story and places it. Beasts and monsters
+    /// default to Hostile, people to Indifferent. Returns the new creature.
+    /// </summary>
+    internal Creature SpawnFromStatBlock(string statBlock, string locationId, GridPos pos, string? name, string? role, RulesAttitude? attitude,
+        bool announce = true, bool hiddenFromRegister = false, string? id = null, string? oneLine = null)
+    {
+        var def = Packs.Rules.Monster(statBlock);
+        if (id is null)
+        {
+            do { id = $"npc:{statBlock}_{State.NextSpawn++}"; } while (State.Creatures.ContainsKey(id));
+        }
+        var c = Packs.Rules.SpawnMonster(statBlock, id, name ?? def.Name);
+        bool person = c.CreatureType.Equals("humanoid", StringComparison.OrdinalIgnoreCase);
+        c.Kind = person ? CreatureKind.Npc : CreatureKind.Monster;
+        c.Attitude = attitude ?? (person ? RulesAttitude.Indifferent : RulesAttitude.Hostile);
+        c.LocationId = locationId;
+        c.Pos = pos;
+        State.Creatures[id] = c;
+        if (!Story.Register.Contains(id))
+        {
+            Story.Register.Add(new Entity
+            {
+                Id = id, Kind = EntityKinds.Npc, Name = c.Name, OneLine = oneLine ?? (role is { Length: > 0 } ? role : def.Name.ToLowerInvariant()),
+                IntroducedEvent = NewEventIdSafe(), KnownToParty = !hiddenFromRegister && announce,
+                Sheet = new NpcSheet { Role = role ?? "", StatBlockRef = statBlock },
+            });
+            Story.Facts.Assert(new FactDraft
+            {
+                Subject = id, Predicate = Predicates.Status, Value = "alive", Visibility = FactVisibility.DmOnly, Knowers = { id },
+                ValidFrom = State.WorldMinutes, Source = FactSources.Engine, EventId = NewEventIdSafe(),
+            });
+            Story.Relationships.Ensure(id, Ids.Party, ToStoryAttitude(c.Attitude));
+        }
+        if (announce && Ctx is not null)
+            Emit(new GameEvent(SessionEvents.CreatureSpawned, $"{c.Name} appears.", id).With("pos", pos).With("stat_block", statBlock).With("location_id", locationId));
+        return c;
+    }
+
+    private string NewEventIdSafe() => $"ev:{(Ctx?.NextSeq ?? State.NextSeq):000000}";
+
+    internal static Dm.Core.Story.Memory.Attitude ToStoryAttitude(RulesAttitude a) => a switch
+    {
+        RulesAttitude.Friendly => Dm.Core.Story.Memory.Attitude.Friendly,
+        RulesAttitude.Hostile => Dm.Core.Story.Memory.Attitude.Hostile,
+        _ => Dm.Core.Story.Memory.Attitude.Indifferent,
+    };
+
+    internal static RulesAttitude ToRulesAttitude(Dm.Core.Story.Memory.Attitude a) => a switch
+    {
+        Dm.Core.Story.Memory.Attitude.Friendly => RulesAttitude.Friendly,
+        Dm.Core.Story.Memory.Attitude.Hostile => RulesAttitude.Hostile,
+        _ => RulesAttitude.Indifferent,
+    };
+
+    /// <summary>Sets a creature's rules attitude and keeps the story relationship in step.</summary>
+    internal void SetAttitude(Creature c, RulesAttitude attitude, string why)
+    {
+        if (c.Attitude == attitude) return;
+        var before = c.Attitude;
+        c.Attitude = attitude;
+        var rel = Story.Relationships.Ensure(c.Id);
+        rel.Attitude = ToStoryAttitude(attitude);
+        Emit(new GameEvent(SessionEvents.AttitudeChanged, $"{c.Name} is now {attitude.ToString().ToLowerInvariant()}.", c.Id)
+            .With("from", before.ToString().ToLowerInvariant()).With("to", attitude.ToString().ToLowerInvariant()).With("why", why));
+    }
+
+    /// <summary>After story proposals moved an attitude, copy it onto the rules creature.</summary>
+    internal void SyncAttitudesFromStory()
+    {
+        foreach (var rel in Story.Relationships.Items)
+        {
+            if (rel.Toward != Ids.Party || !State.Creatures.TryGetValue(rel.NpcId, out var c) || IsPartyMember(c.Id)) continue;
+            var wanted = ToRulesAttitude(rel.Attitude);
+            if (c.Attitude != wanted && !(Ctx.Encounter?.Find(c.Id) is { } cb && cb.Side == Sides.Enemies))
+            {
+                var before = c.Attitude;
+                c.Attitude = wanted;
+                Emit(new GameEvent(SessionEvents.AttitudeChanged, $"{c.Name} is now {wanted.ToString().ToLowerInvariant()}.", c.Id)
+                    .With("from", before.ToString().ToLowerInvariant()).With("to", wanted.ToString().ToLowerInvariant()).With("why", "story"));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ travel and scenes
+
+    /// <summary>Puts the party at an arrival point: beside the exit that leads back to where they came from, else the party spawns.</summary>
+    private void PlaceParty(LocationMap map, string? fromLocationId, string? arrivalExitId = null)
+    {
+        var anchors = new List<GridPos>();
+        var exit = arrivalExitId is not null ? map.Exits.FirstOrDefault(e => e.Id == arrivalExitId) : null;
+        exit ??= fromLocationId is not null ? map.Exits.FirstOrDefault(e => e.ToLocationId == fromLocationId) : null;
+        if (exit is not null) anchors.AddRange(exit.Cells);
+        if (anchors.Count == 0) anchors.AddRange(map.Spawns.Where(s => s.Tag == "party").Select(s => s.Pos));
+        if (anchors.Count == 0) anchors.Add(new GridPos(map.Width / 2, map.Height / 2));
+        foreach (var m in State.Party)
+        {
+            m.LocationId = "";   // do not block our own search
+        }
+        int i = 0;
+        foreach (var m in State.Party)
+        {
+            var anchor = anchors[Math.Min(i, anchors.Count - 1)];
+            m.Pos = FreeCellNear(map, anchor, 10) ?? anchor;
+            m.LocationId = map.Id;
+            i++;
+        }
+    }
+
+    /// <summary>
+    /// Moves the party to another location: materialise it, place everyone, advance the clock, close the old scene
+    /// and open the new one, run the day-boundary faction turn, and queue the DM's arrival beat.
+    /// </summary>
+    internal void TravelTo(string locationId, string? viaExitId, int minutes, bool firstScene = false)
+    {
+        string from = State.CurrentLocationId;
+        var story = Story;
+        if (!firstScene && story.Scene.LocationId.Length > 0)
+        {
+            string closeEv = NewEventIdSafe();
+            bool inControl = !State.Party.Any(p => p.IsDown) && story.Drama.Phase != TensionPhase.Peak;
+            var closingScene = story.Scene;
+            Drama.EndScene(story, inControl, closeEv);
+            QueueSceneSummary(closingScene.SceneId, closingScene.StartedSeq, State.NextSeqPeek(Ctx));
+        }
+        var map = Materialise(locationId);
+        State.CurrentLocationId = locationId;
+        RebuildContext();
+        string? arrivalExit = null;
+        if (viaExitId is not null && from.Length > 0 && State.Locations.TryGetValue(from, out var fromMap))
+            arrivalExit = fromMap.Exits.FirstOrDefault(e => e.Id == viaExitId)?.ToExitId;
+        PlaceParty(map, from.Length > 0 ? from : null, arrivalExit);
+        int dayBefore = WorldTime.Day(Ctx.WorldMinutes);
+        if (minutes > 0)
+        {
+            Lifecycle.AdvanceTime(Ctx, minutes);
+            Drama.Observe(story, DramaSignal.Of(SignalKind.TimePassed, minutes: minutes));
+        }
+        State.WorldMinutes = Ctx.WorldMinutes;
+        State.NoticedHostiles.Clear();
+        State.MetThisScene.Clear();
+        State.ConversationWith = null;
+        string ev = NewEventIdSafe();
+        var entity = story.Register.Get(locationId);
+        if (entity is not null) entity.KnownToParty = true;
+        story.BeginScene(locationId, State.PartyIds.ToList(), Ctx.WorldMinutes, Ctx.NextSeq, ev);
+        foreach (var id in State.PartyIds)
+            if (Ids.Is(id, Ids.Npc)) CanonWriter.SetState(story, id, Predicates.LocatedAt, locationId, null, ev);
+        var check = Drama.StartScene(story, State.Rng.Get(RngStreams.Oracle));
+        Emit(new GameEvent(SessionEvents.LocationEntered, $"The party arrives at {map.Name}.")
+            .With("location_id", locationId).With("from_location_id", from).With("exit_id", viaExitId).With("minutes", minutes).With("scene_check", check.Result));
+        Emit(new GameEvent(SessionEvents.SceneStarted, $"Scene {story.Scene.Number} begins.").With("scene_id", story.Scene.SceneId).With("location_id", locationId));
+        TouchVisibility();
+        UpdatePerception();
+        if (!firstScene)
+        {
+            if (minutes > 0) Drama.OnTrigger(story, ClockTriggers.Travel, null, ev, "the party travelled");
+            DayBoundary(dayBefore);
+            State.PendingBeats.RemoveAll(b => b.Kind is "arrival" or "hostile_noticed" or InterruptTriggers.NpcGoal or InterruptTriggers.Perception);
+            State.PendingBeats.Add(new BeatTrigger { Kind = "arrival", Detail = check.Result, EntityIds = { locationId }, Revision = State.Revision });
+        }
+    }
+
+    /// <summary>Runs the off-screen faction turn once for each day that began since <paramref name="dayBefore"/>.</summary>
+    internal void DayBoundary(int dayBefore)
+    {
+        int today = WorldTime.Day(Ctx.WorldMinutes);
+        for (int day = dayBefore + 1; day <= today; day++)
+        {
+            if (Story.Drama.LastFactionTurnDay >= day) continue;
+            string ev = NewEventIdSafe();
+            var results = Drama.FactionTurn(Story, State.Rng.Get(RngStreams.Oracle), day, ev);
+            foreach (var r in results)
+                Emit(new GameEvent(SessionEvents.FactionTurn, r.Text) { Public = false }
+                    .With("faction_id", r.FactionId).With("outcome", r.Outcome).With("clock_id", r.ClockId).With("delta", r.Delta).With("day", day));
+            CheckDeadlines();
+        }
+    }
+
+    /// <summary>Advances the clock inside a scene (a search, a long talk), expiring effects and crossing day boundaries.</summary>
+    internal void AdvanceTime(int minutes, string why)
+    {
+        if (minutes <= 0) return;
+        int dayBefore = WorldTime.Day(Ctx.WorldMinutes);
+        Lifecycle.AdvanceTime(Ctx, minutes);
+        Story.Scene.WorldMinutes = Ctx.WorldMinutes;
+        Drama.Observe(Story, DramaSignal.Of(SignalKind.TimePassed, minutes: minutes));
+        Emit(new GameEvent(SessionEvents.TimeAdvanced, $"{minutes} minutes pass.").With("minutes", minutes).With("why", why));
+        DayBoundary(dayBefore);
+    }
+
+    /// <summary>Queues DM beats for portents and promises that have come due.</summary>
+    internal void CheckDeadlines()
+    {
+        var note = Drama.BuildNote(Story);
+        var triggers = new List<string>();
+        if (note.PendingPortents.Count > 0) triggers.Add(InterruptTriggers.Portent);
+        if (note.DuePromises.Count > 0) triggers.Add(InterruptTriggers.PromiseDue);
+        if (triggers.Count == 0) return;
+        var decision = Drama.ChooseInterrupt(Story, triggers);
+        if (decision is null || State.PendingBeats.Any(b => b.Kind == decision.Trigger)) return;
+        State.PendingBeats.Add(new BeatTrigger { Kind = decision.Trigger, Detail = decision.Reason, Revision = State.Revision });
+    }
+
+    // ------------------------------------------------------------------ encounters
+
+    /// <summary>Starts a fight between the party and the given creatures. Returns an error or null.</summary>
+    internal string? StartEncounter(IEnumerable<string> hostileIds, IEnumerable<string>? surprisedIds, string? tactics)
+    {
+        if (Ctx.Encounter is { Over: false })
+        {
+            foreach (var id in hostileIds)
+            {
+                if (Ctx.Find(id) is not { } late || late.Dead || Ctx.Encounter.Find(id) is not null) continue;
+                late.Attitude = RulesAttitude.Hostile;
+                CombatEngine.Join(Ctx, id);
+            }
+            return null;
+        }
+        var hostiles = new List<Creature>();
+        foreach (var id in hostileIds.Distinct())
+        {
+            var c = Ctx.Find(id);
+            if (c is null || c.LocationId != State.CurrentLocationId) return $"'{id}' is not here.";
+            if (c.Dead || IsPartyMember(id)) continue;
+            hostiles.Add(c);
+        }
+        if (hostiles.Count == 0) return "Nobody to fight.";
+        foreach (var h in hostiles) SetAttitude(h, RulesAttitude.Hostile, "combat");
+        ApplyCompanionControl();
+        var ids = State.Party.Where(p => !p.Dead && p.LocationId == State.CurrentLocationId).Select(p => p.Id).Concat(hostiles.Select(h => h.Id)).ToList();
+        var enc = CombatEngine.StartEncounter(Ctx, ids, surprisedIds?.Where(ids.Contains).ToList(), new EncounterSettings
+        {
+            AutoOpportunityAttacks = State.Settings.AutoOpportunityAttacks, AutoReactions = State.Settings.AutoAcceptReactions,
+        });
+        enc.Id = $"enc:{Story.Scene.SceneId}:{Ctx.NextSeq}";
+        if (!string.IsNullOrWhiteSpace(tactics))
+            foreach (var h in hostiles)
+                if (enc.Find(h.Id) is { } cb) cb.Tactics = tactics!.Trim();
+        State.Encounter = enc;
+        State.ConversationWith = null;
+        foreach (var h in hostiles)
+            if (!Story.Scene.Present.Contains(h.Id) && Story.Register.Contains(h.Id)) Story.EnterScene(h.Id, NewEventIdSafe());
+        State.FlavourGiven.Clear();
+        return null;
+    }
+
+    /// <summary>Called when the rules engine reports the end of a fight.</summary>
+    private void OnEncounterEnded(GameEvent ended)
+    {
+        var enc = Ctx.Encounter;
+        string outcome = ended.Get<string>("outcome") ?? "ended";
+        string ev = $"ev:{ended.Seq:000000}";
+        if (enc is not null)
+            foreach (var cb in enc.Combatants)
+            {
+                var c = Ctx.Find(cb.CreatureId);
+                if (c is null || IsPartyMember(c.Id)) continue;
+                if (cb.Fled && !c.Dead)
+                {
+                    c.LocationId = "";
+                    Story.LeaveScene(c.Id);
+                    Emit(new GameEvent(SessionEvents.CreatureLeft, $"{c.Name} is gone.", c.Id).With("reason", "fled"));
+                }
+                else if (!c.Dead && c.Attitude == RulesAttitude.Hostile && (cb.Surrendered || outcome is "parley" or "surrender" or "ended" || (outcome == "defeat" && !State.Player.Dead)))
+                {
+                    // Whoever is still standing after a fight that ended is no longer attacking. After a defeat the
+                    // victors have what they wanted: the protagonist lives at their mercy and the DM says what it cost.
+                    SetAttitude(c, RulesAttitude.Indifferent, outcome);
+                }
+            }
+        if (outcome == "victory") Drama.Observe(Story, DramaSignal.Of(SignalKind.ThreatRemoved, eventId: ev));
+        if (outcome == "defeat")
+        {
+            // The party is down. The protagonist's death ends the adventure; otherwise they come round later, at the DM's mercy.
+            if (State.Player.Dead)
+                State.Ended = new EndingInfo { EndingId = "end:fallen", Label = Lang == "es" ? "La protagonista ha caído" : "The protagonist has fallen", Reason = "defeat", WorldMinutes = Ctx.WorldMinutes };
+            else
+                foreach (var p in State.Party.Where(p => !p.Dead && p.Hp <= 0))
+                {
+                    p.Stable = true;
+                    Health.Heal(Ctx, p, 1, null, "recovery");
+                }
+        }
+        State.PendingBeats.RemoveAll(b => b.Kind is "combat_flavour" or "hostile_noticed");
+        State.PendingBeats.Add(new BeatTrigger { Kind = "combat_end", Detail = outcome, Revision = State.Revision });
+        TouchVisibility();
+    }
+
+    // ------------------------------------------------------------------ companions
+
+    internal string? CompanionJoin(string npcId)
+    {
+        if (!State.Creatures.TryGetValue(npcId, out var c)) return $"'{npcId}' does not exist.";
+        if (IsPartyMember(npcId)) return null;
+        if (c.Dead) return $"{c.Name} is dead.";
+        if (c.LocationId != State.CurrentLocationId) return $"{c.Name} is not here.";
+        if (State.PartyIds.Count >= 4) return "The party is full (four at most).";
+        c.Kind = CreatureKind.Companion;
+        c.Attitude = RulesAttitude.Friendly;
+        State.PartyIds.Add(npcId);
+        ApplyCompanionControl();
+        var model = Story.Relationships.Companion(npcId);
+        if (model is not null) model.InParty = true;
+        if (!Story.Party.Any(p => p.Id == npcId))
+            Story.Party.Add(new PartyMember { Id = npcId, Name = c.Name, OneLine = Story.Register.Get(npcId)?.OneLine ?? "" });
+        if (Story.Register.Get(npcId)?.Sheet is { } sheet) sheet.Companion = true;
+        Emit(new GameEvent(SessionEvents.CompanionJoined, $"{c.Name} joins the party.", npcId));
+        TouchVisibility();
+        return null;
+    }
+
+    internal string? CompanionLeave(string npcId, string reason)
+    {
+        if (!IsPartyMember(npcId) || npcId == State.PlayerId) return $"'{npcId}' is not a companion in the party.";
+        var c = State.Creatures[npcId];
+        State.PartyIds.Remove(npcId);
+        c.Kind = CreatureKind.Npc;
+        c.PlayerControlled = false;
+        var model = Story.Relationships.Companion(npcId);
+        if (model is not null) model.InParty = false;
+        Story.Party.RemoveAll(p => p.Id == npcId);
+        Emit(new GameEvent(SessionEvents.CompanionLeft, $"{c.Name} leaves the party.", npcId).With("reason", reason));
+        TouchVisibility();
+        return null;
+    }
+
+    // ------------------------------------------------------------------ naming
+
+    /// <summary>Mints a name with the campaign's "names" stream and registry. The model never invents proper nouns.</summary>
+    internal MintedName MintName(NameKind kind, string? culture, string? gender = null, string? hint = null)
+    {
+        string c = culture is { Length: > 0 } ? culture : Story.Bible.Location(State.CurrentLocationId)?.Culture ?? "";
+        return Packs.NameGenerator.Mint(new NameRequest(kind, c, gender, hint), State.Rng.Get("names"), Story.Names);
+    }
+
+    // ------------------------------------------------------------------ background summaries
+
+    private readonly List<Task<(string SceneId, long From, long To, string Text)>> _summaries = new();
+
+    private void QueueSceneSummary(string sceneId, long fromSeq, long toSeq)
+    {
+        if (!Options.BackgroundSummaries) return;
+        var lines = Story.Transcript.Items.Where(u => u.SceneId == sceneId).ToList();
+        if (lines.Count < 2) return;
+        string text = Dm.Core.Story.Context.Transcript.Render(lines);
+        var task = Director.SummariseAsync(sceneId, fromSeq, toSeq, text);
+        lock (_summaries) _summaries.Add(task);
+    }
+
+    /// <summary>Applies finished background work (scene summaries) on the session's own thread. Failures are dropped.</summary>
+    internal void DrainBackground()
+    {
+        List<Task<(string SceneId, long From, long To, string Text)>> done;
+        lock (_summaries)
+        {
+            done = _summaries.Where(t => t.IsCompleted).ToList();
+            foreach (var t in done) _summaries.Remove(t);
+        }
+        foreach (var t in done)
+        {
+            if (!t.IsCompletedSuccessfully) continue;
+            var (sceneId, from, to, text) = t.Result;
+            if (string.IsNullOrWhiteSpace(text) || Story.Summaries.ForScene(sceneId) is not null) continue;
+            Story.Summaries.Put(Dm.Core.Story.Context.SummaryLevel.Scene, from, to, text.Trim(), sceneId);
+        }
+    }
+
+    /// <summary>Waits for background summaries (tests, and before closing the game).</summary>
+    public async Task FlushBackgroundAsync()
+    {
+        Task[] pending;
+        lock (_summaries) pending = _summaries.Cast<Task>().ToArray();
+        try { await Task.WhenAll(pending).ConfigureAwait(false); } catch { /* tolerated */ }
+        DrainBackground();
+    }
+}

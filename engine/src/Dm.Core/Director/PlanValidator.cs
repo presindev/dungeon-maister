@@ -1,0 +1,492 @@
+using System.Text.RegularExpressions;
+using Dm.Core.Campaign;
+using Dm.Core.Rules;
+using Dm.Core.Story.Memory;
+using Dm.Core.Story.Names;
+using Dm.Core.Story.Text;
+
+namespace Dm.Core.Director;
+
+/// <summary>What the validator found: human-readable repair instructions and their codes.</summary>
+public sealed class PlanProblems
+{
+    public List<string> Messages { get; } = new();
+    public List<string> Codes { get; } = new();
+    /// <summary>Every problem concerns story proposals only (the prose and effects themselves are sound).</summary>
+    public bool ProposalsOnly { get; set; } = true;
+    public bool Ok => Messages.Count == 0;
+
+    public void Add(string code, string message, bool proposalOnly = false)
+    {
+        Messages.Add($"[{code}] {message}");
+        if (!Codes.Contains(code)) Codes.Add(code);
+        if (!proposalOnly) ProposalsOnly = false;
+    }
+}
+
+/// <summary>
+/// Makes a model's <see cref="TurnPlan"/> safe to apply: normalises it, lets the engine mint the names it asked
+/// for, and checks everything — structure, the SRD difficulty ladder, both branches of a check, every engine
+/// effect, canon consistency and knowledge boundaries — before a single die is rolled or fact written.
+/// </summary>
+public static class PlanValidator
+{
+    private static readonly Regex Token = new(@"\{(new:[a-z0-9_]+)(\.short)?\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex StoryId = new(@"^(?:npc|pc|loc|item|fac|thr|prm|sec|clk|f|ev|utt|scn|tru|clue|end|sum):[A-Za-z0-9_\-]+$", RegexOptions.Compiled);
+    private static readonly Regex AnyBrace = new(@"\{[^{}]{0,40}\}", RegexOptions.Compiled);
+    private static readonly Regex InventedNumber = new(
+        @"\b(?:DC|CD)\s*\d+|\b\d+\s*(?:points?\s+of\s+(?:\w+\s+)?damage|(?:\w+\s+)?damage\b|hit\s+points?|HP\b|puntos?\s+de\s+(?:daño|golpe|vida)|de\s+daño)|\b(?:roll(?:s|ed)?|saca(?:s|n)?|tira(?:s|n)?)\s+(?:a|an|un)\s+\d+",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex Boilerplate = new(
+        @"(what\s+(?:do|will|would)\s+you\s+(?:do|like\s+to\s+do)\s*(?:now|next)?\s*\?|¿\s*qu[ée]\s+(?:haces|har[áa]s|quieres\s+hacer)\s*(?:ahora)?\s*\?)\s*$",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    public static void Normalise(TurnPlan plan)
+    {
+        plan.Narration = (plan.Narration ?? "").Trim();
+        plan.Speech ??= new();
+        plan.Interpretation ??= new();
+        plan.Interpretation.Acts ??= new();
+        plan.Interpretation.ActTags ??= new();
+        plan.Interpretation.Summary ??= "";
+        plan.Resolution = string.IsNullOrWhiteSpace(plan.Resolution) ? "none" : plan.Resolution.Trim().ToLowerInvariant();
+        plan.Question = (plan.Question ?? "").Trim();
+        plan.Cost = (plan.Cost ?? "").Trim().ToLowerInvariant();
+        plan.Effects ??= new();
+        plan.Proposals ??= new();
+        plan.CitedIds ??= new();
+        plan.DmNotes ??= "";
+        if (plan.Resolution != "check") plan.Check = null;
+        foreach (var act in plan.Interpretation.Acts)
+        {
+            act.Kind = (act.Kind ?? "").Trim().ToLowerInvariant();
+            act.TargetIds ??= new();
+            act.ActorId ??= ""; act.Goal ??= ""; act.Approach ??= "";
+        }
+        if (plan.Check is { } c)
+        {
+            c.ActorId = (c.ActorId ?? "").Trim();
+            c.Ability = (c.Ability ?? "").Trim().ToLowerInvariant();
+            c.Skill = (c.Skill ?? "").Trim().ToLowerInvariant().Replace(' ', '_');
+            if (c.Skill is "none" or "null") c.Skill = "";
+            c.Advantage = string.IsNullOrWhiteSpace(c.Advantage) ? "none" : c.Advantage.Trim().ToLowerInvariant();
+            c.Risk = string.IsNullOrWhiteSpace(c.Risk) ? "low" : c.Risk.Trim().ToLowerInvariant();
+            c.Basis ??= ""; c.Stakes = (c.Stakes ?? "").Trim();
+            c.RuleIds ??= new();
+            c.OnSuccess ??= new(); c.OnFailure ??= new();
+            // An empty optional branch is the same as none.
+            if (c.OnGreatSuccess is { } g && string.IsNullOrWhiteSpace(g.Narration)) c.OnGreatSuccess = null;
+            if (c.OnBadFailure is { } b && string.IsNullOrWhiteSpace(b.Narration)) c.OnBadFailure = null;
+        }
+        foreach (var (_, branch) in plan.Branches())
+        {
+            branch.Narration = (branch.Narration ?? "").Trim();
+            branch.Speech ??= new(); branch.Effects ??= new(); branch.Proposals ??= new();
+        }
+        foreach (var e in AllEffects(plan))
+        {
+            e.Type = (e.Type ?? "").Trim().ToLowerInvariant();
+            e.TargetIds ??= new(); e.HostileIds ??= new(); e.SurprisedIds ??= new(); e.FactIds ??= new();
+            // The schema makes every field a string; "" means absent.
+            if (e.SourceId == "") e.SourceId = null;
+            if (e.FromId == "") e.FromId = null;
+            if (e.ToId == "") e.ToId = null;
+            if (e.ItemId == "") e.ItemId = null;
+            if (e.NewId == "") e.NewId = null;
+            if (e.Where == "") e.Where = null;
+            if (e.ExitId == "") e.ExitId = null;
+            if (e.LocationId == "") e.LocationId = null;
+            if (e.EndingId == "") e.EndingId = null;
+            if (e.State is not null) e.State = e.State.Trim().ToLowerInvariant();
+        }
+        foreach (var p in AllProposals(plan))
+        {
+            p.Kind = (p.Kind ?? "").Trim().ToLowerInvariant();
+            if (p.Object == "") p.Object = null;
+            if (p.Value == "") p.Value = null;
+            if (p.Holder == "") p.Holder = null;
+            if (p.Supersedes == "") p.Supersedes = null;
+            if (p.Quote == "") p.Quote = null;
+            if (p.EntityId == "") p.EntityId = null;
+            if (p.DueCondition == "") p.DueCondition = null;
+            if (p.DueWorldMinutes is <= 0) p.DueWorldMinutes = null;
+            if (p.Basis is { Count: 0 }) p.Basis = null;
+            if (p.Knowers is { Count: 0 }) p.Knowers = null;
+            if (p.ThreadType == "") p.ThreadType = null;
+        }
+    }
+
+    private static IEnumerable<DmEffect> AllEffects(TurnPlan plan) => plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects));
+    private static IEnumerable<Proposal> AllProposals(TurnPlan plan) => plan.Proposals.Concat(plan.Branches().SelectMany(b => b.Branch.Proposals));
+
+    /// <summary>
+    /// The engine mints every name the plan asks for (<c>introduce_entity</c> with an empty name, <c>spawn_creature</c>
+    /// with a role), then replaces <c>{new:x}</c> / <c>{new:x.short}</c> tokens in all prose. A spawned creature that
+    /// has a name or role also becomes a story entity so it can speak at once. <paramref name="minted"/> keeps names
+    /// stable across repair attempts of the same turn.
+    /// </summary>
+    public static void MintAndSubstitute(GameSession g, TurnPlan plan, Dictionary<string, MintedName> minted)
+    {
+        var names = new Dictionary<string, (string Full, string Short)>();
+
+        void Path(List<Proposal> proposals, List<DmEffect> effects, List<Proposal> inherited)
+        {
+            int auto = 0;
+            foreach (var p in proposals.Where(p => p.Kind == ProposalKinds.IntroduceEntity))
+            {
+                p.EntityId ??= $"new:auto{++auto}";
+                bool needsName = string.IsNullOrWhiteSpace(p.Name) || Token.IsMatch(p.Name!);
+                if (needsName && p.EntityKind is EntityKinds.Npc or EntityKinds.Location or EntityKinds.Faction)
+                {
+                    var kind = p.EntityKind switch { EntityKinds.Location => NameKind.Place, EntityKinds.Faction => NameKind.Faction, _ => NameKind.Person };
+                    if (!minted.TryGetValue(p.EntityId, out var m)) minted[p.EntityId] = m = g.MintName(kind, p.Culture, null, p.Role);
+                    p.Name = m.Full;
+                    p.ShortName = m.Short.Length > 0 && m.Short != m.Full ? m.Short : null;
+                }
+                if (!string.IsNullOrWhiteSpace(p.Name)) names[p.EntityId] = (p.Name!, p.ShortName ?? p.Name!);
+            }
+            foreach (var e in effects.Where(e => e.Type == "spawn_creature" && e.NewId is not null))
+            {
+                var all = proposals.Concat(inherited);
+                if (all.Any(p => p.Kind == ProposalKinds.IntroduceEntity && p.EntityId == e.NewId))
+                {
+                    if (names.TryGetValue(e.NewId!, out var known)) e.Name = known.Full;
+                    continue;
+                }
+                bool known2 = g.Packs.Rules.Monsters.TryGetValue(e.StatBlock ?? "", out var def);
+                bool person = known2 && def!.Type.Equals("humanoid", StringComparison.OrdinalIgnoreCase);
+                string? shortName = null;
+                if (string.IsNullOrWhiteSpace(e.Name) && person && !string.IsNullOrWhiteSpace(e.Role))
+                {
+                    if (!minted.TryGetValue(e.NewId!, out var m)) minted[e.NewId!] = m = g.MintName(NameKind.Person, e.Culture, null, e.Role);
+                    e.Name = m.Full;
+                    shortName = m.Short.Length > 0 && m.Short != m.Full ? m.Short : null;
+                }
+                if (!string.IsNullOrWhiteSpace(e.Name))
+                {
+                    names[e.NewId!] = (e.Name!, shortName ?? e.Name!);
+                    if (g.State.Story.Register.Resolve(e.Name!).Count == 0)
+                        proposals.Add(new Proposal
+                        {
+                            Kind = ProposalKinds.IntroduceEntity, EntityId = e.NewId, Name = e.Name, ShortName = shortName, EntityKind = EntityKinds.Npc,
+                            OneLine = !string.IsNullOrWhiteSpace(e.OneLine) ? e.OneLine : !string.IsNullOrWhiteSpace(e.Role) ? e.Role : def?.Name.ToLowerInvariant() ?? "a newcomer",
+                            Role = e.Role, Culture = e.Culture, StatBlockRef = e.StatBlock,
+                        });
+                }
+                else if (known2)
+                    names[e.NewId!] = ("the " + def!.Name.ToLowerInvariant(), "the " + def.Name.ToLowerInvariant());
+            }
+        }
+
+        Path(plan.Proposals, plan.Effects, new List<Proposal>());
+        foreach (var (_, b) in plan.Branches()) Path(b.Proposals, b.Effects, plan.Proposals);
+
+        string Sub(string? text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text ?? "";
+            return Token.Replace(text, m => names.TryGetValue(m.Groups[1].Value.ToLowerInvariant(), out var n) ? (m.Groups[2].Success ? n.Short : n.Full) : m.Value);
+        }
+        void SubBranch(OutcomeBranch b)
+        {
+            b.Narration = Sub(b.Narration);
+            foreach (var l in b.Speech) l.Text = Sub(l.Text);
+            SubProposals(b.Proposals);
+        }
+        void SubProposals(List<Proposal> list)
+        {
+            foreach (var p in list)
+            {
+                p.Quote = p.Quote is null ? null : Sub(p.Quote);
+                p.Text = p.Text is null ? null : Sub(p.Text);
+                p.Value = p.Value is null ? null : Sub(p.Value);
+                p.Terms = p.Terms is null ? null : Sub(p.Terms);
+                p.OneLine = p.OneLine is null ? null : Sub(p.OneLine);
+            }
+        }
+        plan.Narration = Sub(plan.Narration);
+        plan.Question = Sub(plan.Question);
+        foreach (var l in plan.Speech) l.Text = Sub(l.Text);
+        SubProposals(plan.Proposals);
+        if (plan.Check is { } c) c.Stakes = Sub(c.Stakes);
+        foreach (var (_, b) in plan.Branches()) SubBranch(b);
+    }
+
+    public static PlanProblems Validate(GameSession g, TurnPlan plan, IReadOnlySet<string> suppliedIds, bool combat, bool dmInitiated, string? speakerOnly = null, Func<string, bool>? ordinaryWord = null)
+    {
+        var problems = new PlanProblems();
+        var state = g.State;
+        var rules = g.Packs.Rules;
+        var story = state.Story;
+
+        // Citations are telemetry: anything that is not a story id the model was shown is dropped, not punished.
+        plan.CitedIds.RemoveAll(id => !(suppliedIds.Contains(id) || story.Scene.Present.Contains(id) || id == story.Scene.LocationId || state.PartyIds.Contains(id)) || !StoryId.IsMatch(id));
+
+        // ---- structure -------------------------------------------------------------------------------
+        if (Array.IndexOf(PlanVocabulary.Resolutions, plan.Resolution) < 0)
+            problems.Add("RESOLUTION_UNKNOWN", $"resolution '{plan.Resolution}' must be one of: {string.Join(", ", PlanVocabulary.Resolutions)}.");
+        if (plan.Narration.Length == 0 && plan.Speech.Count == 0)
+            problems.Add("NARRATION_EMPTY", "narration is empty. Say what the player perceives (or give a speech line).");
+        if (plan.Narration.Length > 1600)
+            problems.Add("NARRATION_TOO_LONG", "narration is far too long. Keep it to 2-5 sentences.");
+        if (plan.Resolution == "ask_player" && plan.Question.Length == 0)
+            problems.Add("QUESTION_MISSING", "resolution ask_player needs a question.");
+        if (plan.Resolution == "check" && plan.Check is null)
+            problems.Add("CHECK_MISSING", "resolution check needs the check object with both outcome branches.");
+        if (plan.TimeMinutes is < 0 or > 720)
+            problems.Add("TIME_OUT_OF_BOUNDS", "time_minutes must be between 0 and 720.");
+        if (combat && plan.Cost is not ("action" or "bonus" or "free"))
+            problems.Add("COST_MISSING", "In combat, cost must be action, bonus or free.");
+        foreach (var act in plan.Interpretation.Acts)
+            if (Array.IndexOf(PlanVocabulary.ActKinds, act.Kind) < 0)
+                problems.Add("ACT_KIND_UNKNOWN", $"act kind '{act.Kind}' must be one of: {string.Join(", ", PlanVocabulary.ActKinds)}.");
+        plan.Interpretation.ActTags.RemoveAll(t => !ActTags.IsKnown(t));
+
+        // ---- prose rules -------------------------------------------------------------------------------
+        foreach (var (where, text) in AllProse(plan))
+        {
+            if (AnyBrace.Match(text) is { Success: true } brace)
+                problems.Add("TOKEN_UNKNOWN", $"{where} contains '{brace.Value}', which is not a placeholder declared by an introduce_entity proposal or spawn_creature effect in this plan.");
+            if (InventedNumber.Match(text) is { Success: true } num)
+                problems.Add("NUMBER_INVENTED", $"{where} states a game number (\"{num.Value}\"). Never state DCs, damage or roll numbers: the engine shows them. Describe it in the fiction.");
+        }
+        if (Boilerplate.IsMatch(plan.Narration) || plan.Speech.Any(l => Boilerplate.IsMatch(l.Text)))
+            problems.Add("BOILERPLATE", "Do not end by asking what the player does. End on the situation itself.");
+
+        // ---- agency: nobody speaks or decides for the protagonist ----------------------------------------
+        foreach (var (where, lines) in AllSpeech(plan))
+            foreach (var line in lines)
+            {
+                if (line.SpeakerId == state.PlayerId)
+                    problems.Add("AGENCY", $"{where} has a line spoken by the protagonist [{state.PlayerId}]. Never write the player character's words.");
+                else if (string.IsNullOrWhiteSpace(line.Text))
+                    problems.Add("SPEECH_EMPTY", $"{where} has an empty line for {line.SpeakerId}.");
+                else if (speakerOnly is not null && line.SpeakerId != speakerOnly)
+                    problems.Add("SPEAKER_NOT_ALLOWED", $"Only [{speakerOnly}] speaks in this reply.");
+                else if (state.Creatures.TryGetValue(line.SpeakerId, out var sp) && !g.IsPartyMember(sp.Id) && sp.LocationId == state.CurrentLocationId && !Stats.CanAct(rules, sp) && !sp.Dead)
+                    problems.Add("SPEAKER_INCAPACITATED", $"{sp.Name} cannot speak right now (unconscious or incapacitated).");
+            }
+
+        // ---- questions do not act; offers do not transfer ---------------------------------------------------
+        var kinds = plan.Interpretation.Acts.Select(a => a.Kind).ToList();
+        bool anyAttempt = kinds.Contains("attempt");
+        if (!dmInitiated && kinds.Count > 0 && !anyAttempt)
+        {
+            bool onlyAsk = kinds.All(k => k is "ask_dm" or "ask_npc" or "hypothetical" or "meta");
+            if (onlyAsk && plan.Resolution == "check")
+                problems.Add("QUESTION_ACTED", "The player only asked or wondered; nothing was attempted. Answer the question (resolution none); do not roll a check or change the world.");
+            if (onlyAsk && plan.Effects.Any(e => e.Type is not ("advance_time")))
+                problems.Add("QUESTION_ACTED", "The player only asked or wondered. A question is not an action: remove the effects and just answer.");
+            if (kinds.Contains("offer"))
+                foreach (var e in plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)))
+                    if (e.Type is "give_item" or "take_item" or "transfer_coins" && e.FromId is not null && g.IsPartyMember(e.FromId))
+                    {
+                        problems.Add("OFFER_NOT_TRANSFER", "The player made an offer; nothing has changed hands yet. Let the other side answer the offer. The transfer happens when the player actually hands it over.");
+                        break;
+                    }
+        }
+
+        // ---- turning on someone who is not an enemy needs the player's eyes open ----------------------------
+        if (!dmInitiated && !combat && state.Pending.Question is null && plan.Check?.Risk != "high")
+        {
+            var victims = plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)).Where(e => e.Type == "start_encounter")
+                .SelectMany(e => e.HostileIds).Distinct()
+                .Select(id => state.Creatures.GetValueOrDefault(id)).Where(v => v is not null && !v.Dead && v.Attitude != Rules.Attitude.Hostile).Select(v => v!.Name).ToList();
+            if (victims.Count > 0 && plan.Interpretation.Acts.Any(a => a.Kind == "attempt"))
+                problems.Add("ATTACK_UNCONFIRMED", $"The player is starting a fight with {string.Join(", ", victims)}, who is not hostile. That cannot be taken back. Do not start it yet: " +
+                    "use resolution \"ask_player\" with no effects — narrate the moment before the blow, and put in `question` one plain sentence saying what this will cost (who turns against the party, what is lost) and asking whether they go through with it. " +
+                    "If the attack itself is uncertain you may instead use a check with risk \"high\" whose stakes say the same.");
+        }
+
+        // ---- the check ---------------------------------------------------------------------------------
+        if (plan.Check is { } c)
+        {
+            if (!g.IsPartyMember(c.ActorId))
+                problems.Add("CHECK_ACTOR", $"check.actor_id '{c.ActorId}' is not a party member. Party: {string.Join(", ", state.PartyIds)}.");
+            else if (state.Creatures[c.ActorId].IsDown)
+                problems.Add("CHECK_ACTOR", $"{state.Creatures[c.ActorId].Name} is down and cannot attempt this.");
+            if (EffectOps.ParseAbility(c.Ability) is null)
+                problems.Add("ABILITY_UNKNOWN", $"check.ability '{c.Ability}' must be one of str, dex, con, int, wis, cha.");
+            if (c.Skill.Length > 0 && !rules.Skills.ContainsKey(c.Skill))
+                problems.Add("SKILL_UNKNOWN", $"check.skill '{c.Skill}' is not a skill. Use one of: {string.Join(", ", rules.Skills.Keys.OrderBy(k => k, StringComparer.Ordinal))} — or leave it empty for a plain ability check.");
+            if (!g.Packs.Policy.DcLadder.Contains(c.Dc))
+                problems.Add("DC_OFF_LADDER", $"check.dc {c.Dc} is not on the difficulty ladder ({string.Join(", ", g.Packs.Policy.DcLadder)}).");
+            if (Array.IndexOf(PlanVocabulary.AdvantageStates, c.Advantage) < 0)
+                problems.Add("ADVANTAGE_UNKNOWN", "check.advantage must be none, advantage or disadvantage.");
+            else if (c.Advantage != "none" && c.Basis.Trim().Length < 8)
+                problems.Add("ADVANTAGE_NO_BASIS", "Advantage or disadvantage needs a basis: name the scene fact, help or circumstance that grants it.");
+            if (Array.IndexOf(PlanVocabulary.Risks, c.Risk) < 0)
+                problems.Add("RISK_UNKNOWN", "check.risk must be low or high.");
+            if (c.Stakes.Length < 8)
+                problems.Add("STAKES_MISSING", "check.stakes is required: say what success gets and what failure risks, before the roll.");
+            if (c.OnSuccess.Narration.Length == 0 || c.OnFailure.Narration.Length == 0)
+                problems.Add("BRANCH_MISSING", "Both check.on_success and check.on_failure need narration. The outcomes are fixed before the dice are rolled.");
+            foreach (var id in c.RuleIds.ToList())
+                if (g.Packs.Knowledge is not null && !suppliedIds.Contains(id)) c.RuleIds.Remove(id);   // not an error: just not citable
+        }
+
+        // ---- effects -----------------------------------------------------------------------------------
+        HashSet<string> NewIdsOf(IEnumerable<Proposal> proposals, IEnumerable<DmEffect> effects)
+        {
+            var set = new HashSet<string>();
+            foreach (var p in proposals) if (p.Kind == ProposalKinds.IntroduceEntity && p.EntityId is not null) set.Add(p.EntityId);
+            foreach (var e in effects) if (e.Type == "spawn_creature" && e.NewId is not null) set.Add(e.NewId);
+            return set;
+        }
+        string actor = plan.Check?.ActorId is { Length: > 0 } a && g.IsPartyMember(a) ? a : state.PlayerId;
+        var topNew = NewIdsOf(plan.Proposals, plan.Effects);
+        var topScope = new EffectScope { ActorId = actor, Path = "effects" };
+        foreach (var id in topNew) topScope.NewIds.Add(id);
+        foreach (var m in EffectOps.Validate(g, plan.Effects, topScope)) problems.Messages.Add(m);
+        foreach (var (name, branch) in plan.Branches())
+        {
+            var scope = new EffectScope { ActorId = actor, Path = $"check.{name}.effects", InBranch = true };
+            foreach (var id in topNew.Concat(NewIdsOf(branch.Proposals, branch.Effects))) scope.NewIds.Add(id);
+            foreach (var m in EffectOps.Validate(g, branch.Effects, scope)) problems.Messages.Add(m);
+        }
+        foreach (var m in problems.Messages)
+        {
+            int close = m.IndexOf(']');
+            if (m.StartsWith('[') && close > 1 && !problems.Codes.Contains(m[1..close])) { problems.Codes.Add(m[1..close]); problems.ProposalsOnly = false; }
+        }
+        // new: ids used as speakers must be declared in the same path.
+        foreach (var (where, lines) in AllSpeech(plan))
+            foreach (var line in lines)
+                if (line.SpeakerId.StartsWith("new:", StringComparison.Ordinal))
+                {
+                    var declared = new HashSet<string>(topNew);
+                    foreach (var (name, b) in plan.Branches())
+                        if (where.Contains(name)) foreach (var id in NewIdsOf(b.Proposals, b.Effects)) declared.Add(id);
+                    if (!declared.Contains(line.SpeakerId))
+                        problems.Add("SPEAKER_UNKNOWN", $"{where}: speaker '{line.SpeakerId}' is not declared by an introduce_entity proposal or spawn_creature effect on this path.");
+                }
+
+        // ---- canon: one composite response per path through the plan ----------------------------------------
+        foreach (var (label, response) in Paths(plan))
+        {
+            var vctx = new ValidationContext
+            {
+                State = story, SuppliedIds = suppliedIds, EventId = g.NewEventId(), SpeakerNpcId = speakerOnly, BanList = g.Packs.Names.BanList,
+                AllowDmOnlyFacts = speakerOnly is null,
+            };
+            var result = CanonValidator.Validate(response, vctx);
+            // Someone the plan itself walks up to the party may speak on arrival.
+            var arriving = plan.Effects.Concat(plan.Branches().Where(b => label.Contains(b.Name)).SelectMany(b => b.Branch.Effects))
+                .Where(e => e.Type == "move_creature" && (e.Where ?? "").StartsWith("near:", StringComparison.Ordinal)).SelectMany(e => e.TargetIds)
+                .Select(id => state.Creatures.GetValueOrDefault(id)).Where(c => c is not null && c.LocationId == state.CurrentLocationId && !c.IsDown)
+                .Select(c => c!.Name).ToList();
+            foreach (var r in result.Rejections)
+            {
+                if (r.Code == "SPEAKER_NOT_PRESENT" && arriving.Any(n => r.Message.StartsWith(n + " is not present", StringComparison.Ordinal))) continue;
+                // The ban-list is for names the DM invents; a name already in canon (the player's own character, say) is allowed.
+                if (r.Code == "BANNED_TOKEN" && g.State.Creatures.Values.Any(c => r.Message.StartsWith("'", StringComparison.Ordinal)
+                        && (" " + c.Name + " ").Contains(" " + r.Message[1..Math.Max(1, r.Message.IndexOf('\'', 1))] + " ", StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                // The proper-noun finder flags any capitalised word. One that the DM's own material uses as an ordinary
+                // lower-case word ("Debts", "Miss", "Ella") is not an invented name.
+                if (r.Code == "NAME_UNKNOWN" && ordinaryWord is not null && QuotedPhrase(r.Message) is { Length: > 0 } phrase
+                    && phrase.Split(new[] { ' ', '-', '\u2019', '\'' }, StringSplitOptions.RemoveEmptyEntries).All(w => w.Length <= 2 || ordinaryWord(w.ToLowerInvariant())))
+                    continue;
+                // A single capitalised word that only ever opens a sentence or a spoken line ("Entry, day one.") is not a name.
+                if (r.Code == "NAME_UNKNOWN" && QuotedPhrase(r.Message) is { Length: > 0 } single && !single.Contains(' ')
+                    && !AllProse(plan).Any(t => Regex.IsMatch(t.Text, @"[\p{L}\p{N},;]\s+" + Regex.Escape(single) + @"(?![\p{L}])")))
+                    continue;
+                // A speaker introduced by a spawn on this path is registered when the plan is applied.
+                string msg = $"{label}{(r.Proposal is int i ? $" proposal #{i} ({(i < response.Proposals.Count ? response.Proposals[i].Kind : "?")})" : "")}: {r.Message} {r.Hint}";
+                bool proposalOnly = r.Proposal is not null && r.Code is not ("KNOWLEDGE_BOUNDARY" or "NAME_NOT_MINTED");
+                if (!problems.Messages.Any(m => m.EndsWith(r.Message + " " + r.Hint, StringComparison.Ordinal)))
+                    problems.Add(r.Code, msg.Trim(), proposalOnly);
+            }
+        }
+        return problems;
+    }
+
+    private static string? QuotedPhrase(string message)
+    {
+        if (!message.StartsWith('\'')) return null;
+        int end = message.IndexOf("' is not", StringComparison.Ordinal);
+        return end > 1 ? message[1..end] : null;
+    }
+
+    private static readonly Regex LowerWord = new(@"(?<![\p{L}])\p{Ll}[\p{L}]+", RegexOptions.Compiled);
+
+    /// <summary>The words a text uses in lower case (so: ordinary words, not names).</summary>
+    public static HashSet<string> LowerCaseWords(IEnumerable<string> texts)
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var t in texts)
+            foreach (Match m in LowerWord.Matches(t))
+            {
+                if (!set.Add(m.Value)) continue;
+                // Stems too ("~danc" from "dance"), so an inflected form such as "Dancing" is recognised.
+                for (int n = 4; n < m.Value.Length; n++) set.Add("~" + m.Value[..n]);
+            }
+        return set;
+    }
+
+    /// <summary>True when <paramref name="word"/> (lower case) or its stem is in a set built by <see cref="LowerCaseWords"/>.</summary>
+    public static bool IsOrdinary(HashSet<string> words, string word)
+    {
+        if (words.Contains(word) || Exclamations.Contains(word)) return true;
+        // Inflections: "dancing" ~ "dance", "debts" ~ "debt", "correction" ~ "correct".
+        for (int cut = 1; cut <= 4 && word.Length - cut >= 4; cut++)
+        {
+            string stem = word[..^cut];
+            if (words.Contains(stem) || words.Contains("~" + stem)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Capitalised by habit, never a character: oaths, forms of address, and the game's own vocabulary.</summary>
+    private static readonly HashSet<string> Exclamations = new(StringComparer.Ordinal)
+    {
+        "god", "gods", "lord", "lady", "sir", "madam", "miss", "mister", "master", "mistress", "dios", "señor", "señora", "don", "doña",
+        "easy", "medium", "hard", "strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
+        "fuerza", "destreza", "constitución", "inteligencia", "sabiduría", "carisma", "fácil", "media", "difícil",
+    };
+
+    private static IEnumerable<(string Where, string Text)> AllProse(TurnPlan plan)
+    {
+        yield return ("narration", plan.Narration);
+        foreach (var l in plan.Speech) yield return ("speech", l.Text ?? "");
+        if (plan.Check is { } c) yield return ("check.stakes", c.Stakes);
+        if (plan.Question.Length > 0) yield return ("question", plan.Question);
+        foreach (var (name, b) in plan.Branches())
+        {
+            yield return ($"check.{name}.narration", b.Narration);
+            foreach (var l in b.Speech) yield return ($"check.{name}.speech", l.Text ?? "");
+        }
+    }
+
+    private static IEnumerable<(string Where, List<SpokenLine> Lines)> AllSpeech(TurnPlan plan)
+    {
+        yield return ("speech", plan.Speech);
+        foreach (var (name, b) in plan.Branches()) yield return ($"check.{name}.speech", b.Speech);
+    }
+
+    /// <summary>The top level alone when there is no check; otherwise the top level joined with each branch.</summary>
+    public static IEnumerable<(string Label, DmResponse Response)> Paths(TurnPlan plan)
+    {
+        if (plan.Check is null)
+        {
+            yield return ("", Compose(plan, null));
+            yield break;
+        }
+        foreach (var (name, b) in plan.Branches()) yield return ($"check.{name}:", Compose(plan, b));
+    }
+
+    /// <summary>What the story layer sees for one path: narration, lines and proposals of the top level plus the branch taken.</summary>
+    public static DmResponse Compose(TurnPlan plan, OutcomeBranch? branch)
+    {
+        var r = new DmResponse { Narration = plan.Narration, CitedIds = plan.CitedIds.ToList() };
+        if (plan.Check is { } c && c.Stakes.Length > 0) r.Narration += "\n" + c.Stakes;
+        r.Lines.AddRange(plan.Speech);
+        r.Proposals.AddRange(plan.Proposals);
+        if (branch is not null)
+        {
+            if (branch.Narration.Length > 0) r.Narration += "\n" + branch.Narration;
+            r.Lines.AddRange(branch.Speech);
+            r.Proposals.AddRange(branch.Proposals);
+        }
+        return r;
+    }
+}

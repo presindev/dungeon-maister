@@ -1,0 +1,82 @@
+# Engine vocabulary
+
+Everything below is validated against the live game before it is applied. An unknown id, an absent creature, an item
+nobody holds or a number out of bounds sends the whole answer back for repair.
+
+## Effects (`effects`, and `effects` inside a check branch)
+
+Each effect is an object with `type` and only the fields that type uses.
+
+Rules effects (the engine rolls every die):
+- `damage` — `target_ids`, `dice`, `damage_type`; optional `save_ability` (+ `half_on_save`), `source_id`. Bounded by the
+  improvised-damage line in the prompt.
+- `heal`, `temp_hp` — `target_ids`, `dice`.
+- `condition` — `target_ids`, `condition`, `duration_rounds` or `duration_minutes`; optional `save_ability`. Only `prone`
+  may omit a duration.
+- `remove_condition` — `target_ids`, `condition`.
+- `buff` — `target_ids`, `stat` (ac | attack | save | check | speed), `value` (−5…+5; speed ±30), a duration. A penalty is a
+  negative value.
+- `forced_move` — `target_ids`, `feet` (5–30), `direction` (away | toward), `source_id`.
+
+Things and money (nothing can be given that is not held):
+- `give_item` — `to_id`, and either `item_id` (a rulepack item or an `item:` story id) with `from_id` (the creature that
+  carries it, a container object, or the location id for something lying there), or `item_name` + `one_line` for a **new
+  story object** (a letter, a token, a key to a particular door). `qty` optional. Cheap mundane rulepack items may be found
+  without `from_id`.
+- `take_item` — `from_id`, `item_id`, optional `to_id` (a creature; omit it when the thing is dropped, thrown away, lost,
+  used up or destroyed — places are not holders).
+- `transfer_coins` — `coins_cp` (1 gp = 100, 1 sp = 10), `from_id` and/or `to_id`. The payer must have the coins.
+
+People and creatures:
+- `spawn_creature` — `new_id` (`new:something`), `stat_block` (from the allowed list), optional `role`, `culture`,
+  `attitude`, `where`, `one_line`, `name`. With a `role` and no `name`, a person gets a minted name: write `{new:something}`
+  in prose. Without a role they stay anonymous ("the wolf", "a guard").
+- `move_creature` — `target_ids`, `where`. `where: "leave"` takes them out of the scene. Never moves the protagonist.
+  Someone listed under "Who is here" as NOT SEEN cannot speak or be described until they arrive: bring them with
+  `where: "near:<party member id>"` in the same plan, and then they may speak in it.
+- `set_attitude` — `target_ids`, `attitude` (hostile | indifferent | friendly). One step at a time unless it is the
+  outcome of a check.
+- `companion_join` / `companion_leave` — `companion_id` (+ `reason` when leaving). Only companion candidates of this
+  adventure can join, and only when their own conditions are met.
+
+Place:
+- `set_object_state` — `object_id` (an object or exit id from the scene card), `state` (open | closed | locked | unlocked |
+  lit | unlit | broken | hidden | revealed), optional new `description`.
+- `add_object` — `object_kind` (catalog kinds only), optional `where`, `name` (plain), `description`.
+- `travel_to` — `location_id` or `exit_id` (must be a way out of the current map), optional `minutes`.
+- `advance_time` — `minutes` (use the plan's `time_minutes` for the time the action itself takes).
+- `rest` — `rest_kind` (short | long).
+
+`where` is one of: `near:<creature or object id>`, `zone:<zone id>`, `exit:<exit id>`, `out_of_sight`, `leave`.
+
+Combat and rewards:
+- `start_encounter` — `hostile_ids`, optional `surprised_ids`, `tactics` (aggressive | defensive | capture |
+  flee_when_bloodied | protect:<id>). The engine rolls initiative and runs every attack. Never narrate blows of a fight
+  that has not been rolled.
+- `end_encounter` — `outcome` (surrender | flee | parley): the enemy side stops fighting. Use it when a fight ends by
+  words, fear or flight rather than the last hit point.
+- `grant_inspiration` — `target_ids` (party), `reason`: for a moment that made the table grin.
+- `grant_xp` — `xp`, `reason`: for milestones outside combat (the engine awards combat experience itself).
+- `end_adventure` — `ending_id` of an ending whose condition holds, or `reason` + `fact_ids` for an ending the bible did
+  not foresee.
+
+## Proposals (`proposals`): story memory
+
+- `introduce_entity` — `entity_id` (`new:x`), `entity_kind` (npc | location | item | faction), `one_line`, optional `role`,
+  `culture`. Leave `name` empty for people, places and factions (minted); give a plain lower-case `name` for an item.
+- `establish_fact` — `subject`, `predicate`, `object` (an id) or `value`; `fact_kind` (truth | belief | rumor | intent |
+  claim, with `holder` for anything but truth); `visibility` (party | dm_only | known_by + `knowers`). Party-visible facts
+  need `quote`. DM-only facts need `basis` (fact ids). To change a functional fact set `supersedes`.
+- `reveal_secret` — `secret_id`, `quote`. `plant_clue` — `clue_id` (or `secret_id` for an improvised clue), `quote`.
+- `make_promise` — `by`, `to`, `terms`, `due_world_minutes` or `due_condition`. `resolve_promise` — `promise_id`,
+  `outcome` (kept | broken | released), `reason`.
+- `open_thread` — `title`, `thread_type`, `stakes`. `advance_thread` / `close_thread` — `thread_id`, `reason` (+
+  `resolved` true/false to close).
+- `request_clock_tick` — `clock_id`, `delta` (+1 or −1), `why`.
+- `adjust_attitude` — `npc_id`, `delta` (+1 or −1 step), `why`. `adjust_relationship` — `npc_id`, `axis` (trust |
+  affection | respect | fear), `delta`, `why`.
+- `npc_learns` — `npc_id`, `fact_id`, `why` (how they learned it).
+- `add_alias` — `entity_id`, `alias`: when the player keeps calling someone by their own phrase ("the tall one").
+- `set_flag` — `flag`, `why`: only flags named in an ending condition.
+
+Use proposals sparingly and exactly. A turn of plain talk usually needs none.

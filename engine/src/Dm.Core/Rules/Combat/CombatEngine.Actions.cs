@@ -719,7 +719,10 @@ public static partial class CombatEngine
         if (cmd.Cost is not ("action" or "bonus" or "free")) return "Improvised cost must be action, bonus or free.";
         if (CostProblem(turn, cmd.Cost) is { } cp) return cp;
         var ids = cmd.TargetIds.Count > 0 ? cmd.TargetIds : cmd.TargetId is not null ? new List<string> { cmd.TargetId } : new List<string>();
-        var problems = EffectExecutor.Validate(ctx, actor.Id, cmd.Effects, ids, cmd.Point);
+        // An improvised action may have no rule effects at all (a shout, a gesture, a stunt the Director resolves itself): it only pays its cost.
+        var problems = cmd.Effects.Count == 0
+            ? ids.Where(id => ctx.Find(id) is null).Select(id => $"Unknown target creature '{id}'.").ToList()
+            : EffectExecutor.Validate(ctx, actor.Id, cmd.Effects, ids, cmd.Point);
         if (cmd.Check is { } chk)
         {
             if (chk.Skill is not null && !ctx.Rules.Skills.ContainsKey(chk.Skill)) problems.Add($"Unknown skill '{chk.Skill}'.");
@@ -750,7 +753,7 @@ public static partial class CombatEngine
             .With("label", label).With("cost", cmd.Cost).With("check_success", passed).With("targets", targets.Select(t => t.Id).ToList());
         if (cells is not null) ev.With("cells", cells);
         ctx.Emit(ev);
-        if (passed == false) return null;
+        if (passed == false || cmd.Effects.Count == 0) return null;
         int best = Math.Max(actor.Mod(Ability.Str), actor.Mod(Ability.Dex));
         var ectx = new EffectContext
         {

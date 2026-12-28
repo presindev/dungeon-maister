@@ -1,0 +1,475 @@
+using Dm.Core.Common;
+using Dm.Core.Director;
+using Dm.Core.Llm;
+using Dm.Core.Rules;
+using Dm.Core.Rules.Combat;
+using Dm.Core.Story;
+using Dm.Core.Story.Drama;
+using Dm.Core.Story.Memory;
+using Dm.Core.World;
+using Dm.Core.World.Spatial;
+using RulesSight = Dm.Core.Rules.Sight;
+using WorldSight = Dm.Core.World.Spatial.Sight;
+
+namespace Dm.Core.Campaign;
+
+public sealed class SessionOptions
+{
+    /// <summary>Clock for save timestamps only; never read by rules.</summary>
+    public Func<string> UtcNow { get; set; } = () => DateTime.UtcNow.ToString("o");
+    /// <summary>Run scene summaries in the background after a scene closes.</summary>
+    public bool BackgroundSummaries { get; set; } = true;
+    /// <summary>Write the turn log (context, plan, validation) for <c>/debug last</c>.</summary>
+    public bool LogTurns { get; set; } = true;
+    /// <summary>Let simple chat with minor NPCs run on the <c>npc_minor</c> role.</summary>
+    public bool MinorNpcFastPath { get; set; } = true;
+    /// <summary>Ask the <c>dm_fast</c> role for a flavour line at combat beats (first blood, a kill, the end).</summary>
+    public bool CombatFlavour { get; set; } = true;
+    public int MaxRepairs { get; set; } = 2;
+}
+
+/// <summary>
+/// The one facade a client uses to play a campaign. Deterministic commands are synchronous and return a
+/// <see cref="CommandOutcome"/>; anything that needs the Dungeon Master model is an async stream of
+/// <see cref="TurnUpdate"/>s. Every committed command is saved through the <see cref="CampaignStore"/>.
+/// A session is not thread-safe: call it from one thread (or one async flow) at a time. While an async turn is
+/// running, synchronous commands are refused with "busy".
+/// </summary>
+public sealed partial class GameSession : IDisposable
+{
+    public GamePacks Packs { get; }
+    public CampaignState State { get; private set; }
+    public SessionOptions Options { get; }
+    internal CampaignStore Store { get; }
+    internal IChatModel Model { get; }
+    internal RulesContext Ctx { get; private set; } = null!;
+    internal TurnDirector Director { get; }
+    private MapGrid? _grid;
+    private string _gridFor = "";
+    private int _busy;
+    private readonly bool _ownsStore;
+
+    public string CampaignId => State.Meta.CampaignId;
+    public string BranchId => State.Meta.BranchId;
+    public long Revision => State.Revision;
+    public GameMode Mode => State.Mode;
+    public bool Busy => _busy != 0;
+    public bool HasPendingBeats => State.PendingBeats.Count > 0;
+
+    internal GameSession(GamePacks packs, CampaignStore store, IChatModel model, CampaignState state, SessionOptions? options, bool ownsStore = false)
+    {
+        Packs = packs;
+        Store = store;
+        Model = model;
+        State = state;
+        Options = options ?? new SessionOptions();
+        _ownsStore = ownsStore;
+        Director = new TurnDirector(this);
+        if (state.CurrentLocationId.Length > 0 && state.Locations.ContainsKey(state.CurrentLocationId)) RebuildContext();
+    }
+
+    /// <summary>Opens a saved campaign branch.</summary>
+    public static GameSession Open(GamePacks packs, CampaignStore store, IChatModel model, string campaignId, string branchId = "main", SessionOptions? options = null)
+    {
+        var (_, json) = store.Load(campaignId, branchId);
+        var state = CampaignState.Deserialize(json);
+        state.Meta.BranchId = branchId;
+        return new GameSession(packs, store, model, state, options);
+    }
+
+    public void Dispose()
+    {
+        if (_ownsStore) Store.Dispose();
+    }
+
+    // ------------------------------------------------------------------ context plumbing
+
+    internal DramaManager Drama => Packs.Drama;
+    internal StoryState Story => State.Story;
+    internal LocationMap Map => State.Map;
+    internal string Lang => State.Meta.Language;
+
+    /// <summary>Builds the rules context over the current map. Creatures, RNG and encounter are the state's own objects.</summary>
+    internal void RebuildContext()
+    {
+        var events = Ctx?.Events ?? new List<GameEvent>();
+        Ctx = new RulesContext(Packs.Rules, State.Creatures, State.Map, State.Rng.Get(RngStreams.Mechanics))
+        {
+            Encounter = State.Encounter, WorldMinutes = State.WorldMinutes, NextSeq = State.NextSeq, Events = events,
+        };
+        _grid = null;
+    }
+
+    internal MapGrid Grid
+    {
+        get
+        {
+            if (_grid is null || _gridFor != State.CurrentLocationId)
+            {
+                _grid = MapGrid.Build(State.Map);
+                _gridFor = State.CurrentLocationId;
+            }
+            return _grid;
+        }
+    }
+
+    internal void InvalidateGrid() => _grid = null;
+
+    internal string NewEventId() => $"ev:{State.NextSeqPeek(Ctx):000000}";
+
+    internal GameEvent Emit(string type, string text, string? actorId = null, string? targetId = null) =>
+        Ctx.Emit(new GameEvent(type, text, actorId, targetId));
+
+    internal GameEvent Emit(GameEvent e) => Ctx.Emit(e);
+
+    /// <summary>Takes the events emitted since the last call.</summary>
+    internal List<GameEvent> TakeEvents()
+    {
+        var list = Ctx.Events.ToList();
+        Ctx.Events.Clear();
+        return list;
+    }
+
+    private bool Enter() => Interlocked.CompareExchange(ref _busy, 1, 0) == 0;
+    private void Leave() => Interlocked.Exchange(ref _busy, 0);
+
+    internal CommandOutcome Fail(string error) => new() { Ok = false, Error = error, View = BuildView(), Revision = State.Revision, HasPendingBeats = HasPendingBeats };
+
+    /// <summary>Runs one synchronous command: guards re-entrancy, post-processes events, commits and builds the outcome.</summary>
+    private CommandOutcome Run(Func<CommandOutcome, string?> body, bool keepPending = false)
+    {
+        if (!Enter()) return new CommandOutcome { Ok = false, Error = "busy: the Dungeon Master is resolving a turn.", Revision = State.Revision };
+        try
+        {
+            DrainBackground();
+            var outcome = new CommandOutcome();
+            string? error = body(outcome);
+            if (error is not null)
+            {
+                // A refused command changes nothing; any events it emitted while probing are dropped.
+                Ctx.Events.Clear();
+                outcome.Ok = false;
+                outcome.Error = error;
+                outcome.View = BuildView();
+                outcome.Revision = State.Revision;
+                outcome.HasPendingBeats = HasPendingBeats;
+                return outcome;
+            }
+            // Doing something else is a way of not going ahead: stated stakes do not wait through other actions.
+            if (!keepPending && outcome.Escalate is null && State.Pending.Check is { } abandoned)
+            {
+                State.Pending.Check = null;
+                Emit(new GameEvent(SessionEvents.StakesWithdrawn, "The attempt is withdrawn.", abandoned.ActorId));
+            }
+            var events = FinishCommand();
+            AfterCommit();
+            outcome.Events.AddRange(events);
+            outcome.Narration.AddRange(CombatNarrator.Lines(this, events));
+            outcome.Ok = true;
+            outcome.Revision = State.Revision;
+            outcome.HasPendingBeats = HasPendingBeats;
+            outcome.View = BuildView();
+            return outcome;
+        }
+        finally { Leave(); }
+    }
+
+    /// <summary>Post-processes pending events (deaths → facts, drama signals, encounter end), then commits. Returns the events.</summary>
+    internal List<GameEvent> FinishCommand(string? requestId = null, string? inputSha = null, string? resultJson = null)
+    {
+        ProcessEngineEvents();
+        var events = TakeEvents();
+        Commit(events, requestId, inputSha, resultJson);
+        return events;
+    }
+
+    // ------------------------------------------------------------------ party and presence
+
+    internal bool IsPartyMember(string id) => State.PartyIds.Contains(id);
+
+    internal IEnumerable<Creature> PresentCreatures() =>
+        State.Creatures.Values.Where(c => c.LocationId == State.CurrentLocationId).OrderBy(c => c.Id, StringComparer.Ordinal);
+
+    internal IEnumerable<Creature> PresentOthers() => PresentCreatures().Where(c => !IsPartyMember(c.Id));
+
+    internal IReadOnlyList<(GridPos Pos, int RadiusFeet)> CarriedLights()
+    {
+        var list = new List<(GridPos, int)>();
+        foreach (var c in PresentCreatures())
+            foreach (var e in c.Effects)
+                if (e.Bright > 0) list.Add((c.Pos, e.Bright));
+        return list;
+    }
+
+    private HashSet<GridPos>? _visibleCache;
+    private long _visibleStamp = -1;
+
+    /// <summary>Cells any conscious party member sees now (line of sight, light, darkvision).</summary>
+    internal HashSet<GridPos> VisibleCells()
+    {
+        long stamp = VisibilityStamp();
+        if (_visibleCache is not null && stamp == _visibleStamp) return _visibleCache;
+        var map = State.Map;
+        var grid = Grid;
+        var light = LightModel.ComputeAll(map, grid, CarriedLights());
+        var result = new HashSet<GridPos>();
+        foreach (var m in State.Party)
+        {
+            if (m.LocationId != State.CurrentLocationId || m.IsDown || Stats.HasFlag(Packs.Rules, m, r => r.CannotSee)) continue;
+            int dark = Stats.Darkvision(Packs.Rules, m);
+            foreach (var cell in WorldSight.FieldOfView(grid, m.Pos, 120))
+            {
+                if (!map.InBounds(cell)) continue;
+                var level = light[map.Index(cell)];
+                int feet = m.Pos.DistanceFeet(cell);
+                if (level != LightLevel.Dark || feet <= Math.Max(5, dark)) result.Add(cell);
+            }
+            result.Add(m.Pos);
+        }
+        _visibleCache = result;
+        _visibleStamp = stamp;
+        return result;
+    }
+
+    private long _visTick;
+    internal void TouchVisibility() { _visTick++; _visibleCache = null; }
+    private long VisibilityStamp() => _visTick;
+
+    /// <summary>Does the party see this creature right now? Hidden and invisible creatures are not seen.</summary>
+    internal bool PartySees(Creature c)
+    {
+        if (IsPartyMember(c.Id)) return true;
+        if (c.LocationId != State.CurrentLocationId) return false;
+        if (!VisibleCells().Contains(c.Pos)) return false;
+        foreach (var m in State.Party)
+        {
+            if (m.LocationId != State.CurrentLocationId || m.IsDown) continue;
+            if (RulesSight.CanSee(Ctx, m, c)) return true;
+        }
+        return false;
+    }
+
+    internal bool PartySeesObject(MapObject o)
+    {
+        if (o.Flag("hidden")) return false;
+        var visible = VisibleCells();
+        foreach (var cell in o.Cells())
+            if (visible.Contains(cell)) return true;
+        return false;
+    }
+
+    /// <summary>Marks what the party sees as explored and remembered, and keeps the story's "present" list in step.</summary>
+    internal void UpdatePerception()
+    {
+        TouchVisibility();
+        var map = State.Map;
+        var visible = VisibleCells();
+        WorldSight.MarkExplored(map, visible);
+        if (!State.SeenObjects.TryGetValue(map.Id, out var seen)) State.SeenObjects[map.Id] = seen = new List<string>();
+        var seenSet = new HashSet<string>(seen);
+        foreach (var o in map.Objects)
+            if (!seenSet.Contains(o.Id) && PartySeesObject(o)) { seen.Add(o.Id); seenSet.Add(o.Id); }
+        SyncPresence();
+    }
+
+    /// <summary>Story "present" = the party plus everyone the party perceives (sees, or is within 30 feet in line of sight).</summary>
+    internal void SyncPresence()
+    {
+        var story = State.Story;
+        if (story.Scene.LocationId != State.CurrentLocationId) return;
+        string ev = NewEventId();
+        foreach (var c in PresentOthers())
+        {
+            if (c.Dead) continue;
+            bool perceived = PartySees(c);
+            bool present = story.Scene.Present.Contains(c.Id);
+            if (perceived && !present && story.Register.Contains(c.Id))
+            {
+                story.EnterScene(c.Id, ev);
+                Emit(new GameEvent(SessionEvents.CreatureSighted, $"{c.Name} comes into view.", c.Id).With("pos", c.Pos));
+            }
+        }
+        foreach (var id in State.PartyIds)
+            if (!story.Scene.Present.Contains(id)) story.Scene.Present.Add(id);
+    }
+
+    internal int PartyLevel => Math.Max(1, (int)Math.Round(State.Party.Select(c => (double)c.Level).DefaultIfEmpty(1).Average()));
+
+    // ------------------------------------------------------------------ engine events → story
+
+    private readonly HashSet<long> _processed = new();
+
+    /// <summary>Turns engine events into canon facts and drama signals. Idempotent per event.</summary>
+    internal void ProcessEngineEvents()
+    {
+        var story = State.Story;
+        // Index-based: handlers may emit further events.
+        for (int i = 0; i < Ctx.Events.Count; i++)
+        {
+            var e = Ctx.Events[i];
+            if (!_processed.Add(e.Seq)) continue;
+            string ev = $"ev:{e.Seq:000000}";
+            switch (e.Type)
+            {
+                case RuleEvents.CreatureDied:
+                {
+                    string? id = e.TargetId ?? e.ActorId;
+                    if (id is not null && story.Register.Contains(id))
+                    {
+                        CanonWriter.SetState(story, id, Predicates.Status, null, "dead", ev);
+                        story.LeaveScene(id);
+                    }
+                    if (id is not null && IsPartyMember(id)) Drama.Observe(story, DramaSignal.Of(SignalKind.PcDowned, 1, eventId: ev));
+                    break;
+                }
+                case RuleEvents.CreatureDowned:
+                {
+                    string? id = e.TargetId ?? e.ActorId;
+                    if (id is not null && IsPartyMember(id)) Drama.Observe(story, DramaSignal.Of(SignalKind.PcDowned, 1, eventId: ev));
+                    break;
+                }
+                case RuleEvents.DamageApplied:
+                {
+                    string? id = e.TargetId ?? e.ActorId;
+                    if (id is not null && IsPartyMember(id))
+                    {
+                        int total = e.Get<int>("total");
+                        int maxHp = Math.Max(1, State.Party.Sum(p => p.MaxHp));
+                        if (total > 0) Drama.Observe(story, DramaSignal.Of(SignalKind.DamageTaken, (double)total / maxHp, eventId: ev));
+                    }
+                    break;
+                }
+                case RuleEvents.CombatStarted:
+                    Drama.Observe(story, DramaSignal.Of(SignalKind.CombatStarted, eventId: ev));
+                    break;
+                case RuleEvents.CombatEnded:
+                    Drama.Observe(story, DramaSignal.Of(SignalKind.CombatEnded, eventId: ev));
+                    OnEncounterEnded(e);
+                    break;
+                case RuleEvents.RestFinished:
+                    Drama.Observe(story, DramaSignal.Of(e.Get<string>("kind") == "long" ? SignalKind.LongRest : SignalKind.ShortRest, eventId: ev));
+                    break;
+            }
+        }
+        if (_processed.Count > 4096) _processed.Clear();
+    }
+
+    // ------------------------------------------------------------------ persistence
+
+    internal CampaignHeader Header() => new(State.Meta.CampaignId, State.Meta.BranchId, State.Meta.Title,
+        Story.Bible.Premise.CentralQuestion, State.Revision, State.WorldMinutes, "", State.Meta.RulepackId, State.Meta.EngineVersion);
+
+    /// <summary>Copies the context's clock and counters back into the state, then writes state and events atomically.</summary>
+    internal void Commit(IReadOnlyList<GameEvent> events, string? requestId = null, string? inputSha = null, string? resultJson = null)
+    {
+        State.WorldMinutes = Ctx.WorldMinutes;
+        State.NextSeq = Ctx.NextSeq;
+        State.Encounter = Ctx.Encounter is { Over: true } ? null : Ctx.Encounter;
+        if (Ctx.Encounter is { Over: true }) Ctx.Encounter = null;
+        Story.Scene.WorldMinutes = State.WorldMinutes;
+        UpdateMode();
+        long expected = State.Revision;
+        State.Revision = expected + 1;
+        try
+        {
+            Store.Commit(Header() with { Revision = expected }, expected, State.Serialize(),
+                events.Select(e => (e.Type, Json.Serialize(e))).ToList(), requestId, inputSha, resultJson, Options.UtcNow());
+        }
+        catch
+        {
+            State.Revision = expected;
+            throw;
+        }
+    }
+
+    internal void UpdateMode()
+    {
+        if (State.Ended is not null) State.Mode = GameMode.Ended;
+        else if (Ctx.Encounter is { Over: false }) State.Mode = GameMode.Combat;
+        else if (State.ConversationWith is not null || State.Pending.Question is not null || State.Pending.Check is not null) State.Mode = GameMode.Conversation;
+        else State.Mode = GameMode.Exploration;
+    }
+
+    /// <summary>Forces a save of the current state (commands save by themselves; this is for settings changes).</summary>
+    public CommandOutcome Save() => Run(_ => null, keepPending: true);
+
+    public CommandOutcome UpdateSettings(Action<SessionSettings> change) => Run(_ =>
+    {
+        change(State.Settings);
+        if (Ctx.Encounter is { } enc)
+        {
+            enc.Settings.AutoOpportunityAttacks = State.Settings.AutoOpportunityAttacks;
+            enc.Settings.AutoReactions = State.Settings.AutoAcceptReactions;
+        }
+        ApplyCompanionControl();
+        return null;
+    }, keepPending: true);
+
+    internal void ApplyCompanionControl()
+    {
+        foreach (var c in State.Party)
+            c.PlayerControlled = c.Id == State.PlayerId || State.Settings.PlayerControlsCompanions;
+    }
+
+    /// <summary>Stores an immutable copy of the current state.</summary>
+    public CheckpointInfo CreateCheckpoint(string label) => CreateCheckpoint(label, auto: false);
+
+    internal CheckpointInfo CreateCheckpoint(string label, bool auto)
+    {
+        string id = $"cp-{State.Meta.CampaignId}-{State.Meta.BranchId}-{State.Revision}-{(auto ? "a" : "m")}-{StableHash.Hash64(label + Options.UtcNow()):x8}";
+        return Store.CreateCheckpoint(State.Meta.CampaignId, State.Meta.BranchId, label, auto, id, Options.UtcNow());
+    }
+
+    public IReadOnlyList<CheckpointInfo> ListCheckpoints() => Store.ListCheckpoints(State.Meta.CampaignId);
+
+    /// <summary>
+    /// Continues from a checkpoint. If the checkpoint's branch has not moved on it is reused; otherwise a new branch
+    /// is forked and the later future stays intact. The session now plays the returned branch.
+    /// </summary>
+    public CommandOutcome RestoreCheckpoint(string checkpointId)
+    {
+        if (!Enter()) return new CommandOutcome { Ok = false, Error = "busy: the Dungeon Master is resolving a turn.", Revision = State.Revision };
+        try
+        {
+            string fork = $"b{StableHash.Hash64(checkpointId + Options.UtcNow()) % 0xFFFFFF:x6}";
+            string branch = Store.RestoreCheckpoint(checkpointId, fork, Options.UtcNow());
+            var (_, json) = Store.Load(State.Meta.CampaignId, branch);
+            State = CampaignState.Deserialize(json);
+            State.Meta.BranchId = branch;
+            Ctx = null!;
+            RebuildContext();
+            _processed.Clear();
+            TouchVisibility();
+            return new CommandOutcome { Ok = true, Revision = State.Revision, View = BuildView(), HasPendingBeats = HasPendingBeats };
+        }
+        catch (KeyNotFoundException e) { return Fail(e.Message); }
+        finally { Leave(); }
+    }
+
+    /// <summary>Writes the read-only campaign folder (bible, scene, entities, history, facts, integrity check). Returns the directory.</summary>
+    public string Export(string? directory = null)
+    {
+        directory ??= Path.Combine(Packs.Root, "var", "exports");
+        var files = global::Dm.Core.Story.Export.CampaignExporter.Export(State.Story, new global::Dm.Core.Story.Export.ExportOptions
+        {
+            CampaignSlug = State.Meta.CampaignId, Branch = State.Meta.BranchId, Rulepack = State.Meta.RulepackId,
+        });
+        string? top = null;
+        foreach (var f in files)
+        {
+            string path = Path.Combine(directory, f.Path);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, f.Text);
+            top ??= Path.Combine(directory, f.Path.Split('/', '\\')[0]);
+        }
+        return top ?? directory;
+    }
+
+    /// <summary>The last logged DM turn (context, plan, validation), for debugging.</summary>
+    public TurnLogEntry? LastTurnLog() => Store.ReadLastTurn(State.Meta.CampaignId, State.Meta.BranchId);
+}
+
+internal static class StateExtensions
+{
+    public static long NextSeqPeek(this CampaignState state, RulesContext? ctx) => ctx?.NextSeq ?? state.NextSeq;
+}

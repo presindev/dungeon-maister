@@ -1,0 +1,407 @@
+using System.Text.Json.Nodes;
+using Dm.Core.Campaign;
+using Dm.Core.Common;
+using Dm.Core.Rules;
+using Dm.Core.Rules.Combat;
+using Dm.Core.Story.Memory;
+using Xunit;
+using static Dm.Core.Tests.Director.Harness;
+
+namespace Dm.Core.Tests.Director;
+
+/// <summary>The whole loop with a scripted model: new campaign → exploration → free text → travel → combat → rest → save → fork.</summary>
+public class SessionFlowTests
+{
+    private const string Hero = "pc:mara_voss";
+
+    [Fact]
+    public async Task New_campaign_builds_everything_and_delivers_the_opening()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        Assert.Empty(h.Created.Notes);
+        Assert.True(h.Created.Opening!.Ok);
+        Assert.Equal("open_scene", h.Created.Opening.Task);
+        Assert.Contains(OpeningNarration, h.Created.Opening.Narration);
+        Assert.True(s.State.OpeningDelivered);
+        Assert.False(s.HasPendingBeats);
+        Assert.Equal(GameMode.Exploration, s.Mode);
+        Assert.Equal("loc:moorings", s.State.CurrentLocationId);
+        Assert.Single(s.State.Locations);
+        var view = s.View();
+        Assert.Single(view.Party);
+        Assert.Equal("Mara Voss", view.Party[0].Sheet.Name);
+        Assert.Equal("fighter", view.Party[0].Sheet.ClassId);
+        // The people the opening names stand where the protagonist can see them.
+        foreach (var id in s.State.Story.Bible.Opening.PresentNpcIds) Assert.Contains(view.Creatures, c => c.Id == id);
+        // Companion candidates are full characters but have not joined.
+        var drover = s.State.Creatures["npc:drover"];
+        Assert.NotNull(drover.ClassId);
+        Assert.DoesNotContain("npc:drover", s.State.PartyIds);
+        // The opening went through the stable prefix (charter first) and was recorded.
+        var first = h.Model.Requests[0];
+        Assert.Equal("dm_turn", first.Role);
+        Assert.StartsWith("# You are the Dungeon Master", first.StablePrefix[0]);
+        Assert.Contains(s.State.Story.Transcript.Items, u => u.Text == OpeningNarration);
+        Assert.Contains(s.View().RecentJournal, j => j.Text == OpeningNarration);
+        // Saved: a second session sees the same state.
+        using var again = h.Reopen();
+        Assert.Equal(s.State.Serialize(), again.State.Serialize());
+    }
+
+    [Fact]
+    public async Task Moving_walks_the_leader_reveals_the_map_and_saves()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var start = s.State.Leader.Pos;
+        int exploredBefore = s.State.Map.Explored.Count(x => x);
+        long rev = s.Revision;
+        var o = h.Walk(4);
+        Assert.NotEqual(start, s.State.Leader.Pos);
+        Assert.Contains(o.Events, e => e.Type == RuleEvents.Moved && e.ActorId == Hero);
+        Assert.Equal(rev + 1, s.Revision);
+        Assert.True(s.State.Map.Explored.Count(x => x) >= exploredBefore);
+        Assert.Equal(s.Revision, o.View.Revision);
+        // Off the map and unreachable targets are refused without changing anything.
+        var bad = s.MoveTo(new GridPos(-3, 2));
+        Assert.False(bad.Ok);
+        Assert.Equal(rev + 1, s.Revision);
+        using var again = h.Reopen();
+        Assert.Equal(s.State.Leader.Pos, again.State.Leader.Pos);
+    }
+
+    private static string CheckPlan(int dc, string risk = "low")
+    {
+        var plan = PlanObject("You set your shoulder to the frozen sledge and heave.", "check", actor: Hero);
+        var success = Branch("The runners crack free of the ice and the sledge lurches forward.",
+            Effect("grant_inspiration", ("target_ids", Ids(Hero)), ("reason", "a fine heave")));
+        ((JsonArray)success["proposals"]!).Add(new JsonObject
+        {
+            ["kind"] = "establish_fact", ["subject"] = "loc:moorings", ["predicate"] = "describes", ["value"] = "one sledge has been broken free of the ice",
+            ["visibility"] = "party", ["quote"] = "The runners crack free of the ice",
+        });
+        var failure = Branch("Your boots skid; the sledge does not move and your shoulder pays for it.",
+            Effect("damage", ("target_ids", Ids(Hero)), ("dice", "1d4"), ("damage_type", "bludgeoning")));
+        plan["check"] = Check(Hero, "str", "athletics", dc, risk, success, failure);
+        return plan.ToJsonString();
+    }
+
+    [Fact]
+    public async Task A_check_rolls_after_both_branches_are_fixed_and_applies_the_success_branch()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Model.Enqueue(CheckPlan(5));
+        var updates = await h.Text("I put my shoulder to the stuck sledge and shove it free.");
+        var r = Result(updates);
+        Assert.True(r.Ok, r.Error);
+        Assert.Equal("check", r.Resolution);
+        Assert.Equal("success", r.Outcome);
+        Assert.NotNull(r.Roll);
+        Assert.True(r.Roll!.Success);
+        Assert.Null(r.Roll.Dc);   // DC numbers are hidden unless the setting is on
+        Assert.Equal("Very easy", r.Check!.Difficulty);
+        // Order: lead-in narration, the check, the roll, then the outcome.
+        var kinds = updates.Select(u => u.Kind).Where(k => k is TurnUpdateKind.Narration or TurnUpdateKind.CheckRolling or TurnUpdateKind.RollResult).ToList();
+        Assert.Equal(new[] { TurnUpdateKind.Narration, TurnUpdateKind.CheckRolling, TurnUpdateKind.RollResult, TurnUpdateKind.Narration }, kinds);
+        Assert.True(s.State.Player.HeroicInspiration);
+        Assert.Equal(s.State.Player.MaxHp, s.State.Player.Hp);
+        // The fact from the success branch is canon; the failure branch left no trace.
+        Assert.Contains(s.State.Story.Facts.Live(), f => f.Subject == "loc:moorings" && f.Value == "one sledge has been broken free of the ice");
+        Assert.Contains(r.Events, e => e.Type == RuleEvents.CheckRolled);
+        Assert.Single(s.State.Rulings);
+        Assert.Equal("athletics", s.State.Rulings[0].Skill);
+        // The model was never shown a roll: one call, made before the dice.
+        Assert.Equal(2, h.Model.Requests.Count);
+        Assert.DoesNotContain("d20", h.Model.Requests[1].User);
+    }
+
+    [Fact]
+    public async Task A_failed_check_applies_only_the_failure_branch()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Model.Enqueue(CheckPlan(30));
+        var r = Result(await h.Text("I put my shoulder to the stuck sledge and shove it free."));
+        Assert.True(r.Ok, r.Error);
+        Assert.Equal("failure", r.Outcome);
+        Assert.False(s.State.Player.HeroicInspiration);
+        Assert.True(s.State.Player.Hp < s.State.Player.MaxHp);
+        Assert.DoesNotContain(s.State.Story.Facts.Live(), f => f.Value == "one sledge has been broken free of the ice");
+        Assert.Contains(r.Narration, n => n.StartsWith("Your boots skid"));
+        Assert.DoesNotContain(r.Narration, n => n.StartsWith("The runners crack"));
+    }
+
+    [Fact]
+    public async Task High_stakes_pause_and_withdrawing_changes_nothing()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Model.Enqueue(CheckPlan(30, "high"));
+        var r = Result(await h.Text("I shove the sledge."));
+        Assert.True(r.AwaitingStakes);
+        Assert.Null(r.Roll);
+        Assert.Equal(GameMode.Conversation, s.Mode);
+        Assert.Equal("stakes", s.View().Pending!.Kind);
+        Assert.Equal(s.State.Player.MaxHp, s.State.Player.Hp);
+        // The stored plan never leaves the session.
+        Assert.DoesNotContain("Your boots skid", Json.Serialize(s.View()));
+        Assert.DoesNotContain("Your boots skid", Json.Serialize(r));
+
+        var w = Result(await h.Stakes(false));
+        Assert.Equal("withdrawn", w.Outcome);
+        Assert.Null(s.State.Pending.Check);
+        Assert.Equal(s.State.Player.MaxHp, s.State.Player.Hp);
+        Assert.DoesNotContain(s.State.Rulings, x => x.Outcome is "failure" or "success");
+        Assert.Equal(2, h.Model.Requests.Count);   // no model call for the withdrawal
+
+        // Offered again and accepted: the dice decide, and the branch fixed beforehand is applied.
+        h.Model.Enqueue(CheckPlan(30, "high"));
+        Assert.True(Result(await h.Text("I shove the sledge after all.")).AwaitingStakes);
+        var go = Result(await h.Stakes(true));
+        Assert.Equal("failure", go.Outcome);
+        Assert.True(s.State.Player.Hp < s.State.Player.MaxHp);
+        Assert.Equal(3, h.Model.Requests.Count);   // and none for the go-ahead either
+    }
+
+    [Fact]
+    public async Task Saying_go_in_words_accepts_the_stakes_and_other_actions_drop_them()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Model.Enqueue(CheckPlan(5, "high"));
+        Assert.True(Result(await h.Text("I shove the sledge.")).AwaitingStakes);
+        var go = Result(await h.Text("Go ahead"));
+        Assert.Equal("success", go.Outcome);
+
+        h.Model.Enqueue(CheckPlan(5, "high"));
+        Assert.True(Result(await h.Text("I shove the next sledge.")).AwaitingStakes);
+        h.Walk(2);
+        Assert.Null(s.State.Pending.Check);
+    }
+
+    [Fact]
+    public async Task Effects_change_the_world_and_narration_alone_does_not()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        long coins = s.State.Player.CoinsCp;
+        long theirs = s.State.Creatures["npc:barge_mother"].CoinsCp;
+
+        // Narration that claims a payment without an effect moves no money.
+        h.Model.Enqueue(Plan("You count three silver into her palm and she nods."));
+        Assert.True(Result(await h.Text("I pay her three silver.")).Ok);
+        Assert.Equal(coins, s.State.Player.CoinsCp);
+
+        var plan = PlanObject("You count three silver into her palm; she tucks a brass tally into your glove and jerks her chin at the gangway. A boy with a boat-hook comes running.", "auto_success", actor: Hero);
+        var effects = (JsonArray)plan["effects"]!;
+        effects.Add(Effect("transfer_coins", ("coins_cp", 30), ("from_id", Hero), ("to_id", "npc:barge_mother")));
+        effects.Add(Effect("give_item", ("to_id", Hero), ("item_name", "a brass tally"), ("one_line", "a stamped brass token the barge families honour")));
+        effects.Add(Effect("set_attitude", ("target_ids", Ids("npc:barge_mother")), ("attitude", "friendly"), ("reason", "paid without haggling")));
+        effects.Add(Effect("spawn_creature", ("new_id", "new:boy"), ("stat_block", "commoner"), ("where", "near:npc:barge_mother"), ("name", "the boat-hook boy"), ("one_line", "a barge boy with a boat-hook")));
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("I pay her three silver for passage."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Equal(coins - 30, s.State.Player.CoinsCp);
+        Assert.Equal(theirs + 30, s.State.Creatures["npc:barge_mother"].CoinsCp);
+        Assert.Equal(Dm.Core.Rules.Attitude.Friendly, s.State.Creatures["npc:barge_mother"].Attitude);
+        var tally = s.View().Party[0].StoryItems.Single();
+        Assert.Equal("a brass tally", tally.Name);
+        Assert.Equal(Hero, s.State.Story.Facts.LiveValue(tally.Id, Predicates.HeldBy));
+        var boy = s.State.Creatures.Values.Single(c => c.Name == "the boat-hook boy");
+        Assert.Equal(s.State.CurrentLocationId, boy.LocationId);
+        Assert.True(s.State.Story.Register.Contains(boy.Id));
+        Assert.Contains(r.Events, e => e.Type == SessionEvents.CoinsTransferred);
+        Assert.Contains(r.Events, e => e.Type == SessionEvents.ItemTransferred);
+        Assert.Contains(r.Events, e => e.Type == SessionEvents.CreatureSpawned);
+        Assert.Contains(r.Events, e => e.Type == SessionEvents.AttitudeChanged);
+    }
+
+    [Fact]
+    public async Task The_engine_mints_names_for_people_the_dm_introduces()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var plan = PlanObject("A lamplighter comes down the towpath with her ladder. \"{new:lamp.short} to them as owe me,\" she says, and the name is {new:lamp}.", "none");
+        ((JsonArray)plan["effects"]!).Add(Effect("spawn_creature", ("new_id", "new:lamp"), ("stat_block", "commoner"), ("role", "lamplighter"), ("where", "near:" + Hero)));
+        ((JsonArray)plan["speech"]!).Add(new JsonObject { ["speaker_id"] = "new:lamp", ["text"] = "Mind the ice by the third barge." });
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("I look down the towpath."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        var lamp = s.State.Creatures.Values.Single(c => s.State.Story.Register.Get(c.Id)?.Sheet?.Role == "lamplighter");
+        Assert.DoesNotContain("{", r.Narration[0]);
+        Assert.Contains(lamp.Name, r.Narration[0]);
+        Assert.True(s.State.Story.Names.IsUsed(lamp.Name));
+        Assert.Equal(lamp.Id, r.Speech.Single().SpeakerId);
+        Assert.Equal(lamp.Name, r.Speech.Single().SpeakerName);
+
+        // A name the model made up itself is refused, and with no repair available the turn falls back safely.
+        h.Options.MaxRepairs = 0;
+        h.Model.Enqueue(Plan("Old Zorbadok Fenwillow waves from the far barge."));
+        var bad = Result(await h.Text("Who is on the far barge?"));
+        Assert.False(bad.Ok);
+        Assert.Contains("NAME_UNKNOWN", bad.Rejections);
+    }
+
+    [Fact]
+    public async Task Travel_generates_each_map_once_and_keeps_it()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var exit = s.View().Exits.Single(e => e.Id == "exit_hamlet");
+        var o = s.UseExit(exit.Id);
+        Assert.True(o.Ok, o.Error);
+        Assert.Equal("loc:hamlet", s.State.CurrentLocationId);
+        Assert.Equal(2, s.State.Locations.Count);
+        Assert.True(o.HasPendingBeats);
+        Assert.Contains(o.Events, e => e.Type == SessionEvents.LocationEntered);
+        Assert.Equal(2, s.State.Story.Scene.Number);
+        Assert.Equal(CampaignFactory.StartWorldMinutes + GameSession.DefaultTravelMinutes, s.State.WorldMinutes);
+        Assert.NotNull(s.LastAutoCheckpoint);
+        // The party stands by the way back.
+        var back = s.State.Map.Exits.First(e => e.ToLocationId == "loc:moorings");
+        Assert.True(back.Cells.Min(c => c.DistanceTo(s.State.Leader.Pos)) <= 3);
+
+        h.Model.Enqueue(Plan("Peat smoke hangs low over the hamlet and a dog barks twice at the stranger on the path."));
+        var arrival = Result(await h.Beats());
+        Assert.Equal("open_scene", arrival.Task);
+        Assert.False(s.HasPendingBeats);
+        Assert.Contains("just arrived", h.Model.Requests[^1].User);
+
+        string hamlet = Json.Serialize(s.State.Locations["loc:hamlet"]);
+        string moorings = Json.Serialize(s.State.Locations["loc:moorings"]);
+        using (var again = h.Reopen())
+        {
+            Assert.Equal(hamlet, Json.Serialize(again.State.Locations["loc:hamlet"]));
+            Assert.Equal(s.State.Serialize(), again.State.Serialize());
+        }
+        // Going back does not regenerate anything.
+        Assert.True(s.UseExit(back.Id).Ok);
+        Assert.Equal("loc:moorings", s.State.CurrentLocationId);
+        Assert.Equal(2, s.State.Locations.Count);
+        Assert.Equal(moorings, Json.Serialize(s.State.Locations["loc:moorings"]));
+        Assert.Equal(hamlet, Json.Serialize(s.State.Locations["loc:hamlet"]));
+    }
+
+    private static string AmbushPlan()
+    {
+        var plan = PlanObject("Something grey and fast comes out from under the sledge, teeth first.", "none");
+        var effects = (JsonArray)plan["effects"]!;
+        effects.Add(Effect("spawn_creature", ("new_id", "new:rat"), ("stat_block", "giant_rat"), ("where", "near:" + Hero), ("attitude", "hostile")));
+        effects.Add(Effect("start_encounter", ("hostile_ids", Ids("new:rat")), ("tactics", "aggressive")));
+        return plan.ToJsonString();
+    }
+
+    private static void FightToTheEnd(GameSession s)
+    {
+        for (int guard = 0; guard < 200 && s.Mode == GameMode.Combat; guard++)
+        {
+            string? actor = s.ActorToCommand();
+            Assert.NotNull(actor);
+            if (s.View().Combat!.Reaction is not null) { Assert.True(s.AnswerReaction(false).Ok); continue; }
+            var attack = s.GetLegalActions(actor).FirstOrDefault(a => a.Type == CommandType.Attack && a.TargetIds.Count > 0);
+            if (attack is not null)
+            {
+                var o = s.ExecuteCombat(attack.ToCommand(actor!, attack.TargetIds[0]));
+                Assert.True(o.Ok, o.Error);
+                if (s.Mode != GameMode.Combat) break;
+                if (s.ActorToCommand() != actor) continue;
+            }
+            else
+            {
+                // Out of reach: close in on the enemy.
+                var enemy = s.View().Creatures.FirstOrDefault(c => c.Attitude == "hostile" && c.HpBand != "dead");
+                if (enemy is not null && s.View().Combat!.MovementLeftFt >= 5) s.MoveTo(enemy.Pos);
+            }
+            if (s.Mode == GameMode.Combat && s.ActorToCommand() == actor) Assert.True(s.EndTurn().Ok);
+        }
+    }
+
+    [Fact]
+    public async Task Combat_starts_from_a_dm_effect_runs_on_rules_and_ends_with_xp_rest_save_and_fork()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Model.Enqueue(AmbushPlan());
+        var start = Result(await h.Text("I crouch to look under the sledge."));
+        Assert.True(start.Ok, start.Error + string.Join(" ", start.Rejections));
+        Assert.Equal(GameMode.Combat, s.Mode);
+        Assert.Contains(start.Events, e => e.Type == RuleEvents.CombatStarted);
+        Assert.Contains(start.Narration, n => n == "Battle is joined.");
+        var rat = s.State.Creatures.Values.Single(c => c.TemplateId == "giant_rat");
+        Assert.NotNull(s.ActorToCommand());   // the AI has played until it is the player's turn
+        var combat = s.View().Combat!;
+        Assert.True(combat.PlayerToAct);
+        Assert.Contains(combat.Order, e => e.CreatureId == rat.Id);
+
+        // Free text on the player's turn becomes an improvised action with a cost.
+        var stunt = PlanObject("You hook the brazier with your boot.", "check", actor: Hero);
+        stunt["cost"] = "action";
+        stunt["check"] = Check(Hero, "str", "athletics", 5, "low",
+            Branch("Coals spill across the ice and the rat squeals.", Effect("damage", ("target_ids", Ids(rat.Id)), ("dice", "1d4"), ("damage_type", "fire"))),
+            Branch("The brazier only rocks on its feet."));
+        h.Model.Enqueue(stunt.ToJsonString());
+        int ratHp = rat.Hp;
+        var improvised = Result(await h.Text("I kick the brazier over onto the rat."));
+        Assert.True(improvised.Ok, improvised.Error + string.Join(" ", improvised.Rejections));
+        Assert.Equal("combat_turn", improvised.Task);
+        Assert.Equal("success", improvised.Outcome);
+        Assert.True(rat.Hp < ratHp || rat.Dead);
+        Assert.Contains(improvised.Events, e => e.Type == RuleEvents.ImprovisedResolved);
+        if (s.Mode == GameMode.Combat)
+        {
+            Assert.True(s.View().Combat!.ActionUsed);
+            // The action is spent: a second improvised action is refused by validation, and with no repairs the turn fails safely.
+            h.Options.MaxRepairs = 0;
+            h.Model.Enqueue(stunt.ToJsonString());
+            var again = Result(await h.Text("I kick it again."));
+            Assert.False(again.Ok);
+            Assert.Contains("ACTION_USED", again.Rejections);
+            h.Options.MaxRepairs = 2;
+            Assert.True(s.EndTurn().Ok);
+        }
+        FightToTheEnd(s);
+        Assert.NotEqual(GameMode.Combat, s.Mode);
+        Assert.Null(s.State.Encounter);
+        Assert.True(rat.Dead);
+        Assert.False(s.State.Player.Dead);
+        Assert.True(s.State.Player.Xp > 0);
+        Assert.Equal("dead", s.State.Story.Facts.LiveValue(rat.Id, Predicates.Status));
+        Assert.Contains(s.State.PendingBeats, b => b.Kind == "combat_end");
+
+        h.Model.Enqueue(Plan("The rat lies steaming on the ice. Along the barges, shutters ease open again."));
+        var aftermath = Result(await h.Beats());
+        Assert.True(aftermath.Ok);
+        Assert.False(s.HasPendingBeats);
+
+        // Rest: an hour passes and the game is saved.
+        long before = s.State.WorldMinutes;
+        var rest = s.Rest(RestKind.Short);
+        Assert.True(rest.Ok, rest.Error);
+        Assert.Equal(before + 60, s.State.WorldMinutes);
+        Assert.Contains(rest.Events, e => e.Type == RuleEvents.RestFinished);
+
+        // Save and reload give the same state, byte for byte.
+        using (var reloaded = h.Reopen())
+            Assert.Equal(s.State.Serialize(), reloaded.State.Serialize());
+
+        // A checkpoint, then more play, then a restore: the later future survives on its own branch.
+        var cp = s.CreateCheckpoint("after the rat");
+        string atCheckpoint = s.State.Serialize();
+        var pos = s.State.Leader.Pos;
+        h.Walk(3);
+        string later = s.State.Serialize();
+        string firstBranch = s.BranchId;
+        Assert.True(s.RestoreCheckpoint(cp.CheckpointId).Ok);
+        Assert.NotEqual(firstBranch, s.BranchId);
+        Assert.Equal(pos, s.State.Leader.Pos);
+        var (_, kept) = h.Store.Load(s.CampaignId, firstBranch);
+        Assert.Equal(later, kept);
+        Assert.NotEqual(atCheckpoint, later);
+        // The fork plays on by itself.
+        h.Walk(2);
+        using var fork = h.Reopen();
+        Assert.Equal(s.State.Leader.Pos, fork.State.Leader.Pos);
+    }
+}

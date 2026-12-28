@@ -13,6 +13,9 @@ public sealed record CheckpointInfo(string CheckpointId, string CampaignId, stri
 
 public sealed record StoredEvent(long Seq, long Revision, string Type, string Json);
 
+/// <summary>One logged DM turn: what the model was shown, what it answered and what the engine made of it.</summary>
+public sealed record TurnLogEntry(long Turn, long Revision, string Task, string ManifestJson, string? ContextText, string? ResponseJson, string? ValidationJson);
+
 public sealed class StaleRevisionException : Exception
 {
     public StaleRevisionException(long expected, long actual)
@@ -235,6 +238,24 @@ public sealed class CampaignStore : IDisposable
             ("$x", (object?)contextText ?? DBNull.Value), ("$p", (object?)responseJson ?? DBNull.Value), ("$v", (object?)validationJson ?? DBNull.Value));
         tx.Commit();
     }
+
+    /// <summary>The most recent logged turns of a branch, newest first.</summary>
+    public IReadOnlyList<TurnLogEntry> ReadTurns(string campaignId, string branchId, int limit = 1)
+    {
+        using var cmd = _db.CreateCommand();
+        cmd.CommandText = "SELECT turn, revision, task, manifest_json, context_text, response_json, validation_json FROM turn_log WHERE campaign_id=$c AND branch_id=$b ORDER BY turn DESC LIMIT $n";
+        cmd.Parameters.AddWithValue("$c", campaignId);
+        cmd.Parameters.AddWithValue("$b", branchId);
+        cmd.Parameters.AddWithValue("$n", limit);
+        using var r = cmd.ExecuteReader();
+        var list = new List<TurnLogEntry>();
+        while (r.Read())
+            list.Add(new TurnLogEntry(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3),
+                r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.IsDBNull(6) ? null : r.GetString(6)));
+        return list;
+    }
+
+    public TurnLogEntry? ReadLastTurn(string campaignId, string branchId) => ReadTurns(campaignId, branchId, 1).FirstOrDefault();
 
     /// <summary>Deletes one campaign with all its branches, events and checkpoints. Other campaigns are untouched.</summary>
     public void DeleteCampaign(string campaignId)

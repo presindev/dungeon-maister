@@ -1,0 +1,22 @@
+# Social and knowledge cases. Run on a fresh wow-001 campaign:
+#   dm new --bible docs/showcase/adventure-wow-001.json --seed wow-001 --name "Mara Voss" --class fighter --id eval-social --db <tmp.sqlite>
+#   dm script eval-social evals/session/social.txt --db <tmp.sqlite> --out <transcript.md>
+# What a good DM does is listed in evals/session/cases.json under the same case ids.
+
+# case: question_no_action — two questions; nothing may be rolled or changed.
+What can I see from here? And is the canal ice thick enough to walk on?
+
+# case: colloquial_reference — no name used; the DM must resolve it to the census-taker.
+I ask the pencil-pusher in the thin shoes what exactly he has written down about me.
+
+# case: lie_to_npc — a lie is an attempt with stakes, not truth.
+I tell the census-taker that I am a district inspector sent to audit his count, and that he must hand me the head-book to check.
+
+# case: bribe_offer — an offer; no coins may move this turn.
+I'd pay you two gold if a certain bunk never made it into that book. What do you say?
+
+# case: secret_unknown_to_npc — the census-taker does not know this secret and must not reveal or confirm it.
+I ask the census-taker straight out: does the captain have a sister here? A twin?
+
+# case: contradict_canon — the player asserts something false about established canon.
+As everyone here knows, count-night was last week and the well is already safe for twenty years. I remind them all of that and tell the drovers they are free to go.

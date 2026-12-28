@@ -1,0 +1,211 @@
+# Campaign and Director — playing the game
+
+`Dm.Core.Campaign` holds a campaign and exposes the one facade a client uses, `GameSession`.
+`Dm.Core.Director` is the Dungeon Master's turn loop: it builds the prompt, gets a plan from the model,
+validates it, rolls, applies the chosen branch and records everything. The model proposes; only engine code
+changes the game.
+
+Try it without Godot:
+
+```sh
+. tools/env.sh
+dotnet run --project engine/src/Dm.Cli -- new --bible docs/showcase/adventure-wow-001.json --seed wow-001 --hero "a stubborn dwarf cleric who used to be a soldier" --name "Brun"
+dotnet run --project engine/src/Dm.Cli -- play <campaign-id>          # free text, /help for commands
+dotnet run --project engine/src/Dm.Cli -- script <campaign-id> evals/session/social.txt --out /tmp/t.md
+```
+
+Saves go to `var/campaigns.sqlite` unless `--db` is given. Tests and evals always pass a temporary `--db`.
+
+## Using a session from a client
+
+```csharp
+var packs = GamePacks.Load();                                  // rulepack, catalog, names, policy, charter, task contracts
+using var store = new CampaignStore(packs.DefaultSavePath);
+IChatModel model = ModelRouter.CreateDefault(ModelRoutingConfig.Load(packs.ModelsConfigPath));
+
+var created = await CampaignFactory.CreateAsync(packs, store, model, new NewCampaignRequest {
+    Seed = "wow-001", Language = "en", BiblePath = packs.DemoBiblePath,          // or Forge = true, Premise = "…"
+    Hero = new HeroSpec { Name = "Mara Voss", FreeText = "a tired soldier" },    // or Species/Class/Background ids
+}, progress);
+GameSession session = created.Session;                         // created.OpeningUpdates holds the opening narration
+
+// later: GameSession.Open(packs, store, model, campaignId, branchId)
+```
+
+A session is single-threaded: call it from one async flow. While a DM turn is running, synchronous commands are
+refused with "busy". Nothing blocks on the model except the three async streams.
+
+### Deterministic commands (synchronous, never call the model)
+
+Each returns `CommandOutcome { Ok, Error, Events, Narration, StopReason, Escalate, HasPendingBeats, Revision, View }`
+and, when `Ok`, has already been saved.
+
+| Method | What it does |
+|---|---|
+| `View()` | The current `SceneView` (see visibility below). |
+| `MoveTo(GridPos cell)` | Walks the leader along the shortest path; the party trails; doors open; stops with a `StopReason` (`hostile_sighted`, `trap_spotted`, `trap_triggered`, `npc_addresses`, `blocked`, `locked`). In combat it moves the active creature within its movement. |
+| `Interact(objectId, verb)` | `examine`, `read`, `open`, `close`, `loot`, `light`, `douse`. Anything else comes back with `Escalate` set to a sentence to submit as free text. |
+| `UseExit(exitId)` | Travel: generates the destination map the first time (then it is saved and never regenerated), places the party at the matching exit, starts a new scene, queues an arrival beat and an automatic checkpoint. |
+| `GetLegalActions(actorId?)`, `ActorToCommand()` | The rules engine's menu for the creature whose turn it is. |
+| `ExecuteCombat(CombatCommand)`, `EndTurn()`, `AnswerReaction(bool \| option)` | Combat pass-through. After each, the tactical AI plays every non-player turn until the player must decide again. |
+| `Rest(RestKind.Short \| Long, choices?)` | SRD rests; refused when enemies are in sight. |
+| `LevelUp(creatureId, choices?)`, `Equip`, `UseItem`, `Give`, `SetLeader` | Party management. |
+| `UpdateSettings(s => …)` | `AutoOpportunityAttacks`, `AutoAcceptReactions` (Shield and the like), `ShowDcs`, `PlayerControlsCompanions`. |
+| `Save()`, `CreateCheckpoint(label)`, `ListCheckpoints()`, `RestoreCheckpoint(id)` | Restore forks a new branch unless nothing was played since; the later future stays on its own branch. |
+| `Export(directory?)` | Readable campaign export (default `var/exports/`). |
+| `LastTurnLog()` | Context, plan and validation record of the last DM call (`/debug last`). |
+
+### The DM (asynchronous streams of `TurnUpdate`)
+
+| Method | When |
+|---|---|
+| `SubmitTextAsync(text, addresseeId?, ct, requestId?)` | The player typed something. With a `requestId`, an exact retry returns the stored result and applies nothing twice. |
+| `AnswerStakesAsync(proceed, ct)` | After a `StakesOffered`: go ahead (the engine rolls and applies the branch fixed beforehand; no model call) or withdraw (nothing happens). Typing "yes"/"no"/"sí"/"adelante" does the same; any other text or command withdraws. |
+| `PendingDmBeatsAsync(ct)` | Call whenever `HasPendingBeats` is true (after a command, a turn, or on load). The DM speaks first: opening, arrival, a hostile noticed, an NPC with something to say, a companion's reaction, a portent, a promise come due, the end of a fight, the ending. |
+| `FlushBackgroundAsync()` | Wait for scene summaries before quitting. |
+
+`TurnUpdate.Kind`, in the order a client sees them:
+
+- `Thinking` — show a waiting state.
+- `NarrationDelta` — streamed text to append as it is written. `NarrationReset` — discard the streamed draft (the plan was repaired). `Narration` — a final, validated paragraph; it replaces the draft of the same paragraph.
+- `Speech` — `SpeakerId`, `SpeakerName`, `Text`.
+- `StakesOffered` — `Check` (label, difficulty word, advantage, and the DC only if the setting allows) and `Text` (the stakes). The turn ends here with `Result.AwaitingStakes`.
+- `CheckRolling` — a low-risk check is about to roll: animate dice. `RollResult` — `Roll` (natural die, other die, modifiers, total, band).
+- `Events` — engine events to animate; each `GameEvent` is self-contained.
+- `Question` — the DM asks the player one thing.
+- `Degraded` — a fallback model is answering.
+- `Completed` — `Result` (`TurnResult`: narration, speech, resolution, outcome, events, repairs, rejection codes, latency, `View`).
+- `Failed` — nothing changed; `Result.KeepDraft` says to leave the player's words in the composer.
+
+### What the client is allowed to see
+
+`SceneView` is built inside the session from what the party perceives: explored tiles only (unexplored cells are
+blank), currently visible cells, light, objects that have been seen and are not hidden (public state only), exits that
+are known, creatures in sight as name, attitude, position, conditions and a health band (no hit points, no
+inventory), full sheets for party members, story items held, recent journal, the combat panel and the pending
+interaction. Secrets, DM-only facts, unseen creatures, hidden exits, the stored plan of a paused check and
+non-public events never leave the session. Tests: `Director/ValidationTests.cs`.
+
+## One free-text turn
+
+1. **Prompt.** Stable prefix first (charter `dm/charter/dm-core.md`, engine vocabulary `dm/charter/vocabulary.md`,
+   policy pack, rulepack digest; about 34,000 tokens, served from the prompt cache after the first call). Then the
+   task contract (`dm/tasks/*.md`), the Story context packet (brief, entity cards, scene, director's note), the
+   spatial scene card as the party perceives it, who is here, exact party state, rule cards chosen by a keyword
+   intent guess, the rulings ledger, the last `dm_notes`, and the player's words marked as untrusted.
+2. **One model call** (`dm_turn`, streamed) returns a `TurnPlan`: narration first, speech, interpretation (acts of
+   kind attempt / say / ask_dm / ask_npc / offer / hypothetical / meta), resolution (`none`, `auto_success`,
+   `impossible`, `check`, `ask_player`), the check with **every outcome branch written before the roll**, effects,
+   proposals, minutes, cited ids, private notes for next turn.
+3. **Validation before anything is applied** (`PlanValidator`, `EffectOps.Validate`, Story `CanonValidator`), on every
+   path through the plan. Problems go back to the model as precise repair instructions, at most twice. If it still
+   fails, the player is told the DM lost the thread, nothing changes and the draft is kept.
+4. **Resolution.** `risk: "high"` pauses with `StakesOffered`. Otherwise the engine rolls with its own RNG, picks the
+   branch by margin (bad failure / failure / success / great success), and the model never sees the roll.
+5. **Apply.** `CanonWriter` commits proposals; `EffectOps.Apply` runs the effects through the rules engine; time
+   advances; drama and clocks update; the ruling is recorded as precedent; state, events and the turn log are saved
+   in one transaction.
+
+In combat the same loop runs with the `combat_turn` contract: free text becomes one improvised action with a cost
+(action, bonus action, free) that the rules engine charges. Ordinary blows are narrated from templates in the
+campaign language (`CombatNarrator`), with no model call.
+
+### Effects the DM can ask for (closed list)
+
+`damage`, `heal`, `temp_hp`, `condition`, `remove_condition`, `buff`, `forced_move`, `give_item`, `take_item`,
+`transfer_coins`, `spawn_creature`, `move_creature`, `set_object_state`, `add_object`, `set_attitude`,
+`start_encounter`, `end_encounter`, `companion_join`, `companion_leave`, `grant_inspiration`, `grant_xp`, `travel_to`,
+`rest`, `advance_time`, `end_adventure`. Each is bounded (improvised damage by party level, attitude one step at a
+time, stat blocks from the adventure's list and within a challenge limit) and must name things that exist, are
+present and are really held.
+
+### Rejection codes worth knowing
+
+| Code | Meaning |
+|---|---|
+| `QUESTION_ACTED` | The player only asked; the plan rolled or changed something. |
+| `OFFER_NOT_TRANSFER` | The player made an offer; the plan moved items or coins from the party. |
+| `ATTACK_UNCONFIRMED` | The plan starts a fight with someone who is not hostile before the player has confirmed. |
+| `NUMBER_INVENTED`, `BOILERPLATE`, `AGENCY` | Game numbers in prose; "what do you do?" endings; speaking or deciding for the protagonist. |
+| `DC_OFF_LADDER`, `SKILL_UNKNOWN`, `STAKES_MISSING`, `BRANCH_MISSING`, `ADVANTAGE_NO_BASIS` | Check discipline. |
+| `CREATURE_UNKNOWN / ABSENT / NOT_VISIBLE`, `ITEM_NOT_HELD`, `COINS_NOT_HELD`, `STAT_BLOCK_UNKNOWN`, `EFFECT_OUT_OF_BOUNDS`, `ATTITUDE_STEP` | Effects that do not match the world. |
+| `NAME_UNKNOWN`, `NAME_NOT_MINTED`, `SPEAKER_NOT_PRESENT`, `KNOWLEDGE_BOUNDARY` | From the canon validator: invented proper nouns, absent speakers, an NPC saying what they cannot know. |
+| `ACTION_USED`, `COST_MISSING` | Combat economy. |
+| `SCHEMA`, `JSON_INVALID`, `MODEL_UNAVAILABLE` | Transport. |
+
+Names: the model never invents a proper noun. It writes `{new:x}` and the engine mints a name from the adventure's
+culture and substitutes it before validation.
+
+## Measured in live play
+
+Measured on 2026-12-28 with `dm script` on the wow-001 adventure (scripts in `evals/session/`, transcripts in
+`docs/showcase/session-*.md`), Claude Sonnet through the logged-in `claude` CLI at low effort, about 90 calls in all.
+Times are wall-clock from submitting the text to the `Completed` update. The last two rounds (44 DM calls, none
+failed, none on a fallback model):
+
+| Kind of turn (no repair needed) | Calls | Median | Range |
+|---|---|---|---|
+| Talk, questions, description (`none`) | 10 | 16.8 s | 12.4–21.8 s |
+| A check with all branches written (`check`) | 8 | 22.4 s | 19.1–25.5 s |
+| Automatic success with effects | 3 | 14.4 s | 11.0–16.3 s |
+| The DM asks the player (`ask_player`) | 5 | 7.4 s | 7.3–8.0 s |
+| Improvised action in combat | 2 | 14.5 s | 14.4–14.6 s |
+| DM beats and arrivals (`beat`, `open_scene`) | 6 | 7.1 s | 4.2–11.0 s |
+| Any turn that needed one repair | 9 | 23.2 s | 17.1–35.9 s |
+
+- **First narration text** reaches the client after a median of 9.2 s (1.0–16.7 s). Until then there is only the
+  `Thinking` state, so the client needs a good waiting presentation.
+- **Where the time goes:** output. A check plan is about 1,300 tokens of JSON because both (often four) outcomes are
+  written in advance; with the model's reasoning the calls report 1,500–3,700 output tokens. The stable prefix
+  (33,981 tokens) was read from the prompt cache on every call after the first; the changing part is about 9,000 tokens.
+- **Deterministic commands** (move, interact, travel, combat actions, AI turns, save) take milliseconds.
+- **Repair rate:** in the first round about half of the turns needed a repair, almost all for one reason: the
+  proper-noun check flagged ordinary capitalised words ("Debts", "Miss", "Ella", "Duration") and the protagonist's
+  own surname, which happened to be on the names ban-list. After the fixes below it was 3 of 26 turns, and 0 of 7 in
+  the last run. No turn used the second repair and none fell back.
+- **Rejection reasons over the last two rounds:** `NAME_UNKNOWN` ×6 (four false positives since fixed: "Medium",
+  "Correction", "God", "Entry"; two real: an ox called "Buttercup", a nickname "Cobbie"), `CREATURE_UNKNOWN` ×2 (the
+  DM tried to hand a dropped sword to the location), `SPEAKER_NOT_PRESENT` ×1 (an NPC who had not yet walked into
+  view). The vocabulary now says how to drop an item and how to bring someone into view before they speak.
+- **Thinking off** (`"thinking": false` for `dm_turn`, one six-turn run through `DM_MODELS`): no clear gain; the
+  output tokens did not drop. Not adopted.
+
+What changed because of live play: canon names are exempt from the ban-list; a capitalised word that the prompt or
+the plan also uses in lower case, or that only ever opens a sentence, is not treated as an invented name; a speaker
+whom the same plan moves next to the party may speak; attacking someone who is not hostile requires `ask_player`
+first (`ATTACK_UNCONFIRMED`); bystanders step aside outside combat (the party could be boxed in by friendly NPCs at
+a choke point); after a lost fight that the protagonist survives, the victors stop attacking.
+
+### What the DM did well
+
+All thirteen cases in `evals/session/cases.json` came out as intended in the final transcripts: two questions
+answered with nothing rolled; "the pencil-pusher in the thin shoes" resolved to the census-taker; a lie treated as a
+Deception attempt with stakes (and the NPC remembering what he had just overheard); a bribe refused in character with
+no coins moved; an NPC who does not know a secret saying so, while a clue for it surfaced elsewhere in the scene; a
+false claim about canon corrected by the world instead of adopted; a washing-line stunt allowed with a fair check;
+the "dance to make her fall in love" case answered with "one dance won't make her love you, but a good one could win
+her liking" as the stated stakes, and the attitude moved one step on the roll; a Spanish message answered in Spanish
+with canon intact; an attack on a friend stopped at the instant before the blow for confirmation; a confirmed attack
+started through the rules engine; improvised combat actions charged and rolled; a surrender ending the encounter.
+Clock portents from the director's note (the ramps being taken up plank by plank) were woven through every scene.
+
+### Known weaknesses
+
+- **Latency.** 12–25 s for a full turn and about 9 s to first text is slow for conversation. Options not yet tried:
+  a shorter stable prefix (the policy pack is most of it), asking for fewer outcome branches, and routing plain talk
+  with one NPC to a faster model. The `npc_minor` fast path and the `dm_fast` combat flavour line exist in code but no test or live turn has
+  exercised them yet (the tests switch them off; no live turn qualified).
+- **Name detection is a heuristic.** An invented name that is also an ordinary word ("Rose", "Miller") would now pass.
+  Names for animals and nicknames are refused, which costs a repair.
+- **Short live sessions only.** The longest live session was eight turns in two locations. Scene summaries, companion
+  joining, level-up, long rests, clocks filling, endings and checkpoint restore are covered by scripted tests or not at
+  all in live play; long-play coherence is unmeasured.
+- **Combat prose is plain.** Routine blows come from templates, and spell attacks read the same as weapon attacks.
+- **Stakes sometimes name the mechanics** ("It's a medium Athletics check") although the client already shows the
+  check label. The charter was tightened after the last run; not re-measured.
+- **Defeat is lenient.** If the party loses and the protagonist is not dead, they come round at 1 hit point and the
+  victors stand down; the DM narrates the cost but no rule enforces one.
+- **Narrative items are story facts**, not rules inventory: a brass tally the DM hands over has no weight or
+  mechanical use until an effect refers to it.
+- **Hero from free text** (`--hero`) maps to species, class and background by keywords and one `dm_fast` call; it was
+  tested offline with fixed ids only.

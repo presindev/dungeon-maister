@@ -18,8 +18,20 @@ public static class Program
         switch (cmd)
         {
             case "forge": return await Forge(root, args.Skip(1).ToArray());
+            case "new": return await Game.New(args.Skip(1).ToArray());
+            case "play": return await Game.Play(args.Skip(1).ToArray());
+            case "script": return await Game.Script(args.Skip(1).ToArray());
+            case "list": return Game.List(args.Skip(1).ToArray());
             default:
-                Console.WriteLine("dm forge [--seed S] [--premise TEXT] [--lang en|es] [--out FILE] [--role bible]");
+                Console.WriteLine("""
+                    dm new    [--bible FILE --seed S | --forge [--premise TEXT]] --hero "free text" [--name N] [--species S] [--class C]
+                              [--background B] [--lang en|es] [--id CAMPAIGN] [--db FILE] [--no-opening]
+                    dm play   <campaign> [--branch B] [--db FILE]        interactive session (free text; /help for commands)
+                    dm script <campaign> <file> [--out FILE.md] [--db FILE]   run a file of inputs and print the transcript
+                    dm list   [--db FILE]                                saved campaigns
+                    dm forge  [--seed S] [--premise TEXT] [--lang en|es] [--out FILE]   generate an adventure bible only
+                    Saves live in var/campaigns.sqlite unless --db is given. The DM model is configured in dm/models.json.
+                    """);
                 return 0;
         }
     }
@@ -31,7 +43,7 @@ public static class Program
         return dir?.FullName ?? Directory.GetCurrentDirectory();
     }
 
-    private static string Arg(string[] args, string name, string fallback)
+    internal static string Arg(string[] args, string name, string fallback)
     {
         int i = Array.IndexOf(args, name);
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : fallback;

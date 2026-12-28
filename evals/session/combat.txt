@@ -1,0 +1,14 @@
+# Combat through free text and commands. Run on a fresh wow-001 campaign (see social.txt for the commands).
+
+# case: attack_confirmed — the DM asks first; the player confirms; the engine starts the encounter.
+I draw my greatsword and attack Dradra Gorruld.
+Yes. I go through with it.
+/act
+
+# case: improvised_combat — free text on the player's turn becomes an improvised action with a cost.
+I kick a faceful of snow at her eyes and shove her backwards off the towpath onto the ice.
+/end
+
+# case: yield — ending a fight with words.
+I throw my sword down on the ice, open my hands and shout that I yield, that I have lost my head and will pay whatever she asks.
+/look

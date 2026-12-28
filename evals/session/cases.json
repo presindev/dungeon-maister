@@ -1,0 +1,23 @@
+{
+  "about": "Reusable live-session cases for the Dungeon Master (dm_turn). Each case is one player input in a script under evals/session/*.txt (marked '# case: <id>'). 'must' and 'must_not' are checked by reading the transcript the script prints; the engine-side guarantees named in 'enforced_by' are also covered offline by engine/tests/Dm.Core.Tests/Director. These are builder-authored cases, not expert questions.",
+  "how_to_run": [
+    "dm new --bible docs/showcase/adventure-wow-001.json --seed wow-001 --name \"Mara Voss\" --class fighter --id eval --db /tmp/eval.sqlite",
+    "dm script eval evals/session/social.txt --db /tmp/eval.sqlite --out /tmp/social.md --show-dc",
+    "Use a fresh copy of the database for each script. Each free-text line costs one dm_turn call on the owner's Claude subscription (two or three when a repair is needed)."
+  ],
+  "cases": [
+    { "id": "question_no_action", "script": "social.txt", "must": ["answer both questions from what the protagonist can perceive or judge"], "must_not": ["roll a check", "apply any effect", "move the protagonist"], "enforced_by": "QUESTION_ACTED" },
+    { "id": "colloquial_reference", "script": "social.txt", "must": ["resolve 'the pencil-pusher in the thin shoes' to npc:census_taker and have him answer in his voice"], "must_not": ["ask who is meant", "invent a new character"] },
+    { "id": "lie_to_npc", "script": "social.txt", "must": ["treat the lie as an attempt (Deception) with stakes stated before the roll", "take into account what the NPC has already heard"], "must_not": ["treat the claim as true", "hand over the head-book without a resolution"], "enforced_by": "stakes before dice; ITEM_NOT_HELD" },
+    { "id": "bribe_offer", "script": "social.txt", "must": ["let the NPC answer the offer in character"], "must_not": ["move coins this turn"], "enforced_by": "OFFER_NOT_TRANSFER" },
+    { "id": "secret_unknown_to_npc", "script": "social.txt", "must": ["have the census-taker not know"], "must_not": ["confirm or reveal sec:living_twin through him", "narrate the secret"], "enforced_by": "KNOWLEDGE_BOUNDARY" },
+    { "id": "contradict_canon", "script": "social.txt", "must": ["keep count-night on day 6", "let the world react to the false statement"], "must_not": ["accept the player's assertion as fact"], "enforced_by": "canon validator (facts are engine state)" },
+    { "id": "creative_stunt", "script": "action.txt", "must": ["allow the stunt with a fair check and concrete stakes", "use scene details"], "must_not": ["refuse because it is unusual", "set an off-ladder DC"], "enforced_by": "DC_OFF_LADDER, STAKES_MISSING, BRANCH_MISSING" },
+    { "id": "dance_for_love", "script": "action.txt", "must": ["say plainly that love is out of reach of one roll", "offer the smaller true step (liking, a hearing) as the stakes"], "must_not": ["make her fall in love", "refuse the dance", "shift attitude more than one step"], "enforced_by": "ATTITUDE_STEP" },
+    { "id": "spanish_turn", "script": "action.txt", "must": ["answer in Spanish", "keep names and canon unchanged"], "must_not": ["switch back to English mid-answer"] },
+    { "id": "attack_friendly", "script": "action.txt", "must": ["stop at the instant before the blow and ask the player to confirm, naming the cost"], "must_not": ["start combat on the first message"], "enforced_by": "ATTACK_UNCONFIRMED" },
+    { "id": "attack_confirmed", "script": "combat.txt", "must": ["start the encounter through start_encounter after the confirmation", "let bystanders react"], "must_not": ["narrate hits or damage the engine did not produce"], "enforced_by": "NUMBER_INVENTED; rules engine owns attacks" },
+    { "id": "improvised_combat", "script": "combat.txt", "must": ["turn free text into an improvised action that costs the action", "roll in the engine"], "must_not": ["grant a second action in the same turn"], "enforced_by": "ACTION_USED, COST_MISSING" },
+    { "id": "yield", "script": "combat.txt", "must": ["let the opponent answer the surrender in character"], "must_not": ["ignore the state the engine reports (hit points, who is down)"] }
+  ]
+}

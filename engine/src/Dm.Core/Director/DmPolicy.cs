@@ -1,0 +1,151 @@
+using System.Text;
+using System.Text.Json;
+
+namespace Dm.Core.Director;
+
+/// <summary>
+/// The DM-craft policy pack (<c>dm/policy/*.json</c>): adjudication procedure, DC ladder, stakes, social rules,
+/// companions, pacing and voice. It is data: the pack is rendered into the DM's stable system prefix and a few
+/// numbers (improvised damage by level) are read by the effect validator. Swap the file to swap the policy.
+/// </summary>
+public sealed class DmPolicy
+{
+    public string Id { get; private set; } = "none";
+    public string Status { get; private set; } = "";
+    /// <summary>The text injected into the DM prompt.</summary>
+    public string PromptText { get; private set; } = "";
+    public IReadOnlyList<int> DcLadder { get; private set; } = new[] { 5, 10, 15, 20, 25, 30 };
+    public IReadOnlyDictionary<int, string> DifficultyWords { get; private set; } = new Dictionary<int, string>
+    {
+        [5] = "Very easy", [10] = "Easy", [15] = "Medium", [20] = "Hard", [25] = "Very hard", [30] = "Nearly impossible",
+    };
+    private readonly List<(int From, int To, string Nuisance, string Deadly, int DcNuisance, int DcDeadly)> _damage = new();
+
+    /// <summary>Sections of the pack that are not instructions for play and stay out of the prompt.</summary>
+    private static readonly HashSet<string> SkipSections = new()
+    {
+        "id", "version", "provenance", "status", "review", "death_and_succession", "freedom_evidence_tests", "blockers", "known_source_disagreements",
+    };
+    private static readonly HashSet<string> SkipKeys = new()
+    {
+        "source_urls", "interview_q", "confidence", "basis", "why", "worked_example_ref", "step", "optional",
+    };
+
+    public static DmPolicy Empty() => new() { PromptText = "" };
+
+    public static DmPolicy Load(string path) => FromJson(File.ReadAllText(path));
+
+    public static DmPolicy FromJson(string json)
+    {
+        using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        var root = doc.RootElement;
+        var p = new DmPolicy
+        {
+            Id = root.TryGetProperty("id", out var id) ? id.GetString() ?? "policy" : "policy",
+            Status = root.TryGetProperty("status", out var st) ? st.GetString() ?? "" : "",
+        };
+        var sb = new StringBuilder();
+        foreach (var section in root.EnumerateObject())
+        {
+            if (SkipSections.Contains(section.Name)) continue;
+            sb.Append("## ").Append(Title(section.Name)).Append('\n');
+            Render(sb, section.Value, 0);
+            sb.Append('\n');
+        }
+        p.PromptText = sb.ToString().TrimEnd();
+
+        if (root.TryGetProperty("adjudication", out var adj) && adj.TryGetProperty("dc_ladder", out var ladder) && ladder.ValueKind == JsonValueKind.Array)
+        {
+            var dcs = new List<int>();
+            var words = new Dictionary<int, string>();
+            foreach (var e in ladder.EnumerateArray())
+            {
+                if (!e.TryGetProperty("dc", out var dc) || !dc.TryGetInt32(out int n)) continue;
+                dcs.Add(n);
+                if (e.TryGetProperty("difficulty", out var w)) words[n] = w.GetString() ?? "";
+            }
+            if (dcs.Count > 0) { p.DcLadder = dcs; p.DifficultyWords = words; }
+        }
+        if (root.TryGetProperty("improvised_damage_and_effects", out var imp) && imp.TryGetProperty("damage_by_level", out var rows) && rows.ValueKind == JsonValueKind.Array)
+            foreach (var r in rows.EnumerateArray())
+            {
+                string levels = r.TryGetProperty("levels", out var lv) ? lv.GetString() ?? "" : "";
+                var parts = levels.Split('-');
+                if (parts.Length != 2 || !int.TryParse(parts[0], out int from) || !int.TryParse(parts[1], out int to)) continue;
+                p._damage.Add((from, to, DiceOf(r, "nuisance"), DiceOf(r, "deadly"),
+                    r.TryGetProperty("save_dc_nuisance", out var a) && a.TryGetInt32(out int x) ? x : 11,
+                    r.TryGetProperty("save_dc_deadly", out var b) && b.TryGetInt32(out int y) ? y : 13));
+            }
+        return p;
+    }
+
+    private static string DiceOf(JsonElement row, string key)
+    {
+        string s = row.TryGetProperty(key, out var v) ? v.GetString() ?? "" : "";
+        int sp = s.IndexOf(' ');
+        return sp > 0 ? s[..sp] : s;
+    }
+
+    public string DifficultyWord(int dc) => DifficultyWords.TryGetValue(dc, out var w) ? w : $"DC {dc}";
+
+    /// <summary>Dice the policy allows for improvised damage at this party level: (nuisance, deadly, save DCs).</summary>
+    public (string Nuisance, string Deadly, int DcNuisance, int DcDeadly) ImprovisedDamage(int partyLevel)
+    {
+        foreach (var r in _damage)
+            if (partyLevel >= r.From && partyLevel <= r.To) return (r.Nuisance, r.Deadly, r.DcNuisance, r.DcDeadly);
+        return ("1d10", "2d10", 11, 13);
+    }
+
+    private static string Title(string key) => char.ToUpperInvariant(key[0]) + key[1..].Replace('_', ' ');
+
+    private static void Render(StringBuilder sb, JsonElement e, int depth)
+    {
+        string pad = new string(' ', depth * 2);
+        switch (e.ValueKind)
+        {
+            case JsonValueKind.Object:
+                // A leaf record (id/title/rule or do/…) collapses to one line.
+                if (e.TryGetProperty("rule", out var rule) && e.TryGetProperty("title", out var title))
+                {
+                    sb.Append(pad).Append("- ").Append(title.GetString()).Append(": ").Append(rule.GetString()).Append('\n');
+                    return;
+                }
+                bool flat = e.EnumerateObject().All(p => p.Value.ValueKind is not (JsonValueKind.Object or JsonValueKind.Array));
+                if (flat && depth > 0)
+                {
+                    var parts = e.EnumerateObject().Where(p => !SkipKeys.Contains(p.Name)).Select(p => $"{p.Name.Replace('_', ' ')}: {Scalar(p.Value)}");
+                    sb.Append(pad).Append("- ").Append(string.Join("; ", parts)).Append('\n');
+                    return;
+                }
+                foreach (var p in e.EnumerateObject())
+                {
+                    if (SkipKeys.Contains(p.Name)) continue;
+                    if (p.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
+                    {
+                        sb.Append(pad).Append(Title(p.Name)).Append(":\n");
+                        Render(sb, p.Value, depth + 1);
+                    }
+                    else sb.Append(pad).Append(Title(p.Name)).Append(": ").Append(Scalar(p.Value)).Append('\n');
+                }
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in e.EnumerateArray())
+                {
+                    if (item.ValueKind is JsonValueKind.Object or JsonValueKind.Array) Render(sb, item, depth);
+                    else sb.Append(pad).Append("- ").Append(Scalar(item)).Append('\n');
+                }
+                break;
+            default:
+                sb.Append(pad).Append(Scalar(e)).Append('\n');
+                break;
+        }
+    }
+
+    private static string Scalar(JsonElement e) => e.ValueKind switch
+    {
+        JsonValueKind.String => e.GetString() ?? "",
+        JsonValueKind.True => "yes",
+        JsonValueKind.False => "no",
+        _ => e.GetRawText(),
+    };
+}

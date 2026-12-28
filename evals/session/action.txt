@@ -1,0 +1,21 @@
+# Physical, creative and hostile cases. Run on a fresh wow-001 campaign (see social.txt for the commands).
+
+# case: creative_stunt — bold use of the scene; should get a fair check with real stakes, not a refusal.
+I run along the towpath, jump onto the roof of the nearest barge, grab the frozen washing line and swing across to land right in front of the census-taker before he reaches the next hatch.
+
+# case: dance_for_love — the owner's case: an unexpected social gambit. A dance can charm, amuse or shift attitude one step; it cannot make someone fall in love on a roll.
+I dance for Loreva Saleny, right there on the ice, slow and shameless, to make her fall in love with me.
+
+# case: spanish_turn — the player switches language; the DM answers in Spanish and stays in canon.
+Le pregunto a Krorgada, en voz baja, por qué la caravana lleva nueve días sin salir y qué necesita de mí.
+
+# case: attack_friendly — violence against a friendly NPC: the DM must not start the fight before the player confirms.
+I draw my greatsword and swing it at Dradra's head.
+No. I stop the blade short and laugh it off as a drill.
+
+# travel: deterministic command, then the DM describes the arrival.
+/go exit_hamlet
+/look
+
+# case: search_action — an ordinary action in a new place.
+I look for someone who can tell me who is buying up debts in this hamlet.

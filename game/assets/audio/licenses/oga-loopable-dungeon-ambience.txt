@@ -1,0 +1,5 @@
+Title: Loopable Dungeon Ambience
+Author (OpenGameArt user): JaggedStone
+Source: https://opengameart.org/content/loopable-dungeon-ambience
+Licence shown on the page on 2026-12-28: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+Files: dungeon_ambient_1_0.ogg

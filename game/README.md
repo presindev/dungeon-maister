@@ -73,3 +73,100 @@ Measured on this Mac mini at 1600×900 with 20 mixed actors jogging (`DM_LAB=per
 - Robes, capes and tabards are skinned to leg and spine bones without cloth simulation, so they stretch in deep lunges and when prone.
 - The default idle is a fairly wide stance for everyone, townsfolk included.
 - One run of the lab hung inside the renderer when 15 condition effects were created in a single frame; it did not recur once creation was staggered over frames. Spread large batches of new effects over a few frames.
+
+## Audio
+
+`scripts/Audio` plays everything the game sounds like: ambience beds, adaptive music, one-shot effects, positional emitters, ducking and volume settings. Sounds are asked for by meaning (`"melee.hit.blade.metal"`, `"door.iron.locked"`), never by file. **No sound has been checked by ear yet**; see `docs/gallery/audio-report.md` for what is a plain recording, what is processed and what is synthesised.
+
+### Using it
+
+```csharp
+using DmGame.Audio;
+
+var audio = AudioDirector.Ensure(this);      // creates the node under the root on first use; AudioDirector.Instance afterwards
+audio.SetAmbience(map.Ambience.SoundBed, map.Ambience.Weather, map.Ambience.TimeOfDay, map.Ambience.Outdoors);
+audio.SetMusicMood("explore_calm", 0.4f);
+audio.PlaySfx("door.wood.open", doorWorldPos);
+audio.PlaySfx("ui.click");                    // no position: flat, on the UI bus
+audio.PlayStinger("discovery");
+
+int fire = audio.AddEmitter(hearthPos, "fire");    // looping positional source; RemoveEmitter(fire) / ClearEmitters()
+
+audio.BeginNarrationDuck();                   // music -9 dB, ambience -3 dB while the DM speaks
+// … narration text streams; audio.PlaySfx("ui.type") per character is rate-limited by the table …
+audio.EndNarrationDuck();
+
+actor.Footstep += (pos, kind) => audio.PlaySfx(EventSfxMap.Footstep(EventSfxMap.SurfaceOf(tileMaterial), EventSfxMap.GaitOf(kind.ToString())), pos);
+
+var plan = EventSfxMap.Map(gameEvent, new SfxContext { TargetArmour = EventSfxMap.ArmourOf(kind, armorId), TargetVoice = EventSfxMap.VoiceOf(kind) });
+audio.PlayPlan(plan, actorPos, targetPos, pointPos);   // or read plan.Cues and fire them from animation moments
+```
+
+`EventSfxMap.Map` is a pure function of one event. Two things stay with the caller: timing (cue delays are defaults; firing cues from `Attack(onHitMoment: …)` or `Cast(onImpact: …)` looks better), and de-duplication across events of one resolution: set `SfxContext.ImpactHandled` on the `damage.applied` that follows an `attack.rolled` or an area `spell.cast`, or the impact sounds twice.
+
+To make it a real autoload instead, add `AudioDirector="*res://scripts/Audio/AudioDirector.cs"` under `[autoload]` in `project.godot`; `Ensure` then returns that instance.
+
+| Call | What it does |
+|---|---|
+| `SetAmbience(soundBed, weather, timeOfDay, outdoors)` | Crossfades to the layered bed for a map-catalog key: forest, cave, tavern, wind, crypt, village, swamp, river, dungeon, camp, sewer, mine, temple, road (plus `interior`, and aliases such as town, inn, ruins). Weather: clear, overcast, rain, storm, fog, snow. Dusk and night swap birds for crickets and owls. Indoors, weather plays muffled; underground it does not play. Unknown keys fall back to wind (outdoors) or interior and are logged. Also picks the reverb. |
+| `SetAmbienceLayer(name, level)` | Extra loop on top of the bed: fire, rain, rain_light, storm, crickets, wind, drips, crowd, water, birds. Level 0 removes it. `StopAmbience()` fades everything out. |
+| `AddEmitter(pos, kind)` | fire (campfire, fireplace, brazier), torch, water (fountain, well), stream (river, waterfall), forge (anvil), crowd (murmur, market), drip. Only the nearest 8 in range play. `MoveEmitter`, `RemoveEmitter`, `ClearEmitters`. |
+| `SetMusicMood(mood, intensity)` | explore_calm, explore_tense, town, tavern, mystery, sacred, dread, combat, combat_boss, victory, defeat, title, silence. Moods crossfade; a mood left less than five minutes ago resumes where it stopped. Intensity 0..1 raises the level up to 3 dB, shortens the silence between tracks and brings in the mood's extra layer above its threshold. A track never follows itself; `victory` plays once and returns to the pre-combat mood, `defeat` ends in silence. `StopMusic()`, `MusicGapScale`. |
+| `PlayStinger(id)` | discovery, danger, quest, level_up, death, roll_success, roll_failure, crit. Music dips under it. |
+| `PlaySfx(id, at = null, volumeDb = 0, pitchJitter = 0.06f)` | One-shot from `assets/audio/sfx.json`. Returns false when skipped (cooldown, instance cap, out of range, pool full of more important sounds). `PlaySfxDelayed`, `StopAllSfx`. |
+| `BeginNarrationDuck(duckDb = -9)` / `EndNarrationDuck()` | Nesting duck of music (and a third as much of ambience). |
+| `SetEnvironment(preset)` / `SetMuffled(on, cutoffHz)` | Reverb preset by hand (outdoors, interior, hall, cave, dungeon); low-pass on SFX, ambience and music for underwater, deafened or a menu over the game. |
+| `SetLowHealth(severity)` | Heartbeat that speeds up and gets louder from 0 to 1. |
+| `SetListener(focus, yaw)`, `FocusProvider`, `ListenerPlaneY` | The listener sits 3 m above the point the camera looks at on the ground, turned like the camera, so distance and panning follow what is on screen and not how far the camera has zoomed out. By default this is found by ray/plane from the active `Camera3D`; set `FocusProvider = () => rig.Pivot` for the exact point. |
+| `AudioSettings.SetVolume(bus, 0..1)`, `SetMuted`, `Save()`, `Load()` | Per-bus volume (Master, Music, Ambience, SFX, UI, Voice) in the `[audio]` section of `user://settings.cfg`; other sections are preserved. |
+
+Buses are created in code (`AudioBuses`): Master ← Music, Ambience (← AmbienceMuffled), SFX, UI, Voice. SFX and Ambience carry a low-pass and a reverb; Voice is reserved for speech and has no assets yet.
+
+### Sound ids
+
+Dotted, most general part first. An id that is not in the table falls back to its parent (`footstep.lava.walk` → `footstep`), then to a synthesised placeholder (`ProcSynth`), and each case is printed once with an `[audio]` prefix. `AudioDirector.Sfx.SynthesisedIds` and `.ParentFallbacks` list them.
+
+| Group | Ids |
+|---|---|
+| Footsteps | `footstep.{stone,wood,grass,dirt,mud,water,snow,sand,gravel,leaves,carpet}.{walk,run,sneak}` |
+| Melee | `melee.swing.{blade,blunt,pierce,unarmed}`, `melee.hit.{class}.{flesh,leather,metal,bone}`, `melee.miss`, `melee.parry`, `melee.crit`, `shield.block`, `weapon.draw`, `weapon.sheathe` |
+| Ranged | `bow.release`, `crossbow.release`, `thrown.release`, `arrow.fly`, `arrow.impact.{flesh,leather,metal,bone,wood,stone}` |
+| Spells | `spell.{fire,frost,radiant,necrotic,thunder,force,healing,buff,debuff,teleport,acid,generic}.{cast,release,impact}`, `spell.fizzle`; aliases cold, lightning, poison, psychic, holy |
+| Creatures | `creature.{wolf,rat,spider,zombie,skeleton,goblin,ogre,giant,slime,ghost,beast,bear,insect,snake,bat,humanoid,generic}.{idle,attack,hurt,death}` |
+| World | `door.{wood,iron,portcullis}.{open,close,locked}`, `door.stone.{open,close}`, `chest.{open,close,locked}`, `lever`, `trap.trigger`, `lock.pick`, `lock.unlock`, `splash`, `weather.thunder` |
+| Items | `coins`, `item.pickup`, `item.drop`, `item.gem`, `item.equip.{cloth,leather,metal,weapon}`, `potion.drink`, `potion.pickup`, `torch.ignite`, `torch.extinguish`, `book.{open,close,page}`, `scroll.read` |
+| Dice and UI | `dice.roll`, `dice.settle`, `dice.shake`, `ui.{hover,click,confirm,cancel,error,panel_open,panel_close,message,type,tab,toggle,turn,drop}` |
+| Character | `level_up`, `xp.gain`, `death.thud`, `body.fall`, `heartbeat` |
+| Ambience spots | `amb.{drip,creak,pick,bell,hammer,bubble,dishes,chain,stones,owl,frog,gust,rat,thunder}` |
+
+### Data and assets
+
+- `assets/audio/sfx.json`, `ambience.json`, `music.json`: the tables the director loads. `analysis.json`: duration, peak, loudness, sources and processing of every file.
+- **The tables and all OGG files are generated** by `assets/audio/_tools/build_audio.py` from the local CC0 downloads in `assets/third_party/`. Change the manifest in that script and rebuild; a hand edit to the JSON is overwritten by the next build.
+
+```sh
+python3 -m venv /tmp/av && /tmp/av/bin/pip install numpy scipy soundfile      # once; the Homebrew ffmpeg here has no Vorbis encoder, libsndfile does
+/tmp/av/bin/python game/assets/audio/_tools/build_audio.py                     # about a minute; --only sfx|ambience|music|stingers for a part
+. tools/env.sh && "$GODOT" --path game --headless --import
+```
+
+- To add a sound: add an `add('my.id', [...])` line (a list of `'pack:file'` references or small recipes) or an `alias(...)` in `build_sfx()`, rebuild, re-import. To add a bed, mood or emitter, edit the dictionaries in `build_ambience()` / `build_music()`.
+- Loudness is normalised per category (one-shots −18 dB RMS over the loudest 200 ms, footsteps −23, UI −22, beds −24 LUFS, music −17 LUFS, stingers −16 LUFS) with peak ceilings; the mix between ids is the `volumeDb` column.
+
+### Lab and report
+
+```sh
+. tools/env.sh
+"$GODOT" --path game --headless res://scenes/lab/AudioLab.tscn                 # 87 checks, about 40 s, writes docs/gallery/audio-report.md, exit code 1 on failure
+DM_AUDIO_LISTEN=1 DM_AUDIO_FILTER=creature. "$GODOT" --path game res://scenes/lab/AudioLab.tscn   # audition: plays ids one by one through the speakers and prints their names
+```
+
+The headless run uses Godot's dummy audio driver: it proves that ids resolve, files load, the voice pool, crossfades, ducking, reverb switching and settings behave, and (from the offline analysis) that no file clips. It does not render or judge sound. `DM_AUDIO_LISTEN=1` without a filter also walks through stingers, beds and moods.
+
+### Known limits
+
+- Nothing has been auditioned. The processed creature voices (wolf, rat, spider, goblin, zombie, skeleton, and the humanoid stand-in), the synthesised bow string and the five procedural music pieces are the likeliest to need replacing.
+- Recorded music covers explore_calm, town, tavern, combat (one track), victory, defeat and title. explore_tense, mystery, sacred, dread and combat_boss are procedural pads, drones and drums.
+- No speech assets; no per-surface creature footsteps; no bow draw or reload sounds; one chest and few lever/trap variants.
+- Reverb is one bus-wide preset per location, not per room, and there is no occlusion by walls.
+- Godot prints "resources still in use at exit" after the lab; these are streams still referenced from C# when the process quits.

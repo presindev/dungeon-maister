@@ -1,0 +1,5 @@
+Title: open chest SFX
+Author (OpenGameArt user): Oiboo
+Source: https://opengameart.org/content/open-chest-sfx
+Licence shown on the page on 2026-12-28: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+Files: open chest_0.wav

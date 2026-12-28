@@ -1,0 +1,5 @@
+Title: RPG Sound Pack
+Author (OpenGameArt user): artisticdude
+Source: https://opengameart.org/content/rpg-sound-pack
+Licence shown on the page on 2026-12-28: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+Files: rpg_sound_pack.zip

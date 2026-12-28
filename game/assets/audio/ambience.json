@@ -1,0 +1,624 @@
+{
+ "version": 1,
+ "beds": {
+  "forest": {
+   "layers": [
+    {
+     "file": "ambience/forest_birds.ogg",
+     "volumeDb": 0,
+     "when": "day"
+    },
+    {
+     "file": "ambience/crickets.ogg",
+     "volumeDb": -2,
+     "when": "night"
+    },
+    {
+     "file": "ambience/wind_low.ogg",
+     "volumeDb": -9
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.owl",
+     "minS": 18,
+     "maxS": 50,
+     "volumeDb": 0,
+     "when": "night"
+    },
+    {
+     "sfx": "amb.gust",
+     "minS": 25,
+     "maxS": 60,
+     "volumeDb": -4
+    }
+   ]
+  },
+  "cave": {
+   "layers": [
+    {
+     "file": "ambience/cavern.ogg",
+     "volumeDb": 0
+    },
+    {
+     "file": "ambience/drips.ogg",
+     "volumeDb": -7
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.drip",
+     "minS": 3,
+     "maxS": 9,
+     "volumeDb": 0.0
+    },
+    {
+     "sfx": "amb.stones",
+     "minS": 40,
+     "maxS": 120,
+     "volumeDb": -4
+    }
+   ]
+  },
+  "tavern": {
+   "layers": [
+    {
+     "file": "ambience/pub.ogg",
+     "volumeDb": 0
+    },
+    {
+     "file": "ambience/fireplace.ogg",
+     "volumeDb": -7
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.dishes",
+     "minS": 5,
+     "maxS": 16,
+     "volumeDb": 0.0
+    },
+    {
+     "sfx": "amb.creak",
+     "minS": 20,
+     "maxS": 50,
+     "volumeDb": -3
+    }
+   ]
+  },
+  "wind": {
+   "layers": [
+    {
+     "file": "ambience/wind_low.ogg",
+     "volumeDb": 0
+    },
+    {
+     "file": "ambience/wind_gusty.ogg",
+     "volumeDb": -5
+    }
+   ],
+   "spots": []
+  },
+  "crypt": {
+   "layers": [
+    {
+     "file": "ambience/dungeon_deep.ogg",
+     "volumeDb": 0
+    },
+    {
+     "file": "ambience/wind_low.ogg",
+     "volumeDb": -15
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.drip",
+     "minS": 12,
+     "maxS": 30,
+     "volumeDb": -3
+    },
+    {
+     "sfx": "amb.chain",
+     "minS": 50,
+     "maxS": 140,
+     "volumeDb": 0.0
+    },
+    {
+     "sfx": "amb.creak",
+     "minS": 40,
+     "maxS": 100,
+     "volumeDb": -4
+    }
+   ]
+  },
+  "village": {
+   "layers": [
+    {
+     "file": "ambience/forest_birds.ogg",
+     "volumeDb": -6,
+     "when": "day"
+    },
+    {
+     "file": "ambience/crowd_far.ogg",
+     "volumeDb": -5,
+     "when": "day"
+    },
+    {
+     "file": "ambience/crickets.ogg",
+     "volumeDb": -4,
+     "when": "night"
+    },
+    {
+     "file": "ambience/wind_low.ogg",
+     "volumeDb": -12
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.hammer",
+     "minS": 10,
+     "maxS": 30,
+     "volumeDb": 0,
+     "when": "day"
+    },
+    {
+     "sfx": "amb.bell",
+     "minS": 70,
+     "maxS": 200,
+     "volumeDb": 0,
+     "when": "day"
+    },
+    {
+     "sfx": "amb.creak",
+     "minS": 30,
+     "maxS": 80,
+     "volumeDb": -4
+    },
+    {
+     "sfx": "amb.owl",
+     "minS": 40,
+     "maxS": 100,
+     "volumeDb": -3,
+     "when": "night"
+    }
+   ]
+  },
+  "swamp": {
+   "layers": [
+    {
+     "file": "ambience/crickets.ogg",
+     "volumeDb": -3
+    },
+    {
+     "file": "ambience/wind_low.ogg",
+     "volumeDb": -13
+    },
+    {
+     "file": "ambience/forest_birds.ogg",
+     "volumeDb": -12,
+     "when": "day"
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.bubble",
+     "minS": 4,
+     "maxS": 12,
+     "volumeDb": 0.0
+    },
+    {
+     "sfx": "amb.frog",
+     "minS": 3,
+     "maxS": 10,
+     "volumeDb": 0.0
+    },
+    {
+     "sfx": "amb.owl",
+     "minS": 40,
+     "maxS": 90,
+     "volumeDb": -3,
+     "when": "night"
+    }
+   ]
+  },
+  "river": {
+   "layers": [
+    {
+     "file": "ambience/stream.ogg",
+     "volumeDb": 0
+    },
+    {
+     "file": "ambience/forest_birds.ogg",
+     "volumeDb": -8,
+     "when": "day"
+    },
+    {
+     "file": "ambience/crickets.ogg",
+     "volumeDb": -8,
+     "when": "night"
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "splash",
+     "minS": 30,
+     "maxS": 80,
+     "volumeDb": -12
+    }
+   ]
+  },
+  "dungeon": {
+   "layers": [
+    {
+     "file": "ambience/dungeon.ogg",
+     "volumeDb": 0
+    },
+    {
+     "file": "ambience/drips.ogg",
+     "volumeDb": -13
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.drip",
+     "minS": 8,
+     "maxS": 25,
+     "volumeDb": -2
+    },
+    {
+     "sfx": "amb.chain",
+     "minS": 40,
+     "maxS": 120,
+     "volumeDb": 0.0
+    },
+    {
+     "sfx": "amb.creak",
+     "minS": 35,
+     "maxS": 90,
+     "volumeDb": -4
+    },
+    {
+     "sfx": "amb.stones",
+     "minS": 60,
+     "maxS": 160,
+     "volumeDb": -5
+    }
+   ]
+  },
+  "camp": {
+   "layers": [
+    {
+     "file": "ambience/fireplace.ogg",
+     "volumeDb": 0
+    },
+    {
+     "file": "ambience/crickets.ogg",
+     "volumeDb": -6,
+     "when": "night"
+    },
+    {
+     "file": "ambience/forest_birds.ogg",
+     "volumeDb": -8,
+     "when": "day"
+    },
+    {
+     "file": "ambience/wind_low.ogg",
+     "volumeDb": -13
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.owl",
+     "minS": 30,
+     "maxS": 80,
+     "volumeDb": -2,
+     "when": "night"
+    }
+   ]
+  },
+  "sewer": {
+   "layers": [
+    {
+     "file": "ambience/sewer_flow.ogg",
+     "volumeDb": 0
+    },
+    {
+     "file": "ambience/drips.ogg",
+     "volumeDb": -5
+    },
+    {
+     "file": "ambience/dungeon.ogg",
+     "volumeDb": -12
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.rat",
+     "minS": 10,
+     "maxS": 30,
+     "volumeDb": 0.0
+    },
+    {
+     "sfx": "amb.drip",
+     "minS": 4,
+     "maxS": 12,
+     "volumeDb": 0.0
+    },
+    {
+     "sfx": "amb.bubble",
+     "minS": 12,
+     "maxS": 35,
+     "volumeDb": -3
+    }
+   ]
+  },
+  "mine": {
+   "layers": [
+    {
+     "file": "ambience/cavern_2.ogg",
+     "volumeDb": 0
+    },
+    {
+     "file": "ambience/drips.ogg",
+     "volumeDb": -11
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.pick",
+     "minS": 4,
+     "maxS": 14,
+     "volumeDb": 0
+    },
+    {
+     "sfx": "amb.stones",
+     "minS": 25,
+     "maxS": 70,
+     "volumeDb": -3
+    },
+    {
+     "sfx": "amb.creak",
+     "minS": 20,
+     "maxS": 60,
+     "volumeDb": -2
+    }
+   ]
+  },
+  "temple": {
+   "layers": [
+    {
+     "file": "ambience/room_tone.ogg",
+     "volumeDb": 0
+    },
+    {
+     "file": "ambience/dungeon_deep.ogg",
+     "volumeDb": -11
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.bell",
+     "minS": 60,
+     "maxS": 180,
+     "volumeDb": -2
+    }
+   ]
+  },
+  "road": {
+   "layers": [
+    {
+     "file": "ambience/wind_low.ogg",
+     "volumeDb": -3
+    },
+    {
+     "file": "ambience/forest_birds.ogg",
+     "volumeDb": -8,
+     "when": "day"
+    },
+    {
+     "file": "ambience/crickets.ogg",
+     "volumeDb": -4,
+     "when": "night"
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.gust",
+     "minS": 20,
+     "maxS": 50,
+     "volumeDb": -3
+    }
+   ]
+  },
+  "interior": {
+   "layers": [
+    {
+     "file": "ambience/room_tone.ogg",
+     "volumeDb": 0
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "amb.creak",
+     "minS": 30,
+     "maxS": 90,
+     "volumeDb": -4
+    }
+   ]
+  }
+ },
+ "weather": {
+  "clear": {
+   "layers": [],
+   "spots": []
+  },
+  "overcast": {
+   "layers": [
+    {
+     "file": "ambience/wind_low.ogg",
+     "volumeDb": -11
+    }
+   ],
+   "spots": []
+  },
+  "fog": {
+   "layers": [],
+   "spots": [],
+   "bedDb": -3
+  },
+  "rain": {
+   "layers": [
+    {
+     "file": "ambience/rain.ogg",
+     "volumeDb": -3
+    }
+   ],
+   "spots": []
+  },
+  "storm": {
+   "layers": [
+    {
+     "file": "ambience/rain_heavy.ogg",
+     "volumeDb": -1
+    },
+    {
+     "file": "ambience/wind_gusty.ogg",
+     "volumeDb": -6
+    }
+   ],
+   "spots": [
+    {
+     "sfx": "weather.thunder",
+     "minS": 12,
+     "maxS": 40,
+     "volumeDb": 0
+    }
+   ],
+   "suppressBirds": true
+  },
+  "snow": {
+   "layers": [
+    {
+     "file": "ambience/wind_low.ogg",
+     "volumeDb": -7
+    }
+   ],
+   "spots": [],
+   "bedDb": -4,
+   "suppressBirds": true
+  }
+ },
+ "manualLayers": {
+  "fire": "ambience/fireplace.ogg",
+  "rain": "ambience/rain.ogg",
+  "rain_light": "ambience/rain_light.ogg",
+  "storm": "ambience/rain_heavy.ogg",
+  "crickets": "ambience/crickets.ogg",
+  "wind": "ambience/wind_low.ogg",
+  "drips": "ambience/drips.ogg",
+  "crowd": "ambience/pub.ogg",
+  "water": "ambience/stream.ogg",
+  "birds": "ambience/forest_birds.ogg"
+ },
+ "emitters": {
+  "fire": {
+   "file": "ambience/emitters/fire.ogg",
+   "volumeDb": -4,
+   "unitSize": 5,
+   "maxDistance": 28
+  },
+  "torch": {
+   "file": "ambience/emitters/torch.ogg",
+   "volumeDb": -12,
+   "unitSize": 3,
+   "maxDistance": 14
+  },
+  "water": {
+   "file": "ambience/emitters/water.ogg",
+   "volumeDb": -6,
+   "unitSize": 5,
+   "maxDistance": 30
+  },
+  "stream": {
+   "file": "ambience/emitters/stream.ogg",
+   "volumeDb": -5,
+   "unitSize": 6,
+   "maxDistance": 34
+  },
+  "forge": {
+   "file": "ambience/emitters/forge.ogg",
+   "volumeDb": -4,
+   "unitSize": 6,
+   "maxDistance": 36
+  },
+  "crowd": {
+   "file": "ambience/emitters/crowd.ogg",
+   "volumeDb": -6,
+   "unitSize": 6,
+   "maxDistance": 30
+  },
+  "drip": {
+   "file": "ambience/emitters/drip.ogg",
+   "volumeDb": -8,
+   "unitSize": 4,
+   "maxDistance": 20
+  }
+ },
+ "emitterAliases": {
+  "campfire": "fire",
+  "fireplace": "fire",
+  "brazier": "fire",
+  "hearth": "fire",
+  "fire crackle": "fire",
+  "fire_crackle": "fire",
+  "candle": "torch",
+  "lantern": "torch",
+  "fountain": "water",
+  "well": "water",
+  "pond": "water",
+  "river": "stream",
+  "waterfall": "stream",
+  "anvil": "forge",
+  "smithy": "forge",
+  "murmur": "crowd",
+  "crowd murmur": "crowd",
+  "crowd_murmur": "crowd",
+  "market": "crowd",
+  "drips": "drip"
+ },
+ "bedAliases": {
+  "cavern": "cave",
+  "town": "village",
+  "city": "village",
+  "market": "village",
+  "inn": "tavern",
+  "tomb": "crypt",
+  "catacomb": "crypt",
+  "ruin": "dungeon",
+  "ruins": "dungeon",
+  "castle": "dungeon",
+  "keep": "dungeon",
+  "woods": "forest",
+  "marsh": "swamp",
+  "bog": "swamp",
+  "stream": "river",
+  "lake": "river",
+  "coast": "river",
+  "campfire": "camp",
+  "shrine": "temple",
+  "church": "temple",
+  "chapel": "temple",
+  "mountain": "wind",
+  "hills": "wind",
+  "plains": "road",
+  "field": "road",
+  "house": "interior",
+  "shop": "interior",
+  "cellar": "dungeon",
+  "tunnel": "mine",
+  "sewers": "sewer",
+  "": ""
+ },
+ "fallbackOutdoors": "wind",
+ "fallbackIndoors": "interior"
+}

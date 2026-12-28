@@ -1,0 +1,888 @@
+{
+ "_comment": "Named queries. intents.<id>.always = cards always sent for that intent, most specific first; .also = candidates ranked against the player text. scene_tags.<id> = cards added when the engine reports that situation (mode tags route nothing and only boost text ranking). miss_fallback = the card named when nothing matches.",
+ "miss_fallback": "srd521:core.ability-checks",
+ "miss_fallback_also": [
+  "srd521:core.improvised-actions",
+  "srd521:core.difficulty-class"
+ ],
+ "intents": {
+  "ambush": {
+   "always": [
+    "srd521:combat.surprise"
+   ],
+   "also": [
+    "srd521:action.hide",
+    "srd521:action.ready",
+    "srd521:combat.unseen-attackers",
+    "srd521:explore.hiding"
+   ]
+  },
+  "ask_rule": {
+   "always": [],
+   "also": []
+  },
+  "attack_improvised": {
+   "always": [
+    "srd521:combat.improvised-weapons"
+   ],
+   "also": [
+    "srd521:combat.making-an-attack",
+    "srd521:combat.thrown-substances",
+    "srd521:explore.breaking-objects"
+   ]
+  },
+  "attack_melee": {
+   "always": [
+    "srd521:action.attack",
+    "srd521:combat.melee-attacks"
+   ],
+   "also": [
+    "srd521:core.attack-rolls",
+    "srd521:combat.making-an-attack",
+    "srd521:combat.unseen-attackers",
+    "srd521:combat.weapon-properties",
+    "srd521:combat.weapon-mastery",
+    "srd521:combat.underwater-combat",
+    "srd521:equip.weapons-and-proficiency"
+   ]
+  },
+  "attack_ranged": {
+   "always": [
+    "srd521:action.attack",
+    "srd521:combat.ranged-attacks"
+   ],
+   "also": [
+    "srd521:core.attack-rolls",
+    "srd521:combat.making-an-attack",
+    "srd521:combat.unseen-attackers",
+    "srd521:combat.cover",
+    "srd521:combat.weapon-properties",
+    "srd521:combat.weapon-mastery",
+    "srd521:combat.underwater-combat",
+    "srd521:hazard.weather",
+    "srd521:equip.weapons-and-proficiency"
+   ]
+  },
+  "attack_unarmed": {
+   "always": [
+    "srd521:combat.unarmed-strike"
+   ],
+   "also": [
+    "srd521:action.attack",
+    "srd521:combat.making-an-attack"
+   ]
+  },
+  "attune_item": {
+   "always": [
+    "srd521:magic.attunement"
+   ],
+   "also": [
+    "srd521:magic.item-identification",
+    "srd521:hazard.curses"
+   ]
+  },
+  "balance": {
+   "always": [
+    "srd521:core.skills-physical"
+   ],
+   "also": [
+    "srd521:core.ability-checks",
+    "srd521:move.difficult-terrain",
+    "srd521:hazard.ice"
+   ]
+  },
+  "bargain": {
+   "always": [
+    "srd521:equip.coins-and-selling"
+   ],
+   "also": [
+    "srd521:action.influence",
+    "srd521:social.social-interaction",
+    "srd521:social.hirelings-and-services",
+    "srd521:magic.item-rarity-and-value",
+    "srd521:equip.lifestyle-and-lodging",
+    "srd521:equip.mounts-and-vehicles"
+   ]
+  },
+  "break_object": {
+   "always": [
+    "srd521:explore.breaking-objects"
+   ],
+   "also": [
+    "srd521:explore.damage-threshold",
+    "srd521:explore.forcing-doors"
+   ]
+  },
+  "build_encounter": {
+   "always": [
+    "srd521:dm.encounter-xp-budget"
+   ],
+   "also": [
+    "srd521:dm.encounter-troubleshooting",
+    "srd521:dm.challenge-rating-and-xp",
+    "srd521:dm.running-monsters"
+   ]
+  },
+  "carry_lift": {
+   "always": [
+    "srd521:explore.carrying-capacity"
+   ],
+   "also": [
+    "srd521:core.ability-checks",
+    "srd521:explore.forcing-doors"
+   ]
+  },
+  "cast_ritual": {
+   "always": [
+    "srd521:magic.rituals"
+   ],
+   "also": [
+    "srd521:magic.casting-time",
+    "srd521:magic.components"
+   ]
+  },
+  "cast_spell": {
+   "always": [
+    "srd521:action.magic",
+    "srd521:magic.casting-spells"
+   ],
+   "also": [
+    "srd521:magic.spell-slots",
+    "srd521:magic.components",
+    "srd521:magic.targets",
+    "srd521:magic.casting-time",
+    "srd521:magic.concentration",
+    "srd521:magic.spell-attacks-and-saves",
+    "srd521:magic.areas-of-effect",
+    "srd521:magic.duration-and-combining",
+    "srd521:magic.rituals",
+    "srd521:equip.armor",
+    "srd521:move.teleportation",
+    "srd521:explore.illusions"
+   ]
+  },
+  "climb": {
+   "always": [
+    "srd521:move.climbing"
+   ],
+   "also": [
+    "srd521:core.skills-physical",
+    "srd521:move.special-speeds",
+    "srd521:hazard.falling",
+    "srd521:hazard.high-altitude",
+    "srd521:equip.climbing-gear"
+   ]
+  },
+  "communicate": {
+   "always": [
+    "srd521:combat.your-turn"
+   ],
+   "also": [
+    "srd521:social.social-interaction"
+   ]
+  },
+  "craft_item": {
+   "always": [
+    "srd521:equip.crafting"
+   ],
+   "also": [
+    "srd521:equip.tools",
+    "srd521:equip.artisan-tools"
+   ]
+  },
+  "crawl": {
+   "always": [
+    "srd521:move.crawling-and-prone"
+   ],
+   "also": [
+    "srd521:cond.prone"
+   ]
+  },
+  "dash": {
+   "always": [
+    "srd521:action.dash"
+   ],
+   "also": [
+    "srd521:combat.opportunity-attacks",
+    "srd521:move.movement-and-speed"
+   ]
+  },
+  "deceive": {
+   "always": [
+    "srd521:action.influence"
+   ],
+   "also": [
+    "srd521:core.skills-social",
+    "srd521:social.social-interaction",
+    "srd521:social.attitudes",
+    "srd521:social.deception-and-disguise"
+   ]
+  },
+  "detect_trap": {
+   "always": [
+    "srd521:hazard.traps"
+   ],
+   "also": [
+    "srd521:core.passive-perception",
+    "srd521:action.search",
+    "srd521:action.study",
+    "srd521:hazard.trap-examples",
+    "srd521:explore.finding-hidden-objects"
+   ]
+  },
+  "disarm_trap": {
+   "always": [
+    "srd521:hazard.traps"
+   ],
+   "also": [
+    "srd521:hazard.trap-examples",
+    "srd521:equip.tools"
+   ]
+  },
+  "disengage": {
+   "always": [
+    "srd521:action.disengage"
+   ],
+   "also": [
+    "srd521:combat.opportunity-attacks"
+   ]
+  },
+  "disguise": {
+   "always": [
+    "srd521:social.deception-and-disguise"
+   ],
+   "also": [
+    "srd521:core.skills-social",
+    "srd521:equip.tools"
+   ]
+  },
+  "dodge": {
+   "always": [
+    "srd521:action.dodge"
+   ],
+   "also": [
+    "srd521:combat.cover"
+   ]
+  },
+  "drink_potion": {
+   "always": [
+    "srd521:magic.using-magic-items"
+   ],
+   "also": [
+    "srd521:action.utilize",
+    "srd521:combat.healing",
+    "srd521:magic.mixing-potions"
+   ]
+  },
+  "escape_bonds": {
+   "always": [
+    "srd521:explore.locks-and-bonds"
+   ],
+   "also": [
+    "srd521:cond.restrained"
+   ]
+  },
+  "escape_grapple": {
+   "always": [
+    "srd521:combat.grappling"
+   ],
+   "also": [
+    "srd521:cond.grappled"
+   ]
+  },
+  "fall": {
+   "always": [
+    "srd521:hazard.falling"
+   ],
+   "also": [
+    "srd521:move.flying",
+    "srd521:equip.climbing-gear",
+    "srd521:cond.prone"
+   ]
+  },
+  "fly": {
+   "always": [
+    "srd521:move.flying"
+   ],
+   "also": [
+    "srd521:move.special-speeds"
+   ]
+  },
+  "forage": {
+   "always": [
+    "srd521:explore.travel-terrain"
+   ],
+   "also": [
+    "srd521:core.skills-awareness",
+    "srd521:action.search",
+    "srd521:hazard.dehydration",
+    "srd521:hazard.malnutrition"
+   ]
+  },
+  "force_door": {
+   "always": [
+    "srd521:explore.forcing-doors"
+   ],
+   "also": [
+    "srd521:explore.breaking-objects"
+   ]
+  },
+  "forge": {
+   "always": [
+    "srd521:social.deception-and-disguise"
+   ],
+   "also": [
+    "srd521:equip.tools"
+   ]
+  },
+  "grapple": {
+   "always": [
+    "srd521:combat.grappling"
+   ],
+   "also": [
+    "srd521:combat.unarmed-strike",
+    "srd521:cond.grappled"
+   ]
+  },
+  "handle_animal": {
+   "always": [
+    "srd521:action.influence",
+    "srd521:social.animals"
+   ],
+   "also": [
+    "srd521:core.skills-awareness",
+    "srd521:social.attitudes"
+   ]
+  },
+  "heal": {
+   "always": [
+    "srd521:combat.healing"
+   ],
+   "also": [
+    "srd521:core.skills-awareness",
+    "srd521:combat.stabilizing"
+   ]
+  },
+  "help_ally": {
+   "always": [
+    "srd521:action.help"
+   ],
+   "also": [
+    "srd521:combat.stabilizing"
+   ]
+  },
+  "hide": {
+   "always": [
+    "srd521:action.hide"
+   ],
+   "also": [
+    "srd521:combat.cover",
+    "srd521:cond.invisible",
+    "srd521:explore.obscured-areas",
+    "srd521:explore.hiding"
+   ]
+  },
+  "hold_breath": {
+   "always": [
+    "srd521:hazard.suffocation"
+   ],
+   "also": [
+    "srd521:move.swimming",
+    "srd521:hazard.water-hazards"
+   ]
+  },
+  "identify_magic": {
+   "always": [
+    "srd521:magic.identifying-spells",
+    "srd521:magic.item-identification"
+   ],
+   "also": [
+    "srd521:core.skills-knowledge",
+    "srd521:action.study",
+    "srd521:hazard.curses"
+   ]
+  },
+  "improvised_stunt": {
+   "always": [
+    "srd521:core.ability-checks",
+    "srd521:core.improvised-actions"
+   ],
+   "also": [
+    "srd521:core.difficulty-class",
+    "srd521:core.skills-physical",
+    "srd521:core.advantage-disadvantage",
+    "srd521:core.d20-tests",
+    "srd521:combat.improvised-weapons",
+    "srd521:combat.shoving",
+    "srd521:hazard.falling",
+    "srd521:explore.interacting-with-objects",
+    "srd521:explore.breaking-objects",
+    "srd521:combat.damage-types",
+    "srd521:equip.climbing-gear",
+    "srd521:equip.restraints-and-snares",
+    "srd521:equip.artisan-tools",
+    "srd521:hazard.fear-and-stress",
+    "srd521:hazard.burning"
+   ]
+  },
+  "intimidate": {
+   "always": [
+    "srd521:action.influence"
+   ],
+   "also": [
+    "srd521:core.skills-social",
+    "srd521:cond.frightened",
+    "srd521:hazard.fear-and-stress",
+    "srd521:social.social-interaction",
+    "srd521:social.attitudes"
+   ]
+  },
+  "investigate": {
+   "always": [
+    "srd521:action.study"
+   ],
+   "also": [
+    "srd521:core.skills-knowledge",
+    "srd521:explore.illusions"
+   ]
+  },
+  "jump": {
+   "always": [
+    "srd521:move.jumping"
+   ],
+   "also": [
+    "srd521:core.skills-physical",
+    "srd521:hazard.falling"
+   ]
+  },
+  "knock_out": {
+   "always": [
+    "srd521:combat.knocking-out"
+   ],
+   "also": [
+    "srd521:cond.unconscious"
+   ]
+  },
+  "light_source": {
+   "always": [
+    "srd521:explore.vision-and-light"
+   ],
+   "also": [
+    "srd521:explore.light-sources"
+   ]
+  },
+  "mount": {
+   "always": [
+    "srd521:combat.mounted-combat"
+   ],
+   "also": [
+    "srd521:equip.mounts-and-vehicles"
+   ]
+  },
+  "navigate": {
+   "always": [
+    "srd521:explore.travel-terrain"
+   ],
+   "also": [
+    "srd521:explore.travel-pace"
+   ]
+  },
+  "opportunity_attack": {
+   "always": [
+    "srd521:combat.opportunity-attacks"
+   ],
+   "also": [
+    "srd521:action.reactions"
+   ]
+  },
+  "perceive": {
+   "always": [
+    "srd521:action.search"
+   ],
+   "also": [
+    "srd521:core.skills-awareness",
+    "srd521:core.passive-perception",
+    "srd521:hazard.weather",
+    "srd521:explore.vision-and-light",
+    "srd521:explore.obscured-areas",
+    "srd521:explore.special-senses",
+    "srd521:explore.finding-hidden-objects",
+    "srd521:explore.illusions"
+   ]
+  },
+  "perform": {
+   "always": [
+    "srd521:core.skills-social"
+   ],
+   "also": [
+    "srd521:action.influence",
+    "srd521:equip.tools",
+    "srd521:core.difficulty-class"
+   ]
+  },
+  "persuade": {
+   "always": [
+    "srd521:action.influence"
+   ],
+   "also": [
+    "srd521:core.skills-social",
+    "srd521:cond.charmed",
+    "srd521:social.social-interaction",
+    "srd521:social.attitudes"
+   ]
+  },
+  "pick_lock": {
+   "always": [
+    "srd521:explore.locks-and-bonds"
+   ],
+   "also": [
+    "srd521:equip.tools"
+   ]
+  },
+  "read_person": {
+   "always": [
+    "srd521:action.search",
+    "srd521:social.reading-people"
+   ],
+   "also": [
+    "srd521:core.skills-awareness"
+   ]
+  },
+  "ready_action": {
+   "always": [
+    "srd521:action.ready"
+   ],
+   "also": [
+    "srd521:action.reactions",
+    "srd521:magic.concentration"
+   ]
+  },
+  "recall_lore": {
+   "always": [
+    "srd521:action.study"
+   ],
+   "also": [
+    "srd521:core.skills-knowledge",
+    "srd521:magic.identifying-spells"
+   ]
+  },
+  "rest": {
+   "always": [
+    "srd521:explore.short-rest",
+    "srd521:explore.long-rest"
+   ],
+   "also": [
+    "srd521:cond.exhaustion",
+    "srd521:equip.lifestyle-and-lodging"
+   ]
+  },
+  "restrain_creature": {
+   "always": [
+    "srd521:explore.locks-and-bonds"
+   ],
+   "also": [
+    "srd521:combat.grappling",
+    "srd521:cond.restrained",
+    "srd521:equip.restraints-and-snares"
+   ]
+  },
+  "search": {
+   "always": [
+    "srd521:action.search",
+    "srd521:explore.finding-hidden-objects"
+   ],
+   "also": [
+    "srd521:core.passive-perception",
+    "srd521:hazard.traps",
+    "srd521:explore.obscured-areas"
+   ]
+  },
+  "set_fire": {
+   "always": [
+    "srd521:hazard.burning"
+   ],
+   "also": [
+    "srd521:combat.thrown-substances"
+   ]
+  },
+  "shove": {
+   "always": [
+    "srd521:combat.shoving"
+   ],
+   "also": [
+    "srd521:combat.unarmed-strike",
+    "srd521:cond.prone",
+    "srd521:hazard.falling"
+   ]
+  },
+  "sneak_past": {
+   "always": [
+    "srd521:explore.hiding"
+   ],
+   "also": [
+    "srd521:core.skills-physical",
+    "srd521:core.passive-perception",
+    "srd521:action.hide",
+    "srd521:combat.moving-around-creatures",
+    "srd521:cond.invisible",
+    "srd521:explore.obscured-areas",
+    "srd521:explore.travel-pace",
+    "srd521:equip.armor"
+   ]
+  },
+  "squeeze": {
+   "always": [
+    "srd521:move.difficult-terrain"
+   ],
+   "also": [
+    "srd521:combat.moving-around-creatures",
+    "srd521:core.skills-physical"
+   ]
+  },
+  "stabilize": {
+   "always": [
+    "srd521:combat.stabilizing"
+   ],
+   "also": [
+    "srd521:action.help"
+   ]
+  },
+  "steal": {
+   "always": [
+    "srd521:core.skills-physical"
+   ],
+   "also": [
+    "srd521:core.passive-perception",
+    "srd521:core.difficulty-class",
+    "srd521:explore.hiding",
+    "srd521:core.improvised-actions"
+   ]
+  },
+  "swim": {
+   "always": [
+    "srd521:move.swimming"
+   ],
+   "also": [
+    "srd521:core.skills-physical",
+    "srd521:combat.underwater-combat",
+    "srd521:move.special-speeds",
+    "srd521:hazard.suffocation",
+    "srd521:hazard.water-hazards"
+   ]
+  },
+  "throw_object": {
+   "always": [
+    "srd521:combat.improvised-weapons"
+   ],
+   "also": [
+    "srd521:combat.making-an-attack",
+    "srd521:combat.ranged-attacks",
+    "srd521:combat.weapon-properties",
+    "srd521:combat.thrown-substances"
+   ]
+  },
+  "track": {
+   "always": [
+    "srd521:action.search"
+   ],
+   "also": [
+    "srd521:core.skills-awareness",
+    "srd521:explore.travel-terrain"
+   ]
+  },
+  "travel": {
+   "always": [
+    "srd521:explore.travel-pace"
+   ],
+   "also": [
+    "srd521:cond.exhaustion",
+    "srd521:hazard.dehydration",
+    "srd521:hazard.malnutrition",
+    "srd521:hazard.extreme-temperature",
+    "srd521:hazard.weather",
+    "srd521:hazard.ice",
+    "srd521:hazard.high-altitude",
+    "srd521:explore.travel-terrain",
+    "srd521:explore.extended-travel",
+    "srd521:explore.marching-order",
+    "srd521:equip.mounts-and-vehicles"
+   ]
+  },
+  "two_weapon_attack": {
+   "always": [
+    "srd521:combat.two-weapon-fighting"
+   ],
+   "also": [
+    "srd521:action.attack"
+   ]
+  },
+  "use_magic_item": {
+   "always": [
+    "srd521:magic.using-magic-items"
+   ],
+   "also": [
+    "srd521:action.magic",
+    "srd521:hazard.curses",
+    "srd521:magic.item-identification",
+    "srd521:magic.attunement",
+    "srd521:magic.item-rarity-and-value"
+   ]
+  },
+  "use_object": {
+   "always": [
+    "srd521:action.utilize"
+   ],
+   "also": [
+    "srd521:combat.your-turn",
+    "srd521:explore.interacting-with-objects",
+    "srd521:equip.restraints-and-snares",
+    "srd521:equip.climbing-gear"
+   ]
+  },
+  "use_poison": {
+   "always": [
+    "srd521:hazard.poisons"
+   ],
+   "also": [
+    "srd521:cond.poisoned"
+   ]
+  },
+  "use_tool": {
+   "always": [
+    "srd521:equip.tools"
+   ],
+   "also": [
+    "srd521:core.ability-checks",
+    "srd521:action.utilize",
+    "srd521:equip.artisan-tools"
+   ]
+  }
+ },
+ "scene_tags": {
+  "at_zero_hp": [
+   "srd521:combat.death-saving-throws",
+   "srd521:combat.stabilizing"
+  ],
+  "behind_cover": [
+   "srd521:combat.cover"
+  ],
+  "blinded": [
+   "srd521:cond.blinded"
+  ],
+  "burning": [
+   "srd521:hazard.burning"
+  ],
+  "charmed": [
+   "srd521:cond.charmed"
+  ],
+  "combat_start": [
+   "srd521:combat.initiative",
+   "srd521:combat.surprise"
+  ],
+  "concentrating": [
+   "srd521:magic.concentration"
+  ],
+  "dark": [
+   "srd521:explore.vision-and-light",
+   "srd521:combat.unseen-attackers"
+  ],
+  "deafened": [
+   "srd521:cond.deafened"
+  ],
+  "difficult_terrain": [
+   "srd521:move.difficult-terrain"
+  ],
+  "dim_light": [
+   "srd521:explore.obscured-areas"
+  ],
+  "exhaustion": [
+   "srd521:cond.exhaustion"
+  ],
+  "exploration": [],
+  "extreme_cold": [
+   "srd521:hazard.extreme-temperature"
+  ],
+  "extreme_heat": [
+   "srd521:hazard.extreme-temperature"
+  ],
+  "falling": [
+   "srd521:hazard.falling"
+  ],
+  "friendly_npc": [
+   "srd521:social.attitudes"
+  ],
+  "frightened": [
+   "srd521:cond.frightened"
+  ],
+  "grappled": [
+   "srd521:cond.grappled"
+  ],
+  "heavy_precipitation": [
+   "srd521:hazard.weather"
+  ],
+  "hidden": [
+   "srd521:combat.unseen-attackers",
+   "srd521:cond.invisible"
+  ],
+  "hostile_npc": [
+   "srd521:social.attitudes"
+  ],
+  "ice": [
+   "srd521:hazard.ice"
+  ],
+  "in_combat": [],
+  "incapacitated": [
+   "srd521:cond.incapacitated"
+  ],
+  "invisible": [
+   "srd521:cond.invisible"
+  ],
+  "mounted": [
+   "srd521:combat.mounted-combat"
+  ],
+  "obscured": [
+   "srd521:explore.obscured-areas"
+  ],
+  "paralyzed": [
+   "srd521:cond.paralyzed"
+  ],
+  "petrified": [
+   "srd521:cond.petrified"
+  ],
+  "poisoned": [
+   "srd521:cond.poisoned"
+  ],
+  "prone": [
+   "srd521:cond.prone"
+  ],
+  "resting": [],
+  "restrained": [
+   "srd521:cond.restrained"
+  ],
+  "social": [],
+  "strong_wind": [
+   "srd521:hazard.weather"
+  ],
+  "stunned": [
+   "srd521:cond.stunned"
+  ],
+  "surprised": [
+   "srd521:combat.surprise"
+  ],
+  "target_unseen": [
+   "srd521:combat.unseen-attackers"
+  ],
+  "trap_present": [
+   "srd521:hazard.traps"
+  ],
+  "travel": [],
+  "unconscious": [
+   "srd521:cond.unconscious"
+  ],
+  "underwater": [
+   "srd521:combat.underwater-combat",
+   "srd521:move.swimming",
+   "srd521:hazard.suffocation"
+  ]
+ }
+}

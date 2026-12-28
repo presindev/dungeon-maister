@@ -1,0 +1,1186 @@
+{
+ "_comment": "Spanish query terms mapped to the English terms the rule cards use. Applied to the player's text before BM25 ranking only; it never classifies intent. 'prefix' entries match any token that starts with the key (verb stems, so conjugations and enclitics match: trepo, trepar, treparme); 'exact' entries match whole tokens (accents removed). Extend freely; one line per term.",
+ "prefix": {
+  "trep": [
+   "climb"
+  ],
+  "escal": [
+   "climb"
+  ],
+  "subir": [
+   "climb"
+  ],
+  "subo": [
+   "climb"
+  ],
+  "escond": [
+   "hide"
+  ],
+  "ocult": [
+   "hide"
+  ],
+  "sigil": [
+   "stealth",
+   "sneak",
+   "hide"
+  ],
+  "escabull": [
+   "sneak",
+   "hide"
+  ],
+  "salt": [
+   "jump"
+  ],
+  "brinc": [
+   "jump"
+  ],
+  "buce": [
+   "swim",
+   "underwater"
+  ],
+  "zambull": [
+   "swim",
+   "dive"
+  ],
+  "atac": [
+   "attack"
+  ],
+  "golpe": [
+   "attack",
+   "hit",
+   "strike"
+  ],
+  "apunal": [
+   "attack",
+   "dagger"
+  ],
+  "dispar": [
+   "shoot",
+   "ranged",
+   "attack"
+  ],
+  "lanz": [
+   "throw",
+   "thrown"
+  ],
+  "arroj": [
+   "throw",
+   "thrown"
+  ],
+  "agarr": [
+   "grapple",
+   "grab"
+  ],
+  "sujet": [
+   "grapple",
+   "hold"
+  ],
+  "forceje": [
+   "grapple"
+  ],
+  "inmoviliz": [
+   "restrain",
+   "grapple"
+  ],
+  "empuj": [
+   "shove",
+   "push"
+  ],
+  "derrib": [
+   "shove",
+   "prone",
+   "knock"
+  ],
+  "tumb": [
+   "shove",
+   "prone"
+  ],
+  "zancadill": [
+   "shove",
+   "prone",
+   "trip"
+  ],
+  "esquiv": [
+   "dodge"
+  ],
+  "retir": [
+   "disengage",
+   "withdraw"
+  ],
+  "retroced": [
+   "disengage"
+  ],
+  "ayud": [
+   "help",
+   "assist"
+  ],
+  "distra": [
+   "distract",
+   "help"
+  ],
+  "busc": [
+   "search"
+  ],
+  "registr": [
+   "search"
+  ],
+  "examin": [
+   "examine",
+   "study",
+   "search"
+  ],
+  "inspeccion": [
+   "search",
+   "examine"
+  ],
+  "investig": [
+   "investigate",
+   "study"
+  ],
+  "observ": [
+   "perception",
+   "notice"
+  ],
+  "escuch": [
+   "listen",
+   "perception"
+  ],
+  "vigil": [
+   "watch",
+   "perception"
+  ],
+  "rastre": [
+   "track",
+   "tracks",
+   "survival"
+  ],
+  "forraj": [
+   "forage"
+  ],
+  "record": [
+   "recall",
+   "lore",
+   "remember"
+  ],
+  "estudi": [
+   "study"
+  ],
+  "descifr": [
+   "decipher",
+   "cipher",
+   "study"
+  ],
+  "persuad": [
+   "persuade",
+   "persuasion"
+  ],
+  "convenc": [
+   "persuade",
+   "convince"
+  ],
+  "negoci": [
+   "negotiate",
+   "persuade"
+  ],
+  "suplic": [
+   "plead",
+   "persuade"
+  ],
+  "intimid": [
+   "intimidate",
+   "intimidation"
+  ],
+  "amenaz": [
+   "threaten",
+   "intimidate"
+  ],
+  "asust": [
+   "frighten",
+   "intimidate"
+  ],
+  "disfra": [
+   "disguise"
+  ],
+  "falsific": [
+   "forge",
+   "forgery"
+  ],
+  "actu": [
+   "perform",
+   "act"
+  ],
+  "bail": [
+   "dance",
+   "perform"
+  ],
+  "hurt": [
+   "steal",
+   "pickpocket",
+   "sleight"
+  ],
+  "birl": [
+   "steal",
+   "pickpocket"
+  ],
+  "forz": [
+   "force",
+   "pry",
+   "break"
+  ],
+  "romp": [
+   "break",
+   "smash"
+  ],
+  "destru": [
+   "destroy",
+   "break"
+  ],
+  "destroz": [
+   "smash",
+   "break"
+  ],
+  "derrumb": [
+   "break",
+   "collapse"
+  ],
+  "desactiv": [
+   "disarm",
+   "trap"
+  ],
+  "desarm": [
+   "disarm"
+  ],
+  "conjur": [
+   "cast",
+   "spell"
+  ],
+  "hechiz": [
+   "spell",
+   "cast"
+  ],
+  "concentr": [
+   "concentration"
+  ],
+  "descans": [
+   "rest"
+  ],
+  "dorm": [
+   "sleep",
+   "rest"
+  ],
+  "acamp": [
+   "camp",
+   "rest"
+  ],
+  "estabiliz": [
+   "stabilize"
+  ],
+  "encend": [
+   "light",
+   "ignite",
+   "fire"
+  ],
+  "prend": [
+   "ignite",
+   "fire",
+   "burning"
+  ],
+  "quem": [
+   "burn",
+   "burning",
+   "fire"
+  ],
+  "apag": [
+   "extinguish"
+  ],
+  "cabalg": [
+   "ride",
+   "mounted"
+  ],
+  "desmont": [
+   "dismount"
+  ],
+  "arrastr": [
+   "crawl",
+   "drag"
+  ],
+  "gate": [
+   "crawl"
+  ],
+  "levant": [
+   "lift",
+   "stand"
+  ],
+  "equilibr": [
+   "balance",
+   "acrobatics"
+  ],
+  "viaj": [
+   "travel"
+  ],
+  "march": [
+   "travel",
+   "march"
+  ],
+  "naveg": [
+   "navigate"
+  ],
+  "amarr": [
+   "tie",
+   "bind",
+   "rope"
+  ],
+  "encaden": [
+   "chain",
+   "manacles"
+  ],
+  "liber": [
+   "free",
+   "escape"
+  ],
+  "escap": [
+   "escape"
+  ],
+  "solt": [
+   "release",
+   "escape"
+  ],
+  "compr": [
+   "buy",
+   "cost"
+  ],
+  "regate": [
+   "haggle",
+   "sell",
+   "buy"
+  ],
+  "contrat": [
+   "hire",
+   "hireling"
+  ],
+  "envenen": [
+   "poison",
+   "poisoned"
+  ],
+  "noque": [
+   "knock",
+   "unconscious"
+  ],
+  "aturd": [
+   "stunned"
+  ],
+  "prepar": [
+   "ready",
+   "prepare"
+  ],
+  "esper": [
+   "wait",
+   "ready"
+  ],
+  "embosc": [
+   "ambush",
+   "surprise"
+  ],
+  "sorprend": [
+   "surprise"
+  ],
+  "identific": [
+   "identify"
+  ],
+  "sintoniz": [
+   "attune",
+   "attunement"
+  ],
+  "fabric": [
+   "craft"
+  ],
+  "forj": [
+   "craft",
+   "smith"
+  ],
+  "elabor": [
+   "craft",
+   "brew"
+  ],
+  "engan": [
+   "deceive",
+   "deception",
+   "lie"
+  ],
+  "mient": [
+   "lie",
+   "deceive"
+  ],
+  "vendaj": [
+   "bandage",
+   "heal"
+  ]
+ },
+ "exact": {
+  "puerta": [
+   "door"
+  ],
+  "cerradura": [
+   "lock"
+  ],
+  "candado": [
+   "lock"
+  ],
+  "ganzua": [
+   "lock",
+   "pick",
+   "thieves",
+   "tools"
+  ],
+  "ganzuas": [
+   "lock",
+   "pick",
+   "thieves",
+   "tools"
+  ],
+  "trampa": [
+   "trap"
+  ],
+  "trampas": [
+   "trap"
+  ],
+  "cofre": [
+   "chest",
+   "container"
+  ],
+  "cuerda": [
+   "rope"
+  ],
+  "soga": [
+   "rope"
+  ],
+  "cadena": [
+   "chain"
+  ],
+  "grilletes": [
+   "manacles"
+  ],
+  "red": [
+   "net"
+  ],
+  "muro": [
+   "wall"
+  ],
+  "pared": [
+   "wall"
+  ],
+  "acantilado": [
+   "cliff"
+  ],
+  "foso": [
+   "pit"
+  ],
+  "abismo": [
+   "chasm"
+  ],
+  "rio": [
+   "river",
+   "water"
+  ],
+  "agua": [
+   "water"
+  ],
+  "hielo": [
+   "ice"
+  ],
+  "oscuridad": [
+   "darkness"
+  ],
+  "oscuro": [
+   "darkness",
+   "dark"
+  ],
+  "penumbra": [
+   "dim",
+   "light"
+  ],
+  "sombras": [
+   "shadows",
+   "dim"
+  ],
+  "niebla": [
+   "fog",
+   "obscured"
+  ],
+  "antorcha": [
+   "torch"
+  ],
+  "luz": [
+   "light"
+  ],
+  "linterna": [
+   "lantern"
+  ],
+  "cobertura": [
+   "cover"
+  ],
+  "invisible": [
+   "invisible"
+  ],
+  "sorpresa": [
+   "surprise"
+  ],
+  "iniciativa": [
+   "initiative"
+  ],
+  "turno": [
+   "turn"
+  ],
+  "reaccion": [
+   "reaction"
+  ],
+  "espada": [
+   "sword",
+   "weapon",
+   "melee"
+  ],
+  "arco": [
+   "bow",
+   "ranged"
+  ],
+  "ballesta": [
+   "crossbow",
+   "ranged"
+  ],
+  "daga": [
+   "dagger"
+  ],
+  "flecha": [
+   "arrow",
+   "ammunition"
+  ],
+  "escudo": [
+   "shield"
+  ],
+  "armadura": [
+   "armor"
+  ],
+  "puñetazo": [
+   "punch",
+   "unarmed"
+  ],
+  "punetazo": [
+   "punch",
+   "unarmed"
+  ],
+  "patada": [
+   "kick",
+   "unarmed"
+  ],
+  "silla": [
+   "chair",
+   "improvised"
+  ],
+  "botella": [
+   "bottle",
+   "improvised"
+  ],
+  "piedra": [
+   "rock",
+   "improvised"
+  ],
+  "conjuro": [
+   "spell"
+  ],
+  "hechizo": [
+   "spell"
+  ],
+  "magia": [
+   "magic",
+   "spell"
+  ],
+  "ritual": [
+   "ritual"
+  ],
+  "pocion": [
+   "potion"
+  ],
+  "pergamino": [
+   "scroll"
+  ],
+  "varita": [
+   "wand"
+  ],
+  "objeto": [
+   "item",
+   "object"
+  ],
+  "veneno": [
+   "poison"
+  ],
+  "fuego": [
+   "fire",
+   "burning"
+  ],
+  "llamas": [
+   "fire",
+   "burning"
+  ],
+  "aceite": [
+   "oil"
+  ],
+  "acido": [
+   "acid"
+  ],
+  "caballo": [
+   "horse",
+   "mount"
+  ],
+  "animal": [
+   "animal"
+  ],
+  "perro": [
+   "dog",
+   "animal"
+  ],
+  "lobo": [
+   "wolf",
+   "animal"
+  ],
+  "guardia": [
+   "guard"
+  ],
+  "guardias": [
+   "guard"
+  ],
+  "mercader": [
+   "merchant"
+  ],
+  "tabernero": [
+   "innkeeper"
+  ],
+  "posada": [
+   "inn",
+   "lodging"
+  ],
+  "oro": [
+   "gold"
+  ],
+  "monedas": [
+   "coins"
+  ],
+  "precio": [
+   "price",
+   "cost"
+  ],
+  "herido": [
+   "wounded",
+   "hit",
+   "points"
+  ],
+  "moribundo": [
+   "dying",
+   "death",
+   "saving"
+  ],
+  "muerte": [
+   "death"
+  ],
+  "muerto": [
+   "dead"
+  ],
+  "inconsciente": [
+   "unconscious"
+  ],
+  "derribado": [
+   "prone"
+  ],
+  "agotamiento": [
+   "exhaustion"
+  ],
+  "agotado": [
+   "exhaustion"
+  ],
+  "hambre": [
+   "food",
+   "malnutrition"
+  ],
+  "sed": [
+   "water",
+   "dehydration"
+  ],
+  "frio": [
+   "cold"
+  ],
+  "calor": [
+   "heat"
+  ],
+  "tormenta": [
+   "storm",
+   "wind"
+  ],
+  "lluvia": [
+   "rain",
+   "precipitation"
+  ],
+  "nieve": [
+   "snow"
+  ],
+  "ventaja": [
+   "advantage"
+  ],
+  "desventaja": [
+   "disadvantage"
+  ],
+  "tirada": [
+   "roll",
+   "check"
+  ],
+  "salvacion": [
+   "saving",
+   "throw"
+  ],
+  "dificultad": [
+   "difficulty",
+   "dc"
+  ],
+  "habilidad": [
+   "ability",
+   "skill"
+  ],
+  "competencia": [
+   "proficiency"
+  ],
+  "acrobacias": [
+   "acrobatics"
+  ],
+  "atletismo": [
+   "athletics"
+  ],
+  "percepcion": [
+   "perception"
+  ],
+  "perspicacia": [
+   "insight"
+  ],
+  "sigilo": [
+   "stealth"
+  ],
+  "supervivencia": [
+   "survival"
+  ],
+  "medicina": [
+   "medicine"
+  ],
+  "arcanos": [
+   "arcana"
+  ],
+  "historia": [
+   "history"
+  ],
+  "naturaleza": [
+   "nature"
+  ],
+  "religion": [
+   "religion"
+  ],
+  "engaño": [
+   "deception"
+  ],
+  "engano": [
+   "deception"
+  ],
+  "persuasion": [
+   "persuasion"
+  ],
+  "intimidacion": [
+   "intimidation"
+  ],
+  "interpretacion": [
+   "performance"
+  ],
+  "caigo": [
+   "fall"
+  ],
+  "caer": [
+   "fall"
+  ],
+  "caerse": [
+   "fall"
+  ],
+  "cae": [
+   "fall"
+  ],
+  "caida": [
+   "fall"
+  ],
+  "leo": [
+   "read"
+  ],
+  "leer": [
+   "read"
+  ],
+  "leerlo": [
+   "read"
+  ],
+  "ato": [
+   "tie",
+   "bind",
+   "rope"
+  ],
+  "atar": [
+   "tie",
+   "bind",
+   "rope"
+  ],
+  "atarlo": [
+   "tie",
+   "bind",
+   "rope"
+  ],
+  "atarla": [
+   "tie",
+   "bind",
+   "rope"
+  ],
+  "atarle": [
+   "tie",
+   "bind",
+   "rope"
+  ],
+  "comer": [
+   "eat",
+   "food"
+  ],
+  "comida": [
+   "eat",
+   "food"
+  ],
+  "curo": [
+   "heal",
+   "healing"
+  ],
+  "curar": [
+   "heal",
+   "healing"
+  ],
+  "curarle": [
+   "heal",
+   "healing"
+  ],
+  "curarlo": [
+   "heal",
+   "healing"
+  ],
+  "curarme": [
+   "heal",
+   "healing"
+  ],
+  "sano": [
+   "heal"
+  ],
+  "sanar": [
+   "heal"
+  ],
+  "sanarle": [
+   "heal"
+  ],
+  "pego": [
+   "attack",
+   "hit"
+  ],
+  "pegar": [
+   "attack",
+   "hit"
+  ],
+  "pegarle": [
+   "attack",
+   "hit"
+  ],
+  "tiro": [
+   "throw",
+   "shoot"
+  ],
+  "tirar": [
+   "throw",
+   "shoot"
+  ],
+  "tirarle": [
+   "throw",
+   "shoot"
+  ],
+  "tirarlo": [
+   "throw",
+   "shoot"
+  ],
+  "toco": [
+   "play",
+   "instrument",
+   "perform"
+  ],
+  "tocar": [
+   "play",
+   "instrument",
+   "perform"
+  ],
+  "miro": [
+   "look",
+   "perception"
+  ],
+  "mirar": [
+   "look",
+   "perception"
+  ],
+  "mirando": [
+   "look",
+   "perception"
+  ],
+  "nado": [
+   "swim"
+  ],
+  "nadar": [
+   "swim"
+  ],
+  "nadando": [
+   "swim"
+  ],
+  "robo": [
+   "steal",
+   "pickpocket",
+   "sleight"
+  ],
+  "robar": [
+   "steal",
+   "pickpocket",
+   "sleight"
+  ],
+  "robarle": [
+   "steal",
+   "pickpocket",
+   "sleight"
+  ],
+  "vuelo": [
+   "fly"
+  ],
+  "volar": [
+   "fly"
+  ],
+  "volando": [
+   "fly"
+  ],
+  "pido": [
+   "request",
+   "persuade"
+  ],
+  "pedir": [
+   "request",
+   "persuade"
+  ],
+  "pedirle": [
+   "request",
+   "persuade"
+  ],
+  "miento": [
+   "lie",
+   "deceive"
+  ],
+  "mentir": [
+   "lie",
+   "deceive"
+  ],
+  "mentirle": [
+   "lie",
+   "deceive"
+  ],
+  "monto": [
+   "mount",
+   "ride"
+  ],
+  "montar": [
+   "mount",
+   "ride"
+  ],
+  "montarme": [
+   "mount",
+   "ride"
+  ],
+  "montado": [
+   "mount",
+   "ride"
+  ],
+  "montada": [
+   "mount",
+   "ride"
+  ],
+  "sigo": [
+   "follow",
+   "track"
+  ],
+  "seguir": [
+   "follow",
+   "track"
+  ],
+  "seguirle": [
+   "follow",
+   "track"
+  ],
+  "seguirlo": [
+   "follow",
+   "track"
+  ],
+  "seguirla": [
+   "follow",
+   "track"
+  ],
+  "canto": [
+   "perform",
+   "performance",
+   "music"
+  ],
+  "cantar": [
+   "perform",
+   "performance",
+   "music"
+  ],
+  "cantando": [
+   "perform",
+   "performance",
+   "music"
+  ],
+  "corto": [
+   "cut",
+   "slashing"
+  ],
+  "cortar": [
+   "cut",
+   "slashing"
+  ],
+  "cortarle": [
+   "cut",
+   "slashing"
+  ],
+  "cortarla": [
+   "cut",
+   "slashing"
+  ],
+  "cortarlo": [
+   "cut",
+   "slashing"
+  ],
+  "corro": [
+   "dash",
+   "run"
+  ],
+  "correr": [
+   "dash",
+   "run"
+  ],
+  "corriendo": [
+   "dash",
+   "run"
+  ],
+  "abro": [
+   "open"
+  ],
+  "abrir": [
+   "open"
+  ],
+  "abrirla": [
+   "open"
+  ],
+  "abrirlo": [
+   "open"
+  ],
+  "cierro": [
+   "close",
+   "lock"
+  ],
+  "cerrar": [
+   "close",
+   "lock"
+  ],
+  "cerrarla": [
+   "close",
+   "lock"
+  ],
+  "huir": [
+   "flee",
+   "disengage",
+   "dash"
+  ],
+  "huimos": [
+   "flee",
+   "disengage",
+   "dash"
+  ],
+  "huida": [
+   "flee",
+   "disengage",
+   "dash"
+  ],
+  "huyo": [
+   "flee",
+   "disengage",
+   "dash"
+  ],
+  "huyendo": [
+   "flee",
+   "disengage",
+   "dash"
+  ],
+  "bebo": [
+   "drink"
+  ],
+  "beber": [
+   "drink"
+  ],
+  "beberme": [
+   "drink"
+  ],
+  "vendo": [
+   "sell"
+  ],
+  "vender": [
+   "sell"
+  ],
+  "venderle": [
+   "sell"
+  ],
+  "cazo": [
+   "hunt",
+   "forage"
+  ],
+  "cazar": [
+   "hunt",
+   "forage"
+  ],
+  "cargo": [
+   "carry",
+   "charge"
+  ],
+  "cargar": [
+   "carry",
+   "charge"
+  ],
+  "cargarlo": [
+   "carry",
+   "charge"
+  ],
+  "pago": [
+   "pay",
+   "cost"
+  ],
+  "pagar": [
+   "pay",
+   "cost"
+  ],
+  "pagarle": [
+   "pay",
+   "cost"
+  ],
+  "cegar": [
+   "blinded"
+  ],
+  "cegado": [
+   "blinded"
+  ],
+  "ciego": [
+   "blinded"
+  ]
+ }
+}

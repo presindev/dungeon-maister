@@ -1,0 +1,45 @@
+{
+  "_comment": "Research-provisional rulings: readings that the SRD text supports but does not state in so many words, or gaps it leaves to the DM. Lowest precedence: SRD text outranks them, so they can only add notes. DM-craft guidance lives in dm/policy/dm-policy.research-v1.json and is not repeated here. Replace an entry by adding an expert or campaign-house ruling with \"replaces\": \"<id>\".",
+  "rulings": [
+    {
+      "id": "ruling:rp-0001",
+      "target": "srd521:action.hide",
+      "tier": "research_provisional",
+      "slot": "note",
+      "text": "An attack made from hiding has Advantage: hiding ends immediately after the attack roll, so the Invisible condition still applies to that roll. The attacker's location is given away whether the attack hits or misses.",
+      "author": "rules-knowledge builder (research)",
+      "date": "2026-12-28",
+      "source": "evals/rules-questions-research.json rq-004 (dev); SRD p.183, p.14"
+    },
+    {
+      "id": "ruling:rp-0002",
+      "target": "srd521:action.hide",
+      "tier": "research_provisional",
+      "slot": "note",
+      "text": "Leaving the cover or obscurement that allowed hiding is not on the list of things that end hiding. It can let an enemy find the creature: the DM either rules that an enemy with an unobstructed view has found it, or compares that enemy's Passive Perception with the Stealth total. The project has no written policy yet; say which was used.",
+      "author": "rules-knowledge builder (research)",
+      "date": "2026-12-28",
+      "source": "evals/rules-questions-research.json rq-001 (dev, high uncertainty)"
+    },
+    {
+      "id": "ruling:rp-0003",
+      "target": "srd521:magic.concentration",
+      "tier": "research_provisional",
+      "slot": "note",
+      "text": "Damage absorbed by Temporary Hit Points still counts as damage taken when setting the Concentration save DC.",
+      "author": "rules-knowledge builder (research)",
+      "date": "2026-12-28",
+      "source": "evals/rules-questions-research.json rq-012 (dev)"
+    },
+    {
+      "id": "ruling:rp-0004",
+      "target": "srd521:core.skills-physical",
+      "tier": "research_provisional",
+      "slot": "note",
+      "text": "The SRD gives no DC for picking a pocket or palming an object. Until a policy exists, use the victim's or observer's Passive Perception as the DC, or a typical DC when nobody is watching.",
+      "author": "rules-knowledge builder (research)",
+      "date": "2026-12-28",
+      "source": "builder judgement; gap noted while writing the card"
+    }
+  ]
+}

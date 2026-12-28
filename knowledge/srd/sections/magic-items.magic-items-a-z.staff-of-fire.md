@@ -1,0 +1,23 @@
+---
+id: srd521:sec.magic-items.magic-items-a-z.staff-of-fire
+title: "Staff of Fire"
+heading_path: ["Magic Items", "Magic Items A–Z", "Staff of Fire"]
+pdf_page_start: 245
+pdf_page_end: 245
+source: SRD_CC_v5.2.1.pdf
+sha256: 8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87
+license: CC-BY-4.0
+---
+
+# Staff of Fire
+
+*Staff, Very Rare (Requires Attunement by a Druid, Sorcerer, Warlock, or Wizard)* You have Resistance to Fire damage while you hold this staff.
+
+***Spells.*** The staff has 10 charges. While holding the staff, you can cast one of the spells on the following table from it, using your spell save DC. The table indicates how many charges you must expend to cast the spell.
+
+| Spell | Charge Cost | Spell | Charge Cost |
+|---|---|---|---|
+| Burning Hands | 1 | Wall of Fire | 4 |
+| Fireball | 3 |  |  |
+
+***Regaining Charges.*** The staff regains 1d6 + 4 expended charges daily at dawn. If you expend the last charge, roll 1d20. On a 1, the staff crumbles into cinders and is destroyed.

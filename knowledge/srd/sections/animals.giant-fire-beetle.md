@@ -1,0 +1,42 @@
+---
+id: srd521:sec.animals.giant-fire-beetle
+title: "Giant Fire Beetle"
+heading_path: ["Animals", "Giant Fire Beetle"]
+pdf_page_start: 351
+pdf_page_end: 351
+source: SRD_CC_v5.2.1.pdf
+sha256: 8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87
+license: CC-BY-4.0
+---
+
+# Giant Fire Beetle
+
+*Small Beast, Unaligned*
+
+**AC** 13 **Initiative** +0 (10)
+
+**HP** 4 (1d6 + 1)
+
+**Speed** 30 ft., Climb 30 ft.
+
+MOD SAVE MOD SAVE MOD SAVE
+
+Str 8 −1 −1 Dex 10 +0 +0 Con 12 +1 +1
+
+Int 1 −5 −5 Wis 7 −2 −2 Cha 3 −4 −4
+
+**Resistances** Fire
+
+**Senses** Blindsight 30 ft.; Passive Perception 8
+
+**Languages** None
+
+**CR** 0 (XP 10; PB +2)
+
+**Traits**
+
+***Illumination.*** The beetle sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.
+
+**Actions**
+
+***Bite.*** *Melee Attack Roll:* +1, reach 5 ft. *Hit:* 1 Fire damage.

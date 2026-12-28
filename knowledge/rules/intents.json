@@ -1,0 +1,518 @@
+{
+ "_comment": "Closed vocabularies for rule-card routing. The interpreter classifies player input into these intents; the engine supplies scene tags. Add an id here before using it in a card or in routing.json.",
+ "intents": [
+  {
+   "id": "ambush",
+   "description": "Start a fight from hiding or lie in wait"
+  },
+  {
+   "id": "ask_rule",
+   "description": "The player asks how a rule works (question-shaped; answered by text search, not routing)"
+  },
+  {
+   "id": "attack_improvised",
+   "description": "Attack with an object that is not a weapon, or a weapon used the wrong way"
+  },
+  {
+   "id": "attack_melee",
+   "description": "Attack with a melee weapon"
+  },
+  {
+   "id": "attack_ranged",
+   "description": "Attack with a ranged or thrown weapon, or a ranged spell attack"
+  },
+  {
+   "id": "attack_unarmed",
+   "description": "Punch, kick or otherwise strike with the body"
+  },
+  {
+   "id": "attune_item",
+   "description": "Attune to a magic item"
+  },
+  {
+   "id": "balance",
+   "description": "Keep footing or perform an acrobatic manoeuvre"
+  },
+  {
+   "id": "bargain",
+   "description": "Buy, sell, haggle, hire or pay for a service"
+  },
+  {
+   "id": "break_object",
+   "description": "Damage or destroy an object"
+  },
+  {
+   "id": "build_encounter",
+   "description": "DM-side: size a combat encounter or run monsters"
+  },
+  {
+   "id": "carry_lift",
+   "description": "Carry, lift, drag or push a heavy load"
+  },
+  {
+   "id": "cast_ritual",
+   "description": "Cast a spell as a ritual"
+  },
+  {
+   "id": "cast_spell",
+   "description": "Cast a spell"
+  },
+  {
+   "id": "climb",
+   "description": "Climb a wall, cliff, rope or other surface"
+  },
+  {
+   "id": "communicate",
+   "description": "Speak, shout, signal or gesture, especially mid-combat"
+  },
+  {
+   "id": "craft_item",
+   "description": "Make an item, brew a potion or scribe a scroll"
+  },
+  {
+   "id": "crawl",
+   "description": "Crawl, drop prone or stand up"
+  },
+  {
+   "id": "dash",
+   "description": "Move faster for a turn; run; chase or flee"
+  },
+  {
+   "id": "deceive",
+   "description": "Lie to or mislead a creature"
+  },
+  {
+   "id": "detect_trap",
+   "description": "Look for or notice a trap"
+  },
+  {
+   "id": "disarm_trap",
+   "description": "Disable or bypass a trap"
+  },
+  {
+   "id": "disengage",
+   "description": "Withdraw from melee without being struck"
+  },
+  {
+   "id": "disguise",
+   "description": "Assume or see through a disguise"
+  },
+  {
+   "id": "dodge",
+   "description": "Concentrate on avoiding attacks"
+  },
+  {
+   "id": "drink_potion",
+   "description": "Drink or administer a potion"
+  },
+  {
+   "id": "escape_bonds",
+   "description": "Get out of ropes, manacles, chains or a net"
+  },
+  {
+   "id": "escape_grapple",
+   "description": "Break free of a grapple"
+  },
+  {
+   "id": "fall",
+   "description": "A creature falls or is about to fall"
+  },
+  {
+   "id": "fly",
+   "description": "Fly or hover"
+  },
+  {
+   "id": "forage",
+   "description": "Find food and water in the wild"
+  },
+  {
+   "id": "force_door",
+   "description": "Force open a stuck, barred or locked door or container"
+  },
+  {
+   "id": "forge",
+   "description": "Forge a document, handwriting or a seal"
+  },
+  {
+   "id": "grapple",
+   "description": "Grab and hold a creature"
+  },
+  {
+   "id": "handle_animal",
+   "description": "Calm, coax, train or control an animal"
+  },
+  {
+   "id": "heal",
+   "description": "Restore hit points or treat wounds"
+  },
+  {
+   "id": "help_ally",
+   "description": "Assist another creature’s check or attack"
+  },
+  {
+   "id": "hide",
+   "description": "Take cover and become hidden"
+  },
+  {
+   "id": "hold_breath",
+   "description": "Hold breath; drowning, choking, smoke"
+  },
+  {
+   "id": "identify_magic",
+   "description": "Work out what a spell or magic item is or does"
+  },
+  {
+   "id": "improvised_stunt",
+   "description": "A creative action no specific rule covers (swing from the chandelier, throw sand, topple a statue)"
+  },
+  {
+   "id": "intimidate",
+   "description": "Threaten or frighten a creature into compliance"
+  },
+  {
+   "id": "investigate",
+   "description": "Examine a clue, mechanism, text or scene and reason about it"
+  },
+  {
+   "id": "jump",
+   "description": "Jump across or over something"
+  },
+  {
+   "id": "knock_out",
+   "description": "Subdue a creature without killing it"
+  },
+  {
+   "id": "light_source",
+   "description": "Light, carry or put out a light; see in the dark"
+  },
+  {
+   "id": "mount",
+   "description": "Mount, ride or dismount an animal"
+  },
+  {
+   "id": "navigate",
+   "description": "Find the way overland; avoid getting lost"
+  },
+  {
+   "id": "opportunity_attack",
+   "description": "Strike a creature leaving reach"
+  },
+  {
+   "id": "perceive",
+   "description": "Notice something with the senses; keep watch; listen"
+  },
+  {
+   "id": "perform",
+   "description": "Entertain: music, acting, storytelling, dance"
+  },
+  {
+   "id": "persuade",
+   "description": "Honestly convince, request, negotiate or plead"
+  },
+  {
+   "id": "pick_lock",
+   "description": "Open a lock without its key"
+  },
+  {
+   "id": "read_person",
+   "description": "Judge a creature’s mood, honesty or intentions"
+  },
+  {
+   "id": "ready_action",
+   "description": "Prepare an action for a trigger; hold an action"
+  },
+  {
+   "id": "recall_lore",
+   "description": "Remember or know something about the world, creatures, magic, history or religion"
+  },
+  {
+   "id": "rest",
+   "description": "Take a short or long rest; sleep; make camp"
+  },
+  {
+   "id": "restrain_creature",
+   "description": "Tie up, manacle, net or pin a creature"
+  },
+  {
+   "id": "search",
+   "description": "Search an area, body or container for something hidden"
+  },
+  {
+   "id": "set_fire",
+   "description": "Set something or someone alight; put a fire out"
+  },
+  {
+   "id": "shove",
+   "description": "Push a creature away or knock it down"
+  },
+  {
+   "id": "sneak_past",
+   "description": "Move unseen past creatures"
+  },
+  {
+   "id": "squeeze",
+   "description": "Fit through a tight opening"
+  },
+  {
+   "id": "stabilize",
+   "description": "Stop a dying creature from dying"
+  },
+  {
+   "id": "steal",
+   "description": "Pick a pocket, palm an object, plant something"
+  },
+  {
+   "id": "swim",
+   "description": "Swim or move through water"
+  },
+  {
+   "id": "throw_object",
+   "description": "Throw a weapon, flask, net or other object"
+  },
+  {
+   "id": "track",
+   "description": "Follow tracks or a trail"
+  },
+  {
+   "id": "travel",
+   "description": "Overland travel between places"
+  },
+  {
+   "id": "two_weapon_attack",
+   "description": "Attack with a weapon in each hand"
+  },
+  {
+   "id": "use_magic_item",
+   "description": "Activate a magic item, wand, scroll or command word"
+  },
+  {
+   "id": "use_object",
+   "description": "Use, operate or interact with an ordinary object or mechanism"
+  },
+  {
+   "id": "use_poison",
+   "description": "Apply, administer, harvest or buy poison"
+  },
+  {
+   "id": "use_tool",
+   "description": "Use a tool or kit for its trade"
+  }
+ ],
+ "scene_tags": [
+  {
+   "id": "at_zero_hp",
+   "kind": "situation",
+   "description": "A character is at 0 Hit Points"
+  },
+  {
+   "id": "behind_cover",
+   "kind": "situation",
+   "description": "The target has cover"
+  },
+  {
+   "id": "blinded",
+   "kind": "condition",
+   "description": "The actor or target has the Blinded condition"
+  },
+  {
+   "id": "burning",
+   "kind": "situation",
+   "description": "A creature or object is on fire"
+  },
+  {
+   "id": "charmed",
+   "kind": "condition",
+   "description": "The actor or target has the Charmed condition"
+  },
+  {
+   "id": "combat_start",
+   "kind": "situation",
+   "description": "Combat is about to begin"
+  },
+  {
+   "id": "concentrating",
+   "kind": "situation",
+   "description": "The actor or target is concentrating on a spell"
+  },
+  {
+   "id": "dark",
+   "kind": "situation",
+   "description": "The actor or target is in Darkness"
+  },
+  {
+   "id": "deafened",
+   "kind": "condition",
+   "description": "The actor or target has the Deafened condition"
+  },
+  {
+   "id": "difficult_terrain",
+   "kind": "situation",
+   "description": "The path crosses Difficult Terrain"
+  },
+  {
+   "id": "dim_light",
+   "kind": "situation",
+   "description": "Dim Light"
+  },
+  {
+   "id": "exhaustion",
+   "kind": "condition",
+   "description": "The actor or target has the Exhaustion condition"
+  },
+  {
+   "id": "exploration",
+   "kind": "mode",
+   "description": "Exploring a location outside combat"
+  },
+  {
+   "id": "extreme_cold",
+   "kind": "situation",
+   "description": "0 °F or colder, or frigid water"
+  },
+  {
+   "id": "extreme_heat",
+   "kind": "situation",
+   "description": "100 °F or hotter"
+  },
+  {
+   "id": "falling",
+   "kind": "situation",
+   "description": "A creature is falling"
+  },
+  {
+   "id": "friendly_npc",
+   "kind": "situation",
+   "description": "The NPC addressed is Friendly"
+  },
+  {
+   "id": "frightened",
+   "kind": "condition",
+   "description": "The actor or target has the Frightened condition"
+  },
+  {
+   "id": "grappled",
+   "kind": "condition",
+   "description": "The actor or target has the Grappled condition"
+  },
+  {
+   "id": "heavy_precipitation",
+   "kind": "situation",
+   "description": "Heavy rain or snowfall"
+  },
+  {
+   "id": "hidden",
+   "kind": "situation",
+   "description": "The actor is hidden"
+  },
+  {
+   "id": "hostile_npc",
+   "kind": "situation",
+   "description": "The NPC addressed is Hostile"
+  },
+  {
+   "id": "ice",
+   "kind": "situation",
+   "description": "Slippery or thin ice"
+  },
+  {
+   "id": "in_combat",
+   "kind": "mode",
+   "description": "Initiative order is running"
+  },
+  {
+   "id": "incapacitated",
+   "kind": "condition",
+   "description": "The actor or target has the Incapacitated condition"
+  },
+  {
+   "id": "invisible",
+   "kind": "condition",
+   "description": "The actor or target has the Invisible condition"
+  },
+  {
+   "id": "mounted",
+   "kind": "situation",
+   "description": "The actor is riding"
+  },
+  {
+   "id": "obscured",
+   "kind": "situation",
+   "description": "Fog, smoke, foliage or similar obscurement"
+  },
+  {
+   "id": "paralyzed",
+   "kind": "condition",
+   "description": "The actor or target has the Paralyzed condition"
+  },
+  {
+   "id": "petrified",
+   "kind": "condition",
+   "description": "The actor or target has the Petrified condition"
+  },
+  {
+   "id": "poisoned",
+   "kind": "condition",
+   "description": "The actor or target has the Poisoned condition"
+  },
+  {
+   "id": "prone",
+   "kind": "condition",
+   "description": "The actor or target has the Prone condition"
+  },
+  {
+   "id": "resting",
+   "kind": "situation",
+   "description": "The party is resting"
+  },
+  {
+   "id": "restrained",
+   "kind": "condition",
+   "description": "The actor or target has the Restrained condition"
+  },
+  {
+   "id": "social",
+   "kind": "mode",
+   "description": "A conversation with an NPC is the focus"
+  },
+  {
+   "id": "strong_wind",
+   "kind": "situation",
+   "description": "Strong wind"
+  },
+  {
+   "id": "stunned",
+   "kind": "condition",
+   "description": "The actor or target has the Stunned condition"
+  },
+  {
+   "id": "surprised",
+   "kind": "situation",
+   "description": "A combatant was unaware combat was starting"
+  },
+  {
+   "id": "target_unseen",
+   "kind": "situation",
+   "description": "The attacker cannot see the target"
+  },
+  {
+   "id": "trap_present",
+   "kind": "situation",
+   "description": "A trap is in play"
+  },
+  {
+   "id": "travel",
+   "kind": "mode",
+   "description": "Overland journey"
+  },
+  {
+   "id": "unconscious",
+   "kind": "condition",
+   "description": "The actor or target has the Unconscious condition"
+  },
+  {
+   "id": "underwater",
+   "kind": "situation",
+   "description": "The action takes place underwater"
+  }
+ ]
+}

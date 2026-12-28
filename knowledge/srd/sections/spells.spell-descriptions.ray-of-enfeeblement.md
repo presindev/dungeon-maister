@@ -1,0 +1,26 @@
+---
+id: srd521:sec.spells.spell-descriptions.ray-of-enfeeblement
+title: "Ray of Enfeeblement"
+heading_path: ["Spells", "Spell Descriptions", "Ray of Enfeeblement"]
+pdf_page_start: 157
+pdf_page_end: 157
+source: SRD_CC_v5.2.1.pdf
+sha256: 8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87
+license: CC-BY-4.0
+---
+
+# Ray of Enfeeblement
+
+*Level 2 Necromancy (Warlock, Wizard)*
+
+**Casting Time:** Action
+
+**Range:** 60 feet
+
+**Components:** V, S
+
+**Duration:** Concentration, up to 1 minute
+
+A beam of enervating energy shoots from you toward a creature within range. The target must make a Constitution saving throw. On a successful save, the target has Disadvantage on the next attack roll it makes until the start of your next turn.
+
+On a failed save, the target has Disadvantage on Strength-based D20 Tests for the duration. During that time, it also subtracts 1d8 from all its damage rolls. The target repeats the save at the end of each of its turns, ending the spell on a success.

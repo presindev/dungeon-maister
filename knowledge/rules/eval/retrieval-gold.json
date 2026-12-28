@@ -1,0 +1,447 @@
+{
+ "_comment": "Builder-authored retrieval gold for the questions in evals/rules-questions-research.json. The questions are community-sourced (see that file); the intents, scene tags and gold card ids here were assigned by the builder of the rules knowledge base, not by an expert. gold_cards = cards whose text supports the reference answer. gold_sections = SRD sections needed when no card covers the rule. Dev gold was written while tuning; heldout gold was written after the retriever was frozen.",
+ "provenance": "builder-authored 2026-12-28; not expert-reviewed",
+ "questions_file": "evals/rules-questions-research.json",
+ "cases": [
+  {
+   "question_id": "rq-001",
+   "split": "dev",
+   "intents": [
+    "hide"
+   ],
+   "scene_tags": [],
+   "gold_cards": [
+    "srd521:action.hide",
+    "srd521:core.passive-perception"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-003",
+   "split": "dev",
+   "intents": [
+    "hide"
+   ],
+   "scene_tags": [
+    "hidden"
+   ],
+   "gold_cards": [
+    "srd521:action.hide",
+    "srd521:explore.special-senses"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-004",
+   "split": "dev",
+   "intents": [
+    "hide",
+    "attack_melee"
+   ],
+   "scene_tags": [
+    "hidden"
+   ],
+   "gold_cards": [
+    "srd521:action.hide",
+    "srd521:combat.unseen-attackers"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-006",
+   "split": "dev",
+   "intents": [
+    "perceive"
+   ],
+   "scene_tags": [
+    "dark"
+   ],
+   "gold_cards": [
+    "srd521:explore.special-senses",
+    "srd521:explore.obscured-areas"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-007",
+   "split": "dev",
+   "intents": [
+    "two_weapon_attack"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:combat.two-weapon-fighting",
+    "srd521:action.attack"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-008",
+   "split": "dev",
+   "intents": [
+    "opportunity_attack",
+    "grapple"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:combat.opportunity-attacks",
+    "srd521:combat.unarmed-strike"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-010",
+   "split": "dev",
+   "intents": [
+    "opportunity_attack"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:combat.opportunity-attacks",
+    "srd521:combat.weapon-mastery"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-012",
+   "split": "dev",
+   "intents": [
+    "cast_spell"
+   ],
+   "scene_tags": [
+    "concentrating"
+   ],
+   "gold_cards": [
+    "srd521:magic.concentration",
+    "srd521:combat.temporary-hit-points"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-013",
+   "split": "dev",
+   "intents": [
+    "cast_spell"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:magic.casting-time"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-015",
+   "split": "dev",
+   "intents": [
+    "ready_action",
+    "cast_spell"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:action.ready",
+    "srd521:magic.concentration"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-016",
+   "split": "dev",
+   "intents": [
+    "ready_action"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:action.ready",
+    "srd521:action.bonus-actions"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-017",
+   "split": "dev",
+   "intents": [
+    "ambush"
+   ],
+   "scene_tags": [
+    "combat_start",
+    "surprised"
+   ],
+   "gold_cards": [
+    "srd521:combat.surprise"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-019",
+   "split": "dev",
+   "intents": [],
+   "scene_tags": [
+    "at_zero_hp"
+   ],
+   "gold_cards": [
+    "srd521:combat.death-saving-throws"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-020",
+   "split": "dev",
+   "intents": [
+    "rest",
+    "cast_spell"
+   ],
+   "scene_tags": [
+    "resting"
+   ],
+   "gold_cards": [
+    "srd521:explore.long-rest"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-022",
+   "split": "dev",
+   "intents": [
+    "cast_spell"
+   ],
+   "scene_tags": [
+    "obscured"
+   ],
+   "gold_cards": [
+    "srd521:magic.targets",
+    "srd521:magic.areas-of-effect"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-023",
+   "split": "dev",
+   "intents": [
+    "attack_ranged"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:combat.cover",
+    "srd521:combat.ranged-attacks"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-024",
+   "split": "dev",
+   "intents": [
+    "opportunity_attack"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [],
+   "gold_sections": [
+    "srd521:sec.classes.rogue"
+   ]
+  },
+  {
+   "question_id": "rq-026",
+   "split": "dev",
+   "intents": [
+    "cast_spell"
+   ],
+   "scene_tags": [],
+   "gold_cards": [
+    "srd521:core.saving-throws"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-027",
+   "split": "dev",
+   "intents": [],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:combat.resistance-vulnerability",
+    "srd521:combat.saves-and-damage"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-030",
+   "split": "dev",
+   "intents": [
+    "persuade"
+   ],
+   "scene_tags": [
+    "social"
+   ],
+   "gold_cards": [
+    "srd521:action.influence",
+    "srd521:social.attitudes"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-002",
+   "split": "heldout",
+   "intents": [],
+   "scene_tags": [
+    "invisible"
+   ],
+   "gold_cards": [
+    "srd521:cond.invisible",
+    "srd521:combat.unseen-attackers"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-005",
+   "split": "heldout",
+   "intents": [
+    "two_weapon_attack"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:combat.two-weapon-fighting",
+    "srd521:combat.weapon-mastery"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-009",
+   "split": "heldout",
+   "intents": [
+    "grapple",
+    "shove"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:combat.unarmed-strike",
+    "srd521:combat.grappling",
+    "srd521:combat.shoving"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-011",
+   "split": "heldout",
+   "intents": [
+    "opportunity_attack",
+    "cast_spell"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:combat.opportunity-attacks",
+    "srd521:move.teleportation"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-014",
+   "split": "heldout",
+   "intents": [
+    "cast_spell"
+   ],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:magic.casting-time",
+    "srd521:action.reactions"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-018",
+   "split": "heldout",
+   "intents": [
+    "ambush"
+   ],
+   "scene_tags": [
+    "combat_start",
+    "surprised"
+   ],
+   "gold_cards": [
+    "srd521:combat.surprise",
+    "srd521:combat.initiative"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-021",
+   "split": "heldout",
+   "intents": [
+    "rest"
+   ],
+   "scene_tags": [
+    "at_zero_hp"
+   ],
+   "gold_cards": [
+    "srd521:explore.short-rest",
+    "srd521:combat.stabilizing"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-025",
+   "split": "heldout",
+   "intents": [
+    "pick_lock"
+   ],
+   "scene_tags": [],
+   "gold_cards": [
+    "srd521:equip.tools",
+    "srd521:explore.locks-and-bonds"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-028",
+   "split": "heldout",
+   "intents": [],
+   "scene_tags": [
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:combat.dropping-to-zero"
+   ],
+   "gold_sections": []
+  },
+  {
+   "question_id": "rq-029",
+   "split": "heldout",
+   "intents": [
+    "opportunity_attack",
+    "mount"
+   ],
+   "scene_tags": [
+    "mounted",
+    "in_combat"
+   ],
+   "gold_cards": [
+    "srd521:combat.mounted-combat",
+    "srd521:combat.opportunity-attacks"
+   ],
+   "gold_sections": []
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+---
+id: srd521:sec.playing-the-game.proficiency.the-bonus-doesnt-stack
+title: "The Bonus Doesn’t Stack"
+heading_path: ["Playing the Game", "Proficiency", "The Bonus Doesn’t Stack"]
+pdf_page_start: 8
+pdf_page_end: 8
+source: SRD_CC_v5.2.1.pdf
+sha256: 8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87
+license: CC-BY-4.0
+---
+
+# The Bonus Doesn’t Stack
+
+Your Proficiency Bonus can’t be added to a die roll or another number more than once. For example, if a rule allows you to make a Charisma (Deception or Persuasion) check, you add your Proficiency Bonus if you’re proficient in either skill, but you don’t add it twice if you’re proficient in both skills.
+
+Occasionally, a Proficiency Bonus might be multiplied or divided (doubled or halved, for example) before being added. For example, the Expertise feature (see “Rules Glossary”) doubles the Proficiency Bonus for certain ability checks. Whenever the bonus is used, it can be multiplied only once and divided only once.

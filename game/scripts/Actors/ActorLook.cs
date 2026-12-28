@@ -1,0 +1,433 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using Godot;
+
+namespace DmGame.Actors;
+
+public enum BodyType { Male, Female }
+
+/// <summary>How the whole figure is shaded.</summary>
+public enum LookVariant
+{
+    Normal,
+    /// <summary>Dark translucent fresnel body (shadow, ghoul-as-shade, spectre).</summary>
+    Ghost,
+    /// <summary>No skin, everything metal, glowing eyes (animated armor).</summary>
+    HollowArmor,
+}
+
+/// <summary>
+/// Pure data describing a humanoid's appearance. Serialisable (<see cref="ToText"/> / <see cref="FromText"/>),
+/// hashable (<see cref="StableHash"/>) and deterministic from a seed (<see cref="Archetypes.FromSeed"/>).
+/// Colours are sRGB.
+/// </summary>
+public sealed record ActorLook
+{
+    public string Archetype { get; init; } = "commoner";
+    public BodyType Body { get; init; } = BodyType.Male;
+    public Color Skin { get; init; } = new(0.76f, 0.50f, 0.37f);
+    /// <summary>"" (bald) | Long | Buns | Buzzed | BuzzedFemale | SimpleParted</summary>
+    public string Hair { get; init; } = "SimpleParted";
+    public bool Beard { get; init; }
+    public Color HairColor { get; init; } = new(0.25f, 0.16f, 0.10f);
+    public Color EyeGlow { get; init; } = new(0, 0, 0);
+    public float EyeGlowEnergy { get; init; }
+
+    // Outfit slots: "" (bare) | "Peasant" | "Ranger"
+    public string Torso { get; init; } = "Peasant";
+    public string Arms { get; init; } = "Peasant";
+    public string Legs { get; init; } = "Peasant";
+    public string Feet { get; init; } = "Peasant";
+    public bool Hood { get; init; }
+    public bool Pauldrons { get; init; }
+    public bool Bracers { get; init; }
+    public bool Belts { get; init; }
+    public bool Kneepads { get; init; }
+
+    // Palette
+    public Color Cloth { get; init; } = new(0.45f, 0.42f, 0.32f);
+    public Color Cloth2 { get; init; } = new(0.3f, 0.25f, 0.2f);
+    public Color Leather { get; init; } = new(0.30f, 0.19f, 0.11f);
+    public Color Metal { get; init; } = new(0.72f, 0.74f, 0.78f);
+    /// <summary>Slots rendered as metal plate: any of "torso","arms","legs","feet".</summary>
+    public string ArmoredSlots { get; init; } = "";
+    public float Grime { get; init; }
+
+    public string MainHand { get; init; } = "";
+    public string OffHand { get; init; } = "";
+
+    // Proportions. Scale sets leg length/overall size; the rest are relative to it.
+    public float Scale { get; init; } = 1f;
+    public float Head { get; init; } = 1f;
+    public float TorsoWidth { get; init; } = 1f;
+    public float TorsoHeight { get; init; } = 1f;
+    public float TorsoDepth { get; init; } = 1f;
+    public float ArmLength { get; init; } = 1f;
+    public float LimbThickness { get; init; } = 1f;
+    public float HandSize { get; init; } = 1f;
+
+    /// <summary>Comma list of procedural add-ons, see <see cref="AddOns"/>: ears_goblin, ears_long, tusks, nose_long,
+    /// snout, tail, horns, wizard_hat, robe, tabard, apron, cape, helmet1..3, shoulderpads, holy_symbol, crown, mask.</summary>
+    public string AddOns { get; init; } = "";
+    public LookVariant Variant { get; init; } = LookVariant.Normal;
+    /// <summary>Animation flavour: "human" | "zombie".</summary>
+    public string Gait { get; init; } = "human";
+    /// <summary>Two-handed main weapon (affects attack clip choice).</summary>
+    public bool TwoHanded { get; init; }
+
+    public bool HasAddOn(string id) => AddOns.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(id);
+    public bool IsArmored(string slot) => ArmoredSlots.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(slot);
+
+    static string Hex(Color c) => c.ToHtml(false);
+
+    /// <summary>Line-based "key=value" text; stable across runs and versions that only add fields.</summary>
+    public string ToText()
+    {
+        var inv = CultureInfo.InvariantCulture;
+        var sb = new StringBuilder();
+        void A(string k, string v) => sb.Append(k).Append('=').Append(v).Append('\n');
+        void F(string k, float v) => A(k, v.ToString("0.###", inv));
+        A("archetype", Archetype); A("body", Body.ToString()); A("skin", Hex(Skin)); A("hair", Hair); A("beard", Beard ? "1" : "0");
+        A("hairColor", Hex(HairColor)); A("eyeGlow", Hex(EyeGlow)); F("eyeGlowEnergy", EyeGlowEnergy);
+        A("torso", Torso); A("arms", Arms); A("legs", Legs); A("feet", Feet);
+        A("hood", Hood ? "1" : "0"); A("pauldrons", Pauldrons ? "1" : "0"); A("bracers", Bracers ? "1" : "0"); A("belts", Belts ? "1" : "0"); A("kneepads", Kneepads ? "1" : "0");
+        A("cloth", Hex(Cloth)); A("cloth2", Hex(Cloth2)); A("leather", Hex(Leather)); A("metal", Hex(Metal)); A("armored", ArmoredSlots); F("grime", Grime);
+        A("mainHand", MainHand); A("offHand", OffHand);
+        F("scale", Scale); F("head", Head); F("torsoW", TorsoWidth); F("torsoH", TorsoHeight); F("torsoD", TorsoDepth); F("armLen", ArmLength); F("limbThick", LimbThickness); F("hand", HandSize);
+        A("addOns", AddOns); A("variant", Variant.ToString()); A("gait", Gait); A("twoHanded", TwoHanded ? "1" : "0");
+        return sb.ToString();
+    }
+
+    public static ActorLook FromText(string text)
+    {
+        var d = new Dictionary<string, string>();
+        foreach (var line in text.Split('\n'))
+        {
+            int i = line.IndexOf('=');
+            if (i > 0) d[line[..i].Trim()] = line[(i + 1)..].Trim();
+        }
+        var def = new ActorLook();
+        var inv = CultureInfo.InvariantCulture;
+        string S(string k, string dv) => d.TryGetValue(k, out var v) ? v : dv;
+        bool B(string k, bool dv) => d.TryGetValue(k, out var v) ? v == "1" : dv;
+        float F(string k, float dv) => d.TryGetValue(k, out var v) && float.TryParse(v, NumberStyles.Float, inv, out var f) ? f : dv;
+        Color C(string k, Color dv) => d.TryGetValue(k, out var v) && v.Length >= 6 ? new Color(v) : dv;
+        return new ActorLook
+        {
+            Archetype = S("archetype", def.Archetype), Body = Enum.TryParse<BodyType>(S("body", "Male"), out var b) ? b : BodyType.Male,
+            Skin = C("skin", def.Skin), Hair = S("hair", def.Hair), Beard = B("beard", false), HairColor = C("hairColor", def.HairColor),
+            EyeGlow = C("eyeGlow", def.EyeGlow), EyeGlowEnergy = F("eyeGlowEnergy", 0),
+            Torso = S("torso", def.Torso), Arms = S("arms", def.Arms), Legs = S("legs", def.Legs), Feet = S("feet", def.Feet),
+            Hood = B("hood", false), Pauldrons = B("pauldrons", false), Bracers = B("bracers", false), Belts = B("belts", false), Kneepads = B("kneepads", false),
+            Cloth = C("cloth", def.Cloth), Cloth2 = C("cloth2", def.Cloth2), Leather = C("leather", def.Leather), Metal = C("metal", def.Metal),
+            ArmoredSlots = S("armored", ""), Grime = F("grime", 0), MainHand = S("mainHand", ""), OffHand = S("offHand", ""),
+            Scale = F("scale", 1), Head = F("head", 1), TorsoWidth = F("torsoW", 1), TorsoHeight = F("torsoH", 1), TorsoDepth = F("torsoD", 1),
+            ArmLength = F("armLen", 1), LimbThickness = F("limbThick", 1), HandSize = F("hand", 1),
+            AddOns = S("addOns", ""), Variant = Enum.TryParse<LookVariant>(S("variant", "Normal"), out var v2) ? v2 : LookVariant.Normal,
+            Gait = S("gait", "human"), TwoHanded = B("twoHanded", false),
+        };
+    }
+
+    /// <summary>FNV-1a over <see cref="ToText"/>; identical looks share caches (materials, portraits).</summary>
+    public ulong StableHash()
+    {
+        ulong h = 14695981039346656037UL;
+        foreach (char ch in ToText()) { h ^= ch; h *= 1099511628211UL; }
+        return h;
+    }
+}
+
+/// <summary>Small deterministic generator (SplitMix64) so looks never depend on engine RNG state.</summary>
+public struct LookRng
+{
+    ulong _s;
+    public LookRng(ulong seed) { _s = seed; }
+    public ulong Next()
+    {
+        ulong z = _s += 0x9E3779B97F4A7C15UL;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+        return z ^ (z >> 31);
+    }
+    public float F() => (Next() >> 40) / (float)(1 << 24);
+    public float Range(float a, float b) => a + (b - a) * F();
+    public int Int(int n) => (int)(Next() % (ulong)n);
+    public bool Chance(float p) => F() < p;
+    public T Pick<T>(params T[] items) => items[Int(items.Length)];
+}
+
+/// <summary>Deterministic look generators per archetype.</summary>
+public static class Archetypes
+{
+    public static readonly string[] PlayerClasses = { "fighter", "rogue", "wizard", "cleric" };
+    public static readonly string[] Townsfolk = { "commoner", "villager", "guard", "noble", "merchant", "innkeeper", "priest" };
+    public static readonly string[] Hostiles = { "bandit", "cultist", "zombie", "goblin", "kobold", "hobgoblin", "bugbear", "orc", "ogre", "ghoul", "shadow", "animated_armor" };
+    public static IEnumerable<string> All => PlayerClasses.Concat(Townsfolk).Concat(Hostiles);
+
+    static Color C(string hex) => new(hex);
+
+    static readonly Color[] SkinTones =
+    {
+        C("f1c9a5"), C("e4b48c"), C("d49d74"), C("c68a5e"), C("b0764c"), C("94603c"), C("75472b"), C("593521"), C("e8bfa0"), C("cfa27e"),
+    };
+    static readonly Color[] HairTones = { C("1b1512"), C("2e1f16"), C("4a2f1c"), C("6b4423"), C("8a5a2b"), C("b38a4a"), C("d9b56c"), C("7a2e16"), C("a2401c"), C("8c8c8c"), C("b8b8b0") };
+    static readonly Color[] PeasantCloth = { C("b9ae8f"), C("a39a7c"), C("8c9a78"), C("7f93a3"), C("a88a6a"), C("b08f8f"), C("9a8fa6"), C("c9c2a8"), C("8fa39a"), C("ad9c63") };
+    static readonly Color[] PeasantDark = { C("4a3524"), C("3b3a2c"), C("2f3b3a"), C("4b2f2a"), C("3a3246"), C("54432a"), C("2e3a28") };
+    static readonly Color[] Leathers = { C("5a3a22"), C("4a2f1c"), C("6b4a2c"), C("3a2618"), C("70502f") };
+
+    static ulong Mix(ulong seed, string s)
+    {
+        ulong h = seed ^ 0xCBF29CE484222325UL;
+        foreach (char ch in s) { h ^= ch; h *= 1099511628211UL; }
+        return h;
+    }
+
+    static ActorLook Human(ref LookRng r, string archetype, BodyType? force = null)
+    {
+        var body = force ?? (r.Chance(0.5f) ? BodyType.Male : BodyType.Female);
+        string hair = body == BodyType.Male
+            ? r.Pick("SimpleParted", "SimpleParted", "Buzzed", "Long", "", "Buzzed")
+            : r.Pick("Long", "Long", "Buns", "Buns", "SimpleParted", "BuzzedFemale");
+        return new ActorLook
+        {
+            Archetype = archetype, Body = body, Skin = r.Pick(SkinTones), Hair = hair,
+            Beard = body == BodyType.Male && r.Chance(0.4f), HairColor = r.Pick(HairTones),
+            Cloth = r.Pick(PeasantCloth), Cloth2 = r.Pick(PeasantDark), Leather = r.Pick(Leathers),
+            Scale = r.Range(0.96f, 1.04f), TorsoWidth = r.Range(0.96f, 1.06f), Head = r.Range(0.98f, 1.03f),
+        };
+    }
+
+    /// <summary>Deterministic look for an archetype. Unknown archetypes fall back to a commoner.</summary>
+    public static ActorLook FromSeed(ulong seed, string archetype)
+    {
+        archetype = archetype.ToLowerInvariant();
+        var r = new LookRng(Mix(seed, archetype));
+        switch (archetype)
+        {
+            case "fighter":
+            {
+                var l = Human(ref r, archetype);
+                return l with
+                {
+                    Torso = "Ranger", Arms = "Ranger", Legs = "Ranger", Feet = "Ranger", Pauldrons = true, Bracers = true, Belts = true, Kneepads = true,
+                    ArmoredSlots = "torso,arms,feet", Metal = r.Pick(C("c4c8d0"), C("b8bcc4"), C("a9b1bd")), Cloth = r.Pick(C("8c1f1f"), C("1f3f8c"), C("246b3a")), Cloth2 = C("2b2b33"),
+                    Leather = C("3a2a1e"), MainHand = r.Pick("sword", "sword", "sword_big", "axe"), OffHand = r.Pick("shield_heater", "shield_heater2"),
+                    AddOns = "shoulderpads,cape" + (r.Chance(0.5f) ? ",helmet" + (1 + r.Int(3)) : ""), TorsoWidth = 1.08f, Scale = r.Range(1.0f, 1.06f),
+                    Hair = l.Body == BodyType.Male ? r.Pick("Buzzed", "SimpleParted") : r.Pick("Buns", "BuzzedFemale"),
+                };
+            }
+            case "rogue":
+            {
+                var l = Human(ref r, archetype);
+                return l with
+                {
+                    Torso = "Ranger", Arms = "Ranger", Legs = "Ranger", Feet = "Ranger", Hood = true, Bracers = true, Belts = true,
+                    Cloth = r.Pick(C("23262e"), C("2a2433"), C("1f2a2a")), Cloth2 = C("15161a"), Leather = C("2a1d16"), Metal = C("6c7078"),
+                    MainHand = "dagger", OffHand = "dagger2", AddOns = r.Chance(0.5f) ? "mask" : "", Scale = r.Range(0.95f, 1.0f), TorsoWidth = 0.97f, Beard = false,
+                };
+            }
+            case "wizard":
+            {
+                var l = Human(ref r, archetype);
+                var robe = r.Pick(C("2a2f7a"), C("3b2473"), C("1f4a80"), C("4a1f6b"));
+                return l with
+                {
+                    Torso = "Ranger", Arms = "Ranger", Legs = "Peasant", Feet = "Peasant", Belts = true,
+                    Cloth = robe, Cloth2 = robe.Darkened(0.35f), Leather = C("4a3a2a"), Metal = C("d8b45a"),
+                    MainHand = r.Pick("staff", "staff_b"), OffHand = "", AddOns = "robe,wizard_hat", TwoHanded = false,
+                    Hair = l.Body == BodyType.Male ? r.Pick("Long", "SimpleParted") : "Long", Beard = l.Body == BodyType.Male && r.Chance(0.7f),
+                    HairColor = r.Chance(0.4f) ? C("b8b8b0") : l.HairColor, TorsoWidth = 0.96f,
+                };
+            }
+            case "cleric":
+            {
+                var l = Human(ref r, archetype);
+                return l with
+                {
+                    Torso = "Ranger", Arms = "Ranger", Legs = "Ranger", Feet = "Ranger", Pauldrons = true, Bracers = true,
+                    ArmoredSlots = "arms,feet", Cloth = C("e6dfc8"), Cloth2 = C("b9a56a"), Leather = C("7a5a34"), Metal = r.Pick(C("d9c27a"), C("cfd3da")),
+                    MainHand = "mace", OffHand = "shield_round", AddOns = "tabard,holy_symbol,shoulderpads", TorsoWidth = 1.04f,
+                };
+            }
+            case "guard":
+            {
+                var l = Human(ref r, archetype);
+                return l with
+                {
+                    Torso = "Ranger", Arms = "Ranger", Legs = "Ranger", Feet = "Ranger", Bracers = true, Kneepads = true, Belts = true, ArmoredSlots = "torso",
+                    Cloth = C("7a2020"), Cloth2 = C("2b2b33"), Leather = C("4a3320"), Metal = C("9ea3ab"),
+                    MainHand = "spear", OffHand = "shield_round2", AddOns = "helmet" + (1 + r.Int(2)) + ",tabard", TwoHanded = false, TorsoWidth = 1.05f,
+                };
+            }
+            case "noble":
+            {
+                var l = Human(ref r, archetype);
+                var rich = r.Pick(C("6b1f4a"), C("1f4a6b"), C("7a1f1f"), C("2f6b3a"), C("4a2a7a"));
+                return l with
+                {
+                    Torso = "Ranger", Arms = "Peasant", Legs = "Peasant", Feet = "Ranger", Belts = true,
+                    Cloth = rich, Cloth2 = rich.Darkened(0.5f), Leather = C("2a1a12"), Metal = C("e0c060"),
+                    AddOns = "cape" + (r.Chance(0.35f) ? ",crown" : ""), Hair = l.Body == BodyType.Male ? r.Pick("Long", "SimpleParted") : r.Pick("Buns", "Long"),
+                };
+            }
+            case "merchant":
+            {
+                var l = Human(ref r, archetype);
+                return l with { Torso = "Peasant", Arms = "Peasant", Legs = "Peasant", Feet = "Ranger", Cloth = r.Pick(C("c9a04a"), C("a3584a"), C("5a8a7a")), Cloth2 = r.Pick(C("3a2a4a"), C("2a3a4a")), AddOns = "apron,pouch", TorsoWidth = 1.1f, TorsoDepth = 1.12f };
+            }
+            case "innkeeper":
+            {
+                var l = Human(ref r, archetype);
+                return l with { Torso = "Peasant", Arms = "Peasant", Legs = "Peasant", Feet = "Peasant", Cloth = C("d0c8b0"), Cloth2 = C("4a3524"), AddOns = "apron", MainHand = "mug", TorsoWidth = 1.14f, TorsoDepth = 1.18f, Beard = l.Body == BodyType.Male };
+            }
+            case "priest":
+            {
+                var l = Human(ref r, archetype);
+                return l with { Torso = "Peasant", Arms = "Peasant", Legs = "Peasant", Feet = "Peasant", Cloth = C("efe9d6"), Cloth2 = C("d8d0b4"), Leather = C("8a6a3a"), Metal = C("e0c060"), AddOns = "robe,tabard,holy_symbol", Hair = l.Body == BodyType.Male ? r.Pick("", "Buzzed") : "Buns" };
+            }
+            case "bandit":
+            {
+                var l = Human(ref r, archetype);
+                bool hood = r.Chance(0.5f);
+                return l with
+                {
+                    Torso = r.Pick("Ranger", "Peasant"), Arms = r.Pick("Ranger", "Peasant"), Legs = r.Pick("Ranger", "Peasant"), Feet = "Ranger", Hood = hood, Bracers = r.Chance(0.6f), Belts = true,
+                    Cloth = r.Pick(C("5a4a32"), C("4a3a3a"), C("3f4a3a"), C("5a3a2a")), Cloth2 = C("2a2420"), Leather = C("3a2618"), Metal = C("7c7c80"), Grime = 0.45f,
+                    MainHand = r.Pick("sword2", "axe_small", "club", "dagger"), OffHand = r.Chance(0.3f) ? "shield_wooden" : "", AddOns = r.Chance(0.6f) ? "mask" : "", Beard = l.Body == BodyType.Male && r.Chance(0.7f),
+                };
+            }
+            case "cultist":
+            {
+                var l = Human(ref r, archetype);
+                var robe = r.Pick(C("4a0f14"), C("2a0f2f"), C("1a1a1f"));
+                return l with
+                {
+                    Torso = "Ranger", Arms = "Ranger", Legs = "Peasant", Feet = "Peasant", Hood = true, Cloth = robe, Cloth2 = robe.Darkened(0.4f), Leather = C("1a1412"), Metal = C("a08040"),
+                    MainHand = r.Pick("dagger", "scythe", "dagger"), AddOns = "robe,amulet", Hair = "", Beard = false, EyeGlow = C("ff3020"), EyeGlowEnergy = r.Chance(0.5f) ? 1.5f : 0f,
+                };
+            }
+            case "zombie":
+            {
+                var l = Human(ref r, archetype);
+                return l with
+                {
+                    Skin = r.Pick(C("7f9a78"), C("8a9a86"), C("6f8a7a"), C("96a08a")), Torso = r.Pick("Peasant", "", "Peasant"), Arms = r.Pick("Peasant", ""), Legs = "Peasant", Feet = r.Pick("Peasant", ""),
+                    Cloth = C("8a8a70"), Cloth2 = C("5a5648"), Leather = C("2a2018"), Grime = 0.8f, Gait = "zombie", HairColor = C("3a3a32"), Hair = r.Pick("", "Buzzed", "Long"), Beard = false,
+                    EyeGlow = C("c8ff9a"), EyeGlowEnergy = 0.6f,
+                };
+            }
+            case "goblin":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                return l with
+                {
+                    Skin = r.Pick(C("8a9460"), C("7d8c5c"), C("949a66"), C("76885e")), Hair = "", Beard = false, Torso = r.Pick("Peasant", "Ranger"), Arms = "", Legs = "Peasant", Feet = "",
+                    Hood = r.Chance(0.25f), Cloth = r.Pick(C("5a4a32"), C("4a3a2a"), C("6a3a2a")), Cloth2 = C("2f2a22"), Leather = C("3a2a1a"), Metal = C("6a6a60"), Grime = 0.6f,
+                    Scale = r.Range(0.56f, 0.62f), Head = r.Range(1.5f, 1.62f), TorsoWidth = 1.12f, TorsoHeight = 1.0f, ArmLength = 1.14f, HandSize = 1.25f, LimbThickness = 1.1f,
+                    AddOns = "ears_goblin,nose_long", MainHand = r.Pick("dagger", "axe_small", "club", "sword2"), OffHand = r.Chance(0.4f) ? "shield_wooden" : "", EyeGlow = C("ffd040"), EyeGlowEnergy = 0.5f,
+                };
+            }
+            case "kobold":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                return l with
+                {
+                    Skin = r.Pick(C("a8552a"), C("9a4a2a"), C("b06a30"), C("8a3a2a")), Hair = "", Beard = false, Torso = "Peasant", Arms = "", Legs = "", Feet = "",
+                    Cloth = C("6a5a3a"), Cloth2 = C("3a3020"), Leather = C("3a2a1a"), Grime = 0.5f,
+                    Scale = r.Range(0.46f, 0.5f), Head = 1.45f, TorsoWidth = 1.0f, TorsoHeight = 1.05f, ArmLength = 1.05f, LimbThickness = 0.95f, HandSize = 1.2f,
+                    AddOns = "snout,tail,horns", MainHand = r.Pick("dagger", "spear_short"), EyeGlow = C("ffb020"), EyeGlowEnergy = 0.6f,
+                };
+            }
+            case "hobgoblin":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                return l with
+                {
+                    Skin = r.Pick(C("b5562a"), C("a84a30"), C("c0662a")), Hair = r.Pick("Buzzed", ""), HairColor = C("1b1512"), Beard = false,
+                    Torso = "Ranger", Arms = "Ranger", Legs = "Ranger", Feet = "Ranger", Pauldrons = true, Bracers = true, Kneepads = true, Belts = true, ArmoredSlots = "torso,arms",
+                    Cloth = C("5a1a1a"), Cloth2 = C("1f1f24"), Leather = C("2a1d16"), Metal = C("8a8e96"),
+                    Scale = r.Range(1.0f, 1.05f), Head = 1.08f, TorsoWidth = 1.12f, AddOns = "ears_long,tusks,helmet2", MainHand = "sword_big", OffHand = "shield_heater2",
+                };
+            }
+            case "bugbear":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                return l with
+                {
+                    Skin = r.Pick(C("7a5a34"), C("6a4a2a"), C("8a6a3a")), Hair = "Long", HairColor = C("3a2a18"), Beard = true,
+                    Torso = "Peasant", Arms = "", Legs = "Peasant", Feet = "", Cloth = C("4a3f30"), Cloth2 = C("2f2820"), Leather = C("2a1d12"), Grime = 0.7f,
+                    Scale = r.Range(1.16f, 1.22f), Head = 1.12f, TorsoWidth = 1.22f, TorsoDepth = 1.2f, ArmLength = 1.14f, LimbThickness = 1.2f, HandSize = 1.2f,
+                    AddOns = "ears_goblin,tusks", MainHand = "morningstar", TwoHanded = false,
+                };
+            }
+            case "orc":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                return l with
+                {
+                    Skin = r.Pick(C("7e8a70"), C("75836a"), C("8a9279")), Hair = r.Pick("Long", "Buzzed", ""), HairColor = C("14120f"), Beard = false,
+                    Torso = r.Pick("Ranger", ""), Arms = "", Legs = "Ranger", Feet = "Ranger", Pauldrons = true, Bracers = true, Belts = true,
+                    Cloth = C("4a3a2a"), Cloth2 = C("2a2420"), Leather = C("2f2118"), Metal = C("55585e"), Grime = 0.5f,
+                    Scale = r.Range(1.06f, 1.12f), Head = 1.05f, TorsoWidth = 1.2f, TorsoDepth = 1.12f, LimbThickness = 1.18f, HandSize = 1.12f,
+                    AddOns = "tusks,ears_long", MainHand = "axe_double", TwoHanded = true,
+                };
+            }
+            case "ogre":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                return l with
+                {
+                    Skin = r.Pick(C("a89a6a"), C("9a8a5a"), C("b0a070")), Hair = r.Pick("", "Buzzed"), HairColor = C("2a2018"), Beard = false,
+                    Torso = "Peasant", Arms = "", Legs = "Peasant", Feet = "", Cloth = C("6a5a40"), Cloth2 = C("3a3024"), Leather = C("3a2a1a"), Grime = 0.75f,
+                    Scale = r.Range(1.6f, 1.7f), Head = 0.92f, TorsoWidth = 1.3f, TorsoDepth = 1.45f, TorsoHeight = 1.04f, ArmLength = 1.08f, LimbThickness = 1.35f, HandSize = 1.25f,
+                    AddOns = "tusks,ears_long", MainHand = "club_big", TwoHanded = false,
+                };
+            }
+            case "ghoul":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                return l with
+                {
+                    Skin = r.Pick(C("9aa0a8"), C("8a94a0"), C("a8a8b0")), Hair = "", Beard = false, Torso = "", Arms = "", Legs = "Peasant", Feet = "",
+                    Cloth = C("3a3a3a"), Cloth2 = C("1f1f22"), Grime = 0.8f, Gait = "zombie", Scale = 1.0f, Head = 1.04f, TorsoWidth = 0.92f, ArmLength = 1.16f, LimbThickness = 0.88f, HandSize = 1.3f,
+                    AddOns = "ears_long,claws", EyeGlow = C("ff5a30"), EyeGlowEnergy = 2.0f,
+                };
+            }
+            case "shadow":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                return l with
+                {
+                    Hair = "", Beard = false, Torso = "", Arms = "", Legs = "", Feet = "", Hood = true, Variant = LookVariant.Ghost, Skin = C("08080c"), Cloth = C("0a0a10"),
+                    Scale = 1.05f, ArmLength = 1.15f, HandSize = 1.3f, LimbThickness = 0.9f, EyeGlow = C("c0a0ff"), EyeGlowEnergy = 4f, AddOns = "",
+                };
+            }
+            case "animated_armor":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                return l with
+                {
+                    Hair = "", Beard = false, Torso = "Ranger", Arms = "Ranger", Legs = "Ranger", Feet = "Ranger", Pauldrons = true, Bracers = true, Kneepads = true, Belts = true, Hood = true,
+                    ArmoredSlots = "torso,arms,legs,feet", Variant = LookVariant.HollowArmor, Metal = r.Pick(C("8a93a3"), C("7f8a8a")), Cloth = C("30343c"), Leather = C("30343c"),
+                    AddOns = "helmet3,shoulderpads", MainHand = "sword_big", OffHand = "shield_heater", EyeGlow = C("40c8ff"), EyeGlowEnergy = 5f, Scale = 1.06f, TorsoWidth = 1.1f,
+                };
+            }
+            case "villager":
+            case "commoner":
+            default:
+            {
+                var l = Human(ref r, archetype == "villager" ? "villager" : "commoner");
+                bool mixRanger = r.Chance(0.25f);
+                return l with
+                {
+                    Torso = "Peasant", Arms = r.Chance(0.85f) ? "Peasant" : "", Legs = mixRanger ? "Ranger" : "Peasant", Feet = r.Pick("Peasant", "Peasant", "Ranger"),
+                    Belts = r.Chance(0.2f), AddOns = r.Pick("", "", "", "apron", "straw_hat", "pouch"), MainHand = r.Pick("", "", "", "", "pickaxe", "torch", "mug"),
+                    Grime = r.Range(0f, 0.25f),
+                };
+            }
+        }
+    }
+}

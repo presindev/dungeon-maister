@@ -1,0 +1,357 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace DmGame.Actors;
+
+/// <summary>
+/// Small procedural meshes that sell an archetype where no CC0 model exists: ears, tusks, snouts, tails, hats,
+/// robes, tabards, capes. Rigid pieces ride a BoneAttachment3D; cloth pieces are skinned to the shared skeleton.
+/// Bone-local frame of the Quaternius rig at rest: X = right-left, Y = along the bone (up for spine/head), Z = front.
+/// </summary>
+public static class AddOns
+{
+    const string Knight = "res://assets/kits/characters/quaternius_legacy/knight/";
+
+    public static BoneAttachment3D Attach(Skeleton3D sk, string bone, string name)
+    {
+        var existing = sk.GetNodeOrNull<BoneAttachment3D>(name);
+        if (existing != null) return existing;
+        var a = new BoneAttachment3D { Name = name, BoneName = bone };
+        sk.AddChild(a);
+        return a;
+    }
+
+    static MeshInstance3D Prim(Node parent, Mesh mesh, Material mat, Vector3 pos, Vector3 dirY, Vector3 scale, string name)
+    {
+        var mi = new MeshInstance3D { Mesh = mesh, MaterialOverride = mat, Name = name };
+        dirY = dirY.Normalized();
+        Vector3 refAxis = Mathf.Abs(dirY.Y) < 0.99f ? Vector3.Up : Vector3.Right;
+        Vector3 x = refAxis.Cross(dirY).Normalized();
+        Vector3 z = x.Cross(dirY).Normalized();
+        mi.Transform = new Transform3D(new Basis(x, dirY, z) * Basis.FromScale(scale), pos);
+        parent.AddChild(mi);
+        return mi;
+    }
+
+    static CylinderMesh Cone(float r, float h, int seg = 10) => new() { TopRadius = 0.001f, BottomRadius = r, Height = h, RadialSegments = seg, Rings = 1 };
+
+    /// <summary>Builds the add-on named <paramref name="id"/> onto the rig. Unknown ids are ignored.</summary>
+    public static void Build(string id, CharacterRig rig)
+    {
+        var sk = rig.Skeleton; var look = rig.Look;
+        var skin = CharMaterials.Flat(look.Skin.Darkened(0.04f), 0.62f);
+        var cloth = CharMaterials.Flat(look.Cloth, 0.9f, 0f, 0.5f);
+        var cloth2 = CharMaterials.Flat(look.Cloth2, 0.9f, 0f, 0.5f);
+        var leather = CharMaterials.Flat(look.Leather, 0.7f);
+        var metal = CharMaterials.Flat(look.Metal.Darkened(0.2f), 0.44f, 0.92f);
+        var ivory = CharMaterials.Flat(new Color("e8dfc4"), 0.45f);
+        var head = new Func<BoneAttachment3D>(() => Attach(sk, "Head", "HeadAddOns"));
+        switch (id)
+        {
+            case "ears_goblin":
+                foreach (int s in new[] { -1, 1 })
+                    Prim(head(), Cone(0.042f, 0.2f, 8), skin, new Vector3(s * 0.135f, 0.105f, -0.015f), new Vector3(s * 1f, 0.32f, -0.32f), new Vector3(0.3f, 1f, 1f), "Ear");
+                break;
+            case "ears_long":
+                foreach (int s in new[] { -1, 1 })
+                    Prim(head(), Cone(0.028f, 0.11f, 8), skin, new Vector3(s * 0.098f, 0.115f, -0.012f), new Vector3(s * 0.7f, 0.75f, -0.35f), new Vector3(0.35f, 1f, 1f), "Ear");
+                break;
+            case "tusks":
+                foreach (int s in new[] { -1, 1 })
+                    Prim(head(), Cone(0.0085f, 0.04f, 6), ivory, new Vector3(s * 0.024f, 0.046f, 0.099f), new Vector3(s * 0.12f, 1f, 0.22f), Vector3.One, "Tusk");
+                break;
+            case "nose_long":
+                Prim(head(), Cone(0.021f, 0.085f, 8), skin, new Vector3(0, 0.083f, 0.142f), new Vector3(0, -0.22f, 1f), new Vector3(0.85f, 1f, 1f), "Nose");
+                break;
+            case "snout":
+                Prim(head(), new CapsuleMesh { Radius = 0.047f, Height = 0.2f, RadialSegments = 10, Rings = 4 }, skin, new Vector3(0, 0.06f, 0.14f), new Vector3(0, -0.12f, 1f), new Vector3(1f, 1f, 0.8f), "Snout");
+                Prim(head(), new CapsuleMesh { Radius = 0.036f, Height = 0.15f, RadialSegments = 10, Rings = 4 }, skin, new Vector3(0, 0.022f, 0.13f), new Vector3(0, -0.2f, 1f), new Vector3(1f, 1f, 0.6f), "Jaw");
+                foreach (int s in new[] { -1, 1 })
+                    Prim(head(), Cone(0.006f, 0.022f, 5), ivory, new Vector3(s * 0.025f, 0.03f, 0.21f), Vector3.Down, Vector3.One, "Fang");
+                break;
+            case "horns":
+                foreach (int s in new[] { -1, 1 })
+                    Prim(head(), Cone(0.02f, 0.13f, 7), ivory, new Vector3(s * 0.055f, 0.2f, -0.05f), new Vector3(s * 0.25f, 0.55f, -0.8f), Vector3.One, "Horn");
+                break;
+            case "tail":
+            {
+                var pel = Attach(sk, "pelvis", "PelvisAddOns");
+                Prim(pel, Cone(0.055f, 0.5f, 8), skin, new Vector3(0, -0.12f, -0.3f), new Vector3(0, -0.55f, -1f), Vector3.One, "Tail");
+                break;
+            }
+            case "claws":
+                break; // sold by HandSize; kept as a recognised id
+            case "wizard_hat":
+            {
+                var h = head();
+                Prim(h, new CylinderMesh { TopRadius = 0.25f, BottomRadius = 0.255f, Height = 0.012f, RadialSegments = 24 }, cloth, new Vector3(0, 0.175f, -0.01f), new Vector3(0, 1f, -0.12f), Vector3.One, "HatBrim");
+                Prim(h, Cone(0.118f, 0.2f, 16), cloth, new Vector3(0, 0.27f, -0.022f), new Vector3(0, 1f, -0.14f), Vector3.One, "HatCone");
+                Prim(h, Cone(0.062f, 0.2f, 12), cloth, new Vector3(0, 0.41f, -0.06f), new Vector3(0, 1f, -0.55f), Vector3.One, "HatTip");
+                Prim(h, new CylinderMesh { TopRadius = 0.122f, BottomRadius = 0.124f, Height = 0.03f, RadialSegments = 16 }, metal, new Vector3(0, 0.195f, -0.012f), new Vector3(0, 1f, -0.12f), Vector3.One, "HatBand");
+                break;
+            }
+            case "straw_hat":
+            {
+                var straw = CharMaterials.Flat(new Color("c9a85a"), 0.95f, 0f, 0.4f);
+                Prim(head(), new CylinderMesh { TopRadius = 0.27f, BottomRadius = 0.28f, Height = 0.012f, RadialSegments = 20 }, straw, new Vector3(0, 0.185f, -0.01f), new Vector3(0, 1f, -0.08f), Vector3.One, "HatBrim");
+                Prim(head(), new SphereMesh { Radius = 0.115f, Height = 0.16f, IsHemisphere = true, RadialSegments = 14, Rings = 5 }, straw, new Vector3(0, 0.185f, -0.01f), new Vector3(0, 1f, -0.08f), Vector3.One, "HatDome");
+                break;
+            }
+            case "crown":
+            {
+                var gold = CharMaterials.Flat(new Color("f0c84a"), 0.25f, 1f);
+                Prim(head(), new TorusMesh { InnerRadius = 0.088f, OuterRadius = 0.102f, Rings = 20, RingSegments = 6 }, gold, new Vector3(0, 0.185f, -0.008f), new Vector3(0, 1f, -0.1f), new Vector3(1f, 2.4f, 1f), "Crown");
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = i * Mathf.Tau / 8f;
+                    Prim(head(), Cone(0.012f, 0.045f, 4), gold, new Vector3(Mathf.Sin(a) * 0.095f, 0.215f, -0.008f + Mathf.Cos(a) * 0.095f - 0.003f), Vector3.Up, Vector3.One, "Spike");
+                }
+                break;
+            }
+            case "mask":
+                Prim(head(), new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 14, Rings = 7 }, cloth2, new Vector3(0, 0.05f, 0.045f), Vector3.Up, new Vector3(0.158f, 0.1f, 0.19f), "Mask");
+                break;
+            case "helmet1": case "helmet2": case "helmet3":
+            {
+                var scene = GD.Load<PackedScene>(Knight + "Helmet" + id[^1] + ".glb");
+                if (scene == null) break;
+                var model = scene.Instantiate<Node3D>();
+                var holder = new Node3D { Name = "Helmet" };
+                holder.AddChild(model);
+                head().AddChild(holder);
+                FitInto(holder, model, new Vector3(0, 0.12f, 0.0f), 0.25f, fitAxis: 0);
+                Metalize(holder, look.Metal);
+                break;
+            }
+            case "shoulderpads":
+            {
+                foreach (int s in new[] { -1, 1 })
+                {
+                    var att = Attach(sk, s < 0 ? "upperarm_r" : "upperarm_l", s < 0 ? "ShoulderR" : "ShoulderL");
+                    // upperarm frame: Y along the arm, X up/down, Z front
+                    float up = s < 0 ? 1f : -1f; // local X sign that points up in the T-pose
+                    Prim(att, new SphereMesh { Radius = 0.5f, Height = 0.5f, IsHemisphere = true, RadialSegments = 14, Rings = 5 }, metal, new Vector3(up * 0.02f, 0.035f, 0f), new Vector3(up, -0.25f, 0), new Vector3(0.22f, 0.2f, 0.25f), "Pauldron");
+                    Prim(att, new SphereMesh { Radius = 0.5f, Height = 0.5f, IsHemisphere = true, RadialSegments = 14, Rings = 5 }, metal, new Vector3(up * 0.012f, 0.11f, 0f), new Vector3(up, 0.35f, 0), new Vector3(0.17f, 0.14f, 0.2f), "PauldronLower");
+                }
+                break;
+            }
+            case "holy_symbol": case "amulet":
+            {
+                bool holy = id == "holy_symbol";
+                var glow = holy ? new Color(1f, 0.85f, 0.45f) : new Color(1f, 0.15f, 0.1f);
+                var m = CharMaterials.Flat(holy ? new Color("f0d070") : new Color("5a1010"), 0.3f, 1f, 0f, glow, holy ? 2.2f : 1.6f);
+                var chest = Attach(sk, "spine_03", "ChestAddOns");
+                float z = look.HasAddOn("tabard") || look.HasAddOn("robe") ? 0.2f : 0.175f;
+                var p = new Vector3(0, 0.02f, z);
+                Prim(chest, new TorusMesh { InnerRadius = 0.026f, OuterRadius = 0.036f, Rings = 16, RingSegments = 6 }, m, p, new Vector3(0, 0.1f, 1f), Vector3.One, "Symbol");
+                if (holy)
+                {
+                    Prim(chest, new BoxMesh { Size = new Vector3(0.012f, 0.085f, 0.008f) }, m, p, Vector3.Up, Vector3.One, "SymbolV");
+                    Prim(chest, new BoxMesh { Size = new Vector3(0.06f, 0.012f, 0.008f) }, m, p + new Vector3(0, 0.012f, 0), Vector3.Up, Vector3.One, "SymbolH");
+                }
+                else Prim(chest, new SphereMesh { Radius = 0.014f, Height = 0.028f, RadialSegments = 8, Rings = 4 }, m, p, Vector3.Up, Vector3.One, "Gem");
+                break;
+            }
+            case "pouch":
+            {
+                var pel = Attach(sk, "pelvis", "PelvisAddOns");
+                Prim(pel, new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 10, Rings = 5 }, leather, new Vector3(0.17f, 0.02f, 0.07f), Vector3.Up, new Vector3(0.09f, 0.12f, 0.08f), "Pouch");
+                break;
+            }
+            case "robe":
+                rig.AddSkinned(SkinnedCloth.Robe(sk, look.Variant == LookVariant.Ghost ? 0.19f : 0.225f), cloth, "Robe");
+                break;
+            case "tabard":
+            {
+                bool overRobe = look.HasAddOn("robe");
+                var trim = CharMaterials.Flat(look.Metal.Lerp(look.Cloth2, 0.25f), 0.45f, 0.6f);
+                var main = CharMaterials.Flat(look.Cloth.Lerp(Colors.White, 0.08f), 0.9f, 0f, 0.5f);
+                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.135f, halfWidthBottom: 0.15f, yTop: 1.47f, yBottom: 0.52f, hemZ: overRobe ? 0.245f : 0.2f, lift: 0.0f), trim, "TabardTrimF");
+                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.115f, halfWidthBottom: 0.128f, yTop: 1.465f, yBottom: 0.545f, hemZ: overRobe ? 0.245f : 0.2f, lift: 0.006f), main, "TabardF");
+                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: false, halfWidthTop: 0.135f, halfWidthBottom: 0.15f, yTop: 1.5f, yBottom: 0.52f, hemZ: overRobe ? 0.245f : 0.2f, lift: 0.0f), trim, "TabardTrimB");
+                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: false, halfWidthTop: 0.115f, halfWidthBottom: 0.128f, yTop: 1.495f, yBottom: 0.545f, hemZ: overRobe ? 0.245f : 0.2f, lift: 0.006f), main, "TabardB");
+                break;
+            }
+            case "apron":
+                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.15f, halfWidthBottom: 0.2f, yTop: 1.3f, yBottom: 0.58f, hemZ: 0.2f, lift: 0.004f, wrap: 0.5f),
+                    CharMaterials.Flat(new Color("d8d2c0").Lerp(look.Cloth, 0.25f), 0.92f, 0f, 0.4f), "Apron");
+                break;
+            case "cape":
+                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: false, halfWidthTop: 0.19f, halfWidthBottom: 0.3f, yTop: 1.53f, yBottom: 0.42f, hemZ: 0.3f, lift: 0.022f, wrap: 0.6f), cloth, "Cape");
+                break;
+        }
+    }
+
+    /// <summary>Scales/centres <paramref name="model"/> so its AABB extent on fitAxis equals size and its centre sits at pos.</summary>
+    static void FitInto(Node3D holder, Node3D model, Vector3 pos, float size, int fitAxis)
+    {
+        Aabb bb = default; bool any = false;
+        void Walk(Node n, Transform3D xf)
+        {
+            if (n is Node3D n3) xf *= n3.Transform;
+            if (n is MeshInstance3D mi && mi.Mesh != null) { var a = xf * mi.Mesh.GetAabb(); bb = any ? bb.Merge(a) : a; any = true; }
+            foreach (var c in n.GetChildren()) Walk(c, xf);
+        }
+        Walk(model, Transform3D.Identity);
+        if (!any) return;
+        float s = size / Mathf.Max(bb.Size[fitAxis], 1e-5f);
+        holder.Scale = Vector3.One * s;
+        holder.Position = pos - bb.GetCenter() * s;
+    }
+
+    static void Metalize(Node root, Color metal)
+    {
+        CharMaterials.ConvertAll(root, "helm" + metal.ToHtml(), (m, src) =>
+        {
+            var c = m.GetShaderParameter("base_color").AsColor();
+            float l = c.Luminance;
+            bool dark = l < 0.02f;
+            m.SetShaderParameter("base_color", dark ? new Color(0.02f, 0.02f, 0.025f) : metal * Mathf.Clamp(0.4f + l * 1.2f, 0.4f, 0.85f));
+            m.SetShaderParameter("metallic", dark ? 0f : 0.92f);
+            m.SetShaderParameter("roughness", dark ? 0.9f : 0.46f);
+        });
+    }
+}
+
+/// <summary>Cloth pieces skinned to the Quaternius rig so they follow the legs and spine.</summary>
+public static class SkinnedCloth
+{
+    public sealed record Piece(ArrayMesh Mesh, Skin Skin);
+
+    static readonly string[] Bones = { "pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "spine_01", "spine_02", "spine_03" };
+
+    static Skin MakeSkin(Skeleton3D sk)
+    {
+        var skin = new Skin();
+        foreach (var b in Bones)
+        {
+            int i = sk.FindBone(b);
+            skin.AddNamedBind(b, i >= 0 ? sk.GetBoneGlobalRest(i).AffineInverse() : Transform3D.Identity);
+        }
+        return skin;
+    }
+
+    struct Frame { public float PelvisY, HipY, KneeY, AnkleY, S1, S2, S3; }
+
+    static Frame FrameOf(Skeleton3D sk)
+    {
+        float Y(string b, float d) { int i = sk.FindBone(b); return i >= 0 ? sk.GetBoneGlobalRest(i).Origin.Y : d; }
+        return new Frame { PelvisY = Y("pelvis", 0.95f), HipY = Y("thigh_l", 0.97f), KneeY = Y("calf_l", 0.54f), AnkleY = Y("foot_l", 0.09f), S1 = Y("spine_01", 1.07f), S2 = Y("spine_02", 1.2f), S3 = Y("spine_03", 1.33f) };
+    }
+
+    // weights for a cloth point, 4 influences max (indices into Bones)
+    static void Weights(in Frame f, float x, float y, float legFollow, int[] bi, float[] bw)
+    {
+        Array.Clear(bi); Array.Clear(bw);
+        float wl = Mathf.SmoothStep(-0.09f, 0.09f, x), wr = 1f - wl;
+        if (y >= f.S3) { bi[0] = 7; bw[0] = 1; }
+        else if (y >= f.S2) { float t = (y - f.S2) / (f.S3 - f.S2); bi[0] = 6; bw[0] = 1 - t; bi[1] = 7; bw[1] = t; }
+        else if (y >= f.S1) { float t = (y - f.S1) / (f.S2 - f.S1); bi[0] = 5; bw[0] = 1 - t; bi[1] = 6; bw[1] = t; }
+        else if (y >= f.HipY) { float t = Mathf.Clamp((y - f.HipY) / (f.S1 - f.HipY), 0, 1); bi[0] = 0; bw[0] = 1 - t; bi[1] = 5; bw[1] = t; }
+        else if (y >= f.KneeY)
+        {
+            float t = (f.HipY - y) / (f.HipY - f.KneeY);
+            float leg = Mathf.Min(1f, t * 1.4f) * legFollow;
+            bi[0] = 0; bw[0] = 1 - leg; bi[1] = 1; bw[1] = leg * wl; bi[2] = 2; bw[2] = leg * wr;
+        }
+        else
+        {
+            float t = Mathf.Clamp((f.KneeY - y) / (f.KneeY - f.AnkleY), 0, 1);
+            float calf = t * 0.8f;
+            // no pelvis below the knee (4-influence limit); legFollow < 1 is approximated by favouring the thigh
+            float th = 1 - calf;
+            bi[0] = 1; bw[0] = th * wl; bi[1] = 2; bw[1] = th * wr; bi[2] = 3; bw[2] = calf * wl; bi[3] = 4; bw[3] = calf * wr;
+        }
+    }
+
+    static Piece Commit(Skeleton3D sk, List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> idx, List<int> b, List<float> w)
+    {
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = v.ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = n.ToArray();
+        arrays[(int)Mesh.ArrayType.TexUV] = uv.ToArray();
+        arrays[(int)Mesh.ArrayType.Bones] = b.ToArray();
+        arrays[(int)Mesh.ArrayType.Weights] = w.ToArray();
+        arrays[(int)Mesh.ArrayType.Index] = idx.ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return new Piece(mesh, MakeSkin(sk));
+    }
+
+    /// <summary>Ankle-length skirt from the waist; legs push it around as they move.</summary>
+    public static Piece Robe(Skeleton3D sk, float hemRadius = 0.3f)
+    {
+        var f = FrameOf(sk);
+        const int rings = 12, seg = 24;
+        float yTop = f.S1 + 0.03f, yBot = f.AnkleY + 0.04f;
+        var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var idx = new List<int>(); var b = new List<int>(); var w = new List<float>();
+        var bi = new int[4]; var bw = new float[4];
+        for (int r = 0; r <= rings; r++)
+        {
+            float t = r / (float)rings;
+            float y = Mathf.Lerp(yTop, yBot, t);
+            float e = Mathf.Pow(t, 1.25f);
+            float rx = Mathf.Lerp(0.185f, hemRadius, e), rz = Mathf.Lerp(0.15f, hemRadius * 0.88f, e);
+            if (r == 0) { rx *= 0.8f; rz *= 0.8f; }
+            for (int s = 0; s <= seg; s++)
+            {
+                float a = s / (float)seg * Mathf.Tau;
+                float fold = 1f + 0.035f * t * Mathf.Sin(a * 7f);
+                float x = Mathf.Sin(a) * rx * fold, z = Mathf.Cos(a) * rz * fold - 0.02f;
+                v.Add(new Vector3(x, y, z));
+                n.Add(new Vector3(Mathf.Sin(a) / rx, 0.25f / (rx + rz), Mathf.Cos(a) / rz).Normalized());
+                uv.Add(new Vector2(s / (float)seg, t));
+                Weights(f, x, y, 0.92f, bi, bw);
+                for (int k = 0; k < 4; k++) { b.Add(bi[k]); w.Add(bw[k]); }
+            }
+        }
+        for (int r = 0; r < rings; r++)
+            for (int s = 0; s < seg; s++)
+            {
+                int i0 = r * (seg + 1) + s, i1 = i0 + 1, i2 = i0 + seg + 1, i3 = i2 + 1;
+                idx.Add(i0); idx.Add(i1); idx.Add(i2); idx.Add(i1); idx.Add(i3); idx.Add(i2);
+            }
+        return Commit(sk, v, n, uv, idx, b, w);
+    }
+
+    /// <summary>A hanging panel in front of (tabard, apron) or behind (cape) the body.</summary>
+    public static Piece Sheet(Skeleton3D sk, bool front, float halfWidthTop, float halfWidthBottom, float yTop, float yBottom, float hemZ, float lift, float wrap = 0.25f)
+    {
+        var f = FrameOf(sk);
+        const int rows = 12, cols = 6;
+        var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var idx = new List<int>(); var b = new List<int>(); var w = new List<float>();
+        var bi = new int[4]; var bw = new float[4];
+        float sign = front ? 1f : -1f;
+        for (int r = 0; r <= rows; r++)
+        {
+            float t = r / (float)rows;
+            float y = Mathf.Lerp(yTop, yBottom, t);
+            // distance of the body surface from the spine line at this height
+            float zBody = front
+                ? (y > f.S3 + 0.08f ? Mathf.Lerp(0.155f, 0.11f, Mathf.Clamp((y - f.S3 - 0.08f) / 0.12f, 0, 1)) : y > f.S1 ? 0.165f : Mathf.Lerp(0.165f, hemZ, Mathf.Clamp((f.S1 - y) / (f.S1 - f.KneeY), 0, 1)))
+                : (y > f.S3 + 0.1f ? 0.15f : y > f.S1 ? 0.155f : Mathf.Lerp(0.155f, hemZ, Mathf.Clamp((f.S1 - y) / (f.S1 - f.KneeY), 0, 1)));
+            float hw = Mathf.Lerp(halfWidthTop, halfWidthBottom, t);
+            for (int c = 0; c <= cols; c++)
+            {
+                float u = c / (float)cols * 2f - 1f;
+                float x = u * hw;
+                float z = sign * (zBody + lift - wrap * hw * u * u * 0.6f) - 0.02f;
+                v.Add(new Vector3(x, y, z));
+                n.Add(new Vector3(u * wrap, 0.1f, sign).Normalized());
+                uv.Add(new Vector2(c / (float)cols, t));
+                Weights(f, x, y, front ? 0.75f : 0.45f, bi, bw);
+                for (int k = 0; k < 4; k++) { b.Add(bi[k]); w.Add(bw[k]); }
+            }
+        }
+        for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++)
+            {
+                int i0 = r * (cols + 1) + c, i1 = i0 + 1, i2 = i0 + cols + 1, i3 = i2 + 1;
+                if (!front) { idx.Add(i0); idx.Add(i2); idx.Add(i1); idx.Add(i1); idx.Add(i2); idx.Add(i3); }
+                else { idx.Add(i0); idx.Add(i1); idx.Add(i2); idx.Add(i1); idx.Add(i3); idx.Add(i2); }
+            }
+        return Commit(sk, v, n, uv, idx, b, w);
+    }
+}

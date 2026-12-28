@@ -1,0 +1,24 @@
+Pack: Ultimate Animated Animal Pack by Quaternius
+Upstream page (states CC0 1.0): https://quaternius.com/packs/ultimateanimatedanimals.html
+Licence: CC0 1.0 Universal - https://creativecommons.org/publicdomain/zero/1.0/
+Obtained 2026-12-28 as GLB conversions from a third-party mirror, because the upstream Google Drive folder
+answered "Quota exceeded": https://github.com/trebeljahr/quaternius-showcase (commit e47a86cdc6a7c57ea8c8e515602953da2e24c50e,
+path public/glb/animals_pack/). The mirror LICENSES.md lists this pack as CC0-1.0. The upstream License.txt could not be fetched.
+Pack: Easy Enemy Pack by Quaternius
+Upstream page (states CC0 1.0): https://quaternius.com/packs/easyenemy.html
+Licence: CC0 1.0 Universal - https://creativecommons.org/publicdomain/zero/1.0/
+Obtained 2026-12-28 as GLB conversions from a third-party mirror, because the upstream Google Drive folder
+answered "Quota exceeded": https://github.com/trebeljahr/quaternius-showcase (commit e47a86cdc6a7c57ea8c8e515602953da2e24c50e,
+path public/glb/easy_enemies_pack/). The mirror LICENSES.md lists this pack as CC0-1.0. The upstream License.txt could not be fetched.
+Pack: Medieval Weapons Pack by Quaternius
+Upstream page (states CC0 1.0): https://quaternius.com/packs/medievalweapons.html
+Licence: CC0 1.0 Universal - https://creativecommons.org/publicdomain/zero/1.0/
+Obtained 2026-12-28 as GLB conversions from a third-party mirror, because the upstream Google Drive folder
+answered "Quota exceeded": https://github.com/trebeljahr/quaternius-showcase (commit e47a86cdc6a7c57ea8c8e515602953da2e24c50e,
+path public/glb/medieval_weapons_pack/). The mirror LICENSES.md lists this pack as CC0-1.0. The upstream License.txt could not be fetched.
+Pack: Animated Knight Pack by Quaternius
+Upstream page (states CC0 1.0): https://quaternius.com/packs/knightcharacter.html
+Licence: CC0 1.0 Universal - https://creativecommons.org/publicdomain/zero/1.0/
+Obtained 2026-12-28 as GLB conversions from a third-party mirror, because the upstream Google Drive folder
+answered "Quota exceeded": https://github.com/trebeljahr/quaternius-showcase (commit e47a86cdc6a7c57ea8c8e515602953da2e24c50e,
+path public/glb/single_knight_pack/). The mirror LICENSES.md lists this pack as CC0-1.0. The upstream License.txt could not be fetched.

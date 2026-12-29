@@ -1,0 +1,12 @@
+#!/bin/sh
+# Wrapper every automated run must use ("$GODOT" points here after `. tools/env.sh`).
+# - Never makes a sound: forces Godot's dummy audio driver unless DM_SOUND=1.
+# - One Godot at a time (a lock), capped at 30 fps unless DM_BENCH=1, at low priority: keeps the Mac cool.
+REAL="$HOME/.local/godot/Godot_mono.app/Contents/MacOS/Godot"
+if [ "$DM_SOUND" = "1" ]; then
+  exec "$REAL" "$@"
+fi
+export DM_SILENT=1
+set -- --audio-driver Dummy "$@"
+[ "$DM_BENCH" = "1" ] || set -- --max-fps 30 "$@"
+exec /usr/bin/lockf -t 1800 "${TMPDIR:-/tmp}/dm-godot.lock" /usr/bin/nice -n 10 "$REAL" "$@"

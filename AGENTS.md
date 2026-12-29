@@ -37,6 +37,14 @@ superseded by the owner decisions below.
   in `rulepack/srd-5.2.1/README.md`. Research-provisional content is labelled as such, never as expert-approved.
 - Tests use temporary databases, never the player's saves under `var/`. Never `git clean` or reset destructively.
 
+## Quiet and cool (owner rule, 2026-12-29)
+
+- **Automated runs never make sound.** Always launch Godot as `"$GODOT"` after `. tools/env.sh` (a wrapper that forces
+  the dummy audio driver). Never call the real binary, `afplay`, `say` or anything audible. Only the owner plays
+  with sound, through `tools/play.sh`.
+- **Do not cook the machine.** The wrapper runs one Godot at a time, capped at 30 fps; use `DM_BENCH=1` only for a
+  short frame-time measurement. Do not run renders, builds and the local model in parallel across agents.
+
 ## Setup and verification
 
 ```sh

@@ -45,6 +45,12 @@ public partial class AudioDirector : Node
     /// <summary>The point on the ground the player is looking at; distances are measured from here, not from the camera.</summary>
     public Vector3 ListenerFocus { get; private set; }
 
+    /// <summary>True when sound is forbidden for this process (agent or scripted run).</summary>
+    public static readonly bool Silenced = OS.GetEnvironment("DM_SOUND") != "1" &&
+        (OS.GetEnvironment("DM_SILENT") == "1" || OS.GetEnvironment("CLAUDECODE") != "" ||
+         OS.GetEnvironment("DM_AUTOPLAY") != "" || OS.GetEnvironment("DM_SCREENSHOT") != "" ||
+         OS.GetEnvironment("DM_LAB") != "" || OS.GetEnvironment("DM_UI") != "");
+
     public override void _EnterTree()
     {
         Instance = this;
@@ -122,6 +128,9 @@ public partial class AudioDirector : Node
         }
         UpdateListener();
         AudioBuses.Update(dt);
+        // Hard guard: automated runs (agents, labs, tests) must never be audible. Only DM_SOUND=1 (tools/play.sh) or a
+        // launch outside any tool environment may make sound.
+        if (Silenced && !AudioServer.IsBusMute(0)) AudioServer.SetBusMute(0, true);
         UpdateDuck(dt);
         UpdateMusic(dt);
         UpdateAmbience(dt);

@@ -86,6 +86,16 @@ public class DramaManagerTests
         }
         Assert.Equal(TensionPhase.Peak, _s.Drama.Phase);
         Assert.Equal(_dm.Config.PeakThreshold, _s.Drama.Tension);
+
+        // Nothing led up to it, so the DM is told to make something happen, once, and the peak is short.
+        var note = _dm.BuildNote(_s);
+        Assert.Equal("turning_point", note.BeatDue);
+        Assert.True(note.Allow.NewThreat);
+        _dm.EndTurn(_s);
+        Assert.False(_dm.BuildNote(_s).Allow.NewThreat);
+        for (int i = 1; i < _dm.Config.MaxForcedPeakTurns; i++) _dm.EndTurn(_s);
+        Assert.Equal(TensionPhase.Fade, _s.Drama.Phase);
+        Assert.False(_s.Drama.ForcedPeak);
     }
 
     [Fact]

@@ -38,6 +38,8 @@ public sealed class DramaConfig
     public int MaxBuildUpTurns { get; set; } = 14;
     public int MinPeakTurns { get; set; } = 1;
     public int MaxPeakTurns { get; set; } = 6;
+    /// <summary>A peak nothing led up to (the build-up ran out of time) is one event and its answer, not a long climax.</summary>
+    public int MaxForcedPeakTurns { get; set; } = 2;
     public int MinFadeTurns { get; set; } = 1;
     public int MaxFadeTurns { get; set; } = 4;
     public int MinRelaxTurns { get; set; } = 3;
@@ -147,6 +149,8 @@ public sealed class DramaState
     public int Tension { get; set; } = 20;
     public TensionPhase Phase { get; set; } = TensionPhase.BuildUp;
     public int TurnsInPhase { get; set; }
+    /// <summary>This peak came because the build-up ran out of time, not because anything was happening.</summary>
+    public bool ForcedPeak { get; set; }
     /// <summary>Mythic-style chaos factor, 1..9.</summary>
     public int ChaosFactor { get; set; } = 5;
     public int Turn { get; set; }
@@ -191,7 +195,7 @@ public sealed class DirectorNote
     public TensionPhase Phase { get; set; }
     public int Tension { get; set; }
     public int TurnsInPhase { get; set; }
-    /// <summary>quiet_beat | raise_stakes | deliver_portent | return_to_thread | pay_off | climax | breather | surface_clue | random_event</summary>
+    /// <summary>quiet_beat | raise_stakes | deliver_portent | return_to_thread | pay_off | climax | turning_point | breather | surface_clue | random_event</summary>
     public string BeatDue { get; set; } = "";
     public string Note { get; set; } = "";
     public NoteAllowances Allow { get; set; } = new();

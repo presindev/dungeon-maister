@@ -124,7 +124,7 @@ public sealed class DramaManager
                 break;
             case TensionPhase.Peak:
                 // A fight keeps the peak open past its maximum; the director does not end combats.
-                if (d.TurnsInPhase >= c.MinPeakTurns && !d.InCombat && (d.Tension < c.FadeBelow || d.TurnsInPhase >= c.MaxPeakTurns)) next = TensionPhase.Fade;
+                if (d.TurnsInPhase >= c.MinPeakTurns && !d.InCombat && (d.Tension < c.FadeBelow || d.TurnsInPhase >= (d.ForcedPeak ? c.MaxForcedPeakTurns : c.MaxPeakTurns))) next = TensionPhase.Fade;
                 break;
             case TensionPhase.Fade:
                 if (d.Tension >= c.PeakThreshold) next = TensionPhase.Peak;
@@ -136,7 +136,8 @@ public sealed class DramaManager
                 break;
         }
         if (next == d.Phase) return false;
-        if (d.Phase == TensionPhase.BuildUp && next == TensionPhase.Peak && d.Tension < c.PeakThreshold) d.Tension = c.PeakThreshold;   // forced peak: time is up
+        d.ForcedPeak = d.Phase == TensionPhase.BuildUp && next == TensionPhase.Peak && d.Tension < c.PeakThreshold;   // time is up
+        if (d.ForcedPeak) d.Tension = c.PeakThreshold;
         if (next == TensionPhase.Relax) d.Tension = Math.Min(d.Tension, c.RelaxBelow);
         d.Phase = next;
         d.TurnsInPhase = 0;
@@ -477,6 +478,7 @@ public sealed class DramaManager
         note.Allow = d.Phase switch
         {
             TensionPhase.BuildUp => new NoteAllowances { NewThreat = true, Interrupt = "hard", FloatingClue = true },
+            TensionPhase.Peak when d.ForcedPeak && !d.InCombat => new NoteAllowances { NewThreat = d.TurnsInPhase == 0, Interrupt = "none", FloatingClue = false },
             TensionPhase.Peak => new NoteAllowances { NewThreat = false, Interrupt = "none", FloatingClue = false },
             TensionPhase.Fade => new NoteAllowances { NewThreat = false, Interrupt = "soft", FloatingClue = true },
             _ => new NoteAllowances { NewThreat = false, Interrupt = "companion_only", FloatingClue = true },
@@ -533,6 +535,13 @@ public sealed class DramaManager
                     note.BeatDue = "raise_stakes";
                     note.Note = "Build pressure: a complication, a cost, a deadline made visible. Foreshadow the next portent rather than springing it.";
                     break;
+                case TensionPhase.Peak when d.ForcedPeak && !d.InCombat:
+                    // Measured without this: six turns told "this is the peak, nothing new" while the player chatted.
+                    note.BeatDue = "turning_point";
+                    note.Note = d.TurnsInPhase == 0
+                        ? "It has been quiet long enough: something happens now. After answering the player, let someone who wants something take a step they cannot take back, in front of the party: a theft, an accusation, a flight, a door barred, a truth blurted out. It must follow from what this person already wants, change what the party can do next, and leave the answer to the player."
+                        : "Follow through on what has just happened: who reacts, what it costs, what is now different. Nothing new.";
+                    break;
                 case TensionPhase.Peak:
                     note.BeatDue = "climax";
                     note.Note = "This is the peak. Keep it tight and consequential; no new threads, no side remarks, no fresh threats.";
@@ -563,6 +572,8 @@ public sealed class DramaManager
                 if (ideas.Count > 0) note.Idea = ideas[d.Turn / 4 % ideas.Count];
             }
         }
+        else if (note.BeatDue == "turning_point" && d.TurnsInPhase == 0 && s.Hand.Story is { Twists.Count: > 0 } story)
+            note.Idea = story.Twists[d.Turn / 4 % story.Twists.Count];
         return note;
     }
 

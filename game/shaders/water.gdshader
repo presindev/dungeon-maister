@@ -82,7 +82,10 @@ void fragment() {
 	if (reflection_on > 0.5) {
 		vec2 quv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + slope * 0.045;
 		vec3 refl = texture(reflection_tex, clamp(quv, vec2(0.002), vec2(0.998))).rgb;
-		float k = clamp((0.1 + 0.9 * pow(1.0 - ndv, 3.0)) * reflection_strength, 0.0, 1.0) * (1.0 - foam);
+		// Seen from above, a bright overcast sky must not bleach dark or murky water into milk.
+		float lum = dot(refl, vec3(0.2126, 0.7152, 0.0722));
+		refl *= 1.0 / (1.0 + lum * mix(0.35, 3.0, murk));
+		float k = clamp((mix(0.1, 0.06, murk) + 0.9 * pow(1.0 - ndv, 3.0)) * reflection_strength, 0.0, 1.0) * (1.0 - foam);
 		emission = mix(emission, refl, k);
 	}
 	EMISSION = emission;

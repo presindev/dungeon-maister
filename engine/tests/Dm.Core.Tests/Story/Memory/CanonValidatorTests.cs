@@ -89,6 +89,14 @@ public class CanonValidatorTests
     }
 
     [Fact]
+    public void Two_known_names_joined_in_Spanish_are_two_names()
+    {
+        var both = Run(Say($"Ya solo quedan {ClerkShort} y {Town} en el papel."));
+        Assert.False(both.Has("NAME_UNKNOWN"), both.RenderRepairInstructions());
+        Assert.True(Run(Say($"Ya solo quedan {ClerkShort} y Zorvath Hale en el papel.")).Has("NAME_UNKNOWN"));
+    }
+
+    [Fact]
     public void A_renamed_npc_is_caught_with_the_nearest_real_name()
     {
         string wrong = ClerkShort[..^1] + (ClerkShort[^1] == 'a' ? "o" : "a");

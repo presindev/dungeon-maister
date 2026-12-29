@@ -386,6 +386,13 @@ public static class CanonValidator
             else common.IntersectWith(ids);
         }
         if (common is { Count: > 0 }) return true;
+        // Two names joined by the Spanish "y" ("Khamem y Gorrud Delve") are two names, each judged on its own.
+        int and = c.Tokens.IndexOf("y");
+        if (and > 0 && and < c.Tokens.Count - 1)
+        {
+            NameCandidate Part(IEnumerable<string> words) { var list = words.ToList(); return new NameCandidate { Phrase = string.Join(' ', list), Tokens = list, Strong = c.Strong }; }
+            if (NameResolves(Part(c.Tokens.Take(and)), register, introducedNames) && NameResolves(Part(c.Tokens.Skip(and + 1)), register, introducedNames)) return true;
+        }
         if (tokens.All(t => register.IsVocabulary(t))) return true;
         foreach (var name in introducedNames)
         {

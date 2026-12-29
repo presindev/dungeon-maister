@@ -98,6 +98,21 @@ public sealed class AdventureForge
         return node.ToJsonString();
     }
 
+    /// <summary>Mints the names once on the side, and fixes in the draft the Spanish form of those with English words in them.</summary>
+    private async Task NameInSpanishAsync(AdventureBible draft, ForgeRequest request, NameRegistry registry, CancellationToken ct)
+    {
+        var trial = BibleNaming.Apply(draft, new NameGenerator(_packs.Names), Rng.FromSeed(request.CampaignSeed, "names"), Json.Clone(registry));
+        var minted = trial.Minted.Where(m => m.Key.StartsWith("fac:", StringComparison.Ordinal) || m.Key.StartsWith("loc:", StringComparison.Ordinal)).ToList();
+        var spanish = await CardTranslator.NamesToSpanishAsync(_model, minted.Select(m => m.Value).ToList(), ct).ConfigureAwait(false);
+        for (int i = 0; i < minted.Count; i++)
+        {
+            string name = spanish[i];
+            if (name == minted[i].Value || name.Length > 60 || name.Contains('{') || !registry.Reserve(name)) continue;
+            if (draft.Factions.FirstOrDefault(f => f.Id == minted[i].Key) is { } f) f.Name = name;
+            else if (draft.Locations.FirstOrDefault(l => l.Id == minted[i].Key) is { } l) l.Name = name;
+        }
+    }
+
     public async Task<ForgeResult> ForgeAsync(ForgeRequest request, OracleHistory history, NameRegistry? registry = null,
         Action<string>? progress = null, CancellationToken ct = default)
     {
@@ -235,6 +250,7 @@ public sealed class AdventureForge
         }
 
         Say("Naming the people and places.");
+        if (request.Language == "es") await NameInSpanishAsync(bible, request, result.Names, ct).ConfigureAwait(false);
         var naming = BibleNaming.Apply(bible, new NameGenerator(_packs.Names), Rng.FromSeed(request.CampaignSeed, "names"), result.Names);
         if (naming.UnresolvedTokens.Count > 0)
             Say("Unresolved name tokens: " + string.Join(", ", naming.UnresolvedTokens.Distinct()));

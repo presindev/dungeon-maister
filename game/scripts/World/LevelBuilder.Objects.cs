@@ -96,6 +96,8 @@ public sealed partial class LevelBuilder
         OccludeMaterials.Add(m);
         m.SetShaderParameter("albedo_tex", src.AlbedoTexture);
         m.SetShaderParameter("tint", (tint ?? Colors.White) * src.AlbedoColor);
+        // the kit paints its twisted trees crimson; here they are willows and marsh trees
+        if (src.AlbedoTexture?.ResourcePath.Contains("Leaves_TwistedTree", StringComparison.Ordinal) == true) m.SetShaderParameter("recolor", 1f);
         m.SetShaderParameter("use_vertex_color", src.VertexColorUseAsAlbedo ? 1f : 0f);
         m.SetShaderParameter("alpha_cut", src.Transparency == BaseMaterial3D.TransparencyEnum.Disabled ? 0.0f : 0.42f);
         m.SetShaderParameter("sway_scale", swayScale);

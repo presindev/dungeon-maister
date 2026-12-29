@@ -63,8 +63,8 @@ public static class CreatureFactory
 
     public static readonly Dictionary<string, CreatureDef> Defs = new CreatureDef[]
     {
-        new() { Kind = "wolf", Path = An + "Wolf.glb", Size = 1.6f, ClipPrefix = "AnimalArmature|", Run = "Gallop", Hits = new[] { "Idle_HitReact_Left", "Idle_HitReact_Right" }, WalkSpeed = 1.3f, RunSpeed = 5.5f, Tint = new Color("5a5852"), TintAmount = 0.7f },
-        new() { Kind = "dire_wolf", Path = An + "Wolf.glb", Size = 2.5f, Stretch = new Vector3(1.12f, 1.08f, 1f), ClipPrefix = "AnimalArmature|", Run = "Gallop", Hits = new[] { "Idle_HitReact_Left", "Idle_HitReact_Right" }, WalkSpeed = 2.0f, RunSpeed = 7.5f, Tint = new Color("2a2a30"), TintAmount = 0.75f, EyeGlow = new Color(1f, 0.35f, 0.1f), EyeGlowEnergy = 3f },
+        new() { Kind = "wolf", Shape = "wolf", Size = 0.86f, WalkSpeed = 1.3f, RunSpeed = 5.5f, Attacks = Array.Empty<string>() },
+        new() { Kind = "dire_wolf", Shape = "dire_wolf", Size = 1.42f, WalkSpeed = 2.0f, RunSpeed = 7.5f, Attacks = Array.Empty<string>() },
         new() { Kind = "brown_bear", Shape = "brown_bear", Size = 1.12f, WalkSpeed = 1.5f, RunSpeed = 5.0f, Attacks = Array.Empty<string>() },
         new() { Kind = "black_bear", Shape = "black_bear", Size = 0.86f, WalkSpeed = 1.4f, RunSpeed = 4.8f, Attacks = Array.Empty<string>() },
         new() { Kind = "owlbear", Shape = "owlbear", Size = 1.3f, WalkSpeed = 1.6f, RunSpeed = 5.2f, Attacks = Array.Empty<string>() },
@@ -72,13 +72,14 @@ public static class CreatureFactory
         new() { Kind = "giant_boar", Shape = "boar", Size = 1.7f, WalkSpeed = 1.6f, RunSpeed = 5.5f, Attacks = Array.Empty<string>() },
         new() { Kind = "crocodile", Shape = "crocodile", Size = 1.05f, WalkSpeed = 0.9f, RunSpeed = 2.6f, Attacks = Array.Empty<string>() },
         new() { Kind = "giant_centipede", Shape = "giant_centipede", Size = 1.0f, WalkSpeed = 1.2f, RunSpeed = 3.0f, Attacks = Array.Empty<string>() },
-        new() { Kind = "rat", Path = An + "Rat.glb", Size = 0.5f, ClipPrefix = "RatArmature|Rat_", Run = "Run", WalkSpeed = 0.7f, RunSpeed = 2.4f, Tint = new Color("4a3f38"), TintAmount = 0.4f },
+        new() { Kind = "rat", Shape = "rat", Size = 0.42f, WalkSpeed = 0.7f, RunSpeed = 2.4f, Attacks = Array.Empty<string>() },
         new() { Kind = "swarm_of_rats", Swarm = "rat", Count = 9, Size = 1.5f, WalkSpeed = 1.0f, RunSpeed = 2.6f, Attacks = Array.Empty<string>() },
-        new() { Kind = "giant_wolf_spider", Path = An + "Spider.glb", Size = 1.7f, ClipPrefix = "SpiderArmature|Spider_", WalkSpeed = 2.0f, RunSpeed = 4.2f, Fuzz = 0.9f, Tint = new Color("6a5a44"), TintAmount = 0.55f },
-        new() { Kind = "giant_rat", Path = An + "Rat.glb", Size = 1.0f, ClipPrefix = "RatArmature|Rat_", Run = "Run", WalkSpeed = 1.2f, RunSpeed = 3.6f, Tint = new Color("5a4a40"), TintAmount = 0.3f },
-        new() { Kind = "giant_spider", Path = An + "Spider.glb", Size = 2.4f, ClipPrefix = "SpiderArmature|Spider_", WalkSpeed = 2.2f, RunSpeed = 4.4f, Fuzz = 0.7f, EyeGlow = new Color(1f, 0.1f, 0.05f), EyeGlowEnergy = 2.5f },
-        new() { Kind = "snake", Path = An + "Snake.glb", Size = 0.75f, FitAxis = 1, ClipPrefix = "SnakeArmature|Snake_", Death = "", WalkSpeed = 1.0f, RunSpeed = 2.4f, Fuzz = 0f },
-        new() { Kind = "giant_snake", Path = An + "Snake_angry.glb", Size = 1.7f, FitAxis = 1, ClipPrefix = "SnakeArmature|Snake_", Death = "", WalkSpeed = 1.6f, RunSpeed = 3.2f, Fuzz = 0f, Tint = new Color("3a5a2a"), TintAmount = 0.4f },
+        new() { Kind = "dog", Shape = "dog", Size = 0.68f, WalkSpeed = 1.3f, RunSpeed = 5.0f, Attacks = Array.Empty<string>() },
+        new() { Kind = "giant_wolf_spider", Shape = "wolf_spider", Size = 0.85f, WalkSpeed = 2.0f, RunSpeed = 4.2f, Attacks = Array.Empty<string>() },
+        new() { Kind = "giant_rat", Shape = "rat", Size = 1.15f, WalkSpeed = 1.2f, RunSpeed = 3.6f, Attacks = Array.Empty<string>() },
+        new() { Kind = "giant_spider", Shape = "spider", Size = 1.35f, WalkSpeed = 2.2f, RunSpeed = 4.4f, Attacks = Array.Empty<string>() },
+        new() { Kind = "snake", Shape = "snake", Size = 0.6f, WalkSpeed = 1.0f, RunSpeed = 2.4f, Attacks = Array.Empty<string>() },
+        new() { Kind = "giant_snake", Shape = "giant_snake", Size = 1.45f, WalkSpeed = 1.6f, RunSpeed = 3.2f, Attacks = Array.Empty<string>() },
         new() { Kind = "giant_wasp", Path = An + "Wasp.glb", Size = 1.1f, ClipPrefix = "WaspArmature|Wasp_", Idle = "Flying", Walk = "Flying", Hover = 1.1f, WalkSpeed = 3f, RunSpeed = 6f, Fuzz = 0f },
         new() { Kind = "bat", Hover = 1.5f, Count = 1, Size = 1.1f, WalkSpeed = 4f, RunSpeed = 7f, Attacks = Array.Empty<string>(), StandInNote = "procedural body and flapping membrane wings" },
         new() { Kind = "swarm_of_bats", Hover = 1.3f, Count = 16, Size = 0.38f, WalkSpeed = 4f, RunSpeed = 7f, Attacks = Array.Empty<string>(), StandInNote = "procedural flock" },
@@ -340,7 +341,7 @@ public partial class CreatureAnimator : Node, IActorAnimator
     void TipOver(bool down)
     {
         _rig.Beast?.SetDead(down);
-        if (_rig.Crowd.Count > 0)
+        if (_rig.Def.Swarm != "")
         {
             // a swarm does not keel over as one: each member drops where it is
             foreach (var p in _rig.Crowd) { if (down) p.Pause(); else p.Play(); }
@@ -348,6 +349,7 @@ public partial class CreatureAnimator : Node, IActorAnimator
             foreach (var c in _rig.Body.GetChildren().OfType<Node3D>()) c.Position = new Vector3(c.Position.X, down ? 0.14f : 0f, c.Position.Z);
             return;
         }
+        if (_rig.Beast is { Coils: true }) return;   // lays its head down where it lies
         var t = NewProc();
         float lift = _rig.Height * 0.25f;
         t.SetParallel();

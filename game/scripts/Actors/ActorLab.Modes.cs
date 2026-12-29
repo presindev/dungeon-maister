@@ -210,7 +210,8 @@ public partial class ActorLab
         string[] kinds = { "fighter", "rogue", "wizard", "cleric", "guard", "noble", "merchant", "innkeeper", "priest", "commoner", "villager", "bandit",
             "cultist", "zombie", "ghoul", "shadow", "animated_armor", "goblin", "kobold", "hobgoblin", "bugbear", "orc", "ogre", "skeleton",
             "skeleton_mage", "wolf", "dire_wolf", "brown_bear", "owlbear", "giant_rat", "giant_spider", "giant_snake",
-            "boar", "crocodile", "giant_centipede", "bat", "skeleton_minion", "skeleton_archer", "gnoll", "fighter+dwarf" };
+            "boar", "crocodile", "giant_centipede", "bat", "skeleton_minion", "skeleton_archer", "gnoll", "fighter+dwarf",
+            "dog", "rat", "snake", "giant_wolf_spider" };
         var frames = new List<Image>();
         for (int i = 0; i < kinds.Length; i++)
         {

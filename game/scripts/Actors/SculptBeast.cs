@@ -23,7 +23,10 @@ public partial class SculptBeast : Node3D
     readonly List<Wag> _wags = new();
     int _chest = -1, _neck = -1, _head = -1, _jaw = -1;
     float _swing = 0.45f, _attack = 1f, _attackLen = 0.6f, _amp, _phase, _t, _limp;
-    bool _rears, _dead;
+    bool _rears, _dead, _coils;
+    int _fore = -1;
+    /// <summary>Has no side to fall on (snakes): dying lays the raised part down instead of tipping the body over.</summary>
+    public bool Coils => _coils;
     Vector3 _last;
     bool _hasLast;
 
@@ -35,15 +38,20 @@ public partial class SculptBeast : Node3D
         b.AddChild(b.Skeleton);
         b.Scale = Vector3.One * size;
         var s = new Sculpt();
-        bool fur = shape != "crocodile" && shape != "giant_centipede";
+        bool fur = shape is not ("crocodile" or "giant_centipede" or "snake" or "giant_snake");
         switch (shape)
         {
             case "brown_bear": case "black_bear": case "owlbear": b.Bear(s, shape); break;
+            case "wolf": case "dire_wolf": case "dog": b.Wolf(s, shape); break;
+            case "rat": b.Rat(s); break;
+            case "snake": case "giant_snake": b.Snake(s, shape); break;
+            case "spider": case "wolf_spider": b.Spider(s, shape); break;
             case "boar": b.Boar(s); break;
             case "crocodile": b.Crocodile(s); break;
             default: b.Centipede(s); break;
         }
         b.Skeleton.ResetBonePoses();
+        if (shape is "wolf" or "dire_wolf" or "dog") b.Skeleton.SetBonePoseScale(b._head, Vector3.One * (shape == "dog" ? 1.18f : 1.24f));
         if (!Cache.TryGetValue(shape, out var piece)) Cache[shape] = piece = s.Build(b.Skeleton);
         var mat = fur ? CharMaterials.Painted(0.9f, 0.7f, 0.5f, 0f, 1.2f, 0.1f, 26f) : CharMaterials.Painted(shape == "crocodile" ? 0.62f : 0.35f, 0.05f, 0.2f, 0f, 1.2f, 0.15f, 18f);
         var mi = new MeshInstance3D { Name = "Hide", Mesh = piece.Mesh, Skin = piece.Skin, MaterialOverride = mat };
@@ -369,7 +377,8 @@ public partial class SculptBeast : Node3D
         }
         foreach (var w in _wags) Rot(w.Bone, 0, Mathf.Sin((_amp > 0.05f ? _phase : _t * 0.9f) - w.Lag) * w.Amp * Mathf.Lerp(0.3f, 1f, _amp) * alive, 0);
         if (_wags.Count == 0 || _wags[0].Bone != _chest) Rot(_chest, breath - (_rears ? wind * 0.12f + snap * 0.16f : 0f), 0, Mathf.Sin(_phase) * 0.035f * _amp);
-        Rot(_neck, breath + 0.05f * Mathf.Sin(_phase * 2f) * _amp - wind * 0.25f + snap * 0.15f + _limp * 0.25f, look * 0.5f, 0);
+        Rot(_neck, breath + 0.05f * Mathf.Sin(_phase * 2f) * _amp - wind * 0.25f + snap * 0.15f + _limp * (_coils ? 0.05f : 0.25f), look * 0.5f, 0);
+        if (_coils) Rot(_fore, _limp * 1.32f - wind * 0.35f + snap * 0.75f, 0, 0);   // draws the raised part back, then throws it forward
         Rot(_head, -wind * 0.2f + snap * 0.2f + _limp * 0.1f, look * 0.6f, 0);
         Rot(_jaw, (Mathf.Max(wind, snap) * 0.55f) + _limp * 0.25f + Mathf.Max(0f, breath) * 1.5f, 0, 0);
     }

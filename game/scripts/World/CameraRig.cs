@@ -37,6 +37,9 @@ public partial class CameraRig : Node3D
     public float? OverrideDistance { get; set; }
     public float? OverridePitch { get; set; }
     public float? OverrideFov { get; set; }
+    /// <summary>Raises the pivot on the screen, as a share of the distance: the combat bar covers the bottom of the view.</summary>
+    public float Lift { get; set; }
+    private float _liftSmooth;
 
     private Vector3 _pivotTarget, _pivotSmooth;
     private float _zoomSmooth = 0.62f, _yawSmooth;
@@ -139,6 +142,16 @@ public partial class CameraRig : Node3D
         Apply(dt);
     }
 
+    private float DistanceAt(float zoom) { float z = Mathf.SmoothStep(0f, 1f, zoom); return Mathf.Lerp(MinDistance, MaxDistance, z * z * 0.6f + z * 0.4f); }
+
+    /// <summary>The zoom that puts the camera at a distance from its pivot.</summary>
+    public float ZoomFor(float distance)
+    {
+        float lo = 0f, hi = 1f;
+        for (int i = 0; i < 16; i++) { float mid = (lo + hi) * 0.5f; if (DistanceAt(mid) < distance) lo = mid; else hi = mid; }
+        return (lo + hi) * 0.5f;
+    }
+
     private void Apply(float dt)
     {
         float k = dt <= 0 ? 1f : 1f - Mathf.Exp(-dt * 7f);
@@ -150,11 +163,12 @@ public partial class CameraRig : Node3D
         Pivot = pivot;
 
         float z = Mathf.SmoothStep(0f, 1f, _zoomSmooth);
-        float dist = OverrideDistance ?? Mathf.Lerp(MinDistance, MaxDistance, z * z * 0.6f + z * 0.4f);
+        float dist = OverrideDistance ?? DistanceAt(_zoomSmooth);
         float pitch = Mathf.DegToRad(OverridePitch ?? Mathf.Lerp(MinPitch, MaxPitch, Mathf.Pow(z, 0.7f)));
         float yaw = Mathf.DegToRad(_yawSmooth);
         Camera.Fov = OverrideFov ?? Mathf.Lerp(46f, 34f, z);
-        var look = pivot + Vector3.Up * Mathf.Lerp(1.1f, 0.4f, z);
+        _liftSmooth = Mathf.Lerp(_liftSmooth, Lift, dt <= 0 ? 1f : 1f - Mathf.Exp(-dt * 4f));
+        var look = pivot + Vector3.Up * Mathf.Lerp(1.1f, 0.4f, z) + new Vector3(Mathf.Sin(yaw), 0, Mathf.Cos(yaw)) * (dist * _liftSmooth);
         var dir = new Vector3(Mathf.Sin(yaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
         var pos = look + dir * dist;
         // Keep the camera above the terrain behind the pivot.

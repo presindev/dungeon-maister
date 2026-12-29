@@ -60,14 +60,20 @@ public partial class WorldScene
             if (_wasCombat)
             {
                 _wasCombat = false;
+                Rig.Lift = 0f;
                 CancelTargeting();
                 Grid.ClearReachable();
+                foreach (var id in _foeRings) Grid.ClearRing(id);
+                _foeRings.Clear();
+                if (Mathf.IsEqualApprox(Rig.Zoom, _fightZoom)) Rig.Zoom = _zoomBefore;   // still ours: give back the view from before
                 if (_ringId != null) { Grid.ClearRing(_ringId); _ringId = null; }
                 _legal = new(); _legalActor = null; _legalRevision = -1;
                 _reactionPrompt?.QueueFree(); _reactionPrompt = null;
             }
             return;
         }
+        FrameFight(!_wasCombat);
+        Rig.Lift = 0.085f;
         _wasCombat = true;
         Hud.Initiative.SetModel(Adapters.Initiative(Packs, View));
         if (_ringId != combat.ActiveId)
@@ -77,12 +83,38 @@ public partial class WorldScene
             if (Actors.TryGetValue(combat.ActiveId, out var active))
                 Grid.SetRing(combat.ActiveId, active, active.GlobalPosition, 0.85f, IsParty(combat.ActiveId) ? new Color(0.95f, 0.8f, 0.4f) : new Color(0.9f, 0.3f, 0.25f));
         }
+        RingFoes(combat.ActiveId);
         CloseCamp();
         bool mine = combat.PlayerToAct && !Busy && combat.Reaction is null;
         if (mine && (_legalRevision != View.Revision || _legalActor != combat.ActiveId)) { _ = LoadLegal(View.Revision); }
         ShowActionBar();
         ShowReachable();
         if (combat.Reaction is not null && _reactionPrompt == null && !Busy) ShowReaction();
+    }
+
+    readonly HashSet<string> _foeRings = new();
+    float _zoomBefore, _fightZoom = -1f;
+    ulong _surrenderUntil;
+
+    /// <summary>Every standing foe keeps a thin red ring: bone on snow or a rat in the grass must still be found at a glance.</summary>
+    void RingFoes(string activeId)
+    {
+        var foes = View.Creatures.Where(c => c.InCombat && c.Attitude == "hostile" && c.HpBand is not ("down" or "dead") && c.Id != activeId).Select(c => c.Id).ToHashSet();
+        foreach (var id in _foeRings.Where(i => !foes.Contains(i)).ToList()) { _foeRings.Remove(id); if (id != activeId) Grid.ClearRing(id); }
+        foreach (var id in foes)
+            if (Actors.TryGetValue(id, out var a) && _foeRings.Add(id)) Grid.SetRing(id, a, a.GlobalPosition, Mathf.Clamp(a.Height * 0.42f, 0.55f, 1.2f), new Color(0.85f, 0.16f, 0.12f));
+    }
+
+    /// <summary>Brings the camera in to the size of the fight. The player's own zoom wins: once they turn the wheel it is left alone.</summary>
+    void FrameFight(bool starting)
+    {
+        if (starting) _zoomBefore = _fightZoom = Rig.Zoom;
+        else if (!Mathf.IsEqualApprox(Rig.Zoom, _fightZoom)) return;
+        var at = View.Creatures.Where(c => c.InCombat && c.HpBand is not ("down" or "dead")).Select(c => c.Id).Concat(View.Party.Select(p => p.Sheet.Id))
+            .Where(Actors.ContainsKey).Select(id => Actors[id].GlobalPosition).ToList();
+        if (at.Count < 2) return;
+        float spread = at.Max(a => at.Max(b => a.DistanceTo(b)));
+        _fightZoom = Rig.Zoom = Mathf.Min(_zoomBefore, Rig.ZoomFor(Mathf.Max(14f, (spread + 2.5f) / 0.36f)));
     }
 
     void ShowActionBar()
@@ -124,6 +156,14 @@ public partial class WorldScene
         if (action is null) return;
         if (_targetSlot == slotId) { CancelTargeting(); return; }
         CancelTargeting();
+        if (action.Type == CommandType.Surrender && Time.GetTicksMsec() > _surrenderUntil)
+        {
+            bool es = Loc.Language == "es";
+            _surrenderUntil = Time.GetTicksMsec() + 5000;
+            Hud.Toasts.Push(new ToastVm(ToastKind.Info, es ? "¿Rendirse?" : "Surrender?", es ? "El combate acaba en derrota. Púlsalo otra vez para confirmarlo." : "The fight ends in defeat. Press it again to confirm."));
+            return;
+        }
+        _surrenderUntil = 0;
         bool needsTarget = action.TargetIds.Count > 0 && !(action.TargetIds.Count == 1 && action.TargetIds[0] == _legalActor);
         if (!needsTarget && !action.NeedsPoint)
         {
@@ -272,7 +312,7 @@ public partial class WorldScene
     public async Task<bool> ScriptAct(string label, string? targetId, bool targetingOnly = false)
     {
         for (int i = 0; i < 100 && (_legalRevision != View.Revision || Busy); i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        int index = _legal.FindIndex(a => a.Label.Contains(label, StringComparison.OrdinalIgnoreCase) && a.Type is not (CommandType.Move or CommandType.EndTurn));
+        int index = _legal.FindIndex(a => a.Label.Contains(label, StringComparison.OrdinalIgnoreCase) && a.Type is not (CommandType.Move or CommandType.EndTurn or CommandType.Surrender) && (label != "" || a.Type == CommandType.Attack));
         if (index < 0) { GD.Print($"[auto] no legal action matching '{label}' among: {string.Join(", ", _legal.Select(a => a.Label))}"); return false; }
         var action = _legal[index];
         targetId ??= action.TargetIds.OrderBy(t => Actors.TryGetValue(t, out var a) && Actors.TryGetValue(_legalActor ?? "", out var me) ? a.GlobalPosition.DistanceTo(me.GlobalPosition) : 99f).FirstOrDefault();

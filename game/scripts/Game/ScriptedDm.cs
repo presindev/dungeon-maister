@@ -220,9 +220,17 @@ public sealed class ScriptedDm
         {
             plan = Base("Something grey and fast comes out from under the nearest sledge, teeth first, and it is the size of a terrier.", "none", hero);
             var fx = (JsonArray)plan["effects"]!;
-            fx.Add(new JsonObject { ["type"] = "spawn_creature", ["new_id"] = "new:rat_a", ["stat_block"] = "giant_rat", ["where"] = "near:" + hero, ["attitude"] = "hostile" });
-            // one rat: two with pack tactics can drop a level-1 hero before the first turn, which makes a poor rehearsal
-            fx.Add(new JsonObject { ["type"] = "start_encounter", ["hostile_ids"] = Ids("new:rat_a"), ["tactics"] = "aggressive" });
+            // One rat: two with pack tactics can drop a level-1 hero before the first turn, which makes a poor rehearsal.
+            // DM_SCRIPT_FOES="skeleton,wolf" rehearses against others (stat block ids).
+            string foes = Godot.OS.GetEnvironment("DM_SCRIPT_FOES");
+            var ids = new JsonArray();
+            foreach (string foe in (foes == "" ? "giant_rat" : foes).Split(',', System.StringSplitOptions.RemoveEmptyEntries))
+            {
+                string id = "new:foe_" + (char)('a' + ids.Count);
+                fx.Add(new JsonObject { ["type"] = "spawn_creature", ["new_id"] = id, ["stat_block"] = foe, ["where"] = "near:" + hero, ["attitude"] = "hostile" });
+                ids.Add(id);
+            }
+            fx.Add(new JsonObject { ["type"] = "start_encounter", ["hostile_ids"] = ids, ["tactics"] = "aggressive" });
             return plan;
         }
         if (Has(text, "milestone"))

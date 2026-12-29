@@ -296,10 +296,13 @@ public static partial class Adapters
             int hot = 0;
             for (int i = 0; i < legal.Count; i++)
             {
-                if (!IsSlot(legal[i])) continue;
+                if (!IsSlot(legal[i]) || legal[i].Type == CommandType.Surrender) continue;
                 hot++;
                 slots.Add(Slot(session, me, legal[i], i, hot <= 9 ? hot : 0, selectedSlotId));
             }
+            // Giving up is last in the row and has no number key: it must never be one slip away.
+            int yield = legal.ToList().FindIndex(a => a.Type == CommandType.Surrender);
+            if (yield >= 0) slots.Add(Slot(session, me, legal[yield], yield, 0, selectedSlotId));
         }
 
         List<CombatSpellSlotsVm>? spellSlots = null;

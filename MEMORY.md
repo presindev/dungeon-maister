@@ -33,7 +33,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 ## Next
 
-- Art: animals are still low-poly next to the people. (Forest on High now holds 60 fps: solid shadow stand-ins for trees, `game/README.md` "Performance".)
+- Art: animals are sculpted in code (`SculptBeast*.cs`); only the giant wasp is still a low-poly model. (Forest on High now holds 60 fps: solid shadow stand-ins for trees, `game/README.md` "Performance".)
 - Game: a live Spanish session in the client. Opportunity attacks are automatic for everyone
   (`EncounterSettings.AutoOpportunityAttacks`), so there is no prompt for them; offering the choice is open. Level-1
   lethality is bounded by the policy's `encounter_budget` (research-provisional).
@@ -62,4 +62,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - A scene still going on is summed up again every five player lines (`QueueRunningSummary`): the DM reads it as "this scene so
   far" and the journal shows it. Summaries now go to Haiku first, the local model second. In an outcome telling, words given to
   somebody unknown or absent become quoted text in the narration instead of discarding the telling (not yet seen live).
+- Fights in the client: the camera comes in to the size of the fight (the wheel overrides it), foes carry a red ring, and
+  Surrender has no number key and asks twice (it used to be key 1). Earlier scripted `fight` runs without an action name
+  surrendered instead of fighting; fixed. Rehearse any foe with `DM_SCRIPT_FOES`.
 - People only spoken of (`presence`: elsewhere | dead) get a name but no body in the scene.

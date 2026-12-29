@@ -57,7 +57,7 @@ public static class ActorLooks
         ["hobgoblin_warrior"] = "hobgoblin", ["hobgoblin_captain"] = "hobgoblin", ["bugbear_warrior"] = "bugbear", ["gnoll_warrior"] = "gnoll",
         ["bandit_captain"] = "bandit", ["cultist_fanatic"] = "cultist", ["guard_captain"] = "guard", ["tough"] = "bandit", ["berserker"] = "bandit",
         ["warrior_infantry"] = "guard", ["warrior_veteran"] = "guard", ["knight"] = "guard", ["scout"] = "rogue", ["spy"] = "rogue",
-        ["priest_acolyte"] = "priest", ["wight"] = "ghoul", ["worg"] = "dire_wolf", ["mastiff"] = "wolf", ["stirge"] = "giant_wasp",
+        ["priest_acolyte"] = "priest", ["wight"] = "ghoul", ["worg"] = "dire_wolf", ["mastiff"] = "dog", ["stirge"] = "giant_wasp",
         ["constrictor_snake"] = "giant_snake", ["venomous_snake"] = "snake", ["giant_venomous_snake"] = "giant_snake",
     };
 
@@ -72,7 +72,7 @@ public static class ActorLooks
         ("hobgoblin", "hobgoblin"), ("goblin", "goblin"), ("kobold", "kobold"), ("gnoll", "gnoll"), ("bugbear", "bugbear"), ("orc", "orc"), ("ogre", "ogre"),
         ("zombie", "zombie"), ("ghoul", "ghoul"), ("shadow", "shadow"), ("specter", "shadow"), ("ghost", "shadow"), ("wight", "ghoul"),
         ("skeleton", "skeleton"), ("animated_armor", "animated_armor"), ("armor", "animated_armor"),
-        ("dire_wolf", "dire_wolf"), ("worg", "dire_wolf"), ("wolf", "wolf"), ("dog", "wolf"), ("mastiff", "wolf"), ("jackal", "wolf"), ("hyena", "wolf"),
+        ("dire_wolf", "dire_wolf"), ("worg", "dire_wolf"), ("wolf", "wolf"), ("dog", "dog"), ("mastiff", "dog"), ("hound", "dog"), ("jackal", "wolf"), ("hyena", "wolf"),
         ("rat", "giant_rat"), ("spider", "giant_spider"), ("constrictor", "giant_snake"), ("snake", "snake"), ("wasp", "giant_wasp"), ("stirge", "giant_wasp"),
         ("swarm_of_bats", "swarm_of_bats"), ("bat", "bat"), ("owlbear", "owlbear"), ("black_bear", "black_bear"), ("bear", "brown_bear"), ("boar", "boar"), ("crocodile", "crocodile"), ("centipede", "giant_centipede"),
     };

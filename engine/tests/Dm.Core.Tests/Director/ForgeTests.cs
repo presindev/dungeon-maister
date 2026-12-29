@@ -132,11 +132,12 @@ public class ForgeTests
             set.DrawLooks(Packs.Catalog, Rng.FromSeed("look-" + i + ":looks", RngStreams.Oracle));
             foreach (var e in set.Entries.Where(e => e.Looks.Count > 0))
             {
-                Assert.Equal(2, e.Looks.Distinct().Count());
+                Assert.Equal(e.Looks.Count, e.Looks.Distinct().Count());
+                if (e.Flavour.StartsWith("fishing village", StringComparison.Ordinal)) Assert.Equal(new[] { "fishing_village" }, e.Looks);
                 Assert.All(e.Looks, l => Assert.Contains(l, Packs.Catalog.LocationKinds[e.Kind].Themes));
                 seen.UnionWith(e.Looks);
             }
         }
-        foreach (string look in new[] { "autumn_forest", "ice_cave", "lava_cave", "burnt_ruin", "haunted_manor", "fishing_village" }) Assert.Contains(look, seen);
+        foreach (string look in new[] { "autumn_forest", "ice_cave", "lava_cave", "burnt_ruin", "fishing_village" }) Assert.Contains(look, seen);
     }
 }

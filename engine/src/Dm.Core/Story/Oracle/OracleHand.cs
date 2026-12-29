@@ -65,7 +65,9 @@ public sealed class LocationSetDraw
             if (!catalog.LocationKinds.TryGetValue(e.Kind, out var kind) || kind.Themes.Count < 3) continue;
             var pool = kind.Themes.ToList();
             rng.Shuffle(pool);
-            e.Looks = pool.Take(2).ToList();
+            // "burnt upper mill", "fishing village": the place already says which look it has
+            var words = e.Flavour.ToLowerInvariant().Split(' ', ',', '-', '\'');
+            e.Looks = pool.FirstOrDefault(t => words.Contains(t.Split('_')[0])) is { } said ? new List<string> { said } : pool.Take(2).ToList();
         }
     }
 }

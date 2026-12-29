@@ -1,0 +1,617 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Dm.Core.Campaign;
+using Dm.Core.Common;
+using Dm.Core.Rules;
+using Dm.Core.Rules.Combat;
+using Dm.Core.Rules.Data;
+using DmGame.UI;
+using DmGame.UI.Models;
+
+namespace DmGame.Game;
+
+/// <summary>
+/// Engine combat data → combat HUD view models. Pure functions: nothing here rolls, decides legality or derives a
+/// rule; numbers come from engine functions, rules data or committed events. Non-party creatures are described only
+/// by what <see cref="SceneView"/> exposes (band, conditions, attitude).
+/// </summary>
+public static partial class Adapters
+{
+    // ── small helpers ──────────────────────────────────────────────────────────────────────────────────────
+
+    static string Sentence(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return "";
+        var s = id.Replace('_', ' ');
+        return char.ToUpperInvariant(s[0]) + s[1..];
+    }
+
+    static string CName(GameSession session, string? id) =>
+        id is null ? "" : session.State.Creatures.TryGetValue(id, out var c) ? c.Name : Sentence(id.Contains(':') ? id[(id.IndexOf(':') + 1)..] : id);
+
+    static string SideWord(string side) => side switch { "party" => "party", "enemies" or "hostile" => "hostile", _ => "neutral" };
+
+    static string SideOfCreature(GameSession session, string? id)
+    {
+        if (id is null) return "neutral";
+        var cb = session.State.Encounter?.Find(id);
+        if (cb is not null) return SideWord(cb.Side);
+        if (session.State.PartyIds.Contains(id)) return "party";
+        return session.State.Creatures.TryGetValue(id, out var c) && c.Attitude == Attitude.Hostile ? "hostile" : "neutral";
+    }
+
+    static CombatConditionVm ConditionVm(Rulepack rules, string id, int rounds = 0) =>
+        rules.Conditions.TryGetValue(id, out var def) ? new CombatConditionVm(id, def.Name, def.Description, rounds) : new CombatConditionVm(id, Sentence(id), "", rounds);
+
+    static string ConditionName(Rulepack rules, string id) => rules.Conditions.TryGetValue(id, out var d) ? d.Name : Sentence(id);
+
+    static int Int(JsonObject d, string key, int fallback = 0)
+    {
+        try { return d.TryGetPropertyValue(key, out var n) && n is JsonValue v ? (v.TryGetValue<int>(out int i) ? i : v.TryGetValue<double>(out double f) ? (int)f : fallback) : fallback; }
+        catch { return fallback; }
+    }
+
+    static bool Flag(JsonObject d, string key)
+    {
+        try { return d.TryGetPropertyValue(key, out var n) && n is JsonValue v && v.TryGetValue<bool>(out bool b) && b; }
+        catch { return false; }
+    }
+
+    static string Str(JsonObject d, string key, string fallback = "")
+    {
+        try { return d.TryGetPropertyValue(key, out var n) && n is JsonValue v && v.TryGetValue<string>(out string? s) && s is not null ? s : fallback; }
+        catch { return fallback; }
+    }
+
+    static string Cite(SourceRef? s) => s is { Page: > 0 } ? $"{s.Doc} p. {s.Page}" : "";
+
+    static string RangeText(int ft) => ft <= 0 ? "" : ft + " ft";
+
+    static string Join(params string[] parts) => string.Join(" · ", parts.Where(p => !string.IsNullOrEmpty(p)));
+
+    static string CostWord(string cost) => cost switch { "action" => "Action", "bonus" => "Bonus action", "reaction" => "Reaction", "free" => "Free", "attack" => "Attack", _ => Sentence(cost) };
+
+    // ── initiative ─────────────────────────────────────────────────────────────────────────────────────────
+
+    public static InitiativeVm Initiative(GamePacks packs, SceneView v)
+    {
+        var list = new List<CombatantVm>();
+        if (v.Combat is not { } cv) return new InitiativeVm(0, "", list);
+        foreach (var e in cv.Order)
+        {
+            var member = v.Party.FirstOrDefault(p => p.Sheet.Id == e.CreatureId);
+            if (member is not null)
+            {
+                var s = member.Sheet;
+                var conds = member.Conditions.Select(id =>
+                    ConditionVm(packs.Rules, id, s.Effects.FirstOrDefault(x => x.Condition == id)?.RoundsLeft ?? 0)).ToList();
+                list.Add(new CombatantVm(e.CreatureId, e.Name, PortraitKey(e.CreatureId), SideWord(e.Side), e.Initiative,
+                    s.Hp, s.MaxHp, s.TempHp, "", true, s.Dead, e.Surprised, s.Concentration is not null, s.PlayerControlled, conds));
+                continue;
+            }
+            var c = v.Creatures.FirstOrDefault(x => x.Id == e.CreatureId);
+            string band = c?.HpBand ?? "";
+            bool dead = c?.HpBand == "dead" || (c is null && e.Out);
+            if (band is "dead" or "down") band = "";
+            var cc = (c?.Conditions ?? new List<string>()).Select(id => ConditionVm(packs.Rules, id)).ToList();
+            list.Add(new CombatantVm(e.CreatureId, e.Name, PortraitKey(e.CreatureId), SideWord(e.Side), e.Initiative,
+                HpBand: band, ShowExactHp: false, Dead: dead || (e.Out && c?.HpBand is "down"), Surprised: e.Surprised, Conditions: cc));
+        }
+        return new InitiativeVm(cv.Round, cv.ActiveId, list);
+    }
+
+    // ── action bar ─────────────────────────────────────────────────────────────────────────────────────────
+
+    static bool IsSlot(LegalAction a) => a.Type is not (CommandType.Move or CommandType.EndTurn or CommandType.Reaction or CommandType.Improvised or CommandType.Equip);
+
+    static bool NeedsCreatureTarget(LegalAction a) => !a.NeedsPoint && a.Area is null && a.Type switch
+    {
+        CommandType.Attack => a.ActionId is null || a.RangeFt > 0,   // Multiattack (no range) picks targets per step
+        CommandType.Help or CommandType.Influence or CommandType.Stabilize or CommandType.SummonAttack => true,
+        _ => false,
+    };
+
+    public static string ActionIcon(LegalAction a)
+    {
+        string Pick(params string[] ids) => ids.FirstOrDefault(i => !string.IsNullOrEmpty(i) && Icons.Has(i)) ?? "action";
+        return a.Type switch
+        {
+            CommandType.Attack => a.Option switch
+            {
+                "grapple" => Pick("grapple", "unarmed", "attack"),
+                "shove_push" or "shove_prone" => Pick("shove", "unarmed", "attack"),
+                "damage" => Pick("unarmed", "attack"),
+                _ => a.RangeFt > 10 ? Pick("ranged", "attack") : Pick("attack"),
+            },
+            CommandType.SummonAttack => Pick("force", "attack"),
+            CommandType.Magic => Pick("spell"),
+            CommandType.Dash => Pick("dash"),
+            CommandType.Disengage => Pick("disengage"),
+            CommandType.Dodge => Pick("dodge"),
+            CommandType.Help => Pick("help"),
+            CommandType.Hide => Pick("hide"),
+            CommandType.Search => Pick("search"),
+            CommandType.Study => Pick("study"),
+            CommandType.Influence => Pick("influence", "talk"),
+            CommandType.Ready => Pick("ready"),
+            CommandType.Utilize => Pick("item", "use"),
+            CommandType.UseFeature or CommandType.UseAction => Pick("feature"),
+            CommandType.Escape => Pick("grappled", "grapple"),
+            CommandType.Stabilize => Pick("heart", "healing"),
+            CommandType.Flee => Pick("dash", "door"),
+            CommandType.Surrender => Pick("hand"),
+            CommandType.EndTurn => Pick("end_turn"),
+            CommandType.Move => Pick("movement"),
+            CommandType.Reaction => Pick("reaction"),
+            _ => Pick("action"),
+        };
+    }
+
+    static string SpellIcon(SpellDef sp) => Icons.Has(sp.School) ? sp.School : "spell";
+
+    static string DurationText(SpellDef sp)
+    {
+        string unit = sp.Duration.Unit.ToString().ToLowerInvariant();
+        if (unit == "instant") return "";
+        string t = sp.Duration.Amount == 1 ? $"1 {unit.TrimEnd('s')}" : $"{sp.Duration.Amount} {unit}";
+        return sp.Concentration ? "Concentration, " + t : t;
+    }
+
+    static ActionSlotVm Slot(GameSession session, Creature? me, LegalAction a, int index, int hotkey, string selected)
+    {
+        var rules = session.Packs.Rules;
+        string id = "a" + index;
+        string label = a.Label, icon = ActionIcon(a), group = "common", subtitle = "", rulesText = "", preview = "", citation = "", tint = "";
+        int usesLeft = -1, usesMax = -1, spellLevel = -1;
+        bool conc = false, ritual = false;
+        string range = RangeText(a.RangeFt);
+
+        switch (a.Type)
+        {
+            case CommandType.Attack or CommandType.SummonAttack:
+                group = "attack";
+                if (a.WeaponId is not null && rules.Weapons.TryGetValue(a.WeaponId, out var w))
+                {
+                    label = w.Name;
+                    bool thrown = !w.Ranged && w.Has("thrown");
+                    if (w.Ranged) icon = Icons.Has("ranged") ? "ranged" : icon;
+                    else if (Icons.Has(w.DamageType)) icon = w.DamageType;
+                    string rangeText = w.Range is { } r && (w.Ranged || thrown) ? $"{r.Normal}/{r.Long} ft" : range;
+                    subtitle = Join(w.Ranged ? "Ranged weapon" : thrown ? "Melee or thrown weapon" : "Melee weapon", CostWord(a.Cost), rangeText);
+                    preview = $"[b]{w.Damage}[/b] {w.DamageType}" + (w.VersatileDamage is not null ? $" ({w.VersatileDamage} two-handed)" : "");
+                    var props = w.Properties.Select(Title).ToList();
+                    rulesText = string.Join(", ", props);
+                    if (me is not null && Stats.HasMastery(me, w) && w.Mastery is not null) rulesText = Join(rulesText, "Mastery: " + Sentence(w.Mastery));
+                    if (w.Ammunition is not null && me is not null) { usesLeft = me.ItemCount(w.Ammunition); }
+                    citation = Cite(w.Source);
+                    tint = w.DamageType;
+                }
+                else if (a.ActionId is not null && me?.Actions.Concat(me.BonusActions).FirstOrDefault(x => x.Id == a.ActionId) is { } ma)
+                {
+                    subtitle = Join(ma.Kind == MonsterActionKind.Multiattack ? "Multiattack" : "Attack", CostWord(a.Cost), range);
+                    if (ma.Attack?.Bonus is int b) preview = $"[b]{UiKit.Signed(b)}[/b] to hit";
+                    if (ma.Damage.Count > 0)
+                    {
+                        preview = Join(preview, string.Join(" + ", ma.Damage.Select(d => $"[b]{d.Dice}[/b] {d.Type}")));
+                        tint = ma.Damage[0].Type;
+                    }
+                    rulesText = ma.Description;
+                }
+                else if (a.Type == CommandType.SummonAttack)
+                    subtitle = Join("Summon", CostWord(a.Cost));
+                else
+                    subtitle = Join("Unarmed strike", CostWord(a.Cost), range);
+                break;
+
+            case CommandType.Magic when a.SpellId is not null && rules.Spells.TryGetValue(a.SpellId, out var sp):
+                group = "spell";
+                label = sp.Name;
+                icon = SpellIcon(sp);
+                spellLevel = sp.Level; conc = sp.Concentration; ritual = sp.Ritual;
+                subtitle = Join(sp.Level == 0 ? $"{Sentence(sp.School)} cantrip" : $"Level {sp.Level} {sp.School}", CostWord(a.Cost),
+                    sp.Touch ? "Touch" : sp.RangeFt > 0 ? sp.RangeFt + " ft" : "Self", DurationText(sp));
+                rulesText = sp.Description;
+                if (me is not null)
+                    preview = $"Spell attack [b]{UiKit.Signed(Stats.SpellAttackBonus(rules, me))}[/b]  ·  Save [b]DC {Stats.SpellSaveDc(rules, me)}[/b]";
+                if (a.SlotLevels.Count > 0 && me is not null) { usesLeft = me.SlotsLeft(a.SlotLevels[0]); usesMax = me.Resources.TryGetValue(Creature.SlotKey(a.SlotLevels[0]), out var pool) ? pool.Max : -1; }
+                citation = Cite(sp.Source);
+                break;
+
+            case CommandType.UseFeature when a.FeatureId is not null && rules.Features.TryGetValue(a.FeatureId, out var f):
+            {
+                group = "feature";
+                var fa = f.Actions.FirstOrDefault(x => x.Id == a.ActionId);
+                subtitle = Join("Feature", CostWord(a.Cost), range);
+                rulesText = fa is { Description.Length: > 0 } ? fa.Description : f.Description;
+                if (fa?.Resource is { } res && me is not null && me.Resources.TryGetValue(res, out var pool)) { usesLeft = pool.Current; usesMax = pool.Max; }
+                citation = Cite(f.Source);
+                break;
+            }
+
+            case CommandType.UseAction:
+            {
+                group = "feature";
+                var ma = me?.Actions.Concat(me.BonusActions).FirstOrDefault(x => x.Id == a.ActionId);
+                subtitle = Join("Ability", CostWord(a.Cost), range);
+                rulesText = ma?.Description ?? "";
+                if (a.SpellId is not null && rules.Spells.TryGetValue(a.SpellId, out var sp2)) { icon = SpellIcon(sp2); if (rulesText.Length == 0) rulesText = sp2.Description; }
+                break;
+            }
+
+            case CommandType.Utilize when a.ItemId is not null:
+                group = "item";
+                if (rules.Gear.TryGetValue(a.ItemId, out var g))
+                {
+                    label = g.Name;
+                    icon = g.Kind == "potion" && Icons.Has("potion") ? "potion" : g.Kind == "scroll" && Icons.Has("scroll") ? "scroll" : icon;
+                    subtitle = Join(Sentence(g.Kind), CostWord(a.Cost));
+                    rulesText = g.Description;
+                    citation = Cite(g.Source);
+                }
+                if (me is not null) { usesLeft = me.ItemCount(a.ItemId); usesMax = usesLeft; }
+                break;
+
+            default:
+                subtitle = Join(CostWord(a.Cost), range);
+                break;
+        }
+
+        bool enabled = true; string reason = "";
+        if (NeedsCreatureTarget(a) && a.TargetIds.Count == 0)
+        {
+            enabled = false;
+            reason = a.RangeFt > 0 ? $"No valid target within {a.RangeFt} ft." : "No valid target.";
+        }
+        return new ActionSlotVm(id, label, icon, group, a.Cost == "movement" ? "free" : a.Cost, enabled, reason, hotkey, usesLeft, usesMax,
+            subtitle, rulesText, preview, citation, spellLevel, conc, ritual, tint, a.TargetIds.Count);
+    }
+
+    public static ActionBarVm ActionBar(GameSession session, SceneView v, IReadOnlyList<LegalAction> legal, string selectedSlotId, bool waitingForDm)
+    {
+        var rules = session.Packs.Rules;
+        var cv = v.Combat;
+        string actorId = cv?.ActiveId ?? "";
+        string actorName = cv?.Order.FirstOrDefault(o => o.CreatureId == actorId)?.Name ?? CName(session, actorId);
+        var member = v.Party.FirstOrDefault(p => p.Sheet.Id == actorId);
+        var me = member?.Sheet;
+        var enc = session.State.Encounter;
+
+        bool playerTurn = cv is { PlayerToAct: true } && me is { PlayerControlled: true } && cv.Reaction is null;
+        var mode = waitingForDm ? ActionBarMode.WaitingForDm : playerTurn ? ActionBarMode.PlayerTurn : ActionBarMode.OtherTurn;
+        string status = mode switch
+        {
+            ActionBarMode.WaitingForDm => "The Dungeon Master is weighing it…",
+            ActionBarMode.OtherTurn => actorName.Length > 0 ? $"{actorName} is acting…" : "",
+            _ => "",
+        };
+
+        var slots = new List<ActionSlotVm>();
+        if (playerTurn || waitingForDm)
+        {
+            int hot = 0;
+            for (int i = 0; i < legal.Count; i++)
+            {
+                if (!IsSlot(legal[i])) continue;
+                hot++;
+                slots.Add(Slot(session, me, legal[i], i, hot <= 9 ? hot : 0, selectedSlotId));
+            }
+        }
+
+        List<CombatSpellSlotsVm>? spellSlots = null;
+        string concentrating = "";
+        int moveMax = 30, attacksLeft = 0;
+        bool reaction = true;
+        if (me is not null)
+        {
+            for (int l = 1; l <= 9; l++)
+                if (me.Resources.TryGetValue(Creature.SlotKey(l), out var pool) && pool.Max > 0)
+                    (spellSlots ??= new()).Add(new CombatSpellSlotsVm(l, pool.Current, pool.Max));
+            if (me.Concentration is { } c)
+                concentrating = rules.Spells.TryGetValue(c.Key, out var sp) ? sp.Name : Sentence(c.Key);
+            moveMax = member!.Speed;
+        }
+        int moveLeft = cv?.MovementLeftFt ?? 0;
+        if (enc is { Over: false })
+        {
+            if (enc.Turn.ActorId == actorId || enc.ActiveId == actorId)
+            {
+                attacksLeft = enc.Turn.AttacksLeft;
+                moveMax = Math.Max(moveMax + enc.Turn.ExtraMovementFt, moveLeft);
+            }
+            reaction = !(enc.Find(actorId)?.ReactionUsed ?? false);
+        }
+        bool actionAvail = cv is not null && (!cv.ActionUsed || (enc?.Turn.ExtraActions ?? 0) > 0);
+        return new ActionBarVm(actorId, actorName, PortraitKey(actorId), mode, status,
+            actionAvail, cv is not null && !cv.BonusUsed, reaction, moveLeft, Math.Max(moveMax, moveLeft), attacksLeft,
+            slots, spellSlots, playerTurn && !waitingForDm, concentrating, selectedSlotId ?? "");
+    }
+
+    // ── targeting ──────────────────────────────────────────────────────────────────────────────────────────
+
+    public static TargetPromptVm TargetPrompt(LegalAction a, string slotId)
+    {
+        string area = a.Area is { } ar ? AreaText(ar) : "";
+        string name = a.Label.StartsWith("Attack with ", StringComparison.Ordinal) ? a.Label["Attack with ".Length..]
+            : a.Label.StartsWith("Cast ", StringComparison.Ordinal) ? a.Label["Cast ".Length..] : a.Label;
+        return new TargetPromptVm(slotId, name, ActionIcon(a), a.TargetIds.Count, a.RangeFt, Math.Max(1, a.MaxTargets), 0, a.NeedsPoint, area);
+    }
+
+    static string AreaText(object area)
+    {
+        // AreaSpec is rules data; read its public shape reflectively so this adapter does not pin its field names.
+        try
+        {
+            var t = area.GetType();
+            string shape = t.GetProperty("Shape")?.GetValue(area)?.ToString()?.ToLowerInvariant() ?? "";
+            object? size = t.GetProperty("SizeFt")?.GetValue(area) ?? t.GetProperty("RadiusFt")?.GetValue(area) ?? t.GetProperty("LengthFt")?.GetValue(area);
+            return size is int n && n > 0 ? $"{n} ft {shape}".Trim() : Sentence(shape);
+        }
+        catch { return ""; }
+    }
+
+    static string BandOfSheet(Creature c) =>
+        c.Dead ? "dead" : c.Hp <= 0 ? "down" : c.Hp >= c.MaxHp ? "unhurt" : c.Hp * 4 <= c.MaxHp ? "near_death" : c.Hp * 2 <= c.MaxHp ? "bloodied" : "hurt";
+
+    public static TargetPreviewVm? TargetPreview(GameSession session, SceneView v, LegalAction a, string actorId, string targetId)
+    {
+        // The engine exposes no public function for an attack's total bonus or its advantage state before the roll
+        // (Attacks.BuildProfile and the D20Test set-up are internal), so no to-hit, AC or hit chance is shown: only who
+        // the target is and how it looks, plus the weapon's damage dice from rules data.
+        string name, attitude, band;
+        var member = v.Party.FirstOrDefault(p => p.Sheet.Id == targetId);
+        if (member is not null) { name = member.Sheet.Name; attitude = "party"; band = BandOfSheet(member.Sheet); }
+        else if (v.Creatures.FirstOrDefault(c => c.Id == targetId) is { } c) { name = c.Name; attitude = c.Attitude; band = c.HpBand; }
+        else return null;
+        bool legal = a.TargetIds.Contains(targetId);
+        string dice = "", type = "";
+        if (a.WeaponId is not null && session.Packs.Rules.Weapons.TryGetValue(a.WeaponId, out var w)) { dice = w.Damage; type = w.DamageType; }
+        return new TargetPreviewVm(name, attitude, "auto", DamageDice: dice, DamageType: type, HpBand: band is "dead" or "down" ? "" : band,
+            Warning: legal ? "" : a.RangeFt > 0 ? $"Out of range ({a.RangeFt} ft) or out of sight." : "Not a valid target.", OutOfRange: !legal);
+    }
+
+    // ── reaction prompt ────────────────────────────────────────────────────────────────────────────────────
+
+    public static ReactionPromptVm? Reaction(GameSession session, SceneView v)
+    {
+        if (v.Combat?.Reaction is not { } r || r.Options.Count == 0) return null;
+        var rules = session.Packs.Rules;
+        string option = r.Options[0];
+        rules.Spells.TryGetValue(option, out var sp);
+        rules.Features.TryGetValue(option, out var f);
+        string title = sp?.Name ?? f?.Name ?? Sentence(option);
+        string icon = sp is not null ? SpellIcon(sp) : Icons.Has("reaction") ? "reaction" : "action";
+        string decider = CName(session, r.DeciderId), attacker = CName(session, r.AttackerId);
+        string trigger = attacker.Length > 0 ? $"{attacker} attacks {decider}." : $"{decider} can react.";
+        string rollText = "", effect = sp?.Description ?? f?.Description ?? "", cost = "Your reaction";
+        var pending = session.State.Encounter?.Pending;
+        if (pending is not null && pending.DeciderId == r.DeciderId && pending.Attack.Rolled is { } rolled)
+        {
+            string attackName = "";
+            if (pending.Attack.WeaponId is { } wid && rules.Weapons.TryGetValue(wid, out var w)) attackName = w.Name;
+            else if (pending.Attack.ActionId is { } aid && r.AttackerId is not null && session.State.Creatures.TryGetValue(r.AttackerId, out var atk))
+                attackName = atk.Actions.Concat(atk.BonusActions).Concat(atk.Reactions).FirstOrDefault(x => x.Id == aid)?.Name ?? "";
+            string head = attackName.Length > 0 ? UiKit.Esc(attackName) + ": " : "";
+            rollText = $"{head}[b]{rolled.Total}[/b] to hit" + (rolled.Target is int ac ? $" vs your AC {ac}" : "") + (pending.Attack.Crit ? " — critical hit" : " — hits");
+        }
+        if (sp is { Level: > 0 } && v.Party.FirstOrDefault(p => p.Sheet.Id == r.DeciderId)?.Sheet is { } me)
+        {
+            int lvl = Spellcasting.LowestSlot(me, sp.Level);
+            cost = $"Your reaction · one level {lvl} slot ({me.SlotsLeft(lvl)} left)";
+        }
+        return new ReactionPromptVm(option, title, icon, decider, PortraitKey(r.DeciderId), trigger, rollText, effect, cost,
+            Cite(sp?.Source ?? f?.Source), r.AttackerId is null ? "" : PortraitKey(r.AttackerId));
+    }
+
+    // ── combat log ─────────────────────────────────────────────────────────────────────────────────────────
+
+    static LogRollVm? RollOf(JsonObject d, string label, string targetLabel, int target, bool success, bool crit)
+    {
+        if (d["roll"] is not JsonObject roll) return null;
+        int natural = Int(roll, "natural"), other = Int(roll, "other");
+        string mode = Str(roll, "mode", "normal");
+        var mods = new List<LogModVm>();
+        if (d["modifiers"] is JsonArray ma)
+            foreach (var m in ma.OfType<JsonObject>()) mods.Add(new LogModVm(Sentence(Str(m, "label")), Int(m, "value")));
+        if (d["bonus_dice"] is JsonArray bd)
+            foreach (var m in bd.OfType<JsonObject>()) mods.Add(new LogModVm($"{Sentence(Str(m, "label"))} ({Str(m, "dice")})", Int(m, "total")));
+        var reasons = new List<string>();
+        foreach (string k in new[] { "advantage", "disadvantage" })
+            if (d[k] is JsonArray ra) reasons.AddRange(ra.Select(x => x?.ToString() ?? "").Where(x => x.Length > 0));
+        return new LogRollVm(label, natural, other, mode, mods, Int(d, "total"), targetLabel, target, success, crit, string.Join("; ", reasons));
+    }
+
+    static List<LogDamageVm> DamageOf(JsonObject d)
+    {
+        var list = new List<LogDamageVm>();
+        if (d["parts"] is JsonArray parts)
+            foreach (var p in parts.OfType<JsonObject>())
+                list.Add(new LogDamageVm("", Array.Empty<int>(), 0, Int(p, "final"), Str(p, "type"), Str(p, "note")));
+        return list;
+    }
+
+    public static CombatLogEntryVm? LogEntry(GameSession session, GameEvent e, int round, string turnOwnerName)
+    {
+        if (!e.Public) return null;
+        var rules = session.Packs.Rules;
+        var d = e.Data;
+        string id = "e" + e.Seq;
+        string actor = UiKit.Esc(CName(session, e.ActorId)), target = UiKit.Esc(CName(session, e.TargetId));
+        string side = SideOfCreature(session, e.ActorId ?? e.TargetId);
+        CombatLogEntryVm Entry(string cat, string summary, string outcome = "", LogRollVm? roll = null, IReadOnlyList<LogDamageVm>? dmg = null, string detail = "") =>
+            new(id, round, turnOwnerName, cat, side, summary, outcome, roll, dmg, "", "", detail);
+
+        switch (e.Type)
+        {
+            case RuleEvents.AttackRolled:
+            {
+                bool hit = Flag(d, "hit"), crit = Flag(d, "crit");
+                string name = UiKit.Esc(Str(d, "name", "attack"));
+                string opp = Flag(d, "opportunity") ? " (opportunity attack)" : "";
+                var roll = RollOf(d, Str(d, "name", "Attack"), "AC", Int(d, "ac"), hit, crit);
+                return Entry("attack", $"[b]{actor}[/b] → {target} · {name}{opp}: [b]{Int(d, "total")}[/b] vs AC {Int(d, "ac")}", crit ? "crit" : hit ? "hit" : "miss", roll,
+                    detail: Str(d, "cover", "none") is var cover && cover != "none" ? "Cover: " + Sentence(cover) : "");
+            }
+            case RuleEvents.SaveRolled:
+            {
+                bool ok = Flag(d, "success");
+                string label = Str(d, "label", "Saving throw");
+                var roll = RollOf(d, label, "DC", Int(d, "dc"), ok, false);
+                return Entry("save", $"[b]{actor}[/b] · {UiKit.Esc(label)}: [b]{Int(d, "total")}[/b] vs DC {Int(d, "dc")}", ok ? "saved" : "failed", roll);
+            }
+            case RuleEvents.CheckRolled:
+            {
+                bool hasDc = d.ContainsKey("dc");
+                bool ok = Flag(d, "success");
+                string label = Str(d, "label", "Check");
+                var roll = RollOf(d, label, "DC", Int(d, "dc"), ok, false);
+                return Entry("other", $"[b]{actor}[/b] · {UiKit.Esc(label)}: [b]{Int(d, "total")}[/b]" + (hasDc ? $" vs DC {Int(d, "dc")}" : ""), hasDc ? (ok ? "saved" : "failed") : "", roll);
+            }
+            case RuleEvents.DamageApplied:
+            {
+                int amount = Int(d, "amount");
+                var parts = DamageOf(d);
+                string types = string.Join(" + ", parts.Where(p => p.Total > 0).Select(p => $"{p.Total} {p.Type}"));
+                string tail = Flag(d, "died") ? " — slain" : Flag(d, "downed") ? " — down" : "";
+                side = SideOfCreature(session, e.ActorId ?? e.TargetId);
+                return Entry("damage", amount > 0 ? $"{target} takes [b]{amount}[/b] damage{(types.Length > 0 ? $" ({types})" : "")}{tail}" : $"{target} takes no damage",
+                    Flag(d, "crit") ? "crit" : "", null, parts);
+            }
+            case RuleEvents.HealApplied:
+                return Entry("other", $"{target} regains [b]{Int(d, "amount")}[/b] hit points");
+            case RuleEvents.TempHpGained:
+                return Entry("other", $"{target} gains [b]{Int(d, "amount")}[/b] temporary hit points");
+            case RuleEvents.ConditionApplied:
+                return Entry("condition", $"{target} is [b]{UiKit.Esc(ConditionName(rules, Str(d, "condition")))}[/b]" + (Int(d, "rounds") > 0 ? $" ({Int(d, "rounds")} rounds)" : ""));
+            case RuleEvents.ConditionRemoved:
+                return Entry("condition", $"{target} is no longer {UiKit.Esc(ConditionName(rules, Str(d, "condition")))}", detail: Sentence(Str(d, "reason")));
+            case RuleEvents.EffectResisted:
+                return Entry("condition", $"{target} is unaffected" + (Str(d, "reason").Length > 0 ? $" ({UiKit.Esc(Sentence(Str(d, "reason")).ToLowerInvariant())})" : ""));
+            case RuleEvents.CreatureDied:
+                return Entry("damage", $"[b]{target}[/b] dies");
+            case RuleEvents.CreatureDowned:
+                return Entry("damage", $"[b]{target}[/b] {(Flag(d, "knocked_out") ? "is knocked out" : "falls")}");
+            case RuleEvents.CreatureStabilized:
+                return Entry("other", $"{target} is stable");
+            case RuleEvents.CreatureRevived:
+                return Entry("other", $"{target} is back on their feet");
+            case RuleEvents.DeathSaveRolled:
+                return Entry("save", $"[b]{actor}[/b] · death saving throw: [b]{Int(d, "total")}[/b] ({Int(d, "successes")} ✓ / {Int(d, "failures")} ✗)", Flag(d, "success") ? "saved" : "failed");
+            case RuleEvents.SpellCast:
+                return Entry("other", $"[b]{actor}[/b] casts [b]{UiKit.Esc(Str(d, "name", Sentence(Str(d, "spell"))))}[/b]" + (Int(d, "slot_level") > 0 ? $" (level {Int(d, "slot_level")} slot)" : ""));
+            case RuleEvents.FeatureUsed:
+                return Entry("other", $"[b]{actor}[/b] uses {UiKit.Esc(Str(d, "name", Sentence(Str(d, "feature"))))}");
+            case RuleEvents.ItemUsed:
+                return Entry("other", $"[b]{actor}[/b] uses {UiKit.Esc(Str(d, "name", Sentence(Str(d, "item"))))}");
+            case RuleEvents.ActionUsed:
+            {
+                string action = Str(d, "action");
+                if (action is "attack" or "") return null;
+                return Entry("other", $"[b]{actor}[/b] · {UiKit.Esc(Sentence(action))}" + (target.Length > 0 ? $" → {target}" : ""), detail: Str(d, "detail"));
+            }
+            case RuleEvents.ReactionTaken:
+                return Entry("other", $"[b]{actor}[/b] reacts: {UiKit.Esc(Sentence(Str(d, "reaction")))}");
+            case RuleEvents.MasteryApplied:
+                return Entry("other", $"{actor}: {UiKit.Esc(Sentence(Str(d, "mastery")))} on {target}", detail: Str(d, "detail"));
+            case RuleEvents.RiderApplied:
+                return Entry("other", $"{actor}: {UiKit.Esc(Sentence(Str(d, "feature")))}", detail: Str(d, "detail"));
+            case RuleEvents.ConcentrationEnded:
+                return Entry("condition", $"{actor} loses concentration" + (Str(d, "key").Length > 0 ? $" on {UiKit.Esc(rules.Spells.TryGetValue(Str(d, "key"), out var cs) ? cs.Name : Sentence(Str(d, "key")))}" : ""));
+            case RuleEvents.HiddenChanged:
+                return Entry("other", Flag(d, "hidden") ? $"{actor} slips out of sight" : $"{actor} is revealed");
+            case RuleEvents.CreatureLeftCombat:
+                return Entry("other", $"[b]{actor}[/b] {(Str(d, "how") == "surrendered" ? "surrenders" : "flees")}");
+            case RuleEvents.StoodUp:
+                return Entry("other", $"{actor} stands up");
+            default:
+                return null;
+        }
+    }
+
+    // ── floating text ──────────────────────────────────────────────────────────────────────────────────────
+
+    public static FloatingTextVm? Floating(GameEvent e)
+    {
+        var d = e.Data;
+        switch (e.Type)
+        {
+            case RuleEvents.DamageApplied:
+            {
+                int amount = Int(d, "amount");
+                string type = "";
+                int best = -1;
+                if (d["parts"] is JsonArray parts)
+                    foreach (var p in parts.OfType<JsonObject>())
+                        if (Int(p, "final") > best) { best = Int(p, "final"); type = Str(p, "type"); }
+                if (amount <= 0) return new FloatingTextVm(FloatingTextKind.Resisted);
+                bool crit = Flag(d, "crit");
+                return new FloatingTextVm(crit ? FloatingTextKind.Crit : FloatingTextKind.Damage, amount, type, crit);
+            }
+            case RuleEvents.HealApplied:
+                return Int(d, "amount") > 0 ? new FloatingTextVm(FloatingTextKind.Heal, Int(d, "amount")) : null;
+            case RuleEvents.TempHpGained:
+                return Int(d, "amount") > 0 ? new FloatingTextVm(FloatingTextKind.Note, Int(d, "amount"), Text: $"+{Int(d, "amount")} temp") : null;
+            case RuleEvents.AttackRolled:
+                return Flag(d, "hit") ? null : new FloatingTextVm(FloatingTextKind.Miss);
+            case RuleEvents.SaveRolled:
+                return Flag(d, "success") ? new FloatingTextVm(FloatingTextKind.Save) : null;
+            case RuleEvents.ConditionApplied:
+                return Str(d, "condition").Length > 0 ? new FloatingTextVm(FloatingTextKind.ConditionGained, 0, Str(d, "condition"), Text: Sentence(Str(d, "condition"))) : null;
+            case RuleEvents.ConditionRemoved:
+                return Str(d, "condition").Length > 0 ? new FloatingTextVm(FloatingTextKind.ConditionLost, 0, Str(d, "condition"), Text: Sentence(Str(d, "condition"))) : null;
+            case RuleEvents.EffectResisted:
+                return new FloatingTextVm(FloatingTextKind.Resisted);
+            default:
+                return null;
+        }
+    }
+
+    // ── DM checks (stakes card and roll) ───────────────────────────────────────────────────────────────────
+
+    static string AbilityId(string ability) => ability.Length >= 3 ? ability[..3].ToLowerInvariant() : ability.ToLowerInvariant();
+
+    static string AbilityWord(string ability) => AbilityId(ability) switch
+    {
+        "str" => "Strength", "dex" => "Dexterity", "con" => "Constitution", "int" => "Intelligence", "wis" => "Wisdom", "cha" => "Charisma", _ => Sentence(ability),
+    };
+
+    static RollMode ModeOf(string? advantage) => (advantage ?? "").ToLowerInvariant() switch
+    {
+        "advantage" => RollMode.Advantage, "disadvantage" => RollMode.Disadvantage, _ => RollMode.Normal,
+    };
+
+    public static CheckVm Check(GamePacks packs, CheckInfo c, SceneView v)
+    {
+        string what = c.Skill is { Length: > 0 } s ? (packs.Rules.Skills.TryGetValue(s, out var def) ? def.Name : Sentence(s)) : AbilityWord(c.Ability);
+        string abil = AbilityId(c.Ability);
+        var risk = c.Risk switch { "high" => CheckRisk.High, "low" => CheckRisk.Low, _ => CheckRisk.Moderate };
+        string approach = c.Difficulty.Length > 0 ? $"{c.Label} · {c.Difficulty}" : c.Label;
+        return new CheckVm("check", c.ActorName, PortraitKey(c.ActorId), what + " check", Icons.Has(abil) ? abil : "d20", approach, c.Stakes,
+            c.Dc, c.Dc.HasValue, "DC", ModeOf(c.Advantage), "", risk, Array.Empty<ModifierVm>());
+    }
+
+    static readonly Regex ModTail = new(@"^(?<label>.*?)\s*(?<value>[+\-−]\d+)$", RegexOptions.Compiled);
+    static readonly Regex ModHead = new(@"^(?<value>[+\-−]\d+)\s*(?<label>.*)$", RegexOptions.Compiled);
+
+    public static RollVm Roll(CheckInfo? c, Dm.Core.Campaign.RollInfo r)
+    {
+        var mods = new List<ModifierVm>();
+        foreach (string raw in r.Modifiers)
+        {
+            string text = raw.Trim();
+            var m = ModTail.Match(text);
+            if (!m.Success) m = ModHead.Match(text);
+            if (m.Success && int.TryParse(m.Groups["value"].Value.Replace('−', '-'), out int value)) mods.Add(new ModifierVm(Sentence(m.Groups["label"].Value.Trim()), value));
+            else if (text.Length > 0) mods.Add(new ModifierVm(text, 0));
+        }
+        var mode = c is not null ? ModeOf(c.Advantage) : RollMode.Normal;
+        if (mode == RollMode.Normal && r.OtherDie is int other)
+            mode = r.Natural >= other ? RollMode.Advantage : RollMode.Disadvantage;
+        var outcome = r.Success
+            ? (r.Natural == 20 ? RollOutcome.CriticalSuccess : RollOutcome.Success)
+            : (r.Natural == 1 ? RollOutcome.CriticalFailure : RollOutcome.Failure);
+        return new RollVm("check", r.Natural, r.OtherDie, mode, mods, r.Total, r.Dc, outcome, r.Dc.HasValue, "DC", "", r.Label);
+    }
+}

@@ -1,0 +1,2274 @@
+{
+  "bible_version": 1,
+  "campaign_id": "",
+  "adventure_id": "",
+  "oracle_hand_id": "",
+  "premise": {
+    "hook": "The canal is frozen, the largest barge is wedged across it, and the only way from one side of the country to the other is through her hold, past the stove and table of Barta Tallyman, who has never let anyone leave hungry or, lately, leave at all. Krorgada Stokkun, who once gave the protagonist two honest seasons' work, has written offering a guard's place on the upriver leg, but her sledges have stood loaded for nine days. This dawn a census-taker is going from bunk to bunk writing down who slept where, and half the moorings would rather jump through the ice than be in his book.",
+    "central_question": "How do you free people from someone whose kindness is really holding the roof up, and what do you put in her place?",
+    "stakes": "If the caravan leaves in time, the watering place counts 89 heads instead of 100 and its free well goes to a company that charges by the bucket. If the caravan stays, 22 people lose their beasts and livelihood, the upriver towns lose their seed barley, and everyone belongs a little more to Barta Tallyman."
+  },
+  "tone": [
+    "bawdy: earthy humour, appetites in the open, dignity punctured early and often",
+    "warm: hearths, meals and nicknames; the threat is to something worth keeping"
+  ],
+  "theme": "the small tyrannies of people who mean well",
+  "pillars": [
+    "The antagonist's weapons are eggs, boots and paid debts; she cannot be fought without being rude, and she is right about what comes after her.",
+    "Every road runs through one warm hold: to go anywhere at all you must pass her table, and she will have kept you a plate.",
+    "A census of who slept in whose bunk is the engine of the plot: the comedy of being caught and the danger of being written down are the same thing."
+  ],
+  "truths": [
+    {
+      "id": "tru:hundred_heads",
+      "text": "By district law a watering place with at least 100 living heads asleep within its bounds on count-night keeps its well in common for twenty years. With fewer, the well is leased to the highest bidder. The hamlet has 58, the barge families 31, the caravan 22 including the protagonist: 111 together, 89 without the caravan.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:count_night",
+      "text": "Count-night is the night of day 6. Until then the census-taker makes a rehearsal count each dawn, by berth, writing down each person where they slept.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:leave_by",
+      "text": "The caravan carries seed barley and lamp oil under bond. To deliver in time, and to cross while the ice still bears a loaded sledge, it must leave by dawn of day 5. If it is late the bond takes its 41 oxen.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:thanks_debt",
+      "text": "Custom of the well: a guest who has eaten at the well table may not depart over a host's objection until the account of thanks is settled before a sworn umpire. Barta Tallyman has objected, lovingly, on behalf of the hamlet. The hearing has been adjourned nine times.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:attestation",
+      "text": "A little-used clause of the count: a living shareholder of a well who employs a crew may attest that crew as her household, absent at lawful work, and they count as if present. Grag Vorkad recites it to anyone who asks and considers it useless here, since no living shareholder is known to run a crew.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:five_wells",
+      "text": "The winter route has five watering places. A leasing company already holds the first two, where a bucket costs three coppers. The moorings are the third. The fourth and fifth are free but survive on fodder and loans from Barta Tallyman.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:barge_crossing",
+      "text": "The largest barge is frozen crosswise between two stone banks. Her stoves keep the ice around her hull too thin to walk on, so people cross through her hold, and sledges cross over her deck on two timber ramps that belong to Barta Tallyman.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:drowning",
+      "text": "Nineteen winters ago the old lock gate gave way at night while an untaxed barge was passing. The well roll marks five people drowned that night. The hamlet blames the barge's young pilot, who is one of the five.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:warden_right",
+      "text": "Barta Tallyman is correct. If she simply steps aside with nothing agreed in her place, the company takes this well within the month and the fourth and fifth wells within two winters, and people who cannot pay will be turned away.",
+      "visibility": "dm"
+    },
+    {
+      "id": "tru:ice",
+      "text": "The ice bears loaded sledges until dawn of day 5. On day 6 it carries people but not sledges, and the reach beside the reed beds goes first.",
+      "visibility": "dm"
+    },
+    {
+      "id": "tru:namesake",
+      "text": "The protagonist's family name matches that of a drowned shareholder, the late husband of Cobbabel Underward. Nothing proves or disproves kinship and nothing ever will. By custom two living shareholders may acknowledge anyone as heir to a dormant share, so the claim is a choice, not a birthright.",
+      "visibility": "dm"
+    },
+    {
+      "id": "tru:extra_bowl",
+      "text": "DELIBERATELY UNSOLVED. Every dawn one more bowl is wet on the rack in the hold than there are people who ate, a blue-rimmed one nobody owns, and the rehearsal count finds one more warm berth than there are names. Finding every hidden person does not remove the surplus. There is no answer. Never supply one, never let it decide the legal count, and never imply that the dead are doing it.",
+      "visibility": "dm"
+    },
+    {
+      "id": "tru:dead_quiet",
+      "text": "The dead of the lock are simply dead. They act only through shares on a roll, a plate laid at supper, an old pardon and what people say of them.",
+      "visibility": "dm"
+    }
+  ],
+  "factions": [
+    {
+      "id": "fac:table",
+      "name": "The Netherstaple on the Weir Fullers",
+      "culture": "pellish",
+      "kind": "well fellowship",
+      "one_line": "The shareholders of the free well: lock-keepers, peat-cutters and goose-wives who eat together all winter and vote with wooden pegs.",
+      "goal": "keep at least 100 heads within the bounds until count-night and so keep the well free",
+      "method": "hospitality laid on with a shovel: meals, boots, mended harness, paid debts, and an objection lodged whenever a guest reaches for a coat",
+      "resources": [
+        "the hold and its two stoves",
+        "the timber ramps",
+        "the only free water in three days' travel",
+        "the gratitude of nearly everybody"
+      ],
+      "attitude_to_party": "friendly",
+      "leader_npc_id": "npc:warden",
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:leave_by",
+        "tru:thanks_debt",
+        "tru:five_wells",
+        "tru:barge_crossing",
+        "tru:drowning"
+      ],
+      "clock": {
+        "id": "clk:kept",
+        "label": "The caravan is kept",
+        "segments": 6,
+        "filled": 2,
+        "portents": [
+          "The ninth adjournment is announced over dumplings, and every drover finds new wool socks in his boots.",
+          "The census-taker's first rehearsal count reaches 111, and the hamlet cheers from its doorways.",
+          "The ramps are taken up 'for scrubbing', and a pie arrives at the sledges with each plank that goes.",
+          "Eleven oxen are led off to the hamlet's warm byres as a kindness; nobody can say which byres.",
+          "A farewell feast is laid that has nine courses and no end; meltwater drips from the barge's rail all night.",
+          "Dawn of day 5 passes. The ice groans under the first loaded sledge and the caravan is going nowhere until spring."
+        ],
+        "tick_on": [
+          "day_passes",
+          "party_fails_vs_faction",
+          "neglect"
+        ],
+        "reduce_on": [
+          "party_succeeds_vs_faction",
+          "party_brokers_deal"
+        ],
+        "consequence_at_full": "The caravan misses its bond and loses 41 oxen. The well stays free with 111 heads, and 22 ruined people now live on the charity of the woman who ruined them.",
+        "ending_id": "end:kept"
+      }
+    },
+    {
+      "id": "fac:caravan",
+      "name": "The Tally-Hall of Gor Stope",
+      "culture": "karruk",
+      "kind": "caravan crew",
+      "one_line": "Twenty-two people, 41 oxen and fourteen sledges of seed barley and lamp oil, all getting fatter and more desperate.",
+      "goal": "be across the barge and on the upriver ice by dawn of day 5",
+      "method": "patience, then grumbling, then crowbars",
+      "resources": [
+        "fourteen loaded sledges",
+        "41 oxen",
+        "strong backs",
+        "a bond letter with a date on it"
+      ],
+      "attitude_to_party": "friendly",
+      "leader_npc_id": "npc:captain",
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:leave_by",
+        "tru:thanks_debt",
+        "tru:barge_crossing"
+      ],
+      "clock": {
+        "id": "clk:breakout",
+        "label": "The drovers break out",
+        "segments": 4,
+        "filled": 0,
+        "portents": [
+          "A drover returns a gift of boots by throwing them, one at a time, at the barge.",
+          "Crowbars and tallow go missing from the sledge stores, and the oxen are shod with ice-nails by lamplight.",
+          "A hamlet boy is found tied up with his own scarf beside the ramp winch, unhurt and very proud.",
+          "In the dark the drovers storm the ramps; a sledge goes over, a leg breaks, and the caravan is gone upriver without a farewell."
+        ],
+        "tick_on": [
+          "faction_turn",
+          "party_fails_vs_faction",
+          "party_helps_faction"
+        ],
+        "reduce_on": [
+          "party_brokers_deal",
+          "party_succeeds_vs_faction"
+        ],
+        "consequence_at_full": "The caravan escapes by force. The count comes to 89, the well goes out to lease, and no crew from that caravan will be fed on the route again.",
+        "ending_id": "end:broken_out"
+      }
+    },
+    {
+      "id": "fac:company",
+      "name": "Gorrarn Hewers",
+      "culture": "karruk",
+      "kind": "leasing company",
+      "one_line": "A water-leasing concern that owns two wells of the five and has never once been rude about it.",
+      "goal": "see fewer than 100 heads on count-night and hold the lease of the third well by the next morning",
+      "method": "buys debts, pays fares for people who would like to be elsewhere, and measures things that are not yet its own",
+      "resources": [
+        "ready silver",
+        "a lease already drawn up",
+        "two hired men",
+        "bought-up notes of hand"
+      ],
+      "attitude_to_party": "indifferent",
+      "leader_npc_id": "npc:agent",
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:five_wells",
+        "tru:attestation",
+        "sec:bought_paper"
+      ],
+      "clock": {
+        "id": "clk:leased",
+        "label": "The company takes the well",
+        "segments": 6,
+        "filled": 1,
+        "portents": [
+          "A polite woman is seen measuring the well-kerb with a tape and tipping the children to hold the other end.",
+          "Three peat-cutters come into new money and talk of wintering with a cousin elsewhere.",
+          "A brass bucket-counter is delivered to the hamlet, addressed to nobody, and rings when it is jolted.",
+          "A list of what the well warden owes is read aloud in the square, courteously, with the sums rounded down.",
+          "Two families are seen off at dusk with paid fares, warm bricks and wet eyes; the rehearsal count drops by nine.",
+          "The count falls short, the lease is signed on the well-kerb, and the brass counter rings for the first paid bucket."
+        ],
+        "tick_on": [
+          "faction_turn",
+          "party_ignores_portent",
+          "neglect",
+          "party_helps_faction"
+        ],
+        "reduce_on": [
+          "party_exposes_faction",
+          "party_brokers_deal"
+        ],
+        "consequence_at_full": "The third well is leased at three coppers a bucket. The poorest households leave within the month, and the last two wells begin to fail.",
+        "ending_id": "end:leased"
+      }
+    },
+    {
+      "id": "fac:barges",
+      "name": "The Lampwardens of Duleny Landing",
+      "culture": "ostrel",
+      "kind": "barge families",
+      "one_line": "Thirty-one people in nine frozen barges who have smuggled everything except bad manners.",
+      "goal": "get through the winter with their holds unsearched and their three guests unwritten",
+      "method": "misdirection, bed-swapping, loud domestic quarrels staged on demand",
+      "resources": [
+        "false bulkheads",
+        "skates and hand-sledges",
+        "knowledge of every path in the reeds"
+      ],
+      "attitude_to_party": "indifferent",
+      "leader_npc_id": "npc:barge_mother",
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:barge_crossing",
+        "tru:drowning",
+        "sec:hidden_guests"
+      ]
+    },
+    {
+      "id": "fac:lodge",
+      "name": "The Propsetters of Brak Pit",
+      "culture": "karruk",
+      "kind": "road guards' lodge",
+      "one_line": "The local chapter of the caravan guards' fellowship: one stove, eleven members, a great many rules about hats.",
+      "goal": "collect its arrears and be seen to matter",
+      "method": "dues, duty rosters and a solemn oath nobody can recite without laughing at the second verse",
+      "resources": [
+        "a lodge room behind a boot shop",
+        "the right to post a guard on any disputed crossing",
+        "bunks for members in good standing"
+      ],
+      "attitude_to_party": "friendly",
+      "leader_npc_id": "npc:lodge_steward",
+      "knows": [
+        "tru:leave_by",
+        "tru:thanks_debt",
+        "tru:barge_crossing",
+        "tru:five_wells"
+      ]
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc:warden",
+      "name": "Barta Tallyman",
+      "short_name": "Barta",
+      "culture": "pellish",
+      "gender": "f",
+      "role": "antagonist",
+      "occupation": "well warden and cook",
+      "one_line": "Keeper of the free well and its table; vast in kindness, impossible to thank and harder to leave.",
+      "faction_id": "fac:table",
+      "want": "keep 100 heads here until the count is made, and be needed for as long as she lives",
+      "method": "gives before anyone can ask, refuses all repayment, and grieves visibly when a guest finds his coat",
+      "secret": "sec:wrong_name",
+      "fear": "that the company takes the wells the day she lets go, and that her neighbours learn whose hand opened the paddle",
+      "appearance": "Forty-one, broad and floury, sleeves rolled over burn-scarred forearms; her left little finger is crooked like a hook.",
+      "voice": {
+        "register": "cosy, bossy, unstoppable",
+        "tics": [
+          "calls everyone by a food",
+          "answers refusals by filling the plate"
+        ],
+        "never_says": [
+          "you owe me",
+          "goodbye"
+        ],
+        "sample": "Sit, dumpling. You can be furious with me after the gravy, and you'll do it better with something in you."
+      },
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:leave_by",
+        "tru:thanks_debt",
+        "tru:attestation",
+        "tru:five_wells",
+        "tru:barge_crossing",
+        "tru:drowning",
+        "tru:warden_right",
+        "sec:living_twin",
+        "sec:wrong_name"
+      ],
+      "stat_block_ref": "commoner",
+      "home_location_id": "loc:barge_hold",
+      "home_zone_id": "galley",
+      "status": "alive",
+      "attitude_to_party": "friendly"
+    },
+    {
+      "id": "npc:captain",
+      "name": "Krorgada Stokkun",
+      "short_name": "Krorgada",
+      "culture": "karruk",
+      "gender": "f",
+      "role": "patron",
+      "occupation": "caravan captain",
+      "one_line": "The protagonist's old employer; fair, dry, and oddly unwilling to set foot in the warm.",
+      "faction_id": "fac:caravan",
+      "want": "get her crew over the barge by dawn of day 5 without showing her face in the hamlet",
+      "method": "sends others to negotiate, pays on time, inspects axles whenever a local comes near",
+      "secret": "sec:living_twin",
+      "fear": "standing in front of four families who believe she drowned their people, because she believes it too",
+      "appearance": "Forty-one, broad-shouldered and wind-burnt, scarf to the eyes and goose grease above it; a crooked left little finger inside a cut-down glove.",
+      "voice": {
+        "register": "dry, brief, fair",
+        "tics": [
+          "counts her oxen aloud when upset",
+          "blames the scarf on a different ailment each time"
+        ],
+        "never_says": [
+          "my sister",
+          "I grew up here"
+        ],
+        "sample": "Thirty-nine, forty, forty-one. The scarf? A boil. Magnificent one. Now, do you want the work or a look at it?"
+      },
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:leave_by",
+        "tru:thanks_debt",
+        "tru:barge_crossing",
+        "tru:drowning",
+        "sec:living_twin"
+      ],
+      "stat_block_ref": "tough",
+      "home_location_id": "loc:moorings",
+      "home_zone_id": "sledge_line",
+      "status": "alive",
+      "attitude_to_party": "friendly"
+    },
+    {
+      "id": "npc:census_taker",
+      "name": "Grag Vorkad",
+      "short_name": "Grag",
+      "culture": "karruk",
+      "gender": "m",
+      "role": "authority",
+      "occupation": "census-taker",
+      "one_line": "The district's counter of heads; incorruptible, unshockable, and freezing in thin official shoes.",
+      "want": "one true count, and to learn why his rehearsal is always one warm berth over",
+      "method": "lifts blankets at dawn, asks the same four questions, writes down the answer whatever it is",
+      "secret": "He miscounted a village two years ago by one sleeping infant, and it lost its well; he has told nobody and rechecks every cradle.",
+      "fear": "signing a wrong number a second time",
+      "appearance": "Thirty-five, thin, blue-nosed, a ledger strapped to his chest and a pencil frozen to his moustache.",
+      "voice": {
+        "register": "official, literal, unembarrassed",
+        "tics": [
+          "asks questions in numbered order",
+          "touches the page when he blinks"
+        ],
+        "never_says": [
+          "about",
+          "never mind"
+        ],
+        "sample": "Question three: whose bunk is this? Question four: whose leg is that? Take your time, madam, I have a sharpener."
+      },
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:attestation",
+        "tru:five_wells"
+      ],
+      "stat_block_ref": "commoner",
+      "home_location_id": "loc:moorings",
+      "home_zone_id": "bunk_barges",
+      "status": "alive",
+      "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:umpire",
+      "name": "Dollock Fullerworth",
+      "short_name": "Dollock",
+      "culture": "pellish",
+      "gender": "m",
+      "role": "rival",
+      "occupation": "grain weigher and sworn umpire",
+      "one_line": "The one man both sides trust; silver-haired, grave, and in no hurry at all.",
+      "want": "keep the hearing open until count-night, then retire to somewhere with oranges",
+      "method": "adjourns with regret, on excellent grounds, and praises both parties for their patience",
+      "secret": "sec:umpire_fodder",
+      "fear": "being laughed at in his own weigh-house",
+      "appearance": "Sixty-three, handsome, spotless grey robe with hayseed in the hem; carries a pocket balance and polishes it.",
+      "voice": {
+        "register": "sonorous, balanced, faintly sleepy",
+        "tics": [
+          "says 'on the one hand' and forgets the other",
+          "weighs small objects while listening"
+        ],
+        "never_says": [
+          "I have decided",
+          "my fee"
+        ],
+        "sample": "On the one hand, the oxen starve. A grave point. I am moved to consider it, very thoroughly, until tomorrow."
+      },
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:leave_by",
+        "tru:thanks_debt",
+        "tru:attestation",
+        "tru:drowning",
+        "sec:umpire_fodder",
+        "sec:bought_paper"
+      ],
+      "stat_block_ref": "noble",
+      "home_location_id": "loc:hamlet",
+      "home_zone_id": "weigh_house",
+      "status": "alive",
+      "attitude_to_party": "friendly"
+    },
+    {
+      "id": "npc:goosewife",
+      "name": "Cobbabel Underward",
+      "short_name": "Cobbabel",
+      "culture": "pellish",
+      "gender": "f",
+      "role": "ally",
+      "occupation": "goose-keeper",
+      "one_line": "Widow of a drowned lock-hand, shareholder, mistress of sixty geese; delighted to acquire a relative.",
+      "faction_id": "fac:table",
+      "want": "some family at her table before she dies, and she is not fussy about proof",
+      "method": "claims people loudly in public, then feeds them goose until they answer to it",
+      "secret": "Her husband was leaving her for a barge cook the night he drowned, and she has let everyone call it duty.",
+      "fear": "that her widowhood is the only thing people respect in her",
+      "appearance": "Sixty-eight, tiny, feathers in her hair, a crook taller than she is and a pinch like pliers.",
+      "voice": {
+        "register": "ribald, gleeful, deafening",
+        "tics": [
+          "compares people's anatomy to his side of the family",
+          "swears by her geese"
+        ],
+        "never_says": [
+          "I'm lonely",
+          "excuse me"
+        ],
+        "sample": "Turn round. Oh, that's his backside to the life! Forty years I followed that across a yard. Welcome home, chick."
+      },
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:thanks_debt",
+        "tru:five_wells",
+        "tru:drowning"
+      ],
+      "stat_block_ref": "commoner",
+      "home_location_id": "loc:hamlet",
+      "home_zone_id": "goose_yard",
+      "status": "alive",
+      "attitude_to_party": "friendly"
+    },
+    {
+      "id": "npc:barge_mother",
+      "name": "Loreva Saleny",
+      "short_name": "Loreva",
+      "culture": "ostrel",
+      "gender": "f",
+      "role": "witness",
+      "occupation": "barge master",
+      "one_line": "Head of the barge families; a smuggler with a stricter code than most magistrates.",
+      "faction_id": "fac:barges",
+      "want": "keep three frightened people out of the book and one old promise unbroken",
+      "method": "starts a scandal in one bunk whenever someone looks too hard at another",
+      "secret": "sec:hidden_guests",
+      "fear": "dying with a promise still sitting on her chest",
+      "appearance": "Seventy, huge, four shawls, a clay pipe, rings on every finger she has left, which is eight.",
+      "voice": {
+        "register": "slow, smoky, proverbial",
+        "tics": [
+          "invents proverbs about bilges",
+          "spits before telling the truth"
+        ],
+        "never_says": [
+          "smuggling",
+          "I forget"
+        ],
+        "sample": "Cargo's what pays, child. Guests is what you'd sink for. A clean bilge has no visitors, as my mother said."
+      },
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:barge_crossing",
+        "tru:drowning",
+        "sec:living_twin",
+        "sec:hidden_guests"
+      ],
+      "stat_block_ref": "commoner",
+      "home_location_id": "loc:moorings",
+      "home_zone_id": "bunk_barges",
+      "status": "alive",
+      "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:reedcutter",
+      "name": "Lorem Nerholt",
+      "short_name": "Lorem",
+      "culture": "ostrel",
+      "gender": "m",
+      "role": "companion",
+      "occupation": "reed-cutter",
+      "one_line": "A quick young skater who cuts reeds by day and hauls bales by night, and is ashamed of the second.",
+      "faction_id": "fac:barges",
+      "want": "buy a barge of his own and be gone from everyone's good advice",
+      "method": "charm, speed, and volunteering for errands that lead out of sight",
+      "secret": "He hauls the hidden fodder for Dollock Fullerworth and has been saving the pay in a boot, meaning to leave without telling his grandmother, Loreva Saleny.",
+      "fear": "thin ice, and his grandmother finding the boot",
+      "appearance": "Twenty-four, wiry, chapped cheeks, bone skates round his neck, hay in places hay should not reach.",
+      "voice": {
+        "register": "fast, flirtatious, self-mocking",
+        "tics": [
+          "boasts and then corrects the boast downward",
+          "taps the ice before each step, even indoors"
+        ],
+        "never_says": [
+          "I'm staying",
+          "ask my grandmother"
+        ],
+        "sample": "I've outrun wolves on these. One wolf. Elderly. But he meant it, and I had no trousers on at the time."
+      },
+      "knows": [
+        "tru:count_night",
+        "tru:barge_crossing",
+        "tru:ice",
+        "sec:umpire_fodder",
+        "sec:hidden_guests"
+      ],
+      "stat_block_ref": "scout",
+      "home_location_id": "loc:reed_beds",
+      "home_zone_id": "cutters_camp",
+      "status": "alive",
+      "attitude_to_party": "friendly"
+    },
+    {
+      "id": "npc:drover",
+      "name": "Dradra Gorruld",
+      "short_name": "Dradra",
+      "culture": "karruk",
+      "gender": "f",
+      "role": "companion",
+      "occupation": "ox-drover",
+      "one_line": "Lead drover, strong as her beasts and twice as sentimental; first to volunteer for the crowbar plan.",
+      "faction_id": "fac:caravan",
+      "want": "save her oxen, and decide whether to ask the baker's widow in the hamlet to come with her",
+      "method": "says it plainly, then lifts it",
+      "secret": "She has spent eight of the last nine nights in the hamlet with the baker's widow and half hopes the caravan never leaves.",
+      "fear": "the bond men leading her oxen away by the nose",
+      "appearance": "Thirty-two, six feet tall, shaved head under a fur cap, bite-scarred hands, somebody else's shawl.",
+      "voice": {
+        "register": "plain, loud, tender about animals",
+        "tics": [
+          "judges people as if buying them for haulage",
+          "blushes and then shouts"
+        ],
+        "never_says": [
+          "love",
+          "it's only an ox"
+        ],
+        "sample": "Good legs, honest teeth, bit slow on the turn. I'd hitch you. To a SLEDGE. I'd hitch you to a sledge."
+      },
+      "knows": [
+        "tru:leave_by",
+        "tru:thanks_debt",
+        "tru:barge_crossing",
+        "tru:count_night"
+      ],
+      "stat_block_ref": "tough",
+      "home_location_id": "loc:moorings",
+      "home_zone_id": "ox_lines",
+      "status": "alive",
+      "attitude_to_party": "friendly"
+    },
+    {
+      "id": "npc:agent",
+      "name": "Togka Stokkud",
+      "short_name": "Togka",
+      "culture": "karruk",
+      "gender": "f",
+      "role": "rival",
+      "occupation": "leasing agent",
+      "one_line": "The water company's representative; pleasant, punctual, and always holding a tape measure.",
+      "faction_id": "fac:company",
+      "want": "a count of 99 or less, obtained without anything she would have to explain",
+      "method": "finds out what each person would secretly like to do and pays the fare",
+      "secret": "sec:bought_paper",
+      "fear": "being sent home to the village whose well she leased first",
+      "appearance": "Thirty-eight, neat fur collar, good gloves, a satchel that never leaves her knee; drinks only water and pays for it.",
+      "voice": {
+        "register": "smooth, reasonable, commercial",
+        "tics": [
+          "quotes prices per bucket",
+          "compliments a thing before pricing it"
+        ],
+        "never_says": [
+          "free",
+          "threat"
+        ],
+        "sample": "What a charming custom. It costs her eleven silver a day, did you know? Kindness should be metered. It lasts longer."
+      },
+      "knows": [
+        "tru:hundred_heads",
+        "tru:count_night",
+        "tru:leave_by",
+        "tru:attestation",
+        "tru:five_wells",
+        "sec:bought_paper"
+      ],
+      "stat_block_ref": "spy",
+      "home_location_id": "loc:hamlet",
+      "home_zone_id": "rented_house",
+      "status": "alive",
+      "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:lodge_steward",
+      "name": "Grak Gorrag",
+      "short_name": "Grak",
+      "culture": "karruk",
+      "gender": "m",
+      "role": "authority",
+      "occupation": "boot-mender and lodge steward",
+      "one_line": "Steward of the guards' lodge; mends boots in earnest and stands on ceremony in his socks.",
+      "faction_id": "fac:lodge",
+      "want": "the protagonist's arrears of six silver, or better, a member willing to do actual duty",
+      "method": "produces the rule book, then a compromise, then a drink",
+      "secret": "He resoled forty pairs of boots for Barta Tallyman on credit and has pawned the lodge's ceremonial hat to pay for leather.",
+      "fear": "a lodge inspection, which would require the hat",
+      "appearance": "Fifty-five, bald, waxed moustache, apron over a sash, tacks held in his lips.",
+      "voice": {
+        "register": "pompous, leaking kindness",
+        "tics": [
+          "cites rules by number",
+          "speaks round a mouthful of tacks"
+        ],
+        "never_says": [
+          "the hat is pawned",
+          "rules are rules"
+        ],
+        "sample": "Rule nine: arrears are a stain upon the member. Mmf. Tack. Rule ten: the member may have soup first."
+      },
+      "knows": [
+        "tru:leave_by",
+        "tru:thanks_debt",
+        "tru:five_wells",
+        "tru:barge_crossing",
+        "tru:drowning"
+      ],
+      "stat_block_ref": "guard",
+      "home_location_id": "loc:hamlet",
+      "home_zone_id": "boot_shop",
+      "status": "alive",
+      "attitude_to_party": "friendly"
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc:moorings",
+      "name": "the ice-bound moorings",
+      "culture": "ostrel",
+      "name_hint": "plain",
+      "epithet": "the ice-bound moorings",
+      "summary": "Nine barges frozen in a row on the west side, with the stalled caravan camped along the towpath beside them. Everyone knows who snores, and now it is being written down.",
+      "key": false,
+      "oracle_location_index": 0,
+      "spec": {
+        "id": "loc:moorings",
+        "name": "the ice-bound moorings",
+        "kind": "camp",
+        "theme": "caravan_camp",
+        "size": "large",
+        "description": "Family barges locked in grey ice, washing frozen stiff as boards, fourteen loaded sledges under canvas and steaming ox lines along the towpath.",
+        "time_of_day": "day",
+        "weather": "overcast",
+        "mood": "festive",
+        "features": [
+          "campfire",
+          "lake_shore",
+          "fences"
+        ],
+        "zones": [
+          {
+            "id": "bunk_barges",
+            "name": "the bunk barges",
+            "kind": "camp",
+            "description": "Canvas-roofed barges with gangplanks, stovepipes and far too few beds for the number of excuses.",
+            "size": "large",
+            "props": [
+              "boat",
+              "bunk_bed",
+              "barrel",
+              "campfire"
+            ],
+            "occupants": [
+              "npc:census_taker",
+              "npc:barge_mother"
+            ],
+            "tags": [
+              "count_begins"
+            ]
+          },
+          {
+            "id": "sledge_line",
+            "name": "the sledge line",
+            "kind": "storage",
+            "description": "Fourteen loaded sledges facing the ramps, and a captain's tent pitched as far from the barge as possible.",
+            "size": "medium",
+            "props": [
+              "supply_pile",
+              "crate",
+              "sack",
+              "tent"
+            ],
+            "occupants": [
+              "npc:captain"
+            ],
+            "tags": []
+          },
+          {
+            "id": "ox_lines",
+            "name": "the ox lines",
+            "kind": "stable",
+            "description": "Forty-one oxen in blankets, breathing like bellows over suspiciously good hay.",
+            "size": "medium",
+            "props": [
+              "hay_bale",
+              "water_trough",
+              "hitching_post"
+            ],
+            "occupants": [
+              "npc:drover"
+            ],
+            "tags": [
+              "gift_fodder"
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "id": "exit_hamlet",
+            "label": "Mill Wick (the towpath)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:hamlet",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_barge_hold",
+            "label": "the great hold (gangplank and west hatch)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:barge_hold",
+            "locked": false,
+            "hidden": false
+          }
+        ]
+      },
+      "entrances": [
+        {
+          "from": "loc:hamlet",
+          "kind": "the swept towpath, four hundred paces",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:barge_hold",
+          "kind": "gangplank from the west hatch; sledges use the west ramp",
+          "hidden": false,
+          "locked": false
+        }
+      ],
+      "clue_slots": 3,
+      "encounter_slots": [
+        {
+          "kind": "social",
+          "note": "The dawn count: wrong bunks, missing trousers, and four numbered questions the protagonist must answer too.",
+          "optional": false,
+          "stat_blocks": [
+            "commoner"
+          ]
+        },
+        {
+          "kind": "social",
+          "note": "Drovers with crowbars planning to rush the ramps; they can be talked round, joined, or outmanoeuvred.",
+          "optional": true,
+          "stat_blocks": [
+            "tough"
+          ]
+        },
+        {
+          "kind": "exploration",
+          "note": "Finding what one barge is hiding while its owners stage a marital row on the roof.",
+          "optional": true,
+          "stat_blocks": []
+        }
+      ]
+    },
+    {
+      "id": "loc:hamlet",
+      "name": "Mill Wick",
+      "culture": "pellish",
+      "name_hint": "village",
+      "epithet": "the lock-keepers' hamlet",
+      "summary": "Fifty-eight people in stone cottages round the free well. Every door has a pot behind it paid for by the well warden, and a neat stranger is measuring the kerb.",
+      "key": false,
+      "oracle_location_index": 1,
+      "spec": {
+        "id": "loc:hamlet",
+        "name": "Mill Wick",
+        "kind": "village",
+        "theme": "stone_hamlet",
+        "size": "medium",
+        "description": "Low stone cottages with peat smoke at every chimney, a covered well in a small square, a weigh-house with a great iron balance, and geese in charge of the road.",
+        "time_of_day": "day",
+        "weather": "overcast",
+        "mood": "warm",
+        "features": [
+          "well",
+          "fences"
+        ],
+        "zones": [
+          {
+            "id": "well_square",
+            "name": "the well square",
+            "kind": "well_square",
+            "description": "A stone kerb worn into scallops by two centuries of buckets; wooden voting pegs hang under its roof.",
+            "size": "medium",
+            "props": [
+              "well",
+              "notice_board",
+              "bench"
+            ],
+            "occupants": [],
+            "tags": [
+              "free_water"
+            ]
+          },
+          {
+            "id": "weigh_house",
+            "name": "the weigh-house",
+            "kind": "workshop",
+            "description": "A great balance, sacks, lead seals and twine, and two chairs set exactly equal distances from a third.",
+            "size": "small",
+            "props": [
+              "table",
+              "sack",
+              "shelf",
+              "chair"
+            ],
+            "occupants": [
+              "npc:umpire"
+            ],
+            "tags": [
+              "hearing"
+            ]
+          },
+          {
+            "id": "boot_shop",
+            "name": "the boot shop",
+            "kind": "shop_floor",
+            "description": "Boots on every hook; behind a curtain, a lodge room with one stove, eleven stools and an empty hat-stand.",
+            "size": "small",
+            "props": [
+              "workbench",
+              "shelf",
+              "stool",
+              "curtain"
+            ],
+            "occupants": [
+              "npc:lodge_steward"
+            ],
+            "tags": [
+              "guards_lodge"
+            ]
+          },
+          {
+            "id": "goose_yard",
+            "name": "the goose yard",
+            "kind": "farmyard",
+            "description": "Sixty geese, one widow, and no dignity for any visitor who runs.",
+            "size": "medium",
+            "props": [
+              "fence",
+              "hay_bale",
+              "water_trough"
+            ],
+            "occupants": [
+              "npc:goosewife"
+            ],
+            "tags": [
+              "geese"
+            ]
+          },
+          {
+            "id": "rented_house",
+            "name": "the rented house",
+            "kind": "house",
+            "description": "The one tidy cottage: a desk, a locked case, and a covered brass object that rings when bumped.",
+            "size": "small",
+            "props": [
+              "desk",
+              "strongbox",
+              "bed"
+            ],
+            "occupants": [
+              "npc:agent"
+            ],
+            "tags": []
+          }
+        ],
+        "exits": [
+          {
+            "id": "exit_moorings",
+            "label": "the ice-bound moorings (the swept towpath, four hundred paces)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:moorings",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_barge_hold",
+            "label": "the great hold (covered pot-stair to the galley)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:barge_hold",
+            "locked": false,
+            "hidden": false
+          }
+        ]
+      },
+      "entrances": [
+        {
+          "from": "loc:moorings",
+          "kind": "the towpath",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:barge_hold",
+          "kind": "a covered stair to the galley hatch, used for carrying pots",
+          "hidden": false,
+          "locked": false
+        }
+      ],
+      "clue_slots": 3,
+      "encounter_slots": [
+        {
+          "kind": "social",
+          "note": "The tenth hearing: either side may bring witnesses, and the umpire will adjourn at the first excuse unless denied one.",
+          "optional": true,
+          "stat_blocks": [
+            "noble"
+          ]
+        },
+        {
+          "kind": "social",
+          "note": "Lodge arrears: pay six silver, or take a night's duty guarding the disputed ramps against one's own friends.",
+          "optional": false,
+          "stat_blocks": [
+            "guard"
+          ]
+        },
+        {
+          "kind": "exploration",
+          "note": "The agent's locked case: talk her into opening it, lift it while she measures, or deal with her hired man.",
+          "optional": true,
+          "stat_blocks": [
+            "spy",
+            "tough"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loc:barge_hold",
+      "name": "the great hold",
+      "culture": "pellish",
+      "name_hint": "plain",
+      "epithet": "the great hold",
+      "summary": "The hold of the largest barge, wedged bank to bank: the only crossing, and also the kitchen, court, nursery and gossip-pit of the watering place. Nobody passes without being offered a plate.",
+      "key": true,
+      "oracle_location_index": 2,
+      "spec": {
+        "id": "loc:barge_hold",
+        "name": "the great hold",
+        "kind": "interior",
+        "theme": "timber_interior",
+        "size": "medium",
+        "description": "A long tarred hold with a hatch at each end, two roaring stoves, a table for sixty, curtained bunks down the sides, and the smell of onions, wet wool and everyone.",
+        "time_of_day": "dusk",
+        "weather": "overcast",
+        "mood": "warm",
+        "features": [
+          "pillars",
+          "secret_room"
+        ],
+        "zones": [
+          {
+            "id": "west_hatch",
+            "name": "the west hatch",
+            "kind": "entrance",
+            "description": "Steps down from the west bank, a row of boots, and a rack for the coats you will not get back quickly.",
+            "size": "small",
+            "props": [
+              "wardrobe",
+              "bench",
+              "lantern"
+            ],
+            "occupants": [],
+            "tags": [
+              "crossing"
+            ]
+          },
+          {
+            "id": "well_table",
+            "name": "the well table",
+            "kind": "dining_room",
+            "description": "A table for sixty. At the far end four plates are always laid and never used.",
+            "size": "large",
+            "props": [
+              "long_table",
+              "bench",
+              "candles"
+            ],
+            "occupants": [],
+            "tags": [
+              "four_plates"
+            ]
+          },
+          {
+            "id": "galley",
+            "name": "the galley",
+            "kind": "kitchen",
+            "description": "Two stoves, a flour bin big enough to hide in, and a drying rack with one blue-rimmed bowl too many.",
+            "size": "medium",
+            "props": [
+              "oven",
+              "cauldron",
+              "pantry_shelf",
+              "cupboard"
+            ],
+            "occupants": [
+              "npc:warden"
+            ],
+            "tags": [
+              "flour_bin",
+              "blue_bowl"
+            ]
+          },
+          {
+            "id": "curtained_bunks",
+            "name": "the curtained bunks",
+            "kind": "bedroom",
+            "description": "Twenty bunks behind patched curtains, and beyond them the hatch to the east bank.",
+            "size": "medium",
+            "props": [
+              "bunk_bed",
+              "curtain",
+              "chest"
+            ],
+            "occupants": [],
+            "tags": [
+              "east_hatch"
+            ]
+          },
+          {
+            "id": "sail_locker",
+            "name": "the sail locker",
+            "kind": "storage",
+            "description": "A false bulkhead behind folded canvas; three straw beds and a jug of still-warm soup.",
+            "size": "small",
+            "props": [
+              "bedroll",
+              "sack",
+              "secret_door"
+            ],
+            "occupants": [
+              "commoner"
+            ],
+            "tags": [
+              "secret"
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "id": "exit_moorings",
+            "label": "the ice-bound moorings (gangplank from the west hatch; sledges use the west ramp)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:moorings",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_hamlet",
+            "label": "Mill Wick (a covered stair to the galley hatch, used for carrying pots)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:hamlet",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_reed_beds",
+            "label": "Ruvwick (path from the east hatch)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:reed_beds",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_pump_house",
+            "label": "Hay Bridge (the old lock cut, reached by the stern ice ladder; comes up through the drained culvert)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:pump_house",
+            "locked": false,
+            "hidden": true
+          }
+        ]
+      },
+      "entrances": [
+        {
+          "from": "loc:moorings",
+          "kind": "gangplank and west hatch",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:hamlet",
+          "kind": "covered pot-stair to the galley",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:reed_beds",
+          "kind": "east hatch onto the reed path",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:pump_house",
+          "kind": "ice ladder at the stern, down to the old lock cut",
+          "hidden": true,
+          "locked": false
+        }
+      ],
+      "clue_slots": 4,
+      "encounter_slots": [
+        {
+          "kind": "social",
+          "note": "Crossing the hold: she will feed, mend, nickname and delay. Each gift accepted is another line in the account of thanks.",
+          "optional": false,
+          "stat_blocks": []
+        },
+        {
+          "kind": "exploration",
+          "note": "Searching the galley while sixty people eat: a diversion, a volunteer turn at the washing-up, or a crawl through the flour bin.",
+          "optional": true,
+          "stat_blocks": []
+        },
+        {
+          "kind": "puzzle",
+          "note": "Relaying the ramps by night: a winch, forty planks and a deck directly above light sleepers.",
+          "optional": true,
+          "stat_blocks": [
+            "commoner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loc:reed_beds",
+      "name": "Ruvwick",
+      "culture": "ostrel",
+      "name_hint": "swamp",
+      "epithet": "the frozen reeds",
+      "summary": "A mile of frozen reeds on the east side, rattling head-high, cut with skating lanes only the barge families know. Something heavy has been hauled through here every night.",
+      "key": false,
+      "oracle_location_index": 3,
+      "spec": {
+        "id": "loc:reed_beds",
+        "name": "Ruvwick",
+        "kind": "swamp",
+        "theme": "dead_marsh",
+        "size": "large",
+        "description": "Grey ice between walls of dead reeds, stacked reed-sheaves like little houses, narrow skate lanes and black patches where the ice is thin.",
+        "time_of_day": "dusk",
+        "weather": "fog",
+        "mood": "eerie",
+        "features": [
+          "fog_bank",
+          "pools",
+          "campfire"
+        ],
+        "zones": [
+          {
+            "id": "cutters_camp",
+            "name": "the cutters' camp",
+            "kind": "camp",
+            "description": "A windbreak of sheaves, a small fire, a row of sickles and one well-stuffed boot.",
+            "size": "medium",
+            "props": [
+              "campfire",
+              "bedroll",
+              "tent"
+            ],
+            "occupants": [
+              "npc:reedcutter"
+            ],
+            "tags": []
+          },
+          {
+            "id": "hauling_lane",
+            "name": "the hauling lane",
+            "kind": "clearing",
+            "description": "A lane worn smooth by a heavy sledge, sprinkled with hay and scraps of twine.",
+            "size": "medium",
+            "props": [
+              "reeds",
+              "hay_bale",
+              "debris"
+            ],
+            "occupants": [],
+            "tags": [
+              "bale_trail"
+            ]
+          },
+          {
+            "id": "black_ice",
+            "name": "the black ice",
+            "kind": "pool",
+            "description": "Dark, clear ice that talks underfoot; hungry wolves cross it more lightly than people.",
+            "size": "medium",
+            "props": [
+              "reeds",
+              "dead_tree"
+            ],
+            "occupants": [
+              "wolf"
+            ],
+            "tags": [
+              "thin_ice"
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "id": "exit_barge_hold",
+            "label": "the great hold (east hatch onto the reed path)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:barge_hold",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_pump_house",
+            "label": "Hay Bridge (the hauling lane to the lock head)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:pump_house",
+            "locked": false,
+            "hidden": false
+          }
+        ]
+      },
+      "entrances": [
+        {
+          "from": "loc:barge_hold",
+          "kind": "path from the east hatch",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:pump_house",
+          "kind": "the hauling lane, along the old lock cut",
+          "hidden": false,
+          "locked": false
+        }
+      ],
+      "clue_slots": 2,
+      "encounter_slots": [
+        {
+          "kind": "hazard",
+          "note": "Black ice: read it, crawl it, or follow someone who knows. Heavy armour is a poor swimmer.",
+          "optional": true,
+          "stat_blocks": []
+        },
+        {
+          "kind": "combat",
+          "note": "One or two lean wolves after the smell of ox. A thrown supper, a fire or a firm retreat works as well as steel.",
+          "optional": true,
+          "stat_blocks": [
+            "wolf"
+          ]
+        },
+        {
+          "kind": "exploration",
+          "note": "Shadowing a loaded night sledge without skates, or persuading its driver to stop.",
+          "optional": true,
+          "stat_blocks": [
+            "scout"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loc:pump_house",
+      "name": "Hay Bridge",
+      "culture": "pellish",
+      "name_hint": "ruin",
+      "epithet": "the abandoned lock",
+      "summary": "The lock where the gate failed nineteen winters ago, with a roofless pump house beside it. The hamlet avoids it out of grief, which makes it an excellent place to keep hay. The well roll is stored here, and count-night is sealed here by custom.",
+      "key": true,
+      "oracle_location_index": 4,
+      "spec": {
+        "id": "loc:pump_house",
+        "name": "Hay Bridge",
+        "kind": "ruin",
+        "theme": "overgrown_ruin",
+        "size": "medium",
+        "description": "A dry stone lock chamber hung with icicles, one gate hanging from its hinge, rusted paddle gear, and a pump house stacked to the broken rafters with fresh hay.",
+        "time_of_day": "night",
+        "weather": "fog",
+        "mood": "desolate",
+        "features": [
+          "collapsed_section",
+          "rubble",
+          "overgrown"
+        ],
+        "zones": [
+          {
+            "id": "lock_head",
+            "name": "the lock head",
+            "kind": "entrance",
+            "description": "The broken gate and its paddle gear, with a green-glass lamp still on the post.",
+            "size": "medium",
+            "props": [
+              "winch",
+              "broken_pillar",
+              "lamp_post"
+            ],
+            "occupants": [],
+            "tags": [
+              "paddle_gear"
+            ]
+          },
+          {
+            "id": "hay_store",
+            "name": "the hay store",
+            "kind": "storage",
+            "description": "Two hundred bales in a ruin nobody visits, tied with sealed twine; two hired watchers and some rats.",
+            "size": "large",
+            "props": [
+              "hay_bale",
+              "crate",
+              "lantern"
+            ],
+            "occupants": [
+              "bandit",
+              "giant_rat"
+            ],
+            "tags": [
+              "hidden_fodder"
+            ]
+          },
+          {
+            "id": "roll_room",
+            "name": "the roll room",
+            "kind": "treasury",
+            "description": "The old toll office: an iron box, a stone ledge for signing, and a list of names cut short by damp.",
+            "size": "small",
+            "props": [
+              "strongbox",
+              "desk",
+              "iron_door"
+            ],
+            "occupants": [],
+            "tags": [
+              "locked",
+              "well_roll"
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "id": "exit_barge_hold",
+            "label": "the great hold (ice ladder at the stern, down to the old lock cut)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:barge_hold",
+            "locked": false,
+            "hidden": true
+          },
+          {
+            "id": "exit_reed_beds",
+            "label": "Ruvwick (the hauling lane, along the old lock cut)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:reed_beds",
+            "locked": false,
+            "hidden": false
+          }
+        ]
+      },
+      "entrances": [
+        {
+          "from": "loc:reed_beds",
+          "kind": "the hauling lane to the lock head",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:barge_hold",
+          "kind": "the old lock cut, reached by the stern ice ladder; comes up through the drained culvert",
+          "hidden": true,
+          "locked": false
+        }
+      ],
+      "clue_slots": 4,
+      "encounter_slots": [
+        {
+          "kind": "social",
+          "note": "Two bored hay-watchers, paid by the night, who have not been told whose hay it is. Bribable, foolable or fightable.",
+          "optional": true,
+          "stat_blocks": [
+            "bandit"
+          ]
+        },
+        {
+          "kind": "puzzle",
+          "note": "The paddle gear can still be turned, and shows plainly which side the gate was opened from.",
+          "optional": true,
+          "stat_blocks": []
+        },
+        {
+          "kind": "social",
+          "note": "Before the roll, with witnesses: shares claimed, a crew attested, a warden answered. Anyone may speak, and everyone will.",
+          "optional": false,
+          "stat_blocks": [
+            "noble",
+            "spy"
+          ]
+        }
+      ]
+    }
+  ],
+  "start_location_id": "loc:moorings",
+  "opening": {
+    "situation": "Dawn of day 1 at the moorings. Grag Vorkad is going along the barges lifting blankets and writing down who slept where. A man has gone out of a porthole and stuck. Somebody's trousers are frozen to the towpath. Loreva Saleny is conducting a deafening quarrel with a husband she has been widowed from for ten years, to keep the book away from one particular barge. The protagonist has just arrived, letter from Krorgada Stokkun in hand, after a night in a borrowed bunk.",
+    "present_npc_ids": [
+      "npc:census_taker",
+      "npc:barge_mother",
+      "npc:drover"
+    ],
+    "first_beat": "Dradra Gorruld dives under the protagonist's blanket, whispering 'I was here all night', as Grag Vorkad arrives with a sharpened pencil and asks question one: name. At the family name, heads turn all along the barges. Question three is whose bunk this is.",
+    "opening_thread": "Take the guard's place, and find out why the caravan cannot leave"
+  },
+  "items": [
+    {
+      "id": "item:well_roll",
+      "name": "the well roll",
+      "kind": "parchment roll of shareholders",
+      "description": "The rights to the free well: every shareholder living and dead, with drowned shares marked dormant rather than struck out. A share is claimed, an heir acknowledged or a crew attested only with this roll open before the census-taker. Five names carry the drowning mark; four marks are witnessed and one is not.",
+      "held_by": "loc:pump_house",
+      "macguffin": true
+    },
+    {
+      "id": "item:pardon",
+      "name": "the old pardon",
+      "kind": "sealed district letter",
+      "description": "Seventeen years old, floury, folded small. It forgives the opening of the lock paddle, and it is made out to Barta Tallyman, whom nobody had ever accused.",
+      "held_by": "loc:barge_hold",
+      "macguffin": false
+    },
+    {
+      "id": "item:thanks_book",
+      "name": "the account of thanks",
+      "kind": "kitchen ledger",
+      "description": "Every meal, sock and settled debt given to the caravan, priced at nothing, with 'no need to mention it' written beside each. It runs to sixty pages. Tucked at the back are unpaid bills for fodder at triple price.",
+      "held_by": "npc:warden",
+      "macguffin": false
+    },
+    {
+      "id": "item:weigh_book",
+      "name": "the second weigh-book",
+      "kind": "private ledger",
+      "description": "Bales out, silver in, and a tick for each adjournment, in the beautiful hand of a man who cannot bear untidy accounts.",
+      "held_by": "loc:pump_house",
+      "macguffin": false
+    },
+    {
+      "id": "item:debt_notes",
+      "name": "the bundle of notes",
+      "kind": "notes of hand",
+      "description": "Promises to pay 214 silver, signed by Barta Tallyman for fodder, endorsed over to the leasing company and falling due on count-night.",
+      "held_by": "npc:agent",
+      "macguffin": false
+    },
+    {
+      "id": "item:head_book",
+      "name": "the head-book",
+      "kind": "census ledger",
+      "description": "Each dawn's sleepers by berth. Precise, legally binding on count-night, and the most sought-after reading in the district.",
+      "held_by": "npc:census_taker",
+      "macguffin": false
+    }
+  ],
+  "secrets": [
+    {
+      "id": "sec:living_twin",
+      "text": "Krorgada Stokkun is the twin sister of Barta Tallyman and the young pilot marked drowned on the well roll. Loreva Saleny pulled her out and smuggled her away. She is therefore a living shareholder who employs a crew: if she attests them, all 22 count while the caravan travels, and the well is safe at 111. Barta Tallyman knows this could end the dispute and has not said so.",
+      "points_to": [
+        "npc:captain",
+        "npc:warden",
+        "npc:barge_mother",
+        "item:well_roll"
+      ],
+      "importance": 3,
+      "shared": true,
+      "reveal_conditions": "The sisters are seen bare-faced together, either admits it, or Loreva Saleny is released from her promise.",
+      "key_terms": [
+        "twin sister",
+        "pilot survived",
+        "never drowned",
+        "living shareholder",
+        "pulled her out"
+      ]
+    },
+    {
+      "id": "sec:umpire_fodder",
+      "text": "Dollock Fullerworth owns the hay hidden at the abandoned lock. He sells it at triple price, through go-betweens, to Barta Tallyman, who gives it to the stranded caravan. He also takes a sitting fee from both sides for each adjournment. Every day without a ruling earns him about eleven silver.",
+      "points_to": [
+        "npc:umpire",
+        "loc:pump_house",
+        "item:weigh_book"
+      ],
+      "importance": 3,
+      "shared": true,
+      "reveal_conditions": "The second weigh-book is read, his seals are matched to the bales, or Lorem Nerholt confesses the night hauling.",
+      "key_terms": [
+        "owns the hay",
+        "triple price",
+        "adjourns for profit",
+        "second weigh-book",
+        "sitting fee"
+      ]
+    },
+    {
+      "id": "sec:wrong_name",
+      "text": "Barta Tallyman opened the lock paddle herself nineteen winters ago, to let her sister's untaxed barge through unseen, and wound it too fast for the old gate. Loreva Saleny later petitioned for a pardon for the pilot; a clerk confused the twins and made it out to Barta Tallyman, the one who needed it. She hid it, let the pilot take the blame, and has been feeding everyone ever since.",
+      "points_to": [
+        "npc:warden",
+        "item:pardon",
+        "loc:pump_house"
+      ],
+      "importance": 3,
+      "shared": false,
+      "reveal_conditions": "The pardon is found and read, or she is asked directly by someone who has refused her food and stayed anyway.",
+      "key_terms": [
+        "opened the paddle",
+        "pardon",
+        "wrong twin",
+        "let the pilot take the blame",
+        "clerk confused"
+      ]
+    },
+    {
+      "id": "sec:hidden_guests",
+      "text": "Three runaways from bonded labour at the company's second well are hidden behind the false bulkhead of the sail locker. If written down by name they can be reclaimed. They are not included in the 111, and they are not the explanation for the extra bowl.",
+      "points_to": [
+        "npc:barge_mother",
+        "loc:barge_hold",
+        "fac:company"
+      ],
+      "importance": 2,
+      "shared": true,
+      "reveal_conditions": "The sail locker is searched, or Loreva Saleny decides the party can keep its mouth shut.",
+      "key_terms": [
+        "runaways",
+        "false bulkhead",
+        "sail locker",
+        "bonded labour"
+      ]
+    },
+    {
+      "id": "sec:bought_paper",
+      "text": "Dollock Fullerworth has sold the fodder debts of Barta Tallyman to the leasing company. Togka Stokkud holds 214 silver of them and will call them in on count-night, taking the ramps and the barge even if the well itself stays free.",
+      "points_to": [
+        "npc:agent",
+        "npc:umpire",
+        "item:debt_notes"
+      ],
+      "importance": 2,
+      "shared": true,
+      "reveal_conditions": "The bundle of notes is seen, or either holder is made to admit it.",
+      "key_terms": [
+        "bought her debts",
+        "214 silver",
+        "notes of hand",
+        "call them in"
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue:four_plates",
+      "reveals": "sec:living_twin",
+      "form": "At the well table Barta Tallyman lays a nightly plate for each of the drowned. The roll says five. She lays four, and changes the subject.",
+      "anchors": [
+        "loc:barge_hold"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:same_hand",
+      "reveals": "sec:living_twin",
+      "form": "The captain and the well warden have the same crooked left little finger, the same height and the same way of slapping dough or an ox.",
+      "anchors": [
+        "npc:captain",
+        "npc:warden"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:unwitnessed_mark",
+      "reveals": "sec:living_twin",
+      "form": "On the well roll four drowning marks carry a witness's initials. The pilot's has none, and the ink is smudged with flour.",
+      "anchors": [
+        "loc:pump_house",
+        "item:well_roll"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:no_caraway",
+      "reveals": "sec:living_twin",
+      "form": "A covered dish comes for the captain, who has supposedly never met the cook. It is made without caraway, which she cannot stomach, and has a childish face pricked in the crust.",
+      "anchors": [],
+      "floating": true
+    },
+    {
+      "id": "clue:sealed_twine",
+      "reveals": "sec:umpire_fodder",
+      "form": "Scraps of twine along the hauling lane carry crushed lead seals stamped with the weigh-house balance.",
+      "anchors": [
+        "loc:reed_beds"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:hay_hem",
+      "reveals": "sec:umpire_fodder",
+      "form": "The umpire owns no beast, yet his robe hem is full of fresh hayseed and his boots are dusted with old lock mortar.",
+      "anchors": [
+        "npc:umpire",
+        "loc:hamlet"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:tidy_accounts",
+      "reveals": "sec:umpire_fodder",
+      "form": "The second weigh-book lists bales sold beside a neat tick for every adjournment. The best week has seven ticks.",
+      "anchors": [
+        "loc:pump_house",
+        "item:weigh_book"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:mortar_hay",
+      "reveals": "sec:umpire_fodder",
+      "form": "Someone feeding an ox complains that the gift hay is gritty with lime mortar and must have been kept in a ruin, not a barn.",
+      "anchors": [],
+      "floating": true
+    },
+    {
+      "id": "clue:floury_pardon",
+      "reveals": "sec:wrong_name",
+      "form": "A letter in an oilcloth packet at the bottom of the galley flour bin forgives a woman nobody accused.",
+      "anchors": [
+        "loc:barge_hold",
+        "item:pardon"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:paddle_gear",
+      "reveals": "sec:wrong_name",
+      "form": "The rusted paddle gear is wound fully open from the lock-keeper's side. No one aboard a barge could have reached it.",
+      "anchors": [
+        "loc:pump_house"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:lost_petition",
+      "reveals": "sec:wrong_name",
+      "form": "The old barge master grumbles that she once paid a clerk good brandy for a petition about the lock, and the answer went to the wrong door.",
+      "anchors": [
+        "npc:barge_mother"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:green_lamp",
+      "reveals": "sec:wrong_name",
+      "form": "An old neighbour remembers the green lamp burning at the lock that night. Green means 'come through', and only the keeper on duty lit it.",
+      "anchors": [],
+      "floating": true
+    },
+    {
+      "id": "clue:warm_soup",
+      "reveals": "sec:hidden_guests",
+      "form": "A pot of soup goes behind the folded sails and comes back empty, though canvas is not known for its appetite.",
+      "anchors": [
+        "loc:barge_hold"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:brass_tag",
+      "reveals": "sec:hidden_guests",
+      "form": "A numbered brass wrist-tag of the sort worn at the company's second well turns up filed through and thrown away.",
+      "anchors": [],
+      "floating": true
+    },
+    {
+      "id": "clue:triple_bills",
+      "reveals": "sec:bought_paper",
+      "form": "Fodder bills at the back of the account of thanks are stamped 'transferred', with no word of to whom.",
+      "anchors": [
+        "npc:warden",
+        "item:thanks_book"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:exact_sum",
+      "reveals": "sec:bought_paper",
+      "form": "The leasing agent mentions what the well warden's kindness costs per day, to the copper, a sum the warden has told nobody.",
+      "anchors": [
+        "npc:agent"
+      ],
+      "floating": false
+    }
+  ],
+  "endings": [
+    {
+      "id": "end:kept",
+      "label": "The caravan is kept until spring and the well stays free",
+      "predicate": "clock(clk:kept).full",
+      "aftermath_seeds": [
+        "Twenty-two ruined people live on their ruiner's dumplings",
+        "The bond men come for 41 oxen",
+        "Upriver towns have no seed barley"
+      ]
+    },
+    {
+      "id": "end:broken_out",
+      "label": "The caravan breaks out by force",
+      "predicate": "clock(clk:breakout).full",
+      "aftermath_seeds": [
+        "The count comes to 89",
+        "No table on the route will feed the crew",
+        "A broken leg wants compensation"
+      ]
+    },
+    {
+      "id": "end:leased",
+      "label": "The company leases the well",
+      "predicate": "clock(clk:leased).full",
+      "aftermath_seeds": [
+        "Three coppers a bucket",
+        "The last two free wells start to fail",
+        "The hidden runaways must move at once"
+      ]
+    },
+    {
+      "id": "end:attested",
+      "label": "The drowned pilot stands up alive and her crew is counted",
+      "predicate": "secret(sec:living_twin).revealed and flag(crew_attested)",
+      "aftermath_seeds": [
+        "Four families must decide what they think of her",
+        "Two sisters have nineteen years of supper to get through",
+        "The umpire's post is vacant"
+      ]
+    },
+    {
+      "id": "end:heir",
+      "label": "The protagonist takes up a dormant share and employs the crew on paper",
+      "predicate": "flag(heir_acknowledged) and flag(crew_attested)",
+      "aftermath_seeds": [
+        "The goose-keeper has a relative and expects visits",
+        "A share brings a vote, a bucket and a winter's duties",
+        "The captain's silence remains unbroken and heavy"
+      ]
+    },
+    {
+      "id": "end:shared_table",
+      "label": "The warden steps down and the table is run by turns",
+      "predicate": "flag(warden_steps_aside) and flag(shares_opened)",
+      "aftermath_seeds": [
+        "A cooking rota causes the first honest quarrel in years",
+        "Five watering places consider a common purse",
+        "The former warden must learn to be a guest"
+      ]
+    },
+    {
+      "id": "end:cooked_count",
+      "label": "The count is falsified and the well kept by a cheat",
+      "predicate": "flag(count_falsified)",
+      "aftermath_seeds": [
+        "A district auditor asks to meet eleven people who do not exist",
+        "The leasing agent suspects and has time",
+        "The census-taker has signed another wrong number"
+      ]
+    }
+  ],
+  "content_bounds": {
+    "level_min": 1,
+    "level_max": 3,
+    "stat_blocks": [
+      "commoner",
+      "noble",
+      "scout",
+      "guard",
+      "tough",
+      "bandit",
+      "spy",
+      "wolf",
+      "giant_rat"
+    ],
+    "items": []
+  },
+  "companions": [
+    {
+      "npc_id": "npc:reedcutter",
+      "class_hint": "a quick scout: skates, sickle, sling and a talent for back ways",
+      "hook": "He knows every lane in the reeds and exactly what is hauled along them, and would like to stop being the sort of man who does.",
+      "join_condition": "The party catches him at the night hauling and does not shame him before his family, or offers him paid work he can admit to.",
+      "values": [
+        {
+          "id": "v_guests",
+          "statement": "Cargo is money, but people you carry are sacred.",
+          "weight": 3,
+          "approves": [
+            "protect_weak",
+            "loyalty",
+            "secret_kept"
+          ],
+          "objects": [
+            "betrayal",
+            "exploit_weak"
+          ]
+        },
+        {
+          "id": "v_own_road",
+          "statement": "Nobody gets to keep a person for their own good.",
+          "weight": 2,
+          "approves": [
+            "courage",
+            "honesty"
+          ],
+          "objects": [
+            "cowardice",
+            "deception"
+          ]
+        },
+        {
+          "id": "v_pay",
+          "statement": "A fair wage beats a kind gift.",
+          "weight": 1,
+          "approves": [
+            "promise_kept"
+          ],
+          "objects": [
+            "promise_broken",
+            "greed"
+          ]
+        }
+      ],
+      "fears": [
+        "black ice",
+        "his grandmother finding the boot full of silver"
+      ],
+      "expertise": [
+        "ice, reeds and weather",
+        "smuggling lanes and false bulkheads",
+        "skating and night travel"
+      ],
+      "bonds": [
+        "Loreva Saleny, his grandmother",
+        "the three hidden guests, whom he will not see traded for any bargain; this is his hard line",
+        "a private plan to buy a barge with silver from the very trade the party may expose"
+      ]
+    },
+    {
+      "npc_id": "npc:drover",
+      "class_hint": "a front-line bruiser with an ox-goad, a crowbar and a soft heart",
+      "hook": "She wants the caravan gone by dawn of day 5 and spends every night giving herself reasons to stay.",
+      "join_condition": "The party vouches for her at the dawn count, or gets her oxen back from the hamlet's byres.",
+      "values": [
+        {
+          "id": "v_beasts",
+          "statement": "You look after what pulls for you.",
+          "weight": 3,
+          "approves": [
+            "protect_weak",
+            "loyalty"
+          ],
+          "objects": [
+            "exploit_weak",
+            "betrayal"
+          ]
+        },
+        {
+          "id": "v_plain",
+          "statement": "If it needs whispering it needs rethinking.",
+          "weight": 2,
+          "approves": [
+            "honesty",
+            "secret_exposed",
+            "courage"
+          ],
+          "objects": [
+            "deception",
+            "cowardice"
+          ]
+        },
+        {
+          "id": "v_word",
+          "statement": "A delivery date is a promise with wheels on.",
+          "weight": 2,
+          "approves": [
+            "promise_kept"
+          ],
+          "objects": [
+            "promise_broken",
+            "greed"
+          ]
+        }
+      ],
+      "fears": [
+        "the bond men",
+        "asking the baker's widow a direct question"
+      ],
+      "expertise": [
+        "oxen, sledges and loads",
+        "ropes, ramps and winches",
+        "caravan customs and songs unfit for children"
+      ],
+      "bonds": [
+        "Krorgada Stokkun, who hired her when nobody would",
+        "41 oxen by name; she will not abandon one, which is her hard line",
+        "the baker's widow, for whom she may privately let the caravan run late"
+      ]
+    }
+  ],
+  "oracle_usage": [
+    {
+      "element": "tone",
+      "refs": [
+        "loc:moorings",
+        "loc:barge_hold",
+        "npc:goosewife"
+      ],
+      "note": "Bawdy: a census of bunks, stuck portholes and ribald kin-claiming. Warm: the table, its nicknames and its free well are truly worth keeping."
+    },
+    {
+      "element": "theme",
+      "refs": [
+        "npc:warden",
+        "tru:thanks_debt",
+        "fac:table"
+      ],
+      "note": "A generous woman holds 22 people captive with gravy, for reasons that are sound."
+    },
+    {
+      "element": "antagonist.archetype",
+      "refs": [
+        "npc:warden",
+        "npc:captain",
+        "sec:living_twin"
+      ],
+      "note": "The antagonist is the twin of the protagonist's trusted former employer."
+    },
+    {
+      "element": "antagonist.motive",
+      "refs": [
+        "npc:warden",
+        "tru:warden_right",
+        "fac:company"
+      ],
+      "note": "She fears the leasing company will replace her, and the DM truth confirms it will."
+    },
+    {
+      "element": "antagonist.method",
+      "refs": [
+        "item:thanks_book",
+        "tru:thanks_debt",
+        "clk:kept"
+      ],
+      "note": "Gifts priced at nothing cannot be repaid, so by custom guests cannot leave."
+    },
+    {
+      "element": "antagonist.scale",
+      "refs": [
+        "tru:five_wells",
+        "npc:warden"
+      ],
+      "note": "One winter route with five watering places: two leased, one contested, two living on her loans."
+    },
+    {
+      "element": "twist",
+      "refs": [
+        "npc:umpire",
+        "sec:umpire_fodder",
+        "item:weigh_book"
+      ],
+      "note": "The sworn umpire sells the fodder the standoff consumes and collects fees for adjourning."
+    },
+    {
+      "element": "faction_conflict",
+      "refs": [
+        "fac:caravan",
+        "fac:table",
+        "tru:leave_by",
+        "tru:hundred_heads"
+      ],
+      "note": "The caravan must leave by dawn of day 5; the hamlet needs its 22 heads on the night of day 6."
+    },
+    {
+      "element": "macguffin",
+      "refs": [
+        "item:well_roll",
+        "sec:living_twin"
+      ],
+      "note": "The roll lists living and dead shareholders, and one of the dead is alive."
+    },
+    {
+      "element": "opening",
+      "refs": [
+        "npc:census_taker",
+        "loc:moorings",
+        "sec:hidden_guests"
+      ],
+      "note": "Play opens on the dawn count, with lovers, debtors and runaways dodging the book."
+    },
+    {
+      "element": "constraint:everyone_has_a_job",
+      "refs": [
+        "npc:warden",
+        "npc:captain",
+        "npc:census_taker",
+        "npc:umpire",
+        "npc:goosewife",
+        "npc:barge_mother",
+        "npc:reedcutter",
+        "npc:drover",
+        "npc:agent",
+        "npc:lodge_steward"
+      ],
+      "note": "Cooking, inspecting sledges, counting, weighing, herding geese, running barges, cutting reeds, driving oxen, measuring wells and mending boots can all be watched for an hour."
+    },
+    {
+      "element": "constraint:leave_something_unsolved",
+      "refs": [
+        "tru:extra_bowl",
+        "loc:barge_hold"
+      ],
+      "note": "The extra blue-rimmed bowl and the extra warm berth appear in the first session and have no answer."
+    },
+    {
+      "element": "constraint:dead_stay_dead",
+      "refs": [
+        "tru:dead_quiet",
+        "item:well_roll",
+        "item:pardon"
+      ],
+      "note": "Four people truly drowned and act only through shares, plates and reputation. The fifth never died."
+    },
+    {
+      "element": "spark:0",
+      "refs": [
+        "sec:wrong_name",
+        "item:pardon"
+      ],
+      "note": "Pardon / mistake: a clerk's confusion of twins pardoned the guilty one by accident."
+    },
+    {
+      "element": "spark:1",
+      "refs": [
+        "sec:living_twin",
+        "clue:four_plates",
+        "end:cooked_count"
+      ],
+      "note": "Cheat / grief: the hamlet mourns a pilot whose sister knows she lives, and may be tempted to cheat the count."
+    },
+    {
+      "element": "spark:2",
+      "refs": [
+        "npc:barge_mother",
+        "fac:barges",
+        "sec:hidden_guests"
+      ],
+      "note": "Smuggle / honour: smugglers who will sell any cargo but never a guest or a promise."
+    },
+    {
+      "element": "graph_shape",
+      "refs": [
+        "loc:barge_hold",
+        "loc:moorings",
+        "loc:hamlet",
+        "loc:reed_beds",
+        "loc:pump_house"
+      ],
+      "note": "West loop: moorings, hamlet, hold. East loop: hold, reeds, lock. The hold is the single shared crossing."
+    },
+    {
+      "element": "party_hook:guild_dues",
+      "refs": [
+        "fac:lodge",
+        "npc:lodge_steward"
+      ],
+      "note": "The protagonist, a former caravan guard, owes the local lodge six silver or a night's duty on the disputed ramps."
+    },
+    {
+      "element": "party_hook:namesake",
+      "refs": [
+        "tru:namesake",
+        "npc:goosewife",
+        "end:heir"
+      ],
+      "note": "The protagonist shares a drowned shareholder's family name and may be acknowledged as heir, proof or no proof."
+    },
+    {
+      "element": "location:0",
+      "refs": [
+        "loc:moorings"
+      ],
+      "note": "Ice-bound barge moorings, a camp and the start."
+    },
+    {
+      "element": "location:1",
+      "refs": [
+        "loc:hamlet"
+      ],
+      "note": "The lock-keepers' hamlet, a village round the contested well."
+    },
+    {
+      "element": "location:2",
+      "refs": [
+        "loc:barge_hold"
+      ],
+      "note": "The hold of the largest barge, key location and only crossing."
+    },
+    {
+      "element": "location:3",
+      "refs": [
+        "loc:reed_beds"
+      ],
+      "note": "Frozen reed beds, the wild place, with the smugglers' hauling lane."
+    },
+    {
+      "element": "location:4",
+      "refs": [
+        "loc:pump_house"
+      ],
+      "note": "The abandoned lock and pump house: hidden hay, the roll and the final reckoning."
+    }
+  ],
+  "name_map": {
+    "fac:table": "The Netherstaple on the Weir Fullers",
+    "fac:caravan": "The Tally-Hall of Gor Stope",
+    "fac:company": "Gorrarn Hewers",
+    "fac:barges": "The Lampwardens of Duleny Landing",
+    "fac:lodge": "The Propsetters of Brak Pit",
+    "loc:moorings": "the ice-bound moorings",
+    "loc:hamlet": "Mill Wick",
+    "loc:barge_hold": "the great hold",
+    "loc:reed_beds": "Ruvwick",
+    "loc:pump_house": "Hay Bridge",
+    "npc:warden": "Barta Tallyman",
+    "npc:captain": "Krorgada Stokkun",
+    "npc:census_taker": "Grag Vorkad",
+    "npc:umpire": "Dollock Fullerworth",
+    "npc:goosewife": "Cobbabel Underward",
+    "npc:barge_mother": "Loreva Saleny",
+    "npc:reedcutter": "Lorem Nerholt",
+    "npc:drover": "Dradra Gorruld",
+    "npc:agent": "Togka Stokkud",
+    "npc:lodge_steward": "Grak Gorrag",
+    "item:well_roll": "the well roll",
+    "item:pardon": "the old pardon",
+    "item:thanks_book": "the account of thanks",
+    "item:weigh_book": "the second weigh-book",
+    "item:debt_notes": "the bundle of notes",
+    "item:head_book": "the head-book"
+  },
+  "short_name_map": {
+    "fac:table": "Netherstaple on the Weir Fullers",
+    "fac:caravan": "Tally-Hall of Gor Stope",
+    "fac:company": "Gorrarn Hewers",
+    "fac:barges": "Lampwardens of Duleny Landing",
+    "fac:lodge": "Propsetters of Brak Pit",
+    "loc:moorings": "the ice-bound moorings",
+    "loc:hamlet": "Mill Wick",
+    "loc:barge_hold": "the great hold",
+    "loc:reed_beds": "Ruvwick",
+    "loc:pump_house": "Hay Bridge",
+    "npc:warden": "Barta",
+    "npc:captain": "Krorgada",
+    "npc:census_taker": "Grag",
+    "npc:umpire": "Dollock",
+    "npc:goosewife": "Cobbabel",
+    "npc:barge_mother": "Loreva",
+    "npc:reedcutter": "Lorem",
+    "npc:drover": "Dradra",
+    "npc:agent": "Togka",
+    "npc:lodge_steward": "Grak",
+    "item:well_roll": "the well roll",
+    "item:pardon": "the old pardon",
+    "item:thanks_book": "the account of thanks",
+    "item:weigh_book": "the second weigh-book",
+    "item:debt_notes": "the bundle of notes",
+    "item:head_book": "the head-book"
+  },
+  "named": true
+}

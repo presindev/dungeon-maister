@@ -351,3 +351,69 @@ Cinematic camera: dungeon 12.0 / 6.7 / 6.6; forest 42.2 / 14.2 / 8.6. The 60 fps
 - The planar water mirror refreshes every other frame and skips grass, flowers and pebbles.
 - Contact shadows and multi-bounce AO are project settings and are not switched on; `project.godot` was left untouched. Debanding is turned on per viewport by `QualityPreset.Apply`.
 - The prop sheet was checked at overview distance only; not every one of the 189 kinds was inspected close up.
+
+## Game
+
+`scripts/Game/` is the playable game: it wires the engine's `GameSession` to the level renderer, actors, UI and
+audio. `scenes/Boot.tscn` creates `GameApp`; labs keep their own scenes.
+
+### Launch
+
+```sh
+. tools/env.sh && dotnet build game/DmGame.csproj
+tools/play.sh                         # the owner plays, with sound, on the real saves under var/
+"$GODOT" --path game                  # silent run (agents): title screen
+```
+
+Title → New adventure → **The Frozen Canal** (ready-made bible `data/adventures/frozen-canal.json`, starts in a few
+seconds) or **Forge a new adventure** (about ten minutes on the subscription; real progress lines and the oracle
+hand on the forging screen) → hero → world.
+
+Environment switches: `DM_SAVE_DB=<file>` (save database; default is the player's `var/` database — every dev or
+automated run must set it), `DM_MODEL=scripted` (offline stand-in DM, `ScriptedDm.cs`: talk by default; "persuade…"
+gives a high-stakes check, "climb/force…" a low-risk one, "ambush/rats…" starts a fight), `DM_SCRIPT_DELAY`,
+`DM_SETTINGS=<cfg>` (settings file instead of `user://settings.cfg`), `DM_LANG`, `DM_QUALITY`,
+`DM_AUTOPLAY=<script>`, `DM_OUT=<folder>` (autoplay screenshots; default `docs/gallery`).
+
+### Controls
+
+Left click: walk there (path preview on hover), use an exit, open an object's verbs, address a creature in the
+composer; in combat, attack a hostile or pick the target of the chosen action. Right click: verb wheel on a
+creature or object; cancels targeting. Type anything in the composer and press Enter. Esc: close / pause. F5:
+checkpoint. Home (or Space outside combat): recentre the camera. WASD/QE/wheel: camera. Dock: journal, character,
+inventory, map, menu; the moon button beside it makes camp (short rest, long rest, export chronicle).
+
+### Pieces
+
+| File | Role |
+| --- | --- |
+| `GameApp.cs` | Root: packs, store, model router, settings, screens (title, shelf, new campaign, forging, settings), portraits, fades. |
+| `SessionHost.cs` | All session calls off the main thread behind one gate; DM turn streams arrive through a channel read on the main thread. `ViewNow()` is the only ungated call. Never `await Host.Run` inside a stream loop. |
+| `WorldScene.cs` | Level from the view, actors, fog, camera, HUD refresh, tree fade between lens and party. |
+| `WorldScene.Turns.cs` | The session presenter: every `TurnUpdate` kind, stakes → dice → outcome, speech bubbles, DM beats, endings, death. |
+| `WorldScene.Input.cs` | Picking, hover, click-to-move, verbs, exits. |
+| `WorldScene.Combat.cs` | Initiative ribbon, action bar from `GetLegalActions`, reachable overlay, targeting, reactions. |
+| `WorldScene.Panels.cs` | Journal, sheet, inventory, map, level-up, camp, pause, checkpoints, export. |
+| `EventPlayer.cs` | Plays committed engine events in order (moves, blows at the hit moment, damage numbers, deaths, spells, doors, toasts, banners, sounds). Reads every number from the event. |
+| `Adapters.*.cs` | Engine views → UI view models. |
+| `ClientMap.cs` | The map the client builds from: session terrain, objects that are not hidden (public state only), no hidden exits; creatures only ever come from the view. |
+| `ScriptedDm.cs`, `Autoplay.cs` | Offline DM and the scripted driver. |
+
+### Autoplay
+
+`tools/autoplay.sh <script> [scripted|live]` runs a script on a scratch database under `var/dev/` (silent, through
+the `$GODOT` wrapper). Scripts live in `scripts/Game/autoplay/`; `gallery.txt` regenerates `docs/gallery/game-*.png`.
+One step per line: `title`, `choice`, `newflow ready|forge [step]`, `new ready|forge name= class= species=
+background= seed= [forging_shot= shot_after= hold=]`, `continue`, `load <campaign|branch>`, `wait <s>`, `idle`,
+`until speech|stakes|dice|combat|myturn|turn|thinking|narration [timeout]`, `text <words>`, `say <npc id> <words>`,
+`stakes yes|no`, `move <x> <y>`, `move_rel <dx> <dy>`, `exit <exit id>`, `verb <object id> <verb>`,
+`panel journal [tab]|sheet|inventory|map|pause|camp|saves|levelup|none`, `settings [section]`, `close`, `save`,
+`hover_actor <id|npc>`, `hover_cell <dx> <dy>`, `act <label> [target]`, `aim <label>`, `attack_shot <name> <label>`,
+`end_turn`, `fight [label]`, `cam yaw= zoom=`, `dump`, `shot <name>`, `fps`, `quit`.
+
+### Known limits
+
+- The level is rebuilt (about a second) when a hidden object is revealed; `LevelBuilder` has no incremental add.
+- Outdoors the ground beyond sight is dimmed rather than blacked out; indoors unexplored space is black.
+- The scripted stand-in turns the split turn stages off (`LeanTalk`, `LazyOutcomes`), so it does not exercise them.
+- Keys are read in code; there is no input map or export preset yet.

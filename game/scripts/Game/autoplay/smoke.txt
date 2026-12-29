@@ -1,0 +1,13 @@
+new ready name=Brun class=cleric species=dwarf background=soldier seed=wow-001
+idle
+text I try to persuade the census taker to show me the ledger.
+until stakes
+stakes yes
+idle
+text I kick the nearest sledge and pick a fight.
+until combat 25
+idle
+wait 4
+shot z-ending
+dump
+quit

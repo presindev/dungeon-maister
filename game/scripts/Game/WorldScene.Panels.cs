@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Dm.Core.Campaign;
+using DmGame.UI;
+using DmGame.UI.Models;
+using Godot;
+
+namespace DmGame.Game;
+
+// On-demand panels and menus: journal, character sheet, inventory, map, level-up, camp (rest, export), pause,
+// checkpoints.
+public partial class WorldScene
+{
+    string _lastSaved = "";
+    Control? _pause;
+
+    void WirePanels()
+    {
+        Hud.Dock.JournalRequested += () => { if (Hud.Panel is JournalPanel) Hud.ClosePanel(); else OpenJournal(JournalTab.Story); };
+        Hud.Dock.CharacterRequested += () => { if (Hud.Panel is CharacterSheetPanel) Hud.ClosePanel(); else OpenSheet(_selectedMember ?? View.PlayerId); };
+        Hud.Dock.InventoryRequested += () => { if (Hud.Panel is InventoryPanel) Hud.ClosePanel(); else OpenInventory(_selectedMember ?? View.PlayerId); };
+        Hud.Dock.MapRequested += () => { if (Hud.Panel is MapOverview) Hud.ClosePanel(); else OpenMap(); };
+        Hud.Dock.MenuRequested += OpenPause;
+        Hud.Minimap.ExpandRequested += OpenMap;
+        Hud.Party.MemberSelected += SelectMember;
+        Hud.Party.MemberOpened += OpenSheet;
+        Hud.Party.LevelUpRequested += OpenLevelUp;
+        Hud.Toasts.ToastActivated += (kind, refId) =>
+        {
+            switch (kind)
+            {
+                case ToastKind.Thread: OpenJournal(JournalTab.Threads, refId); break;
+                case ToastKind.Clock: OpenJournal(JournalTab.Clocks, refId); break;
+                case ToastKind.Promise: OpenJournal(JournalTab.Promises, refId); break;
+                case ToastKind.Ruling: OpenJournal(JournalTab.Rulings, refId); break;
+                case ToastKind.Item: OpenInventory(View.PlayerId); break;
+            }
+        };
+        bool es = Loc.Language == "es";
+        var camp = UiKit.IconButton(Icons.Has("rest") ? "rest" : "info", 34, ButtonStyle.Ghost, OpenCamp,
+            new Tip(es ? "Acampar" : "Camp", es ? "Descanso corto o largo, y exportar la crónica." : "Take a short or long rest, or export the chronicle.", "", "R"));
+        camp.Name = "CampButton";
+        Hud.AddChild(camp);
+        camp.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize);
+        camp.GrowHorizontal = Control.GrowDirection.Begin;
+        camp.OffsetRight = -GameHud.Edge - 200 - 14; camp.OffsetLeft = camp.OffsetRight - 34; camp.OffsetTop = GameHud.Edge + 52; camp.OffsetBottom = camp.OffsetTop + 34;
+    }
+
+    PartyMemberView? Member(string id) => View.Party.FirstOrDefault(p => p.Sheet.Id == id) ?? Player;
+
+    public async void OpenJournal(JournalTab tab = JournalTab.Story, string selectId = "")
+    {
+        try
+        {
+            var vm = await Host.Run(s => Adapters.Journal(s, s.View()));
+            var panel = Hud.OpenJournal(vm, tab, selectId);
+            panel.RuleSearchChanged += query =>
+            {
+                try { panel.SetModel(vm with { Rules = Adapters.Rules(Packs, query) }); } catch (Exception e) { GD.Print("[game] rules search: " + e.Message); }
+            };
+            if (tab == JournalTab.Rules && selectId.Length > 0) panel.ShowRule(selectId);
+        }
+        catch (Exception e) { GD.PushError("[game] journal: " + e); SystemLine(e.Message, "warning"); }
+    }
+
+    public void OpenSheet(string id)
+    {
+        var m = Member(id);
+        if (m is null) return;
+        try
+        {
+            var sheet = Hud.OpenSheet(Adapters.Sheet(Packs, m));
+            sheet.InventoryRequested += OpenInventory;
+            sheet.LevelUpRequested += OpenLevelUp;
+            sheet.RuleRequested += rule => OpenJournal(JournalTab.Rules, rule);
+        }
+        catch (Exception e) { GD.PushError("[game] sheet: " + e); }
+    }
+
+    public void OpenInventory(string id)
+    {
+        var m = Member(id);
+        if (m is null) return;
+        try
+        {
+            string owner = m.Sheet.Id;
+            var inv = Hud.OpenInventory(Adapters.Inventory(Packs, m));
+            inv.SheetRequested += OpenSheet;
+            inv.ItemActivated += item => _ = InventoryCommand(owner, s => s.UseItem(owner, item));
+            inv.EquipRequested += (item, slot) =>
+            {
+                string? engine = Adapters.EngineSlotFor(Packs, slot, item);
+                if (engine is null) { Audio.PlaySfx("ui.error"); return; }
+                _ = InventoryCommand(owner, s => s.Equip(owner, item, engine));
+            };
+            inv.UnequipRequested += item =>
+            {
+                string? engine = Adapters.EquippedEngineSlot(Member(owner)!, item);
+                if (engine is not null) _ = InventoryCommand(owner, s => s.Equip(owner, null, engine));
+            };
+            inv.DropRequested += item =>
+            {
+                Hud.ClosePanel();
+                Hud.Composer.SetAddressee("dm");
+                Hud.Composer.FocusInput(Loc.Language == "es" ? $"Dejo caer {item.Replace('_', ' ')}." : $"I drop the {item.Replace('_', ' ')}.");
+            };
+        }
+        catch (Exception e) { GD.PushError("[game] inventory: " + e); }
+    }
+
+    async Task InventoryCommand(string owner, Func<GameSession, CommandOutcome> call)
+    {
+        var o = await Command(call, false);
+        if (o is { Ok: true })
+        {
+            Audio.PlaySfx("item.equip.metal");
+            if (Hud.Panel is InventoryPanel panel && Member(owner) is { } m) panel.SetModel(Adapters.Inventory(Packs, m));
+        }
+    }
+
+    public void OpenMap()
+    {
+        var foot = new List<float>();
+        var map = Hud.OpenMap(ClientMap.Minimap(View, foot));
+        map.CellClicked += (x, y) => { Hud.ClosePanel(); if (Level != null) { _cameraHeld = true; Rig.FocusOn(Level.CellToWorld(new Dm.Core.Common.GridPos(x, y))); } };
+    }
+
+    public void OpenLevelUp(string id)
+    {
+        var m = Member(id);
+        if (m is null || !m.CanLevelUp || Busy) return;
+        try
+        {
+            var screen = new LevelUpScreen();
+            screen.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            Hud.ShowModal(screen);
+            screen.SetModel(Adapters.LevelUp(Packs, m));
+            Audio.PlayStinger("level_up");
+            screen.Cancelled += () => screen.QueueFree();
+            screen.Confirmed += async picks =>
+            {
+                screen.QueueFree();
+                var choices = Adapters.ToChoices(Packs, m, picks);
+                var o = await Command(s => s.LevelUp(m.Sheet.Id, choices), false);
+                if (o is { Ok: true })
+                {
+                    Audio.PlaySfx("level_up");
+                    Hud.Toasts.Push(new ToastVm(ToastKind.Info, m.Sheet.Name, Loc.Language == "es" ? "Sube de nivel." : "Gains a level."));
+                    if (Actors.TryGetValue(m.Sheet.Id, out var a)) { _ = a.PlayAction(DmGame.Actors.ActionKind.Cheer); Hud.Floating.Spawn(a.AimPoint + Vector3.Up, new FloatingTextVm(FloatingTextKind.Note, 0, "", false, Loc.Language == "es" ? "¡Nivel!" : "Level up!")); }
+                }
+            };
+        }
+        catch (Exception e) { GD.PushError("[game] level up: " + e); }
+    }
+
+    public void OpenCamp()
+    {
+        if (Busy || App.CurrentScreen != null) return;
+        bool es = Loc.Language == "es";
+        var dlg = new ModalDialog(es ? "Acampar" : "Make camp",
+            es ? "Un descanso corto dura una hora y permite gastar dados de golpe. Un descanso largo dura ocho horas: el mundo sigue su curso mientras dormís."
+               : "A short rest takes an hour and lets you spend Hit Dice. A long rest takes eight hours, and the world does not wait while you sleep.", Icons.Has("rest") ? "rest" : "info", FrameStyle.Glass, 520);
+        dlg.AddButton("short", es ? "Descanso corto" : "Short rest", ButtonStyle.Normal);
+        dlg.AddButton("long", es ? "Descanso largo" : "Long rest", ButtonStyle.Primary);
+        dlg.AddButton("export", es ? "Exportar crónica" : "Export chronicle", ButtonStyle.Ghost);
+        dlg.AddButton("cancel", Loc.T("shell.common.back"), ButtonStyle.Ghost, true);
+        Hud.ShowModal(dlg);
+        dlg.Closed += async id =>
+        {
+            if (id is "short" or "long")
+            {
+                var o = await Command(s => s.Rest(id == "long" ? RestKind.Long : RestKind.Short));
+                if (o is { Ok: true }) { Audio.PlaySfx("ui.confirm"); Hud.Caption.ShowCaption(id == "long" ? (es ? "Descanso largo" : "A long rest") : (es ? "Descanso corto" : "A short rest"), View.TimeText); }
+            }
+            else if (id == "export") await Export();
+        };
+    }
+
+    async Task Export()
+    {
+        try
+        {
+            string path = await Host.Run(s => s.Export(OS.GetEnvironment("DM_SAVE_DB") is { Length: > 0 } db ? System.IO.Path.Combine(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(db))!, "exports") : null));
+            Hud.Toasts.Push(new ToastVm(ToastKind.Info, Loc.Language == "es" ? "Crónica exportada" : "Chronicle exported", path, "", 0, 0, 0, 8f));
+            GD.Print("[game] exported to " + path);
+        }
+        catch (Exception e) { SystemLine(e.Message, "warning"); }
+    }
+
+    public async void QuickSave()
+    {
+        if (Busy) return;
+        try
+        {
+            var cp = await Host.Run(s => s.CreateCheckpoint(Loc.Language == "es" ? "Guardado manual" : "Manual save"));
+            _lastSaved = DateTime.Now.ToString("HH:mm");
+            Hud.Toasts.Push(new ToastVm(ToastKind.Info, Loc.Language == "es" ? "Partida guardada" : "Game saved", cp.Label));
+            Audio.PlaySfx("ui.confirm");
+        }
+        catch (Exception e) { SystemLine(e.Message, "warning"); }
+    }
+
+    public void OpenPause()
+    {
+        if (_pause != null && IsInstanceValid(_pause)) return;
+        Hud.ClosePanel();
+        var menu = App.Overlay(new PauseMenu());
+        _pause = menu;
+        menu.SetModel(Adapters.Pause(View, _lastSaved.Length > 0 ? _lastSaved : (Loc.Language == "es" ? "tras cada acción" : "after every action")));
+        Audio.SetMuffled(true);
+        menu.TreeExited += () => { _pause = null; Audio.SetMuffled(false); };
+        menu.ResumeRequested += () => App.CloseScreen(menu);
+        menu.SaveRequested += () => { App.CloseScreen(menu); QuickSave(); };
+        menu.LoadRequested += () => { App.CloseScreen(menu); OpenSaves(); };
+        menu.JournalRequested += () => { App.CloseScreen(menu); OpenJournal(); };
+        menu.SettingsRequested += () => App.ShowSettings();
+        menu.QuitToTitleRequested += () => { App.CloseScreen(menu); _ = App.QuitToTitle(); };
+    }
+
+    public async void OpenSaves()
+    {
+        try
+        {
+            var vm = await Host.Run(Adapters.Saves);
+            var browser = App.Overlay(new SaveBrowser());
+            browser.SetModel(vm);
+            browser.Closed += () => App.CloseScreen(browser);
+            browser.LoadRequested += id => { App.CloseScreen(browser); _ = Restore(id); };
+            browser.BranchRequested += id => { App.CloseScreen(browser); _ = Restore(id); };
+            browser.DeleteConfirmed += _ => Hud.Toasts.Push(new ToastVm(ToastKind.Info, Loc.Language == "es" ? "Los puntos de control se conservan" : "Checkpoints are kept", Loc.Language == "es" ? "Todavía no se pueden borrar." : "They cannot be deleted yet."));
+        }
+        catch (Exception e) { GD.PushError("[game] saves: " + e); }
+    }
+
+    async Task Restore(string checkpointId)
+    {
+        if (Busy) return;
+        SetBusy(true);
+        try
+        {
+            await App.FadeTo(1f, 0.3f);
+            var o = await Host.Run(s => s.RestoreCheckpoint(checkpointId));
+            if (!o.Ok) { await App.FadeTo(0f); SystemLine(o.Error ?? "Could not restore.", "warning"); return; }
+            View = Host.ViewNow();
+            _endingShown = false; _deathShown = false;
+            RebuildLevel();
+            await ApplyView(View, true);
+            SnapCamera();
+            Hud.Narration.SetTranscript(Adapters.Transcript(View));
+            await App.FadeTo(0f, 0.5f);
+            Hud.Caption.ShowCaption(View.LocationName, View.TimeText);
+        }
+        finally { SetBusy(false); }
+        await ResumePending();
+        await DrainBeats();
+    }
+}

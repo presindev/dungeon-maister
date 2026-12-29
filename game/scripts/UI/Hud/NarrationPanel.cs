@@ -206,6 +206,16 @@ public partial class NarrationPanel : Control
         if (_activity == DmActivity.Speaking) SetActivity(DmActivity.Idle);
     }
 
+    /// <summary>Remove the line being streamed (the DM's draft was withdrawn; the final text follows as a new line).</summary>
+    public void DiscardStreaming()
+    {
+        if (_streaming == null) return;
+        var e = _streaming;
+        _streaming = null;
+        _entries.Remove(e);
+        e.Root.QueueFree();
+    }
+
     /// <summary>Show everything at once (the player pressed a key to skip the reveal).</summary>
     public void SkipReveal()
     {

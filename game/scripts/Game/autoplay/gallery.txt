@@ -1,0 +1,86 @@
+# The gallery run: every required in-game screenshot, with the scripted stand-in DM (no subscription calls).
+#   tools/autoplay.sh game/scripts/Game/autoplay/gallery.txt scripted
+title
+wait 2.5
+shot game-title
+choice
+shot game-new-adventure
+newflow ready 1
+shot game-new-campaign
+close
+new forge name=Brun class=fighter species=dwarf background=soldier seed=wow-001 forging_shot=game-forging shot_after=9 hold=7
+idle
+wait 6
+shot game-opening
+hover_actor npc
+wait 0.4
+shot game-hover-npc
+text I ask the drover what happened to the canal.
+until speech
+wait 1.6
+shot game-dm-speech
+idle
+move_rel 2 -3
+idle
+text Something moves in the reeds: an ambush of rats!
+until combat 60
+idle
+until myturn
+wait 1.5
+hover_cell 1 2
+shot game-combat
+aim attack
+wait 0.5
+shot game-combat-target
+panel none
+attack_shot game-combat-hit attack
+idle
+end_turn
+until myturn
+attack_shot game-combat-hit2 attack
+idle
+end_turn
+until myturn
+attack_shot game-combat-hit3 attack
+idle
+end_turn
+until myturn
+attack_shot game-combat-hit4 attack
+idle
+fight attack
+idle
+wait 2.5
+shot game-combat-won
+text I try to persuade the census taker to show me the ledger.
+until stakes
+wait 1
+shot game-stakes
+stakes yes
+until dice
+wait 4.5
+shot game-roll
+idle
+wait 1
+panel sheet
+shot game-sheet
+panel inventory
+shot game-inventory
+panel journal People
+shot game-journal-people
+panel map
+shot game-map
+panel none
+exit exit_hamlet
+idle
+move_rel 0 -8
+idle
+wait 5
+shot game-second-location
+panel pause
+shot game-pause
+settings gameplay
+shot game-settings
+close
+panel none
+fps
+quit

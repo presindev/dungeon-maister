@@ -1,0 +1,531 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Dm.Core.Campaign;
+using Dm.Core.Common;
+using Dm.Core.World;
+using Dm.Core.World.Spatial;
+using DmGame.Actors;
+using DmGame.Audio;
+using DmGame.Render;
+using DmGame.UI;
+using DmGame.UI.Models;
+using DmGame.World;
+using Godot;
+
+namespace DmGame.Game;
+
+/// <summary>
+/// The playable scene: one location in 3D with the party and everyone in sight, the HUD over it, and the session
+/// presenter that turns session output into what the player sees (this file: level, actors and view sync;
+/// the other partial files: input, the DM turn pump, combat and panels).
+/// Everything shown comes from <see cref="SceneView"/> snapshots; the session is only reached through
+/// <see cref="SessionHost"/>.
+/// </summary>
+public partial class WorldScene : Node3D
+{
+    public GameApp App { get; set; } = null!;
+    public SessionHost Host { get; private set; } = null!;
+    public SceneView View { get; private set; } = new();
+    public LevelView? Level { get; private set; }
+    public CameraRig Rig { get; private set; } = null!;
+    public GridOverlay Grid { get; private set; } = null!;
+    public GameHud Hud { get; private set; } = null!;
+    public EventPlayer Events { get; private set; } = null!;
+    public Dictionary<string, ActorView> Actors { get; } = new();
+    public GamePacks Packs => Host.Packs;
+    public AudioDirector Audio => App.Audio;
+
+    EnvironmentDirector _env = null!;
+    FogOfWar _fog = null!;
+    Node3D _actorRoot = null!;
+    CanvasLayer _hudLayer = null!;
+    LocationMap? _clientMap;
+    MapGrid? _grid;
+    string _levelLocation = "";
+    readonly HashSet<string> _builtObjects = new();
+    readonly Dictionary<string, string> _objectState = new();
+    readonly Dictionary<string, HashSet<string>> _actorConditions = new();
+    readonly Dictionary<string, string> _actorKind = new();
+    OmniLight3D? _partyLight;
+    GridPos _lastLeaderCell = new(-999, -999);
+    double _minimapTimer;
+    QualityPreset _quality = QualityPreset.High;
+    bool _ready;
+
+    public string LeaderId => View.Party.FirstOrDefault(p => p.IsLeader)?.Sheet.Id ?? View.PlayerId;
+    public PartyMemberView? Leader => View.Party.FirstOrDefault(p => p.IsLeader) ?? View.Party.FirstOrDefault();
+    public PartyMemberView? Player => View.Party.FirstOrDefault(p => p.IsPlayer) ?? View.Party.FirstOrDefault();
+    public bool InCombat => View.Combat is not null;
+    public bool IsParty(string id) => View.Party.Any(p => p.Sheet.Id == id);
+
+    public async Task Begin(SessionHost host, List<TurnUpdate>? opening)
+    {
+        Host = host;
+        _quality = App.Settings.Quality();
+        _env = new EnvironmentDirector(); AddChild(_env);
+        Rig = new CameraRig { EdgePan = false }; AddChild(Rig);
+        _fog = new FogOfWar(); AddChild(_fog);
+        Grid = new GridOverlay(); AddChild(Grid);
+        _actorRoot = new Node3D { Name = "Actors" }; AddChild(_actorRoot);
+        _hudLayer = new CanvasLayer { Layer = 5 }; AddChild(_hudLayer);
+        Hud = new GameHud(); _hudLayer.AddChild(Hud);
+        Hud.World.Camera = Rig.Camera; Hud.Floating.Camera = Rig.Camera;
+        Events = new EventPlayer(this);
+        Actors.Clear();
+        DmGame.Actors.Vfx.ActorVfxBridge.CameraShake = amount => Rig.Shake(amount);
+        Audio.FocusProvider = () => Rig.Pivot;
+
+        View = Host.ViewNow();
+        var state = Host.Session.State;
+        ThemeKit.DefaultSeason = ThemeKit.SeasonFromText(new[] { state.Meta.Title, View.Description }.Concat(state.Locations.Values.Select(l => l.Description)).ToArray());
+        WireHud();
+        App.PortraitsChanged += OnPortraits;
+        ApplySettings();
+        RebuildLevel();
+        await ApplyView(View, true);
+        SnapCamera();
+        _ready = true;
+        Hud.Narration.SetTranscript(opening is null ? Adapters.Transcript(View) : new List<NarrationLineVm>());
+        for (int i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await App.FadeTo(0f, 0.6f);
+        Hud.Caption.ShowCaption(View.LocationName, View.TimeText);
+        if (opening is { Count: > 0 }) await RunTurn(SessionHost.Replay(opening));
+        await ResumePending();
+        await DrainBeats();
+        await CheckEndings();
+    }
+
+    public override void _ExitTree()
+    {
+        App.PortraitsChanged -= OnPortraits;
+        ActorView.CellToWorld = c => new Vector3((c.X + 0.5f) * ActorView.CellSize, 0, (c.Y + 0.5f) * ActorView.CellSize);
+        if (Audio != null) Audio.FocusProvider = null;
+    }
+
+    public void ApplySettings()
+    {
+        var s = App.Settings;
+        _quality = s.Quality();
+        if (Hud?.Narration != null) Hud.Narration.CharsPerSecond = s.NarrationCharsPerSecond;
+        if (Hud?.Dice != null) Hud.Dice.Skin = s.Vm.DiceSkin switch { "brass" => DiceSkin.Brass, "gem" => DiceSkin.Gem, _ => DiceSkin.Bone };
+        if (Level != null) { Level.ApplyQuality(_quality); _env.Apply(Level.Map.Ambience, _quality, Level.Theme); }
+        if (_ready)
+        {
+            bool showDc = s.Vm.ShowDcs, autoReact = s.Vm.AutoReactions;
+            if (View.Settings.ShowDcs != showDc || View.Settings.AutoAcceptReactions != autoReact)
+                _ = Host.Run(x => x.UpdateSettings(o => { o.ShowDcs = showDc; o.AutoAcceptReactions = autoReact; }));
+        }
+    }
+
+    void OnPortraits()
+    {
+        if (!_ready) return;
+        RefreshPartyBar();
+        RefreshComposer(true);
+        if (InCombat) RefreshCombatUi();
+    }
+
+    // ── level ──────────────────────────────────────────────────────────────────────────────────────────────
+
+    void RebuildLevel()
+    {
+        ulong t0 = Time.GetTicksMsec();
+        foreach (var (id, a) in Actors) { Hud.World.RemoveNameplate(id); a.QueueFree(); }
+        Actors.Clear(); _actorConditions.Clear(); _actorKind.Clear();
+        Hud.World.ClearNameplates(); Hud.World.ClearSpeech(); Hud.World.HidePrompt(); Hud.World.HideCreatureTip(); Hud.World.CloseRadial();
+        Grid.ClearAll();
+        Level?.QueueFree();
+        _partyLight?.QueueFree(); _partyLight = null;
+        Audio.ClearEmitters();
+
+        var map = ClientMap.Project(Host.Session.State.Map, View);
+        _clientMap = map;
+        _grid = MapGrid.Build(map);
+        _builtObjects.Clear(); _objectState.Clear();
+        foreach (var o in map.Objects) { _builtObjects.Add(o.Id); _objectState[o.Id] = StateKey(o); }
+        var theme = ThemeKit.ForMap(map);
+        Level = LevelBuilder.Build(map, theme, _quality);
+        ResetOccluders();
+        AddChild(Level);
+        MoveChild(Level, 0);
+        var level = Level;
+        ActorView.CellToWorld = c => level.CellToWorld(c);
+        _env.Apply(map.Ambience, _quality, theme);
+        Level.SyncReflectionEnvironment(_env.Env);
+        Rig.Bounds = Level.MapRect.Grow(6f);
+        Rig.HeightAt = p => level.HeightAt(p);
+        _fog.Setup(Level, View.Explored);
+        _fog.SnapNow();
+        Grid.Setup(Level);
+        _levelLocation = map.Id;
+        _lastLeaderCell = new GridPos(-999, -999);
+        if (!map.Ambience.Outdoors && map.Ambience.BaseLight == "dark")
+        {
+            _partyLight = new OmniLight3D
+            {
+                Name = "PartyLight", LightColor = new Color(1f, 0.8f, 0.58f), LightEnergy = 1.3f, OmniRange = 13f, OmniAttenuation = 1.2f,
+                ShadowEnabled = true, ShadowBlur = 2f, LightSize = 0.15f, LightSpecular = 0f, LightVolumetricFogEnergy = 0.25f,
+            };
+            AddChild(_partyLight);
+        }
+        Audio.SetAmbience(map.Ambience.SoundBed, map.Ambience.Weather, map.Ambience.TimeOfDay, map.Ambience.Outdoors);
+        foreach (var o in map.Objects)
+        {
+            if (o.LightRadius <= 0 || !View.Objects.Any(x => x.Id == o.Id)) continue;
+            string kind = o.Kind.Contains("torch") || o.Kind.Contains("lantern") || o.Kind.Contains("candle") ? "torch" : o.Kind.Contains("fire") || o.Kind.Contains("brazier") || o.Kind.Contains("hearth") ? "fire" : "";
+            if (kind != "") Audio.AddEmitter(level.CellToWorld(o.Pos) + Vector3.Up, kind);
+        }
+        GD.Print($"[game] level {map.Id} '{map.Name}' {map.Kind}/{map.Theme} -> theme '{theme.Id}' season '{theme.Season}', {map.Objects.Count} objects, built in {Time.GetTicksMsec() - t0} ms");
+    }
+
+    static string StateKey(MapObject o) => (o.Flag("open") ? "o" : "") + (o.State.TryGetValue("lit", out var lit) ? "l" + lit : "") + (o.Flag("broken") ? "b" : "");
+
+    // ── trees between the lens and the party fade out ──────────────────────────────────────────────────────
+
+    sealed class Occluder { public List<GeometryInstance3D> Parts = new(); public Vector2 At; public float Now, Want; }
+    readonly Dictionary<string, Occluder> _occluders = new();
+    double _occludeTimer;
+
+    void ResetOccluders() => _occluders.Clear();
+
+    static void CollectGeometry(Node n, List<GeometryInstance3D> into)
+    {
+        if (n is GeometryInstance3D g) into.Add(g);
+        foreach (var c in n.GetChildren()) CollectGeometry(c, into);
+    }
+
+    void FadeOccluders(float dt)
+    {
+        if (Level == null) return;
+        _occludeTimer -= dt;
+        if (_occludeTimer <= 0)
+        {
+            _occludeTimer = 0.15;
+            if (_occluders.Count == 0)
+                foreach (var o in Level.Map.Objects)
+                {
+                    if (!(o.Kind.Contains("tree") || o.Kind.Contains("tent"))) continue;
+                    if (Level.ObjectNode(o.Id) is not { } node) continue;
+                    var oc = new Occluder();
+                    CollectGeometry(node, oc.Parts);
+                    var w = Level.CellToWorld(o.Pos);
+                    oc.At = new Vector2(w.X, w.Z);
+                    if (oc.Parts.Count > 0) _occluders[o.Id] = oc;
+                }
+            var cam = Rig.Camera.GlobalPosition;
+            var c2 = new Vector2(cam.X, cam.Z);
+            var targets = new List<Vector2> { new(Rig.Pivot.X, Rig.Pivot.Z) };
+            if (Leader is { } lead && Actors.TryGetValue(lead.Sheet.Id, out var la)) targets.Add(new Vector2(la.GlobalPosition.X, la.GlobalPosition.Z));
+            foreach (var oc in _occluders.Values)
+            {
+                float want = 0f;
+                foreach (var t in targets)
+                {
+                    var seg = t - c2;
+                    float len2 = seg.LengthSquared();
+                    if (len2 < 0.01f) continue;
+                    float k = (oc.At - c2).Dot(seg) / len2;
+                    if (k < 0.05f || k > 1.12f) continue;
+                    float d = oc.At.DistanceTo(c2 + seg * Mathf.Clamp(k, 0f, 1f));
+                    // wider near the lens, where a crown covers more of the screen
+                    float reach = Mathf.Lerp(4.2f, 2.4f, Mathf.Clamp(k, 0f, 1f));
+                    if (d < reach) want = Mathf.Max(want, 0.9f * Mathf.Clamp((reach - d) / 1.2f, 0f, 1f));
+                }
+                oc.Want = want;
+            }
+        }
+        foreach (var oc in _occluders.Values)
+        {
+            if (Mathf.IsEqualApprox(oc.Now, oc.Want)) continue;
+            oc.Now = Mathf.MoveToward(oc.Now, oc.Want, dt * 2.5f);
+            foreach (var g in oc.Parts) if (IsInstanceValid(g)) g.Transparency = oc.Now;
+        }
+    }
+
+    /// <summary>Opening camera side: outdoors, the one with the fewest trees and the least map edge between lens and leader.</summary>
+    float BestYaw(GridPos at)
+    {
+        if (Level == null || !View.Ambience.Outdoors) return 35f;
+        float best = 35f; float bestScore = float.MaxValue;
+        var trees = View.Objects.Where(o => o.Kind.Contains("tree") || o.Kind.Contains("tent") || o.BlocksSight).Select(o => new Vector2(o.Pos.X + 0.5f, o.Pos.Y + 0.5f)).ToList();
+        var from = new Vector2(at.X + 0.5f, at.Y + 0.5f);
+        foreach (float yaw in new[] { 35f, -35f, 0f, 90f, -90f, 145f, -145f, 180f })
+        {
+            float r = Mathf.DegToRad(yaw);
+            var dir = new Vector2(Mathf.Sin(r), Mathf.Cos(r));
+            float score = Mathf.Abs(Mathf.AngleDifference(Mathf.DegToRad(35f), r)) * 0.3f;
+            for (float d = 1f; d <= 8f; d += 0.5f)
+            {
+                var p = from + dir * d;
+                var c = new GridPos(Mathf.FloorToInt(p.X), Mathf.FloorToInt(p.Y));
+                var perp = new Vector2(-dir.Y, dir.X) * 2.5f;
+                foreach (var q in new[] { p + perp, p - perp })
+                    if (q.X < 0 || q.Y < 0 || q.X >= View.Width || q.Y >= View.Height) score += 1.5f;
+                if (c.X < 0 || c.Y < 0 || c.X >= View.Width || c.Y >= View.Height) { score += 3f; continue; }
+                if (View.Tiles[c.Y * View.Width + c.X].Kind == Dm.Core.World.TileKind.Wall) score += 1.5f;
+                foreach (var t in trees) if (t.DistanceTo(p) < 2.4f) score += 0.35f;
+            }
+            // People standing between the lens and the leader end up under the composer: keep them beyond the leader.
+            foreach (var c in View.Creatures) { var to = new Vector2(c.Pos.X - at.X, c.Pos.Y - at.Y); if (to.Length() <= 8f && to.Dot(dir) > 0.5f) score += 1.5f; }
+            if (score < bestScore) { bestScore = score; best = yaw; }
+        }
+        return best;
+    }
+
+    void SnapCamera()
+    {
+        if (Level == null || Leader is not { } lead) return;
+        Rig.Snap(Level.CellToWorld(lead.Sheet.Pos), BestYaw(lead.Sheet.Pos), 0.4f);
+        if (Actors.TryGetValue(lead.Sheet.Id, out var a)) Rig.FollowTarget = a;
+        Rig.Recenter();
+        Level.Focus = Level.CellToWorld(lead.Sheet.Pos);
+    }
+
+    /// <summary>Makes the scene match a view snapshot. Changing location fades, rebuilds and fades back.</summary>
+    public async Task ApplyView(SceneView v, bool snap = false)
+    {
+        bool travelled = v.LocationId != _levelLocation && _levelLocation != "";
+        bool newObjects = !travelled && v.Objects.Any(o => !_builtObjects.Contains(o.Id));
+        View = v;
+        if (travelled)
+        {
+            await App.FadeTo(1f, 0.35f);
+            RebuildLevel();
+        }
+        else if (newObjects && Level != null) RebuildLevel();
+        if (Level == null) return;
+
+        foreach (var o in v.Objects)
+        {
+            string key = StateKey(o);
+            if (_objectState.TryGetValue(o.Id, out var old) && old == key) continue;
+            _objectState[o.Id] = key;
+            if (MapGrid.IsDoor(o) || o.State.ContainsKey("open")) Level.SetDoorOpen(o.Id, o.Flag("open"));
+            if (o.State.TryGetValue("lit", out var lit)) Level.SetObjectLit(o.Id, lit == "true");
+            var mine = _clientMap?.FindObject(o.Id);
+            if (mine != null) { mine.State.Clear(); foreach (var (k, val) in o.State) mine.State[k] = val; _grid = MapGrid.Build(_clientMap!); }
+        }
+        UpdateFog(v);
+        SyncActors(v, snap || travelled);
+        RefreshHud();
+        if (travelled)
+        {
+            SnapCamera();
+            for (int i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await App.FadeTo(0f, 0.5f);
+            Hud.Caption.ShowCaption(v.LocationName, v.TimeText);
+            Audio.PlayStinger("discovery");
+        }
+    }
+
+    public void UpdateFog(SceneView v)
+    {
+        var visible = new List<GridPos>();
+        for (int i = 0; i < v.Visible.Length; i++) if (v.Visible[i]) visible.Add(new GridPos(i % v.Width, i / v.Width));
+        // Under the open sky the lie of the land is no secret: ground out of sight is dimmed, never blacked out.
+        // (Creatures and hidden objects out of sight are not in the scene at all.)
+        var explored = v.Explored;
+        if (v.Ambience.Outdoors) { explored = new bool[v.Explored.Length]; Array.Fill(explored, true); }
+        _fog.Update(explored, visible);
+    }
+
+    public bool CellVisible(GridPos c) => c.X >= 0 && c.Y >= 0 && c.X < View.Width && c.Y < View.Height && View.Visible[c.Y * View.Width + c.X];
+    public bool CellExplored(GridPos c) => c.X >= 0 && c.Y >= 0 && c.X < View.Width && c.Y < View.Height && View.Explored[c.Y * View.Width + c.X];
+
+    // ── actors ─────────────────────────────────────────────────────────────────────────────────────────────
+
+    sealed record Wanted(string Id, string Name, string Kind, GridPos Pos, bool Down, bool Dead, string Band, string Attitude, List<string> Conditions, bool InCombat, PartyMemberView? Member);
+
+    IEnumerable<Wanted> WantedActors(SceneView v)
+    {
+        foreach (var p in v.Party)
+        {
+            var s = p.Sheet;
+            string band = s.Dead ? "dead" : s.Hp <= 0 ? "down" : s.Hp * 4 <= s.MaxHp ? "near_death" : s.Hp * 2 <= s.MaxHp ? "bloodied" : s.Hp < s.MaxHp ? "hurt" : "unhurt";
+            yield return new Wanted(s.Id, s.Name, ActorLooks.ForParty(p), s.Pos, s.Hp <= 0, s.Dead, band, "party", p.Conditions, v.Combat is not null, p);
+        }
+        foreach (var c in v.Creatures)
+            yield return new Wanted(c.Id, c.Name, ActorLooks.For(c), c.Pos, c.HpBand is "down" or "dead", c.HpBand == "dead", c.HpBand, c.Attitude, c.Conditions, c.InCombat, null);
+    }
+
+    public ActorView EnsureActor(string id, string name, string kind, GridPos pos, string attitude)
+    {
+        if (Actors.TryGetValue(id, out var existing)) return existing;
+        var a = new ActorView { Name = "Actor_" + id.Replace(':', '_') };
+        _actorRoot.AddChild(a);
+        ulong seed = ActorLooks.Seed(id);
+        try { a.ConfigureKind(kind, seed, name); }
+        catch (Exception e) { GD.Print($"[game] actor {id} kind '{kind}' failed ({e.Message}); using villager"); a.ConfigureKind("villager", seed, name); kind = "villager"; }
+        a.SetCell(pos);
+        a.Footstep += (p, move) =>
+        {
+            if (Level == null) return;
+            var cell = Level.WorldToCell(p);
+            string surface = Level.Map.InBounds(cell) ? Level.Map.Tiles[Level.Map.Index(cell)].Surface.ToString() : "stone";
+            Audio.PlaySfx(EventSfxMap.Footstep(EventSfxMap.SurfaceOf(surface), EventSfxMap.GaitOf(move.ToString())), p, -6f);
+        };
+        Actors[id] = a;
+        _actorKind[id] = kind;
+        App.RequestPortrait(Adapters.PortraitKey(id), kind, seed, ActorLooks.Mood(attitude));
+        return a;
+    }
+
+    public string KindOf(string id) => _actorKind.GetValueOrDefault(id, "");
+
+    void SyncActors(SceneView v, bool snap)
+    {
+        var wanted = WantedActors(v).ToList();
+        var ids = wanted.Select(w => w.Id).ToHashSet();
+        foreach (var id in Actors.Keys.Where(k => !ids.Contains(k)).ToList())
+        {
+            Hud.World.RemoveNameplate(id);
+            Grid.ClearRing(id);
+            var gone = Actors[id];
+            Actors.Remove(id); _actorConditions.Remove(id); _actorKind.Remove(id);
+            if (_hoverActor == id) _hoverActor = null;
+            if (Rig.FollowTarget == gone) Rig.FollowTarget = null;
+            gone.QueueFree();
+        }
+        var leadPos = Leader?.Sheet.Pos ?? default;
+        foreach (var w in wanted)
+        {
+            bool isNew = !Actors.ContainsKey(w.Id);
+            var a = EnsureActor(w.Id, w.Name, w.Kind, w.Pos, w.Attitude);
+            if (!a.IsMoving && a.Cell != w.Pos) a.SetCell(w.Pos);
+            if (w.Down && !a.IsDead) { if (snap || isNew) a.SetDeadImmediate(); else _ = a.Die(); }
+            else if (!w.Down && a.IsDead) a.Revive();
+            if (a.InCombat != w.InCombat) a.InCombat = w.InCombat;
+            bool wounded = w.Band is "bloodied" or "near_death";
+            if (a.Wounded != wounded) a.Wounded = wounded;
+            if (isNew && w.Member is null && !w.Down && Level != null && w.Pos != leadPos) _ = a.FaceTowards(Level.CellToWorld(leadPos), 0.01f);
+            var had = _actorConditions.TryGetValue(w.Id, out var set) ? set : _actorConditions[w.Id] = new HashSet<string>();
+            var now = w.Conditions.Select(c => c.ToLowerInvariant()).Where(c => ActorConditions.Known.Contains(c)).ToHashSet();
+            foreach (var c in now.Where(c => !had.Contains(c))) a.SetConditionVisual(c, true);
+            foreach (var c in had.Where(c => !now.Contains(c)).ToList()) a.SetConditionVisual(c, false);
+            _actorConditions[w.Id] = now;
+            UpdateNameplate(w, a);
+        }
+        if (Leader is { } lead && Actors.TryGetValue(lead.Sheet.Id, out var la) && !_cameraHeld) Rig.FollowTarget = la;
+    }
+
+    static int BandIndex(string band) => band switch { "unhurt" => 4, "hurt" => 3, "bloodied" => 2, "near_death" => 1, "down" or "dead" => 0, _ => -1 };
+
+    void UpdateNameplate(Wanted w, ActorView a)
+    {
+        if (w.Dead || (w.Down && w.Member is null)) { Hud.World.RemoveNameplate(w.Id); return; }
+        bool combat = View.Combat is not null;
+        // In a fight only the combatants carry a plate (bystanders' names would crowd the initiative ribbon); hover still shows one.
+        if (combat && !w.InCombat && w.Member is null && _hoverActor != w.Id) { Hud.World.RemoveNameplate(w.Id); return; }
+        int band = combat || w.Band != "unhurt" ? BandIndex(w.Band) : -1;
+        var conds = w.Conditions.Where(c => Icons.Has(c)).Take(4).ToList();
+        bool selected = combat && View.Combat!.ActiveId == w.Id;
+        var vm = new NameplateVm(w.Id, w.Name, "", w.Attitude, band, selected, _hoverActor == w.Id, conds);
+        Hud.World.UpsertNameplate(vm, a.GlobalPosition + new Vector3(0, a.Height + 0.35f, 0));
+        Hud.World.FollowNameplate(w.Id, a, new Vector3(0, a.Height + 0.35f, 0));
+    }
+
+    public Vector3 ActorPos(string? id, Vector3 fallback = default) => id != null && Actors.TryGetValue(id, out var a) ? a.GlobalPosition : fallback;
+
+    // ── HUD models ─────────────────────────────────────────────────────────────────────────────────────────
+
+    string _composerKey = "";
+
+    void RefreshPartyBar()
+    {
+        string? active = View.Combat?.ActiveId;
+        Hud.Party.SetModel(Adapters.PartyBar(Packs, View, _selectedMember ?? View.PlayerId, active));
+    }
+
+    void RefreshComposer(bool force = false)
+    {
+        var me = Player;
+        if (me is null) return;
+        var list = new List<AddresseeVm> { new("dm", Loc.Language == "es" ? "Dungeon Master" : "Dungeon Master", "dm") };
+        foreach (var c in View.Creatures.Where(c => c.HpBand is not ("dead" or "down") && c.Attitude != "hostile"))
+            list.Add(new AddresseeVm(c.Id, c.Name, "npc", Adapters.PortraitKey(c.Id)));
+        foreach (var p in View.Party.Where(p => !p.IsPlayer)) list.Add(new AddresseeVm(p.Sheet.Id, p.Sheet.Name, "party", Adapters.PortraitKey(p.Sheet.Id)));
+        string key = string.Join(",", list.Select(a => a.Id));
+        if (!force && key == _composerKey) return;
+        _composerKey = key;
+        string current = Hud.Composer.AddresseeId;
+        if (!list.Any(a => a.Id == current)) current = View.ConversationWith is { } cw && list.Any(a => a.Id == cw) ? cw : "dm";
+        Hud.Composer.SetModel(new ComposerVm(new SpeakerVm(me.Sheet.Id, me.Sheet.Name, Adapters.PortraitKey(me.Sheet.Id)), list, current));
+    }
+
+    void RefreshMinimap()
+    {
+        if (Level == null || View.Width == 0) return;
+        var foot = new List<float>();
+        var cam = Rig.Camera;
+        var size = GetViewport().GetVisibleRect().Size;
+        var plane = new Plane(Vector3.Up, Rig.Pivot.Y);
+        foreach (var corner in new[] { new Vector2(0, 0), new Vector2(size.X, 0), new Vector2(size.X, size.Y), new Vector2(0, size.Y) })
+        {
+            var hit = plane.IntersectsRay(cam.ProjectRayOrigin(corner), cam.ProjectRayNormal(corner));
+            if (hit is not { } h) { foot.Clear(); break; }
+            foot.Add(h.X / LevelView.Cell); foot.Add(h.Z / LevelView.Cell);
+        }
+        Hud.Minimap.SetModel(ClientMap.Minimap(View, foot));
+    }
+
+    void RefreshHud()
+    {
+        bool night = View.Ambience.TimeOfDay is "night" or "dusk";
+        Hud.Dock.SetWhereWhen(View.LocationName, View.TimeText, night);
+        RefreshPartyBar();
+        RefreshComposer();
+        RefreshMinimap();
+        bool combat = View.Combat is not null;
+        if ((Hud.Mode == HudMode.Combat) != combat) Hud.Mode = combat ? HudMode.Combat : HudMode.Exploration;
+        RefreshCombatUi();
+        UpdateMusic();
+        float low = 0f;
+        if (Player is { } p && p.Sheet.MaxHp > 0 && p.Sheet.Hp > 0) low = Mathf.Clamp(1f - p.Sheet.Hp / (p.Sheet.MaxHp * 0.4f), 0f, 1f);
+        Audio.SetLowHealth(combat ? low : 0f);
+    }
+
+    string _musicMood = "";
+
+    void UpdateMusic()
+    {
+        string mood;
+        if (View.Ended is not null) mood = "victory";
+        else if (View.Combat is not null) mood = "combat";
+        else mood = (View.LocationKind, View.Ambience.Mood) switch
+        {
+            ("tavern" or "inn", _) => "tavern",
+            ("village" or "town" or "camp" or "market", "eerie" or "oppressive") => "mystery",
+            ("village" or "town" or "camp" or "market", _) => "town",
+            ("temple" or "shrine", _) => "sacred",
+            (_, "eerie") => "mystery",
+            (_, "oppressive" or "desolate") => "explore_tense",
+            ("dungeon" or "crypt" or "cave" or "mine" or "ruin" or "sewer", _) => "explore_tense",
+            _ => "explore_calm",
+        };
+        if (mood == _musicMood) return;
+        _musicMood = mood;
+        Audio.SetMusicMood(mood, View.Combat is not null ? 0.7f : 0.4f);
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!_ready || Level == null) return;
+        if (Leader is { } lead && Actors.TryGetValue(lead.Sheet.Id, out var la))
+        {
+            Level.Focus = la.GlobalPosition;
+            if (_partyLight != null) _partyLight.Position = la.GlobalPosition + new Vector3(0, 2.1f, 0);
+            var cell = Level.WorldToCell(la.GlobalPosition);
+            if (cell != _lastLeaderCell) { _lastLeaderCell = cell; Level.RevealInteriorAt(cell); }
+        }
+        // The stakes card and the die own the right edge while they are up: the minimap steps aside.
+        if (Hud.Minimap.Visible == Hud.Dice.IsOpen) Hud.Minimap.Visible = !Hud.Dice.IsOpen;
+        FadeOccluders((float)delta);
+        // The rig polls WASD/QE/Space directly: typing in the composer (or any field) must not drive the camera.
+        Rig.InputEnabled = GetViewport().GuiGetFocusOwner() is not (LineEdit or TextEdit) && Hud.Panel == null && App.CurrentScreen == null;
+        if ((Hud.Panel != null || App.CurrentScreen != null) && (_hoverActor != null || _hoverObject != null || _hoverExit != null || _hoverCell != null)) ClearHover();
+        _minimapTimer += delta;
+        if (_minimapTimer > 0.3) { _minimapTimer = 0; RefreshMinimap(); }
+    }
+}

@@ -1,0 +1,46 @@
+# One short live session with the real DM (Claude through the logged-in CLI; uses the owner's subscription).
+#   tools/autoplay.sh game/scripts/Game/autoplay/live.txt live
+new ready name=Brun class=cleric species=dwarf background=soldier seed=wow-001
+idle 300
+wait 3
+shot game-live-1-opening
+fps_reset
+say npc:drover Morning. I'm Brun, the new guard. Why can't the caravan leave?
+until turn 240
+idle 240
+wait 1
+shot game-live-2-talk
+say npc:census_taker What exactly are you counting, and who sent you?
+until turn 240
+idle 240
+shot game-live-3-talk
+text I look over the nearest barge for anything the ice has damaged or anyone has tampered with.
+until stakes 240
+wait 1
+shot game-live-4-attempt
+stakes yes
+idle 240
+wait 1
+shot game-live-5-outcome
+say npc:barge_mother Mother Saleny, who here would gain if the caravan stayed frozen in until spring?
+until turn 240
+idle 240
+shot game-live-6-talk
+text I walk the towpath towards Mill Wick, keeping an eye on the ice.
+until turn 240
+idle 240
+exit exit_hamlet
+idle 300
+wait 3
+shot game-live-7-hamlet
+text I ask the first person I meet where the lock-keeper lives.
+until turn 240
+idle 240
+wait 1
+shot game-live-8-hamlet-talk
+panel journal People
+shot game-live-9-journal
+panel none
+fps
+dump
+quit

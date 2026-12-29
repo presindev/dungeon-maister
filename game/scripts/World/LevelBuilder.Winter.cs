@@ -176,6 +176,7 @@ public sealed partial class LevelBuilder
             bool swap = (o.Rot & 1) == 1;
             float fw = (swap ? o.H : o.W) * S, fh = (swap ? o.W : o.H) * S;
             float cx = o.Pos.X * S + fw * 0.5f, cz = o.Pos.Y * S + fh * 0.5f;
+            if (_view.OnDeck(cx, cz, 1.2f)) continue;
             uint os = Hash.Str(o.Id) ^ _seed ^ 0xD81F;
             bool tree = o.Kind.StartsWith("tree", StringComparison.Ordinal) || o.Kind is "dead_tree" or "stump";
             float reach = tree ? 0.55f : Mathf.Min(fw, fh) * 0.36f;
@@ -219,7 +220,7 @@ public sealed partial class LevelBuilder
             var q = c + (along * (Mathf.Cos(ang) * a) + side * (Mathf.Sin(ang) * b)) * (t * rag);
             float f = 1f - t * t; f *= f;
             float y = h * f * (0.8f + 0.4f * Hash.Noise2(q.X * 2.3f, q.Y * 2.3f, seed ^ 77u));
-            return new Vector3(q.X, _view.GroundHeight(q.X, q.Y) + y - 0.03f * t * t, q.Y);
+            return new Vector3(q.X, _view.Terrain(q.X, q.Y) + y - 0.03f * t * t, q.Y);
         }
         var ids = new int[(Rings + 1) * Seg];
         for (int r = 0; r <= Rings; r++)

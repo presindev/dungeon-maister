@@ -250,6 +250,7 @@ public sealed partial class LevelBuilder
         var holder = new Node3D { Name = $"{o.Kind}_{o.Id}" };
         holder.SetMeta("object_id", o.Id);
         holder.SetMeta("object_kind", o.Kind);
+        if (o.Kind is "flowers" or "tall_grass" or "fern" or "herb_patch" or "bush" or "bramble" && _view.OnDeck(cx, cz, 0.3f)) return;   // nothing grows out of a bridge
         float gy = _view.GroundHeight(cx, cz);
         Vector4 cutSides = Vector4.Zero;
         bool cutFade = false;

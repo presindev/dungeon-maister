@@ -568,7 +568,7 @@ public sealed partial class LevelBuilder
                         float outside = Mathf.Max(Mathf.Max(-cx, cx - (W - 1)), Mathf.Max(-cy, cy - (H - 1)));
                         if (outside * S < art.MinDistance) continue;
                     }
-                    if (RockAt(px, pz) > 0.2f) continue;
+                    if (RockAt(px, pz) > 0.2f || _view.OnDeck(px, pz, 0.25f)) continue;
                     float gy = _view.GroundHeight(px, pz);
                     if (_view.HasWater && gy < _view.WaterLevel + 0.06f) continue;
                     float patch = Hash.Fbm2(px * 0.09f + artIndex * 13.7f, pz * 0.09f, _seed ^ salt, 3);

@@ -1,0 +1,8 @@
+{
+  "tall_grass": { "scene": "nature/Grass_Wispy_Tall", "tint": "#a08a5c", "foliage": true, "random_rot": "any", "scale": 0.5, "shadow": false,
+      "parts": [ { "scene": "nature/Grass_Wispy_Tall", "tint": "#a8946a", "scale": 0.42, "offset": [0.45, 0, 0.3], "foliage": true, "random_rot": "any" }, { "scene": "nature/Grass_Wispy_Tall", "tint": "#8d7a52", "scale": 0.38, "offset": [-0.4, 0, -0.35], "foliage": true, "random_rot": "any" } ] },
+  "fern": { "scene": "nature/Fern_1", "tint": "#7a6240", "foliage": true, "random_rot": "any", "scale": 0.15, "scale_range": [0.8, 1.1] },
+  "herb_patch": { "scene": "nature/Plant_1", "tint": "#7d7a56", "foliage": true, "random_rot": "any", "scale": 0.45 },
+  "berry_bush": { "scene": "nature/Bush_Common_Flowers", "tint": "#7a5f4c", "foliage": true, "random_rot": "any", "scale_range": [0.7, 0.9] },
+  "bramble": { "scene": "nature/Bush_Common", "tint": "#5e5240", "foliage": true, "random_rot": "any", "scale": 0.7 }
+}

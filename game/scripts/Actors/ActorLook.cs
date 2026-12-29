@@ -185,6 +185,8 @@ public static class Archetypes
         C("f1c9a5"), C("e4b48c"), C("d49d74"), C("c68a5e"), C("b0764c"), C("94603c"), C("75472b"), C("593521"), C("e8bfa0"), C("cfa27e"),
     };
     static readonly Color[] HairTones = { C("1b1512"), C("2e1f16"), C("4a2f1c"), C("6b4423"), C("8a5a2b"), C("b38a4a"), C("d9b56c"), C("7a2e16"), C("a2401c"), C("8c8c8c"), C("b8b8b0") };
+    /// <summary>Hair that goes with darker skin when the story says nothing: near black to dark brown, now and then grey.</summary>
+    static readonly Color[] DarkHairTones = { C("14100e"), C("1b1512"), C("1b1512"), C("241812"), C("2e1f16"), C("2e1f16"), C("3a261a"), C("4a2f1c"), C("8c8c8c") };
     static readonly Color[] PeasantCloth = { C("b9ae8f"), C("a39a7c"), C("8c9a78"), C("7f93a3"), C("a88a6a"), C("b08f8f"), C("9a8fa6"), C("c9c2a8"), C("8fa39a"), C("ad9c63") };
     static readonly Color[] PeasantDark = { C("4a3524"), C("3b3a2c"), C("2f3b3a"), C("4b2f2a"), C("3a3246"), C("54432a"), C("2e3a28") };
     static readonly Color[] Leathers = { C("5a3a22"), C("4a2f1c"), C("6b4a2c"), C("3a2618"), C("70502f") };
@@ -204,10 +206,11 @@ public static class Archetypes
         string hair = body == BodyType.Male
             ? r.Pick("SimpleParted", "SimpleParted", "Buzzed", "Long", "", "Buzzed")
             : r.Pick("Long", "Long", "Buns", "Buns", "SimpleParted", "BuzzedFemale");
+        var skin = r.Pick(SkinTones);
         return new ActorLook
         {
-            Archetype = archetype, Body = body, Skin = r.Pick(SkinTones), Hair = hair,
-            Beard = body == BodyType.Male && r.Chance(0.4f), HairColor = r.Pick(HairTones),
+            Archetype = archetype, Body = body, Skin = skin, Hair = hair,
+            Beard = body == BodyType.Male && r.Chance(0.4f), HairColor = r.Pick(skin.V < 0.72f ? DarkHairTones : HairTones),
             Cloth = r.Pick(PeasantCloth), Cloth2 = r.Pick(PeasantDark), Leather = r.Pick(Leathers),
             Scale = r.Range(0.96f, 1.04f), TorsoWidth = r.Range(0.96f, 1.06f), Head = r.Range(0.98f, 1.03f),
         };

@@ -208,7 +208,7 @@ public sealed class ThemeKit
         NumberHandling = JsonNumberHandling.AllowReadingFromString,
     };
     private static readonly Dictionary<string, ThemeKit> Cache = new();
-    private static Dictionary<string, ObjectArt>? _baseObjects;
+    private static Dictionary<string, ObjectArt>? _baseObjects, _winterObjects;
     private static List<string>? _ids;
 
     public const string ThemeDir = "res://assets/themes/";
@@ -250,10 +250,16 @@ public sealed class ThemeKit
         var node = JsonNode.Parse(ReadText(ThemeDir + id + ".json"), opts, doc)!.AsObject();
         var seasons = node["seasons"] as JsonObject;
         node.Remove("seasons");
+        var patchObjects = season != "" ? seasons?[season]?["objects"] as JsonObject : null;
         if (season != "" && seasons?[season] is JsonObject patch) Merge(node, patch);
         t = node.Deserialize<ThemeKit>(Json)!;
         t.Id = id;
         t.Season = season;
+        if (season == "winter")   // plants no theme speaks of: dry and brown, not summer green
+        {
+            _winterObjects ??= JsonSerializer.Deserialize<Dictionary<string, ObjectArt>>(ReadText(ThemeDir + "_objects.winter.json"), Json)!;
+            foreach (var (k, v) in _winterObjects) if (patchObjects?.ContainsKey(k) != true) t.Objects[k] = v;
+        }
         foreach (var (k, v) in _baseObjects)
             if (!t.Objects.ContainsKey(k)) t.Objects[k] = v;
         Cache[key] = t;

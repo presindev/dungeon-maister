@@ -131,7 +131,15 @@ public partial class LevelView : Node3D
     }
     public List<DeckSpan> Decks { get; } = new();
 
-    private float Terrain(float x, float z)
+    /// <summary>Is there a bridge deck over this spot, or within <paramref name="margin"/> metres of it?</summary>
+    public bool OnDeck(float x, float z, float margin = 0)
+    {
+        foreach (var d in Decks) if ((d with { HalfLength = d.HalfLength + margin, HalfWidth = d.HalfWidth + margin }).HeightAt(x, z) != null) return true;
+        return false;
+    }
+
+    /// <summary>Height of the ground itself, under any bridge.</summary>
+    public float Terrain(float x, float z)
     {
         if (FineH != null)
         {

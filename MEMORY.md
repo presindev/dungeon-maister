@@ -66,7 +66,10 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   Surrender has no number key and asks twice (it used to be key 1). Earlier scripted `fight` runs without an action name
   surrendered instead of fighting; fixed. Rehearse any foe with `DM_SCRIPT_FOES`.
 - **Saves moved to `var/adventures.sqlite`** (2026-12-29). `var/campaigns.sqlite` holds saves of the first prototype in another
-  format and made the real game fail on start; `CampaignStore` now refuses such a file without touching it.
+  format; opening it failed with "no such column" (seen in the CLI, which uses the same store as the game). An old CLI build
+  also added empty new-format tables to it on 2026-12-29; its 6 branches and checkpoints are intact. `CampaignStore` now refuses
+  such a file without touching it.
+- `dotnet test engine/Dm.sln` does **not** rebuild the CLI: run `dotnet build engine/src/Dm.Cli` before using `Dm.Cli.dll`.
 - People look as described: `PersonTraits` (engine) reads age, build, hair and dress out of the public description, the client
   draws them (`AsDescribed`), and nobody changes face by joining the party.
 - "A bridge over a gorge" in the story makes one on the map (`OutdoorTools.Gorge`, feature `chasm` outdoors). Bridges are

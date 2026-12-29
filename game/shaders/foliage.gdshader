@@ -24,6 +24,7 @@ uniform float snow = 0.0;            // winter: snow lying on whatever faces up
 
 varying vec3 wpos_f;
 varying vec3 wnrm_f;
+varying flat vec3 foot;
 
 varying float tone;
 
@@ -42,6 +43,7 @@ void vertex() {
 	VERTEX += (vec4(offs, 0.0) * MODEL_MATRIX).xyz / max(s2, 0.0001);
 	tone = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	wpos_f = wp;
+	foot = origin;
 	wnrm_f = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
@@ -54,7 +56,7 @@ float snow_noise(vec3 p) {
 }
 
 void fragment() {
-	float occ = occ_fade(wpos_f);
+	float occ = max(occ_fade(wpos_f), occ_tree(foot, wpos_f));
 	if (occ > 0.0 && occ > occ_dither(FRAGCOORD.xy) * 0.96 + 0.02) discard;
 	vec4 t = texture(albedo_tex, UV);
 	vec3 c = mix(t.rgb, mix(leaf_color, leaf_color_b, tone) * max(t.r, max(t.g, t.b)) * 1.3, recolor) * tint;

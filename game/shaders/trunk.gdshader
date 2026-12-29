@@ -16,14 +16,16 @@ uniform float snow = 0.0;
 
 varying vec3 wpos_f;
 varying vec3 wnrm_f;
+varying flat vec3 foot;
 
 void vertex() {
 	wpos_f = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	foot = MODEL_MATRIX[3].xyz;
 	wnrm_f = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 void fragment() {
-	float occ = occ_fade(wpos_f);
+	float occ = max(occ_fade(wpos_f), occ_tree(foot, wpos_f));
 	if (occ > 0.0 && occ > occ_dither(FRAGCOORD.xy) * 0.96 + 0.02) discard;
 	vec3 c = texture(albedo_tex, UV).rgb * tint * mix(vec3(1.0), COLOR.rgb, use_vertex_color);
 	if (pale > 0.001) {

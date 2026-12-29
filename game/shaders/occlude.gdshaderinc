@@ -25,6 +25,15 @@ float occ_fade(vec3 wp) {
 	return k * occ_on;
 }
 
+// A whole tree standing close to the lens goes at once, crown and trunk together: judged by its foot, so nothing is
+// left hanging in the air at the edge of the picture. `origin` is the plant's own foot (MODEL_MATRIX[3]).
+float occ_tree(vec3 origin, vec3 wp) {
+	if (occ_on < 0.001) return 0.0;
+	float full = length((occ_focus - occ_cam).xz);
+	float k = 1.0 - smoothstep(full * 0.56, full * 0.62, length((origin - occ_cam).xz));
+	return k * step(occ_focus.y + 1.7, wp.y) * occ_on;
+}
+
 float occ_dither(vec2 frag) {
 	return fract(52.9829189 * fract(dot(floor(frag), vec2(0.06711056, 0.00583715))));
 }

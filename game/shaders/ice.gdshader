@@ -8,7 +8,7 @@ uniform sampler2D water_map : filter_linear, repeat_disable;   // R water presen
 uniform vec4 map_rect = vec4(0.0, 0.0, 64.0, 64.0);
 uniform vec3 shallow_color : source_color = vec3(0.67, 0.73, 0.75);
 uniform vec3 deep_color : source_color = vec3(0.11, 0.17, 0.2);
-uniform vec3 snow_color : source_color = vec3(0.8, 0.83, 0.88);
+uniform vec3 snow_color : source_color = vec3(0.68, 0.72, 0.79);
 uniform float snow_drift = 0.55;
 uniform float crack_scale = 0.24;
 
@@ -53,8 +53,8 @@ void fragment() {
 	float deep = smoothstep(0.2, 0.7, wm.g + (n1 - 0.5) * 0.5);
 	// cloudy patches: white, bubbly ice
 	float cloudy = smoothstep(0.42, 0.7, n1 * 0.6 + n2 * 0.4) * (1.0 - deep * 0.75);
-	vec3 col = mix(shallow_color, deep_color, deep);
-	col = mix(col, vec3(0.8, 0.85, 0.88), cloudy * 0.55);
+	vec3 col = mix(shallow_color * vec3(0.5, 0.58, 0.64), deep_color, deep);   // thin ice over a stream bed is grey-blue, darker than the snow beside it
+	col = mix(col, vec3(0.56, 0.64, 0.7), cloudy * 0.5);
 	// cracks at two scales; brighter in dark ice, where they catch the light inside
 	vec2 warp = (vec2(n1, texture(noise_tex, uv * 0.043 + 0.61).g) - 0.5) * 0.5;
 	float c1 = crack(uv * crack_scale + warp);
@@ -65,7 +65,7 @@ void fragment() {
 	// snow: drifts from the banks inward plus wind streaks across the middle
 	float bank = 1.0 - smoothstep(0.55, 0.98, wm.r);
 	float streak = smoothstep(0.6, 0.8, texture(noise_tex, vec2(uv.x * 0.02 + uv.y * 0.006, uv.y * 0.07)).r * 0.75 + n1 * 0.25);
-	float snow = clamp(smoothstep(0.15, 0.6, bank + (n1 - 0.5) * 0.4) + streak * snow_drift * (1.0 - deep * 0.5), 0.0, 1.0);
+	float snow = clamp(smoothstep(0.55, 0.95, bank + (n1 - 0.5) * 0.9) * 0.85 + streak * snow_drift * (1.0 - deep * 0.5), 0.0, 1.0);
 	col = mix(col, snow_color * (0.92 + 0.1 * n3), snow);
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.5, 0.38, deep) + cloudy * 0.25 + line * 0.3, 0.85, snow);   // wind-scoured, not a mirror: a low sun must not blow out the canal

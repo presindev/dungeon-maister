@@ -30,6 +30,8 @@ public static partial class ProcProps
         ["crops"] = Crops, ["platform"] = Platform, ["pile"] = SupplyPile, ["stones"] = SteppingStones, ["cave_mouth"] = CaveMouth,
         ["bed"] = Bed, ["wardrobe"] = Wardrobe, ["tub"] = Tub, ["torture"] = Torture, ["globe"] = Globe, ["beehive"] = Beehive,
         ["corpse"] = Corpse, ["cart"] = Cart, ["bench"] = Bench, ["stall"] = Stall,
+        ["waterwheel"] = Waterwheel, ["millstones"] = Millstones, ["trip_hammer"] = TripHammer, ["dye_vat"] = DyeVat, ["drying_frame"] = DryingFrame,
+        ["kiln"] = Kiln, ["charcoal_clamp"] = CharcoalClamp, ["salt_pan"] = SaltPan, ["salt_heap"] = SaltHeap,
         ["none"] = _ => { }, ["stove"] = Stove, ["stanchion"] = Stanchion, ["ship_lantern"] = ShipLantern,
     };
 

@@ -15,6 +15,13 @@ public static class MapGenerator
         @"\b(?:bath(?:s|ing|ers?| hall| house|house)?|hot (?:room|pool|spring)|plunge pool|caldarium|thermae|baños?|termas|bañistas?|sala caliente|piscina)\b",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
+    private const System.Text.RegularExpressions.RegexOptions Loose = System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant;
+    private static readonly System.Text.RegularExpressions.Regex MillWords = new(
+        @"\b(?:(?:water|corn|flour|grist|saw)?-?mill|(?:grinding|milling) (?:floor|room)|wheel[ -]?house|molino|aceña|sala de molienda)\b", Loose);
+    private static readonly System.Text.RegularExpressions.Regex HammerWords = new(
+        @"\b(?:hammer (?:floor|room)|(?:fulling|paper|stamp) ?-?(?:mill|floor)|bat[áa]n|sala de mazos)\b", Loose);
+    private static readonly System.Text.RegularExpressions.Regex DyeWords = new(@"\b(?:dye[ -]?(?:house|works|room|shop)|dyer'?s|tintorer[íi]a|tinte)\b", Loose);
+
     public const int MaxAttempts = 6;
     /// <summary>Beyond this many zones the regular layouts are skipped in favour of the simple grid layout.</summary>
     public const int MaxZonesForRegularLayout = 24;
@@ -258,6 +265,11 @@ public static class MapGenerator
             // "The hot room" of a bath house asked for as a plain hall: the story will speak of its pool, so it gets one.
             if (purpose.Key is "hall" or "room" && kind.ZonePurposes.Contains("bath") && BathWords.IsMatch(z.Name + " " + z.Description) && catalog.FindZonePurpose("bath") is { } bath)
                 purpose = bath;
+            // Likewise "the corn mill" asked for as a workshop, "the dye house" as a laboratory. The name only: a description may speak of a mill elsewhere.
+            if (purpose.Key is "workshop" or "laboratory" or "hall" or "room" && z.Name is { Length: > 0 } called
+                && (DyeWords.IsMatch(called) ? "dye_house" : HammerWords.IsMatch(called) ? "hammer_mill" : MillWords.IsMatch(called) ? "mill" : null) is { } trade
+                && kind.ZonePurposes.Contains(trade) && catalog.FindZonePurpose(trade) is { } made)
+                purpose = made;
             string id = string.IsNullOrWhiteSpace(z.Id) ? $"zone_{zn}" : z.Id.Trim();
             string unique = id;
             for (int k = 2; !zoneIds.Add(unique); k++) unique = $"{id}_{k}";

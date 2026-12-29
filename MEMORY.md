@@ -73,6 +73,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Theme names that share a base file have their own look in `game/assets/themes/_looks.json` (stone, water, light, tree species, leaf, bark
   and grass colours), merged before the season: autumn, birch, desert, burnt, ice, crystal and so on. Checked in lab
   renders for every kind; not yet walked through in play. The oracle draws two themes per place (`LocationSetDraw.DrawLooks`) and the forge takes one.
+- Trades: rooms `mill`, `hammer_mill`, `dye_house` and yards `kiln_yard`, `salt_works`, with turning waterwheels and millstones, vats, kilns,
+  charcoal clamps and salt pans (`ProcProps.Trades.cs`). A workshop named "the corn mill" becomes a mill (`MapGenerator`).
 - People look as described: `PersonTraits` (engine) reads age, build, hair and dress out of the public description, the client
   draws them (`AsDescribed`), and nobody changes face by joining the party.
 - Ages are also read from the one-line summary when it opens with one ("Seventeen, …"). A new companion changes from their own

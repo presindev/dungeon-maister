@@ -111,6 +111,7 @@ public partial class ActorLab : Node3D
                     case "lineup": await Lineup(); break;
                     case "items": await Items(); break;
                     case "one": await One(); break;
+                    case "beasts": await Beasts(); break;
                     case "attacks": await Attacks(); break;
                     case "states": await States(); break;
                     case "conditions": await Conditions(); break;
@@ -124,6 +125,30 @@ public partial class ActorLab : Node3D
         }
         catch (Exception e) { GD.PrintErr(e.ToString()); }
         GetTree().Quit();
+    }
+
+    /// <summary>Sculpted animals: a row standing, a row walking (caught mid-stride), one striking and one dead.</summary>
+    async Task Beasts()
+    {
+        string list = OS.GetEnvironment("DM_ARCH");
+        var kinds = list == "" ? new[] { "brown_bear", "owlbear", "black_bear", "giant_boar", "boar", "crocodile", "giant_centipede", "swarm_of_rats" } : list.Split(',');
+        ClearStage();
+        await Frames(2);
+        var walkers = new System.Collections.Generic.List<ActorView>();
+        const float dx = 2.9f;
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            float x = (i - (kinds.Length - 1) / 2f) * dx;
+            Spawn(kinds[i], new Vector3(x, 0, 0), 150, 7, kinds[i].Replace('_', ' '));
+            walkers.Add(Spawn(kinds[i], new Vector3(x - 1.4f, 0, -4.2f), 90, 7));
+            Spawn(kinds[i], new Vector3(x, 0, -7.8f), 130, 7).SetDeadImmediate();
+        }
+        float span = kinds.Length * dx * 0.5f + 0.6f;
+        Look(new Vector3(0, span * 0.8f + 1.5f, span * 1.05f), new Vector3(0, 0.3f, -3.4f), 46);
+        await Frames(30);
+        foreach (var w in walkers) _ = w.MoveAlong(new[] { w.GlobalPosition, w.GlobalPosition + new Vector3(4f, 0, 0) }, MoveKind.Walk);
+        await Frames(28);
+        await Shot("actors-beasts");
     }
 
     async Task One()

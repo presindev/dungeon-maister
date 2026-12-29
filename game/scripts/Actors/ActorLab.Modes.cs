@@ -66,7 +66,7 @@ public partial class ActorLab
             new[] { "fighter", "rogue", "wizard", "cleric", "guard", "noble", "merchant", "innkeeper", "priest" },
             new[] { "commoner", "villager", "bandit", "cultist", "zombie", "ghoul", "shadow", "animated_armor", "skeleton" },
             new[] { "goblin", "kobold", "hobgoblin", "bugbear", "orc", "ogre", "skeleton_archer", "skeleton_mage", "skeleton_minion" },
-            new[] { "wolf", "dire_wolf", "bear", "owlbear", "giant_rat", "giant_spider", "giant_snake", "bat", "swarm_of_bats" },
+            new[] { "wolf", "dire_wolf", "brown_bear", "owlbear", "giant_rat", "giant_spider", "giant_snake", "bat", "swarm_of_bats" },
         };
         const float dx = 2.0f, dz = 4.0f;
         var views = new List<ActorView>();
@@ -208,7 +208,7 @@ public partial class ActorLab
         var studio = PortraitStudio.Get(this);
         string[] kinds = { "fighter", "rogue", "wizard", "cleric", "guard", "noble", "merchant", "innkeeper", "priest", "commoner", "villager", "bandit",
             "cultist", "zombie", "ghoul", "shadow", "animated_armor", "goblin", "kobold", "hobgoblin", "bugbear", "orc", "ogre", "skeleton",
-            "skeleton_mage", "wolf", "dire_wolf", "bear", "owlbear", "giant_rat", "giant_spider", "giant_snake" };
+            "skeleton_mage", "wolf", "dire_wolf", "brown_bear", "owlbear", "giant_rat", "giant_spider", "giant_snake" };
         var frames = new List<Image>();
         for (int i = 0; i < kinds.Length; i++)
         {

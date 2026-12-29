@@ -34,10 +34,11 @@ Portraits: `await PortraitStudio.Get(anyNode).RenderKind(kind, seed, 256, Portra
 | Player classes | `fighter`, `rogue`, `wizard`, `cleric` | Quaternius universal body + modular outfit parts, recoloured by shader, plus procedural add-ons and held items |
 | Townsfolk | `commoner`, `villager`, `guard`, `noble`, `merchant`, `innkeeper`, `priest` | same; `Archetypes.FromSeed(seed, archetype)` varies body, skin, hair, beard, colours, proportions and props |
 | Humanoid foes | `bandit`, `cultist`, `zombie`, `ghoul`, `shadow`, `animated_armor` | same rig; zombie/ghoul use the zombie clips, shadow uses the ghost shader, animated armour is an all-metal recolour with a closed helm |
-| Goblinoids and giants | `goblin`, `kobold`, `hobgoblin`, `bugbear`, `orc`, `ogre` | **stand-ins**: the human body with skin recolour, bone-scale proportions and procedural ears, tusks, snout, horns and tail |
+| Goblinoids and giants | `goblin`, `kobold`, `hobgoblin`, `bugbear`, `gnoll`, `orc`, `ogre`, `ogre_zombie` | the human body with skin recolour and bone-scale proportions, plus sculpted heads, bulk and fur (`MonsterParts.cs`, `Sculpt.cs`) |
 | Skeletons | `skeleton`, `skeleton_minion`, `skeleton_archer`, `skeleton_mage` | KayKit skeletons with their own clips. **Different art style** (chunky, cartoon) from the humanoids |
 | Beasts | `wolf`, `dire_wolf`, `giant_rat`, `giant_spider`, `snake`, `giant_snake`, `giant_wasp` | Quaternius legacy animals with their clips; missing clips are filled procedurally (lunge, squash, tip-over) |
-| Beast stand-ins | `bear`, `owlbear` | **weak stand-ins**: a stretched, recoloured canine (owlbear adds a beak and crest). Replace when a CC0 bear exists |
+| Sculpted beasts | `brown_bear`, `black_bear`, `owlbear`, `boar`, `giant_boar`, `crocodile`, `giant_centipede` | `SculptBeast.cs`: sculpted on a skeleton made in code; the stride follows the distance really travelled, so feet do not slide. No clips |
+| Swarms | `swarm_of_rats` | nine small rats, each with its own clip |
 | Bats | `bat`, `swarm_of_bats` | fully procedural `BatFlock` |
 
 Animation states (humanoids): Idle, IdleCombat, IdleWounded, IdleFoldArms, Walk, Jog, Sneak, Talk, Sit, SitTalk, CastLoop, Block, Dead, Prone, Stunned as base states; melee (3 one-handed variants, two-handed, unarmed, shield bash), ranged, CastStart, CastRelease, Hit (2 flinches; variant 2 is a knock-down played only on request), Dodge, BlockHit, Death, ProneDown/Up, Interact, PickUp, OpenChest, Drink, SitDown/StandUp, Cheer, Taunt, Yes, No as one-shots. **Ranged is an overhand throw**: the library has no bow draw, so archers throw.
@@ -46,6 +47,7 @@ Condition visuals (`ActorConditions.Known`): poisoned, frightened, stunned, invi
 
 ### Adding things
 
+- **Rulepack monster**: `Game/ActorLooks.cs` maps a stat-block id to a model (`Templates`, exact ids). Add a row there for every new monster; the word list below it is only a fallback for improvised creatures.
 - **Archetype**: add a `case` in `Archetypes.FromSeed` (`ActorLook.cs`) that fills an `ActorLook` (outfit slots `""`, `"Peasant"`, `"Ranger"`; colours; proportions; `AddOns` csv; `MainHand`/`OffHand` item ids) and add the name to the matching list. `ActorLook.ToText()/FromText()` round-trips a look for saves.
 - **Held item**: add an `ItemDef` row in `ItemCatalog.cs` (path, kind, length in metres, grip point along the handle, flip/roll). Items are normalised to grip space: +Y along the blade, X wide, Z thin. Check it with `DM_LAB=items`.
 - **Add-on** (ears, hat, cloak…): add a `case` in `AddOns.Build`; skinned cloth uses `SkinnedCloth.Robe/Sheet`.
@@ -62,13 +64,13 @@ Condition visuals (`ActorConditions.Known`): poisoned, frightened, stunned, invi
 DM_LAB=lineup,attacks,states,conditions,portraits,skirmish,perf "$GODOT" --path game --resolution 1600x900 res://scenes/lab/ActorLab.tscn
 ```
 
-Modes: `lineup`, `attacks`, `states` (`DM_ARCH=wizard` picks the actor), `conditions` (`DM_COND=a,b` filters), `portraits`, `skirmish`, `perf`, `items`, `one` (`DM_ARCH`, `DM_SEED`), `clip` (`DM_CLIP=Walk,Sword_Attack` prints length, hit time and stride). `DM_OUT` sets the output folder (default `docs/gallery`). VFX sheets come from `scenes/lab/ActorVfxLab.tscn` (`DM_VFX=all`). Output: `docs/gallery/actors-*.png`.
+Modes: `beasts` (sculpted animals standing, walking, dead), `lineup`, `attacks`, `states` (`DM_ARCH=wizard` picks the actor), `conditions` (`DM_COND=a,b` filters), `portraits`, `skirmish`, `perf`, `items`, `one` (`DM_ARCH`, `DM_SEED`), `clip` (`DM_CLIP=Walk,Sword_Attack` prints length, hit time and stride). `DM_OUT` sets the output folder (default `docs/gallery`). VFX sheets come from `scenes/lab/ActorVfxLab.tscn` (`DM_VFX=all`). Output: `docs/gallery/actors-*.png`.
 
 Measured on this Mac mini at 1600×900 with 20 mixed actors jogging (`DM_LAB=perf`): GPU 6.8–8.9 ms and render CPU 0.7–1.4 ms per frame, 1.36 M triangles, 1038 draw calls; first build of the 20 actors 1.0 s cold (asset loads), about 25 ms once assets are cached. There are no LODs and every outfit part is its own draw call, so triangle count and draw calls are the costs to watch.
 
 ### Known limits
 
-- Goblinoids, orc, ogre, bear and owlbear are stand-ins (see table). Skeletons do not match the humanoid art style.
+- Skeletons do not match the humanoid art style. Stirges are drawn as wasps, wights as ghouls.
 - No bow animation; no mounted, swimming, climbing or flying humanoid clips.
 - Robes, capes and tabards are skinned to leg and spine bones without cloth simulation, so they stretch in deep lunges and when prone.
 - The default idle is a fairly wide stance for everyone, townsfolk included.

@@ -32,7 +32,7 @@ public static class MonsterParts
             piece = s.Build(rig.Skeleton);
             Cache[key] = piece;
         }
-        bool furry = id is "head_bugbear" or "bulk_bugbear" || id.StartsWith("fur_");
+        bool furry = id is "head_bugbear" or "bulk_bugbear" or "head_gnoll" || id.StartsWith("fur_");
         var mat = CharMaterials.Painted(furry ? 0.9f : 0.68f, furry ? 0.9f : 0.12f, furry ? 0.55f : 0.12f, 0f, Mathf.Max(1.2f, look.EyeGlowEnergy * 1.6f), look.Grime * 0.35f, furry ? 70f : 22f);
         rig.AddSkinned(piece, mat, id);
     }
@@ -172,6 +172,31 @@ public static class MonsterParts
                 Eyes(0.04f, 0.104f, 0.103f, 0.0095f);
                 foreach (int sd in Sides) s.Horn(P(sd * 0.03f, 0.022f, 0.128f), P(sd * 0.036f, 0.045f, 0.142f), P(sd * 0.034f, 0.066f, 0.134f), 0.009f, 0.001f, H, ivory, 4, 6, null, 1f, ivoryTip);
                 Teeth(0.036f, 0.142f, 0.022f, 4, 0.012f, false);
+                return true;
+            }
+            case "head_gnoll":
+            {
+                // hyena: long blunt muzzle, round ears, a mane down the neck, dark mask
+                Color mask = fur.Darkened(0.45f), pale = skin.Lightened(0.12f);
+                s.ShagAmp = 0.0045f; s.ShagFreq = 66f;
+                s.Limb(P(0, -0.14f, -0.045f), P(0, 0.04f, -0.005f), 0.085f, 0.075f, N, skin, 0.03f, H);
+                s.Ball(P(0, 0.125f, -0.005f), V(0.092f, 0.088f, 0.108f), H, skin, 0.03f);
+                s.Limb(P(0, 0.088f, 0.07f), P(0, 0.055f, 0.2f), 0.058f, 0.036f, H, mask, 0.03f);
+                s.Limb(P(0, 0.022f, 0.06f), P(0, 0.008f, 0.17f), 0.04f, 0.024f, H, pale, 0.012f);
+                s.Limb(P(0, 0.2f, -0.03f), P(0, 0.02f, -0.13f), 0.032f, 0.05f, H, fur, 0.025f);
+                s.Limb(P(0, 0.02f, -0.13f), P(0, -0.2f, -0.13f), 0.05f, 0.035f, N, fur, 0.03f, S3);
+                foreach (int sd in Sides)
+                {
+                    s.Ball(P(sd * 0.086f, 0.205f, -0.02f), V(0.036f, 0.052f, 0.02f), H, mask, 0.012f);
+                    s.Carve(P(sd * 0.088f, 0.208f, 0.006f), V(0.02f, 0.034f, 0.014f), lip, 0.006f);
+                    s.Carve(P(sd * 0.046f, 0.122f, 0.098f), V(0.02f, 0.011f, 0.026f), dark);
+                }
+                s.Carve(P(0, 0.033f, 0.165f), V(0.05f, 0.006f, 0.075f), lip.Darkened(0.5f));
+                s.Mesh(); s.ShagAmp = 0;
+                s.Orb(P(0, 0.066f, 0.233f), V(0.02f, 0.015f, 0.012f), H, new Color(0.05f, 0.04f, 0.04f));
+                Eyes(0.046f, 0.122f, 0.086f, 0.0105f);
+                Teeth(0.034f, 0.215f, 0.024f, 5, 0.013f, false, 0.0048f);
+                Teeth(0.026f, 0.195f, 0.02f, 4, 0.012f, true, 0.0045f);
                 return true;
             }
             case "head_ogre":

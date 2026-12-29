@@ -37,7 +37,10 @@ public sealed record CreatureDef
     public string OffHand { get; init; } = "";
     public float HeadScale { get; init; } = 1f;
     public string HeadBone { get; init; } = "";
-    public string AddOn { get; init; } = "";
+    /// <summary>Non-empty: a body sculpted and moved in code (<see cref="SculptBeast"/>); Size is then a plain scale.</summary>
+    public string Shape { get; init; } = "";
+    /// <summary>Non-empty: a swarm of <see cref="Count"/> small creatures of this kind.</summary>
+    public string Swarm { get; init; } = "";
     public int Count { get; init; } = 1;             // swarm size for procedural flocks
 }
 
@@ -48,6 +51,8 @@ public sealed class CreatureRig
     public required CreatureDef Def { get; init; }
     public Skeleton3D? Skeleton;
     public AnimationPlayer? Player;
+    public SculptBeast? Beast;
+    public readonly List<AnimationPlayer> Crowd = new();   // the members of a swarm
     public float Height = 1f, Length = 1f;
 }
 
@@ -71,8 +76,16 @@ public static class CreatureFactory
     {
         new() { Kind = "wolf", Path = An + "Wolf.glb", Size = 1.6f, ClipPrefix = "AnimalArmature|", Run = "Gallop", Hits = new[] { "Idle_HitReact_Left", "Idle_HitReact_Right" }, WalkSpeed = 1.3f, RunSpeed = 5.5f, Tint = new Color("5a5852"), TintAmount = 0.7f },
         new() { Kind = "dire_wolf", Path = An + "Wolf.glb", Size = 2.5f, Stretch = new Vector3(1.12f, 1.08f, 1f), ClipPrefix = "AnimalArmature|", Run = "Gallop", Hits = new[] { "Idle_HitReact_Left", "Idle_HitReact_Right" }, WalkSpeed = 2.0f, RunSpeed = 7.5f, Tint = new Color("2a2a30"), TintAmount = 0.75f, EyeGlow = new Color(1f, 0.35f, 0.1f), EyeGlowEnergy = 3f },
-        new() { Kind = "bear", Path = An + "Wolf.glb", Size = 2.1f, Stretch = new Vector3(1.75f, 1.45f, 1f), ClipPrefix = "AnimalArmature|", Run = "Gallop", Hits = new[] { "Idle_HitReact_Left", "Idle_HitReact_Right" }, WalkSpeed = 1.5f, RunSpeed = 5.5f, Tint = new Color("4a2f1c"), TintAmount = 0.95f, Fuzz = 0.8f, StandInNote = "wolf mesh widened and tinted brown" },
-        new() { Kind = "owlbear", Path = An + "Wolf.glb", Size = 2.6f, Stretch = new Vector3(1.9f, 1.6f, 1f), ClipPrefix = "AnimalArmature|", Run = "Gallop", Hits = new[] { "Idle_HitReact_Left", "Idle_HitReact_Right" }, WalkSpeed = 1.6f, RunSpeed = 5.5f, Tint = new Color("6a5236"), TintAmount = 0.9f, Fuzz = 0.9f, AddOn = "beak", EyeGlow = new Color(1f, 0.8f, 0.2f), EyeGlowEnergy = 1.5f, StandInNote = "wolf mesh widened, tinted, with a procedural beak and feather crest" },
+        new() { Kind = "brown_bear", Shape = "brown_bear", Size = 1.12f, WalkSpeed = 1.5f, RunSpeed = 5.0f, Attacks = Array.Empty<string>() },
+        new() { Kind = "black_bear", Shape = "black_bear", Size = 0.86f, WalkSpeed = 1.4f, RunSpeed = 4.8f, Attacks = Array.Empty<string>() },
+        new() { Kind = "owlbear", Shape = "owlbear", Size = 1.3f, WalkSpeed = 1.6f, RunSpeed = 5.2f, Attacks = Array.Empty<string>() },
+        new() { Kind = "boar", Shape = "boar", Size = 0.95f, WalkSpeed = 1.3f, RunSpeed = 5.0f, Attacks = Array.Empty<string>() },
+        new() { Kind = "giant_boar", Shape = "boar", Size = 1.7f, WalkSpeed = 1.6f, RunSpeed = 5.5f, Attacks = Array.Empty<string>() },
+        new() { Kind = "crocodile", Shape = "crocodile", Size = 1.05f, WalkSpeed = 0.9f, RunSpeed = 2.6f, Attacks = Array.Empty<string>() },
+        new() { Kind = "giant_centipede", Shape = "giant_centipede", Size = 1.0f, WalkSpeed = 1.2f, RunSpeed = 3.0f, Attacks = Array.Empty<string>() },
+        new() { Kind = "rat", Path = An + "Rat.glb", Size = 0.5f, ClipPrefix = "RatArmature|Rat_", Run = "Run", WalkSpeed = 0.7f, RunSpeed = 2.4f, Tint = new Color("4a3f38"), TintAmount = 0.4f },
+        new() { Kind = "swarm_of_rats", Swarm = "rat", Count = 9, Size = 1.5f, WalkSpeed = 1.0f, RunSpeed = 2.6f, Attacks = Array.Empty<string>() },
+        new() { Kind = "giant_wolf_spider", Path = An + "Spider.glb", Size = 1.7f, ClipPrefix = "SpiderArmature|Spider_", WalkSpeed = 2.0f, RunSpeed = 4.2f, Fuzz = 0.9f, Tint = new Color("6a5a44"), TintAmount = 0.55f },
         new() { Kind = "giant_rat", Path = An + "Rat.glb", Size = 1.0f, ClipPrefix = "RatArmature|Rat_", Run = "Run", WalkSpeed = 1.2f, RunSpeed = 3.6f, Tint = new Color("5a4a40"), TintAmount = 0.3f },
         new() { Kind = "giant_spider", Path = An + "Spider.glb", Size = 2.4f, ClipPrefix = "SpiderArmature|Spider_", WalkSpeed = 2.2f, RunSpeed = 4.4f, Fuzz = 0.7f, EyeGlow = new Color(1f, 0.1f, 0.05f), EyeGlowEnergy = 2.5f },
         new() { Kind = "snake", Path = An + "Snake.glb", Size = 0.75f, FitAxis = 1, ClipPrefix = "SnakeArmature|Snake_", Death = "", WalkSpeed = 1.0f, RunSpeed = 2.4f, Fuzz = 0f },
@@ -96,6 +109,35 @@ public static class CreatureFactory
         var body = new Node3D { Name = "Body" };
         root.AddChild(body);
         var rig = new CreatureRig { Root = root, Body = body, Def = def };
+        if (def.Shape != "")
+        {
+            rig.Beast = SculptBeast.Create(def.Shape, def.Size);
+            body.AddChild(rig.Beast);
+            rig.Height = rig.Beast.Height; rig.Length = rig.Beast.Length;
+            CharMaterials.ForEachMesh(root, mi => mi.ExtraCullMargin = 1.5f);
+            return rig;
+        }
+        if (def.Swarm != "")
+        {
+            var rng = new LookRng(977UL);
+            for (int i = 0; i < def.Count; i++)
+            {
+                var one = Build(def.Swarm);
+                float a = i * 2.4f, rad = def.Size * 0.5f * Mathf.Sqrt(i / (float)def.Count);
+                one.Root.Position = new Vector3(Mathf.Cos(a) * rad, 0, Mathf.Sin(a) * rad);
+                one.Root.Rotation = new Vector3(0, rng.Range(-0.7f, 0.7f), 0);
+                one.Root.Scale = Vector3.One * rng.Range(0.8f, 1.15f);
+                body.AddChild(one.Root);
+                if (one.Player is not { } pl) continue;
+                string walk = one.Def.ClipPrefix + one.Def.Walk;
+                if (!pl.HasAnimation(walk)) continue;
+                pl.GetAnimation(walk).LoopMode = Animation.LoopModeEnum.Linear;
+                pl.Play(walk); pl.Seek(rng.Range(0f, 0.8f)); pl.SpeedScale = rng.Range(0.6f, 1.1f);
+                rig.Crowd.Add(pl);
+            }
+            rig.Height = 0.45f; rig.Length = def.Size;
+            return rig;
+        }
         if (def.Path == "")
         {
             var flock = new BatFlock { Name = "Bats" };
@@ -165,19 +207,6 @@ public static class CreatureFactory
             }
             Put(def.MainHand, "handslot.r");
             Put(def.OffHand, "handslot.l");
-        }
-        if (def.AddOn == "beak" && rig.Skeleton != null && rig.Skeleton.FindBone("Head") >= 0)
-        {
-            var att = AddOns.Attach(rig.Skeleton, "Head", "HeadAddOns");
-            var horn = CharMaterials.Flat(new Color("e89a20"), 0.4f);
-            var feather = CharMaterials.Flat(new Color("8a7046"), 0.9f, 0, 0.8f);
-            // the legacy armature is in centimetres and Z-up: build in a holder that undoes it
-            var holder = new Node3D { Scale = Vector3.One * 0.024f };
-            att.AddChild(holder);
-            var beak = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.001f, BottomRadius = 0.11f, Height = 0.34f, RadialSegments = 8 }, MaterialOverride = horn, Position = new Vector3(0, 0.34f, 0.02f), Scale = new Vector3(0.8f, 1f, 1.1f) };
-            holder.AddChild(beak);
-            for (int i = 0; i < 5; i++)
-                holder.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.001f, BottomRadius = 0.05f, Height = 0.3f, RadialSegments = 5 }, MaterialOverride = feather, Position = new Vector3((i - 2) * 0.06f, 0.02f, 0.2f), RotationDegrees = new Vector3(70, 0, (i - 2) * -14f) });
         }
         CharMaterials.ForEachMesh(root, mi => mi.ExtraCullMargin = 1.5f);
         return rig;
@@ -314,7 +343,7 @@ public partial class CreatureAnimator : Node, IActorAnimator
     public float StepInterval(MoveKind kind) => kind == MoveKind.Jog ? 0.22f : 0.35f;
     public int VariantCount(ActionKind kind) => kind is ActionKind.MeleeAttack ? Math.Max(1, _rig.Def.Attacks.Length) : kind is ActionKind.Hit ? Math.Max(1, _rig.Def.Hits.Length) : 1;
     public void SetLookTarget(Vector3? worldPoint) { if (_look != null) _look.Target = worldPoint; }
-    public void SetFrozen(bool frozen) { if (_rig.Player != null) { if (frozen) _rig.Player.Pause(); else _rig.Player.Play(); } SetProcess(!frozen); }
+    public void SetFrozen(bool frozen) { if (_rig.Player != null) { if (frozen) _rig.Player.Pause(); else _rig.Player.Play(); } SetProcess(!frozen); _rig.Beast?.SetProcess(!frozen); foreach (var p in _rig.Crowd) { if (frozen) p.Pause(); else p.Play(); } }
 
     Tween NewProc()
     {
@@ -325,6 +354,15 @@ public partial class CreatureAnimator : Node, IActorAnimator
 
     void TipOver(bool down)
     {
+        _rig.Beast?.SetDead(down);
+        if (_rig.Crowd.Count > 0)
+        {
+            // a swarm does not keel over as one: each member drops where it is
+            foreach (var p in _rig.Crowd) { if (down) p.Pause(); else p.Play(); }
+            foreach (var c in _rig.Body.GetChildren().OfType<Node3D>()) c.Rotation = new Vector3(0, c.Rotation.Y, down ? Mathf.Pi : 0f);
+            foreach (var c in _rig.Body.GetChildren().OfType<Node3D>()) c.Position = new Vector3(c.Position.X, down ? 0.14f : 0f, c.Position.Z);
+            return;
+        }
         var t = NewProc();
         float lift = _rig.Height * 0.25f;
         t.SetParallel();
@@ -361,6 +399,7 @@ public partial class CreatureAnimator : Node, IActorAnimator
                 return OneShot(clip, 0.6f, d.HitFraction, () =>
                 {
                     // lunge forward and back
+                    _rig.Beast?.Strike(0.6f);
                     var t = NewProc();
                     float reach = Mathf.Max(0.5f, _rig.Length * 0.45f);
                     t.TweenProperty(_rig.Body, "position:z", -0.15f * reach, 0.12f);

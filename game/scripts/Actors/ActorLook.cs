@@ -175,7 +175,7 @@ public static class Archetypes
 {
     public static readonly string[] PlayerClasses = { "fighter", "rogue", "wizard", "cleric" };
     public static readonly string[] Townsfolk = { "commoner", "villager", "guard", "noble", "merchant", "innkeeper", "priest" };
-    public static readonly string[] Hostiles = { "bandit", "cultist", "zombie", "goblin", "kobold", "hobgoblin", "bugbear", "orc", "ogre", "ghoul", "shadow", "animated_armor" };
+    public static readonly string[] Hostiles = { "bandit", "cultist", "zombie", "goblin", "kobold", "hobgoblin", "bugbear", "gnoll", "orc", "ogre", "ogre_zombie", "ghoul", "shadow", "animated_armor" };
     public static IEnumerable<string> All => PlayerClasses.Concat(Townsfolk).Concat(Hostiles);
 
     static Color C(string hex) => new(hex);
@@ -421,6 +421,19 @@ public static class Archetypes
                     AddOns = "head_bugbear,bulk_bugbear", MainHand = "morningstar", TwoHanded = false,
                 };
             }
+            case "gnoll":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                return l with
+                {
+                    Skin = r.Pick(C("8a6f48"), C("94784e"), C("7c6644")), Hair = "", HairColor = C("5a4228"), Beard = false,
+                    Torso = "Peasant", Arms = "", Legs = "Peasant", Feet = "", Bracers = true, Belts = true, Cloth = C("5a3a2a"), Cloth2 = C("33291f"), Leather = C("33241a"), Grime = 0.7f,
+                    Scale = r.Range(1.1f, 1.18f), Head = 1.1f, TorsoWidth = 1.05f, TorsoDepth = 1.08f, ArmLength = 1.12f, LimbThickness = 0.98f, HandSize = 1.12f,
+                    AddOns = "head_gnoll", MainHand = "spear", TwoHanded = false,
+                };
+            }
+            case "ogre_zombie":
+                return FromSeed(seed, "ogre") with { Archetype = "ogre_zombie", Skin = r.Pick(C("7d8a74"), C("868c80"), C("748078")), Grime = 1f, EyeGlow = C("c8e070"), EyeGlowEnergy = 1.2f };
             case "orc":
             {
                 var l = Human(ref r, archetype, BodyType.Male);

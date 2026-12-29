@@ -473,6 +473,20 @@ public partial class LevelLab : Node3D
         _level.SyncReflectionEnvironment(_env.Env);
     }
 
+    private static QualityPreset WithKnobs(string group)
+    {
+        var q = QualityPreset.High;
+        foreach (var pair in group.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var kv = pair.Split('=');
+            var f = typeof(QualityPreset).GetField(kv[0].Trim());
+            if (f == null || kv.Length != 2) { GD.PrintErr($"no quality setting '{pair}'"); continue; }
+            f.SetValue(q, f.FieldType.IsEnum ? Enum.Parse(f.FieldType, kv[1], true) : Convert.ChangeType(kv[1], f.FieldType, System.Globalization.CultureInfo.InvariantCulture));
+        }
+        q.Name = "High," + group;
+        return q;
+    }
+
     private async void RunScripted(string shot, bool bench)
     {
         int warm = int.TryParse(Env("DM_LAB_WARMUP"), out var w) ? w : 70;
@@ -481,7 +495,15 @@ public partial class LevelLab : Node3D
         {
             DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
             Engine.MaxFps = 0;
-            foreach (var q in new[] { QualityPreset.High, QualityPreset.Medium, QualityPreset.Low })
+            // DM_LAB_KNOBS="Ssil=false;SunAngularSize=0,ShadowBlur=1.5": High alone, then High with each group of overrides.
+            var runs = new List<QualityPreset>();
+            if (Env("DM_LAB_KNOBS") is { Length: > 0 } knobs)
+            {
+                runs.Add(QualityPreset.High);
+                foreach (var group in knobs.Split(';', StringSplitOptions.RemoveEmptyEntries)) runs.Add(WithKnobs(group));
+            }
+            else runs.AddRange(new[] { QualityPreset.High, QualityPreset.Medium, QualityPreset.Low });
+            foreach (var q in runs)
             {
                 SetQuality(q);
                 for (int i = 0; i < 50; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);

@@ -354,18 +354,19 @@ Frame time in ms at 1600×900 on the Mac mini M4 Pro, from `DM_LAB_BENCH=1` (ave
 | dungeon | 10.9 | 6.7 | 6.7 |
 | crypt | 8.6 | 5.7 | 4.6 |
 | cave | 8.4 | 5.6 | 4.9 |
-| forest | 17.3–17.7 | 8.3 | 7.1 |
-| swamp | 13.4 | 8.0 | 6.7 |
-| village (day) | 12.0 | 6.7 | 6.3 |
+| forest | 14.3 | 7.5 | 6.0 |
+| swamp | 11.4 | 7.6 | 9.5 |
+| village (day) | 9.5 | 5.9 | 5.7 |
 | village (night) | 16.8 | 8.3 | 6.6 |
 | tavern | 8.0 | 5.4 | 5.5 |
-| ruins (rain) | 14.3 | 7.2 | 6.7 |
+| ruins (rain) | 13.3 | 7.0 | 6.1 |
 
-Cinematic camera: dungeon 12.0 / 6.7 / 6.6; forest 42.2 / 14.2 / 8.6. The 60 fps target on High is met everywhere except the forest: 56–58 fps at tactical zoom and 24 fps in the close cinematic shot, where alpha-tested foliage fills the screen and is drawn a second time for the water mirror.
+Forest, swamp, village (day) and ruins were measured again on 2026-12-29; the other rows are older. Cinematic camera: dungeon 12.0 / 6.7 / 6.6 (older); forest 15.2 / 8.4 / 6.7; swamp 18.6 / 8.3 / 8.6. The 60 fps target on High is met everywhere measured except the swamp's close cinematic shot (54 fps).
+
+Trees throw their shadows from solid stand-ins (`LevelBuilder.TreeShadow.cs`, `tree_shadow.gdshader`): drawing alpha-tested leaves into the sun's shadow maps, once for the view and again for the water mirror, took more than half of the close forest frame (35 ms before, 15 after). Only batched trees have them; trees placed as map objects still cast from their leaves. `DM_LAB_KNOBS="Ssil=false;PlanarReflection=false,Ssr=false"` with `DM_LAB_BENCH=1` measures High with each group of settings overridden.
 
 ### Known limits
 
-- The forest on High misses 60 fps (above). Medium is the safe preset for foliage close-ups.
 - Wall cells are a full cell (2 m) thick, so interior walls look heavy from above; the tavern shows this most.
 - Building roofs are one gable over the bounding rectangle of each roofed zone; L-shaped houses get one big roof. Large halls get a shallow pitch.
 - Scatter trees are batched and do not fade individually when they hide the party; only trees placed as map objects fade near the camera.

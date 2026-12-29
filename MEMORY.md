@@ -33,7 +33,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 ## Next
 
-- Art: forest frame rate on High, skeleton style.
+- Art: skeleton style. (Forest on High now holds 60 fps: solid shadow stand-ins for trees, `game/README.md` "Performance".)
 - Game: a live Spanish session in the client. Opportunity attacks are automatic for everyone
   (`EncounterSettings.AutoOpportunityAttacks`), so there is no prompt for them; offering the choice is open. Level-1
   lethality is bounded by the policy's `encounter_budget` (research-provisional).

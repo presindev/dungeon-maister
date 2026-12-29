@@ -608,6 +608,17 @@ public sealed partial class LevelBuilder
                         mmi.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled;
                     }
                     root.AddChild(mmi);
+                    if (b.Shadow && TreeShadowMesh(b.Mesh, b.Mesh.SurfaceGetMaterial, b.Height) is { } solid)
+                    {
+                        mmi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+                        var sm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = solid, InstanceCount = list.Count };
+                        for (int i = 0; i < list.Count; i++) sm.SetInstanceTransform(i, list[i]);
+                        root.AddChild(new MultiMeshInstance3D
+                        {
+                            Name = mmi.Name + "_shadow", Multimesh = sm, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly,
+                            GIMode = GeometryInstance3D.GIModeEnum.Disabled,
+                        });
+                    }
                 }
             }
         }

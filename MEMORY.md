@@ -41,7 +41,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   session A had 3/2/4/4/3). Open: checks take 10-14 s (ruling now starts early: `SpeculativeRuling`); Spanish, liar and forgetful sessions on the current code; no
   level-up seen live.
 - DM pacing: older 40-turn sessions found 0-3 clues and hardly a secret. Clues now come due after 8 dry turns and earn
-  XP (`DramaManager.ClueDue`, `clue_xp_per_level`); a 24-turn live check found 4 clues and no secret.
+  XP (`DramaManager.ClueDue`, `clue_xp_per_level`); four live sessions found 2-4 clues each and no secret;
+  a secret with two clues now comes within reach after 4 dry turns, with its text and reveal conditions in the note.
   A purpose nobody mentions for 10 turns is brought up again (`DramaManager.Unspoken`); seen working in
   one 28-turn live session.
 - Story library (`worldpack/stories/`, 8 cards): building adventures on it was tested twice and **rejected**, because

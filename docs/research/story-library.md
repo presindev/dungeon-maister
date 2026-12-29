@@ -39,7 +39,9 @@ Same two seeds, against the same two adventures without cards, one blind judge.
   offers, none visibly used, also after every twist was rewritten to stand alone. Removed.
 - The 24 rewritten twists and 16 of the concepts are now rows of the dice tables (`worldpack/oracle/twists.json`,
   `themes.json`). There the forge has to use what is drawn, as one line among some twenty elements and without its story.
-  Whether readers still recognise a source from one line has not been shown either way beyond the check below.
+  One check: an adventure built with the *Fuenteovejuna* twist, read blind beside one without library material. The judge
+  named the true source, but only as a "faint" resemblance; the other adventure also got two faint ones. Nothing strong
+  in either, and equal total scores (25 and 25 of 30). One adventure can show a clear problem, not rule one out.
 
 ## Also seen: both first judges, in all four adventures, card or not
 

@@ -571,8 +571,8 @@ public sealed class DramaManager
 
     /// <summary>After this many turns without a find, the director names one; asked for in vain, it waits before asking again.</summary>
     public const int ClueDueAfterTurns = 8, ClueRestTurns = 4;
-    /// <summary>Clues found after which a secret is ripe to come out.</summary>
-    public const int CluesForReveal = 2;
+    /// <summary>Clues found after which a secret is ripe to come out, and the shorter wait for it: the party has earned it.</summary>
+    public const int CluesForReveal = 2, RevealDueAfterTurns = 4;
 
     /// <summary>
     /// What the party should be able to find now. Measured without this: one to three clues in forty turns and hardly a
@@ -582,14 +582,16 @@ public sealed class DramaManager
     private static (string Id, string Note)? ClueDue(StoryState s)
     {
         var d = s.Drama;
-        if (d.Turn - d.LastDiscoveryTurn < ClueDueAfterTurns || (d.ClueAskedTurn > 0 && d.Turn - d.ClueAskedTurn < ClueRestTurns)) return null;
+        int dry = d.Turn - d.LastDiscoveryTurn;
+        if (dry < RevealDueAfterTurns || (d.ClueAskedTurn > 0 && d.Turn - d.ClueAskedTurn < ClueRestTurns)) return null;
         bool Here(Bible.BibleClue c) => c.Anchors.Contains(s.Scene.LocationId) || c.Anchors.Any(s.Scene.Present.Contains);
         int Found(string secret) => s.Trackers.Secret(secret)?.CluesPlanted.Count ?? 0;
         var open = s.Bible.Clues.Where(c => s.Trackers.Secret(c.Reveals) is { Revealed: false }).ToList();
         var ripe = open.Where(c => Here(c) || c.Floating).Select(c => c.Reveals).Distinct().Where(id => Found(id) >= CluesForReveal)
             .OrderByDescending(Found).ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
-        if (ripe is not null)
-            return (ripe, $"The party holds enough clues to this secret: {ripe} [{ripe}]. If what the player does now touches it at all, let it come out plainly — someone who knows admits it, or the evidence says it — and record it with reveal_secret. Never recite it unprompted.");
+        if (ripe is not null && s.Bible.Secrets.FirstOrDefault(x => x.Id == ripe) is { } secret)
+            return (ripe, $"The party holds enough clues to learn this secret [{ripe}]: {secret.Text} How it comes out: {(secret.RevealConditions.Length > 0 ? secret.RevealConditions : "someone who knows admits it, or the evidence says it.")} Bring that within reach in this scene: the person who knows is shaken, the proof lies where the player can take it, someone lets half of it slip. If the player's action reaches it, it comes out plainly, now, and is recorded with reveal_secret. Do not recite it unasked.");
+        if (dry < ClueDueAfterTurns) return null;
         var next = open.Where(c => !s.CluesUsed.Contains(c.Id) && (Here(c) || c.Floating))
             .OrderByDescending(c => Found(c.Reveals)).ThenByDescending(Here).ThenByDescending(c => s.Trackers.Secret(c.Reveals)!.Importance).ThenBy(c => c.Id, StringComparer.Ordinal).FirstOrDefault();
         return next is null ? null : (next.Id, $"The party has found nothing for a while. In answering what the player does, let them come across this clue: {next.Form} [{next.Id}] (points to [{next.Reveals}]). Show it, do not explain it, and record it with plant_clue. No new threats.");

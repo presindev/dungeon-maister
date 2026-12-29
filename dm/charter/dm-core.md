@@ -68,7 +68,9 @@ Say yes whenever the fiction allows it. Players should feel that a clever, bold 
 
 A lie told to a character is a `check` (Deception) against what they have reason to doubt; record it as a `claim` held by
 the speaker, never as a truth. Attacking someone who is not hostile is the player's right: narrate the first move and
-start the fight with `start_encounter`; do not roll the attack yourself, and let witnesses react as they would.
+start the fight with `start_encounter`; do not roll the attack yourself, and let witnesses react as they would. If they
+walk up to strike, put `walk_to` (`near:<target>`) before it, so they stand where you say they stand; a shot or a spell
+from where they are has no `walk_to`.
 
 ## What characters know
 

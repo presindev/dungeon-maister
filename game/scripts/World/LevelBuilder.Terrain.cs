@@ -58,6 +58,15 @@ public sealed partial class LevelBuilder
         }
         return In(x, y) ? _outcrop[y * W + x] : 1f;
     }
+    /// <summary>Elevation of the ground nearest to a cell of a drop.</summary>
+    private int BankElevation(int x, int y)
+    {
+        int best = T(x, y).Elevation, bestD = int.MaxValue;
+        for (int dy = -4; dy <= 4; dy++)
+            for (int dx = -4; dx <= 4; dx++)
+                if (dx * dx + dy * dy < bestD && In(x + dx, y + dy) && T(x + dx, y + dy).Walkable && !ChasmLike(x + dx, y + dy) && !WaterLike(x + dx, y + dy)) { bestD = dx * dx + dy * dy; best = T(x + dx, y + dy).Elevation; }
+        return best;
+    }
     private bool RockCell(int x, int y) { var t = T(x, y); return t.Kind == TileKind.Wall && !_building[y * W + x] && t.Surface is Surface.Rock or Surface.None; }
 
     /// <summary>Boulders heaped on the small outcrops so they read as rock, not as a bump in the lawn.</summary>
@@ -228,6 +237,7 @@ public sealed partial class LevelBuilder
         var wq = new float[4][]; for (int k = 0; k < 4; k++) wq[k] = new float[qw * qd];
         var sq = new Vector4[qw * qd];
         float elevStep = cave ? 0.75f : 1.5f;
+        float[]? chasmq = null;
         for (int j = 0; j < qd; j++)
             for (int i = 0; i < qw; i++)
             {
@@ -239,7 +249,7 @@ public sealed partial class LevelBuilder
                 float h = t.Elevation * elevStep;
                 int ccx = Math.Clamp(cx, 0, W - 1), ccy = Math.Clamp(cy, 0, H - 1);
                 if (WaterLike(ccx, ccy)) h += BedDepth(ccx, ccy);
-                else if (ChasmLike(ccx, ccy)) h = -11f;
+                else if (ChasmLike(ccx, ccy)) { h = BankElevation(ccx, ccy) * elevStep; (chasmq ??= new float[qw * qd])[q] = 1f; }
                 if (!inMap && !cave)
                 {
                     // Hills grow with distance outside the map; river valleys stay open.
@@ -271,6 +281,20 @@ public sealed partial class LevelBuilder
         var flatv = QuadsToVerts(flatq, qw, qd);
         var wv = new float[4][]; for (int k = 0; k < 4; k++) { wv[k] = QuadsToVerts(wq[k], qw, qd); BoxBlur(wv[k], fw, fd, Math.Max(1, R / 4)); }
         BoxBlur(h0, fw, fd, Math.Max(1, R / 2)); BoxBlur(h0, fw, fd, 1);
+        if (chasmq != null)
+        {
+            // The outline of a drop is its own smooth, slightly ragged line; the ground beside it keeps its height to the brink.
+            var cut = QuadsToVerts(chasmq, qw, qd);
+            BoxBlur(cut, fw, fd, Math.Max(1, R / 2)); BoxBlur(cut, fw, fd, Math.Max(1, R / 4));
+            for (int j = 0; j < fd; j++)
+                for (int i = 0; i < fw; i++)
+                {
+                    int v = j * fw + i;
+                    if (cut[v] < 0.2f) continue;
+                    float rag = (Hash.Fbm2((i * step - M * S) * 0.8f, (j * step - M * S) * 0.8f, _seed ^ 0xC4, 3) - 0.5f) * 0.22f;
+                    h0[v] = Mathf.Lerp(h0[v], -11f, Mathf.SmoothStep(0.46f, 0.92f, cut[v] + rag * Mathf.SmoothStep(0.2f, 0.5f, cut[v])));
+                }
+        }
         BoxBlur(rockv, fw, fd, Math.Max(1, R / 4));
         if (cave) BoxBlur(shadev, fw, fd, 1);
         float wallH = cave ? _theme.Wall.Height + 1.2f : 3.4f;
@@ -292,6 +316,11 @@ public sealed partial class LevelBuilder
         _view.CellY = new float[W * H];
         for (int y = 0; y < H; y++)
             for (int x = 0; x < W; x++) _view.CellY[y * W + x] = _view.GroundHeight((x + 0.5f) * S, (y + 0.5f) * S);
+        if (OS.GetEnvironment("DM_LAB_STATS") == "1")
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                    if (T(x, y).Walkable && !WaterLike(x, y) && T(x, y).Surface != Surface.Bridge && _view.CellY[y * W + x] < T(x, y).Elevation * elevStep - 0.5f)
+                        GD.Print($"low cell {x},{y}: {_view.CellY[y * W + x]:0.0} for elevation {T(x, y).Elevation}");
 
         // ---- mesh
         int vcount = fw * fd;

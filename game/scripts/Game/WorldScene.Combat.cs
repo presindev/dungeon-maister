@@ -312,7 +312,7 @@ public partial class WorldScene
     public async Task<bool> ScriptAct(string label, string? targetId, bool targetingOnly = false)
     {
         for (int i = 0; i < 100 && (_legalRevision != View.Revision || Busy); i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-        int index = _legal.FindIndex(a => a.Label.Contains(label, StringComparison.OrdinalIgnoreCase) && a.Type is not (CommandType.Move or CommandType.EndTurn or CommandType.Surrender) && (label != "" || a.Type == CommandType.Attack));
+        int index = _legal.FindIndex(a => a.Label.Contains(label, StringComparison.OrdinalIgnoreCase) && a.Type is not (CommandType.Move or CommandType.EndTurn or CommandType.Surrender) && (label != "" || a.Type == CommandType.Attack && a.TargetIds.Count > 0));
         if (index < 0) { GD.Print($"[auto] no legal action matching '{label}' among: {string.Join(", ", _legal.Select(a => a.Label))}"); return false; }
         var action = _legal[index];
         targetId ??= action.TargetIds.OrderBy(t => Actors.TryGetValue(t, out var a) && Actors.TryGetValue(_legalActor ?? "", out var me) ? a.GlobalPosition.DistanceTo(me.GlobalPosition) : 99f).FirstOrDefault();

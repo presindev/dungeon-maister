@@ -559,6 +559,7 @@ public partial class WorldScene : Node3D
         }
         // The stakes card and the die own the right edge while they are up: the minimap steps aside.
         if (Hud.Minimap.Visible == Hud.Dice.IsOpen) Hud.Minimap.Visible = !Hud.Dice.IsOpen;
+        if (Level != null) Level.OcclusionRadius = InCombat ? 0.42f : 0.2f;
         FadeOccluders((float)delta);
         // Speech bubbles keep clear of the HUD.
         SpeechBubble.Insets = new Vector4(8, InCombat ? 118 : 56, 8, InCombat ? 220 : 150);

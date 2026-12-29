@@ -351,8 +351,13 @@ public partial class LevelView : Node3D
     /// <summary>Tree crowns, trunks and margin forest dissolve where they stand between the camera and <see cref="Focus"/>. On by default.</summary>
     public bool OcclusionFade { get; set; } = true;
 
+    /// <summary>Clear radius per metre from the lens. Wider in a fight, where everybody around the party matters.</summary>
+    public float OcclusionRadius { get; set; } = 0.2f;
+    private float _occRadius = 0.2f;
+
     private void UpdateOcclusion(Camera3D? cam)
     {
+        _occRadius = Mathf.MoveToward(_occRadius, OcclusionRadius, (float)GetProcessDeltaTime() * 0.35f);
         bool on = OcclusionFade && cam != null && Focus != null && Map.Ambience.Outdoors;
         if (!on && !_occWasOn) return;
         _occWasOn = on;
@@ -363,6 +368,7 @@ public partial class LevelView : Node3D
             if (!on) continue;
             m.SetShaderParameter("occ_cam", c);
             m.SetShaderParameter("occ_focus", f);
+            m.SetShaderParameter("occ_radius", _occRadius);
         }
     }
     private bool _occWasOn;

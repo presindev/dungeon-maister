@@ -59,6 +59,7 @@ public partial class GridOverlay : Node3D
         float S = LevelView.Cell; const int sub = 2;
         foreach (var c in set)
         {
+            float mid = Y((c.X + 0.5f) * S, (c.Y + 0.5f) * S);   // at a drop the corners stay level with the cell instead of running down the cliff
             var edges = new Color(set.Contains(new GridPos(c.X, c.Y - 1)) ? 0 : 1, set.Contains(new GridPos(c.X + 1, c.Y)) ? 0 : 1,
                                   set.Contains(new GridPos(c.X, c.Y + 1)) ? 0 : 1, set.Contains(new GridPos(c.X - 1, c.Y)) ? 0 : 1);
             // subdivided so the overlay follows uneven terrain
@@ -66,7 +67,7 @@ public partial class GridOverlay : Node3D
                 for (int i = 0; i < sub; i++)
                 {
                     float u0 = (float)i / sub, u1 = (float)(i + 1) / sub, v0 = (float)j / sub, v1 = (float)(j + 1) / sub;
-                    Vector3 P(float u, float v) { float x = (c.X + u) * S, z = (c.Y + v) * S; return new Vector3(x, Y(x, z), z); }
+                    Vector3 P(float u, float v) { float x = (c.X + u) * S, z = (c.Y + v) * S; return new Vector3(x, Mathf.Max(Y(x, z), mid - 0.45f), z); }
                     int a0 = b.AddRaw(P(u0, v0), Vector3.Up, edges, default, new Vector2(u0, v0));
                     int a1 = b.AddRaw(P(u1, v0), Vector3.Up, edges, default, new Vector2(u1, v0));
                     int a2 = b.AddRaw(P(u1, v1), Vector3.Up, edges, default, new Vector2(u1, v1));

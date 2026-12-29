@@ -60,7 +60,7 @@ Place:
 
 Combat and rewards:
 - `start_encounter` — `hostile_ids`, optional `surprised_ids`, `tactics` (aggressive | defensive | capture |
-  flee_when_bloodied | protect:<id>). The engine rolls initiative and runs every attack. Never narrate blows of a fight
+  flee_when_bloodied | protect:<id>). When the party closes in to strike first, `walk_to` them before it. The engine rolls initiative and runs every attack. Never narrate blows of a fight
   that has not been rolled.
 - `end_encounter` — `outcome` (surrender | flee | parley): the enemy side stops fighting. Use it when a fight ends by
   words, fear or flight rather than the last hit point.

@@ -15,7 +15,7 @@ namespace DmGame.Game;
 public sealed class SessionHost : IDisposable
 {
     public GameSession Session { get; }
-    public GamePacks Packs => Session.Packs;
+    public GamePacks Packs => LocalRules.Display(Session.Packs);
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly CancellationTokenSource _cts = new();
 

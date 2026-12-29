@@ -38,7 +38,7 @@ until combat 60
 idle
 until myturn
 wait 1
-click_slot Greatsword
+click_slot Espadón
 mouse_actor hostile hover
 wait 0.7
 shot game-es-combat

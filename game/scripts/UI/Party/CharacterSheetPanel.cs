@@ -120,7 +120,7 @@ public partial class CharacterSheetPanel : CharacterWindow
         vit.AddThemeConstantOverride("h_separation", 6); vit.AddThemeConstantOverride("v_separation", 6);
         vit.AddChild(PartyUi.StatTile(Loc.T("party.ac"), vm.Ac.ToString(), "ac", new Tip(Loc.T("party.ac.long"), UiKit.Esc(vm.AcSource), "", "SRD 5.2.1 p. 7", "ac")).Expand());
         vit.AddChild(PartyUi.StatTile(Loc.T("party.initiative.short"), UiKit.Signed(vm.Initiative), "initiative", new Tip(Loc.T("party.initiative"), Loc.T("party.initiative.tip"), "", "SRD 5.2.1 p. 13", "initiative")).Expand());
-        vit.AddChild(PartyUi.StatTile(Loc.T("party.speed.short"), vm.Speed + " ft", "speed", new Tip(Loc.T("party.speed"), Loc.T("party.speed.tip", vm.Speed / 5), "", "SRD 5.2.1 p. 14", "speed")).Expand());
+        vit.AddChild(PartyUi.StatTile(Loc.T("party.speed.short"), vm.Speed + (Loc.Language == "es" ? " pies" : " ft"), "speed", new Tip(Loc.T("party.speed"), Loc.T("party.speed.tip", vm.Speed / 5), "", "SRD 5.2.1 p. 14", "speed")).Expand());
         vit.AddChild(PartyUi.StatTile(Loc.T("party.proficiency"), UiKit.Signed(vm.ProficiencyBonus), "", new Tip(Loc.T("party.proficiency.long"), Loc.T("party.proficiency.tip"), "", "SRD 5.2.1 p. 8")).Expand());
         vit.AddChild(PartyUi.StatTile(Loc.T("party.passive"), vm.PassivePerception.ToString(), "eye", new Tip(Loc.T("party.passive.long"), Loc.T("party.passive.tip"), "", "SRD 5.2.1 p. 186", "eye")).Expand());
         vit.AddChild(PartyUi.StatTile(Loc.T("party.hit_dice"), $"{vm.HitDiceLeft}{vm.HitDie}", "", new Tip(Loc.T("party.hit_dice"), Loc.T("party.hit_dice.tip", vm.HitDiceLeft, vm.HitDiceMax, vm.HitDie), "", "SRD 5.2.1 p. 187"), vm.HitDiceLeft == 0 ? UiTheme.TextFaint : null).Expand());
@@ -290,7 +290,7 @@ public partial class CharacterSheetPanel : CharacterWindow
             nums.AddChild(hit);
             nums.AddChild(UiKit.Label(Loc.T("party.to_hit"), TextStyle.Small));
             nums.AddChild(new VSeparator());
-            var dmg = UiKit.Rich($"[b]{UiKit.Esc(a.Damage)}[/b] {UiKit.Col(UiKit.Esc(a.DamageType), UiTheme.DamageColor(a.DamageType))}", 16);
+            var dmg = UiKit.Rich($"[b]{UiKit.Esc(a.Damage)}[/b] {UiKit.Col(UiKit.Esc(a.DamageType.Length > 0 ? Loc.T("combat.dmg." + a.DamageType) : ""), UiTheme.DamageColor(a.DamageType))}", 16);
             dmg.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             nums.AddChild(dmg);
             v.AddChild(nums);

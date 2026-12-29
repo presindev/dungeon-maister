@@ -252,6 +252,8 @@ hud.Dock.JournalRequested += () => hud.OpenJournal(BuildJournalVm());
 
 ### Localisation
 
+Interface strings are `Loc.T(key)` from `game/ui/strings.*.json`. Rule names (weapons, spells, skills, conditions, monsters…) come from `rulepack/srd-5.2.1/i18n/es.json` through `Game/LocalRules.cs`, which gives the client a display copy of the rulepack; the engine always works on the English one. Text built in the adapters uses `L("English", "Español")` and `LocalRules.Word(id)`. Rules descriptions stay in the SRD's English.
+
 `Loc.T("combat.end_turn")` reads flat key → string tables: `ui/strings.{en,es}.json` plus the per-area fragments `ui/strings.<area>.{en,es}.json` (dice, party, combat, journal, world, shell), merged at load. Missing keys fall back to English, then to the key. `Loc.Language = "es"` switches (build screens after setting it; `Loc.Changed` fires for live rebuilds). Only chrome goes through `Loc`; narration, names and rules text arrive from the game in the play language. The JSON files are not Godot resources: add `ui/*.json` to the export filter when exporting.
 
 ### Lab and gallery

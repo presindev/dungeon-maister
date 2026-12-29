@@ -355,7 +355,7 @@ public partial class GameApp : Node
     {
         EnsureBackdrop();
         var flow = Show(new NewCampaignFlow());
-        var vm = Adapters.NewCampaign(Packs, Settings.Vm.Language);
+        var vm = Adapters.NewCampaign(LocalRules.Display(Packs), Settings.Vm.Language);
         if (readyMade) vm = vm with { Defaults = vm.Defaults with { Premise = ReadyMadeTitle + (Loc.Language == "es" ? " — aventura lista para jugar" : " — ready-made adventure"), SurpriseMe = false } };
         // the preview handler first: the flow asks for a portrait as soon as it has a model
         flow.PortraitPreviewRequested += async spec =>

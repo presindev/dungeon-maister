@@ -1,3 +1,4 @@
+using static DmGame.Game.LocalRules;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,7 +26,7 @@ public static partial class Adapters
     static string Sentence(string id)
     {
         if (string.IsNullOrEmpty(id)) return "";
-        var s = id.Replace('_', ' ');
+        var s = LocalRules.Word(id) ?? id.Replace('_', ' ');
         return char.ToUpperInvariant(s[0]) + s[1..];
     }
 
@@ -68,11 +69,11 @@ public static partial class Adapters
 
     static string Cite(SourceRef? s) => s is { Page: > 0 } ? $"{s.Doc} p. {s.Page}" : "";
 
-    static string RangeText(int ft) => ft <= 0 ? "" : ft + " ft";
+    static string RangeText(int ft) => ft <= 0 ? "" : ft + L(" ft", " pies");
 
     static string Join(params string[] parts) => string.Join(" · ", parts.Where(p => !string.IsNullOrEmpty(p)));
 
-    static string CostWord(string cost) => cost switch { "action" => "Action", "bonus" => "Bonus action", "reaction" => "Reaction", "free" => "Free", "attack" => "Attack", _ => Sentence(cost) };
+    static string CostWord(string cost) => cost switch { "action" => L("Action", "Acción"), "bonus" => L("Bonus action", "Acción adicional"), "reaction" => L("Reaction", "Reacción"), "free" => L("Free", "Gratis"), "attack" => L("Attack", "Ataque"), _ => Sentence(cost) };
 
     // ── initiative ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -156,15 +157,16 @@ public static partial class Adapters
     {
         string unit = sp.Duration.Unit.ToString().ToLowerInvariant();
         if (unit == "instant") return "";
+        if (Loc.Language == "es") unit = unit switch { "rounds" => sp.Duration.Amount == 1 ? "asalto" : "asaltos", "minutes" => sp.Duration.Amount == 1 ? "minuto" : "minutos", "hours" => sp.Duration.Amount == 1 ? "hora" : "horas", _ => unit };
         string t = sp.Duration.Amount == 1 ? $"1 {unit.TrimEnd('s')}" : $"{sp.Duration.Amount} {unit}";
-        return sp.Concentration ? "Concentration, " + t : t;
+        return sp.Concentration ? L("Concentration, ", "Concentración, ") + t : t;
     }
 
     static ActionSlotVm Slot(GameSession session, Creature? me, LegalAction a, int index, int hotkey, string selected)
     {
-        var rules = session.Packs.Rules;
+        var rules = LocalRules.Display(session.Packs).Rules;
         string id = "a" + index;
-        string label = a.Label, icon = ActionIcon(a), group = "common", subtitle = "", rulesText = "", preview = "", citation = "", tint = "";
+        string label = Sentence(LocalRules.Name(session.Packs, a.Label)), icon = ActionIcon(a), group = "common", subtitle = "", rulesText = "", preview = "", citation = "", tint = "";
         int usesLeft = -1, usesMax = -1, spellLevel = -1;
         bool conc = false, ritual = false;
         string range = RangeText(a.RangeFt);
@@ -180,30 +182,30 @@ public static partial class Adapters
                     if (w.Ranged) icon = Icons.Has("ranged") ? "ranged" : icon;
                     else if (Icons.Has(w.DamageType)) icon = w.DamageType;
                     string rangeText = w.Range is { } r && (w.Ranged || thrown) ? $"{r.Normal}/{r.Long} ft" : range;
-                    subtitle = Join(w.Ranged ? "Ranged weapon" : thrown ? "Melee or thrown weapon" : "Melee weapon", CostWord(a.Cost), rangeText);
-                    preview = $"[b]{w.Damage}[/b] {w.DamageType}" + (w.VersatileDamage is not null ? $" ({w.VersatileDamage} two-handed)" : "");
+                    subtitle = Join(w.Ranged ? L("Ranged weapon", "Arma a distancia") : thrown ? L("Melee or thrown weapon", "Cuerpo a cuerpo o arrojadiza") : L("Melee weapon", "Arma cuerpo a cuerpo"), CostWord(a.Cost), rangeText);
+                    preview = $"[b]{w.Damage}[/b] {Damage(w.DamageType)}" + (w.VersatileDamage is not null ? $" ({w.VersatileDamage} {L("two-handed", "a dos manos")})" : "");
                     var props = w.Properties.Select(Title).ToList();
                     rulesText = string.Join(", ", props);
-                    if (me is not null && Stats.HasMastery(me, w) && w.Mastery is not null) rulesText = Join(rulesText, "Mastery: " + Sentence(w.Mastery));
+                    if (me is not null && Stats.HasMastery(me, w) && w.Mastery is not null) rulesText = Join(rulesText, L("Mastery: ", "Maestría: ") + Sentence(w.Mastery));
                     if (w.Ammunition is not null && me is not null) { usesLeft = me.ItemCount(w.Ammunition); }
                     citation = Cite(w.Source);
                     tint = w.DamageType;
                 }
                 else if (a.ActionId is not null && me?.Actions.Concat(me.BonusActions).FirstOrDefault(x => x.Id == a.ActionId) is { } ma)
                 {
-                    subtitle = Join(ma.Kind == MonsterActionKind.Multiattack ? "Multiattack" : "Attack", CostWord(a.Cost), range);
-                    if (ma.Attack?.Bonus is int b) preview = $"[b]{UiKit.Signed(b)}[/b] to hit";
+                    subtitle = Join(ma.Kind == MonsterActionKind.Multiattack ? L("Multiattack", "Ataque múltiple") : L("Attack", "Ataque"), CostWord(a.Cost), range);
+                    if (ma.Attack?.Bonus is int b) preview = $"[b]{UiKit.Signed(b)}[/b] {L("to hit", "al ataque")}";
                     if (ma.Damage.Count > 0)
                     {
-                        preview = Join(preview, string.Join(" + ", ma.Damage.Select(d => $"[b]{d.Dice}[/b] {d.Type}")));
+                        preview = Join(preview, string.Join(" + ", ma.Damage.Select(d => $"[b]{d.Dice}[/b] {Damage(d.Type)}")));
                         tint = ma.Damage[0].Type;
                     }
                     rulesText = ma.Description;
                 }
                 else if (a.Type == CommandType.SummonAttack)
-                    subtitle = Join("Summon", CostWord(a.Cost));
+                    subtitle = Join(L("Summon", "Invocación"), CostWord(a.Cost));
                 else
-                    subtitle = Join("Unarmed strike", CostWord(a.Cost), range);
+                    subtitle = Join(L("Unarmed strike", "Ataque sin armas"), CostWord(a.Cost), range);
                 break;
 
             case CommandType.Magic when a.SpellId is not null && rules.Spells.TryGetValue(a.SpellId, out var sp):
@@ -211,11 +213,11 @@ public static partial class Adapters
                 label = sp.Name;
                 icon = SpellIcon(sp);
                 spellLevel = sp.Level; conc = sp.Concentration; ritual = sp.Ritual;
-                subtitle = Join(sp.Level == 0 ? $"{Sentence(sp.School)} cantrip" : $"Level {sp.Level} {sp.School}", CostWord(a.Cost),
-                    sp.Touch ? "Touch" : sp.RangeFt > 0 ? sp.RangeFt + " ft" : "Self", DurationText(sp));
+                subtitle = Join(sp.Level == 0 ? L($"{Sentence(sp.School)} cantrip", $"Truco de {Damage(sp.School)}") : L($"Level {sp.Level} {sp.School}", $"{Sentence(sp.School)} de nivel {sp.Level}"), CostWord(a.Cost),
+                    sp.Touch ? L("Touch", "Toque") : sp.RangeFt > 0 ? sp.RangeFt + L(" ft", " pies") : L("Self", "Lanzador"), DurationText(sp));
                 rulesText = sp.Description;
                 if (me is not null)
-                    preview = $"Spell attack [b]{UiKit.Signed(Stats.SpellAttackBonus(rules, me))}[/b]  ·  Save [b]DC {Stats.SpellSaveDc(rules, me)}[/b]";
+                    preview = $"{L("Spell attack", "Ataque de conjuro")} [b]{UiKit.Signed(Stats.SpellAttackBonus(rules, me))}[/b]  ·  {L("Save", "Salvación")} [b]{L("DC", "CD")} {Stats.SpellSaveDc(rules, me)}[/b]";
                 if (a.SlotLevels.Count > 0 && me is not null) { usesLeft = me.SlotsLeft(a.SlotLevels[0]); usesMax = me.Resources.TryGetValue(Creature.SlotKey(a.SlotLevels[0]), out var pool) ? pool.Max : -1; }
                 citation = Cite(sp.Source);
                 break;
@@ -224,7 +226,7 @@ public static partial class Adapters
             {
                 group = "feature";
                 var fa = f.Actions.FirstOrDefault(x => x.Id == a.ActionId);
-                subtitle = Join("Feature", CostWord(a.Cost), range);
+                subtitle = Join(L("Feature", "Rasgo"), CostWord(a.Cost), range);
                 rulesText = fa is { Description.Length: > 0 } ? fa.Description : f.Description;
                 if (fa?.Resource is { } res && me is not null && me.Resources.TryGetValue(res, out var pool)) { usesLeft = pool.Current; usesMax = pool.Max; }
                 citation = Cite(f.Source);
@@ -235,7 +237,7 @@ public static partial class Adapters
             {
                 group = "feature";
                 var ma = me?.Actions.Concat(me.BonusActions).FirstOrDefault(x => x.Id == a.ActionId);
-                subtitle = Join("Ability", CostWord(a.Cost), range);
+                subtitle = Join(L("Ability", "Capacidad"), CostWord(a.Cost), range);
                 rulesText = ma?.Description ?? "";
                 if (a.SpellId is not null && rules.Spells.TryGetValue(a.SpellId, out var sp2)) { icon = SpellIcon(sp2); if (rulesText.Length == 0) rulesText = sp2.Description; }
                 break;
@@ -263,7 +265,7 @@ public static partial class Adapters
         if (NeedsCreatureTarget(a) && a.TargetIds.Count == 0)
         {
             enabled = false;
-            reason = a.RangeFt > 0 ? $"No valid target within {a.RangeFt} ft." : "No valid target.";
+            reason = a.RangeFt > 0 ? L($"No valid target within {a.RangeFt} ft.", $"Ningún objetivo válido a {a.RangeFt} pies.") : L("No valid target.", "Ningún objetivo válido.");
         }
         return new ActionSlotVm(id, label, icon, group, a.Cost == "movement" ? "free" : a.Cost, enabled, reason, hotkey, usesLeft, usesMax,
             subtitle, rulesText, preview, citation, spellLevel, conc, ritual, tint, a.TargetIds.Count);
@@ -271,7 +273,7 @@ public static partial class Adapters
 
     public static ActionBarVm ActionBar(GameSession session, SceneView v, IReadOnlyList<LegalAction> legal, string selectedSlotId, bool waitingForDm)
     {
-        var rules = session.Packs.Rules;
+        var rules = LocalRules.Display(session.Packs).Rules;
         var cv = v.Combat;
         string actorId = cv?.ActiveId ?? "";
         string actorName = cv?.Order.FirstOrDefault(o => o.CreatureId == actorId)?.Name ?? CName(session, actorId);
@@ -331,11 +333,12 @@ public static partial class Adapters
 
     // ── targeting ──────────────────────────────────────────────────────────────────────────────────────────
 
-    public static TargetPromptVm TargetPrompt(LegalAction a, string slotId, bool repeats = false)
+    public static TargetPromptVm TargetPrompt(GamePacks packs, LegalAction a, string slotId, bool repeats = false)
     {
         string area = a.Area is { } ar ? AreaText(ar) : "";
         string name = a.Label.StartsWith("Attack with ", StringComparison.Ordinal) ? a.Label["Attack with ".Length..]
             : a.Label.StartsWith("Cast ", StringComparison.Ordinal) ? a.Label["Cast ".Length..] : a.Label;
+        name = Sentence(LocalRules.Name(packs, name));
         return new TargetPromptVm(slotId, name, ActionIcon(a), a.TargetIds.Count, a.RangeFt, repeats ? 1 : Math.Max(1, a.MaxTargets), 0, a.NeedsPoint, area);
     }
 
@@ -365,14 +368,14 @@ public static partial class Adapters
         else return null;
         bool legal = a.TargetIds.Contains(targetId);
         string dice = "", type = "";
-        if (a.WeaponId is not null && session.Packs.Rules.Weapons.TryGetValue(a.WeaponId, out var w)) { dice = w.Damage; type = w.DamageType; }
+        if (a.WeaponId is not null && LocalRules.Display(session.Packs).Rules.Weapons.TryGetValue(a.WeaponId, out var w)) { dice = w.Damage; type = w.DamageType; }
         if (a.Type == CommandType.Attack && session.PreviewAttack(actorId, a, targetId) is { } pre)
             return new TargetPreviewVm(name, attitude, "bonus", ToHitBonus: pre.ToHitBonus, DamageDice: pre.Damage, DamageType: pre.DamageType, AverageDamage: (float)pre.AverageDamage,
                 HpBand: band is "dead" or "down" ? "" : band, Reasons: pre.Modifiers.Where(m => m.Value != 0).Select(m => $"{Sentence(m.Label)} {(m.Value >= 0 ? "+" : "")}{m.Value}").ToList(),
                 Warning: legal ? "" : a.RangeFt > 0 ? $"Out of range ({a.RangeFt} ft) or out of sight." : "Not a valid target.", OutOfRange: !legal);
         string warning = legal ? "" : a.RangeFt > 0 ? $"Out of range ({a.RangeFt} ft) or out of sight." : "Not a valid target.";
         string shownBand = band is "dead" or "down" ? "" : band;
-        if (a.SpellId is { } spellId && session.Packs.Rules.Spells.TryGetValue(spellId, out var spell) && session.State.Creatures.TryGetValue(actorId, out var caster))
+        if (a.SpellId is { } spellId && LocalRules.Display(session.Packs).Rules.Spells.TryGetValue(spellId, out var spell) && session.State.Creatures.TryGetValue(actorId, out var caster))
         {
             // The caster's own numbers from rules data: spell attack bonus or save DC, and the base dice (no upcast or cantrip scaling shown).
             var hurt = spell.Effects.FirstOrDefault(x => x.Dice is { Length: > 0 } && x.DamageType is { Length: > 0 });
@@ -383,12 +386,12 @@ public static partial class Adapters
             }
             if (spell.Effects.Any(x => x.Attack is not null))
             {
-                int bonus = Stats.SpellAttackBonus(session.Packs.Rules, caster);
+                int bonus = Stats.SpellAttackBonus(LocalRules.Display(session.Packs).Rules, caster);
                 return new TargetPreviewVm(name, attitude, "bonus", ToHitBonus: bonus, DamageDice: dice, DamageType: type, HpBand: shownBand,
                     Reasons: new[] { Loc.Language == "es" ? "Ataque de conjuro" : "Spell attack" }, Warning: warning, OutOfRange: !legal);
             }
             if (spell.Effects.FirstOrDefault(x => x.Save is not null)?.Save is { } save)
-                return new TargetPreviewVm(name, attitude, "dc", SaveAbility: save.Ability.ToString(), SaveDc: Stats.SpellSaveDc(session.Packs.Rules, caster),
+                return new TargetPreviewVm(name, attitude, "dc", SaveAbility: save.Ability.ToString(), SaveDc: Stats.SpellSaveDc(LocalRules.Display(session.Packs).Rules, caster),
                     DamageDice: dice, DamageType: type, HpBand: shownBand, Warning: warning, OutOfRange: !legal);
         }
         return new TargetPreviewVm(name, attitude, "auto", DamageDice: dice, DamageType: type, HpBand: band is "dead" or "down" ? "" : band,
@@ -400,7 +403,7 @@ public static partial class Adapters
     public static ReactionPromptVm? Reaction(GameSession session, SceneView v)
     {
         if (v.Combat?.Reaction is not { } r || r.Options.Count == 0) return null;
-        var rules = session.Packs.Rules;
+        var rules = LocalRules.Display(session.Packs).Rules;
         string option = r.Options[0];
         rules.Spells.TryGetValue(option, out var sp);
         rules.Features.TryGetValue(option, out var f);
@@ -417,7 +420,7 @@ public static partial class Adapters
             else if (pending.Attack.ActionId is { } aid && r.AttackerId is not null && session.State.Creatures.TryGetValue(r.AttackerId, out var atk))
                 attackName = atk.Actions.Concat(atk.BonusActions).Concat(atk.Reactions).FirstOrDefault(x => x.Id == aid)?.Name ?? "";
             string head = attackName.Length > 0 ? UiKit.Esc(attackName) + ": " : "";
-            rollText = $"{head}[b]{rolled.Total}[/b] to hit" + (rolled.Target is int ac ? $" vs your AC {ac}" : "") + (pending.Attack.Crit ? " — critical hit" : " — hits");
+            rollText = $"{head}[b]{rolled.Total}[/b] {L("to hit", "al ataque")}" + (rolled.Target is int ac ? $" vs your AC {ac}" : "") + (pending.Attack.Crit ? " — critical hit" : " — hits");
         }
         if (sp is { Level: > 0 } && v.Party.FirstOrDefault(p => p.Sheet.Id == r.DeciderId)?.Sheet is { } me)
         {
@@ -458,7 +461,7 @@ public static partial class Adapters
     public static CombatLogEntryVm? LogEntry(GameSession session, GameEvent e, int round, string turnOwnerName)
     {
         if (!e.Public) return null;
-        var rules = session.Packs.Rules;
+        var rules = LocalRules.Display(session.Packs).Rules;
         var d = e.Data;
         string id = "e" + e.Seq;
         string actor = UiKit.Esc(CName(session, e.ActorId)), target = UiKit.Esc(CName(session, e.TargetId));
@@ -471,63 +474,63 @@ public static partial class Adapters
             case RuleEvents.AttackRolled:
             {
                 bool hit = Flag(d, "hit"), crit = Flag(d, "crit");
-                string name = UiKit.Esc(Str(d, "name", "attack"));
-                string opp = Flag(d, "opportunity") ? " (opportunity attack)" : "";
-                var roll = RollOf(d, Str(d, "name", "Attack"), "AC", Int(d, "ac"), hit, crit);
-                return Entry("attack", $"[b]{actor}[/b] → {target} · {name}{opp}: [b]{Int(d, "total")}[/b] vs AC {Int(d, "ac")}", crit ? "crit" : hit ? "hit" : "miss", roll,
-                    detail: Str(d, "cover", "none") is var cover && cover != "none" ? "Cover: " + Sentence(cover) : "");
+                string name = UiKit.Esc(Name(session.Packs, Str(d, "name", L("attack", "ataque"))));
+                string opp = Flag(d, "opportunity") ? L(" (opportunity attack)", " (ataque de oportunidad)") : "";
+                var roll = RollOf(d, Name(session.Packs, Str(d, "name", L("Attack", "Ataque"))), L("AC", "CA"), Int(d, "ac"), hit, crit);
+                return Entry("attack", $"[b]{actor}[/b] → {target} · {name}{opp}: [b]{Int(d, "total")}[/b] {L("vs AC", "contra CA")} {Int(d, "ac")}", crit ? "crit" : hit ? "hit" : "miss", roll,
+                    detail: Str(d, "cover", "none") is var cover && cover != "none" ? L("Cover: ", "Cobertura: ") + Sentence(cover) : "");
             }
             case RuleEvents.SaveRolled:
             {
                 bool ok = Flag(d, "success");
-                string label = Str(d, "label", "Saving throw");
-                var roll = RollOf(d, label, "DC", Int(d, "dc"), ok, false);
-                return Entry("save", $"[b]{actor}[/b] · {UiKit.Esc(label)}: [b]{Int(d, "total")}[/b] vs DC {Int(d, "dc")}", ok ? "saved" : "failed", roll);
+                string label = LogLabel(session.Packs, Str(d, "label", L("Saving throw", "Tirada de salvación")));
+                var roll = RollOf(d, label, L("DC", "CD"), Int(d, "dc"), ok, false);
+                return Entry("save", $"[b]{actor}[/b] · {UiKit.Esc(label)}: [b]{Int(d, "total")}[/b] {L("vs DC", "contra CD")} {Int(d, "dc")}", ok ? "saved" : "failed", roll);
             }
             case RuleEvents.CheckRolled:
             {
                 bool hasDc = d.ContainsKey("dc");
                 bool ok = Flag(d, "success");
-                string label = Str(d, "label", "Check");
-                var roll = RollOf(d, label, "DC", Int(d, "dc"), ok, false);
-                return Entry("other", $"[b]{actor}[/b] · {UiKit.Esc(label)}: [b]{Int(d, "total")}[/b]" + (hasDc ? $" vs DC {Int(d, "dc")}" : ""), hasDc ? (ok ? "saved" : "failed") : "", roll);
+                string label = LogLabel(session.Packs, Str(d, "label", L("Check", "Prueba")));
+                var roll = RollOf(d, label, L("DC", "CD"), Int(d, "dc"), ok, false);
+                return Entry("other", $"[b]{actor}[/b] · {UiKit.Esc(label)}: [b]{Int(d, "total")}[/b]" + (hasDc ? $" {L("vs DC", "contra CD")} {Int(d, "dc")}" : ""), hasDc ? (ok ? "saved" : "failed") : "", roll);
             }
             case RuleEvents.DamageApplied:
             {
                 int amount = Int(d, "amount");
                 var parts = DamageOf(d);
-                string types = string.Join(" + ", parts.Where(p => p.Total > 0).Select(p => $"{p.Total} {p.Type}"));
-                string tail = Flag(d, "died") ? " — slain" : Flag(d, "downed") ? " — down" : "";
+                string types = string.Join(" + ", parts.Where(p => p.Total > 0).Select(p => $"{p.Total} {Damage(p.Type)}"));
+                string tail = Flag(d, "died") ? L(" — slain", " — muere") : Flag(d, "downed") ? L(" — down", " — cae") : "";
                 side = SideOfCreature(session, e.ActorId ?? e.TargetId);
-                return Entry("damage", amount > 0 ? $"{target} takes [b]{amount}[/b] damage{(types.Length > 0 ? $" ({types})" : "")}{tail}" : $"{target} takes no damage",
+                return Entry("damage", amount > 0 ? $"{target} {L("takes", "recibe")} [b]{amount}[/b] {L("damage", "de daño")}{(types.Length > 0 ? $" ({types})" : "")}{tail}" : $"{target} {L("takes no damage", "no recibe daño")}",
                     Flag(d, "crit") ? "crit" : "", null, parts);
             }
             case RuleEvents.HealApplied:
-                return Entry("other", $"{target} regains [b]{Int(d, "amount")}[/b] hit points");
+                return Entry("other", $"{target} {L("regains", "recupera")} [b]{Int(d, "amount")}[/b] {L("hit points", "puntos de golpe")}");
             case RuleEvents.TempHpGained:
-                return Entry("other", $"{target} gains [b]{Int(d, "amount")}[/b] temporary hit points");
+                return Entry("other", $"{target} {L("gains", "gana")} [b]{Int(d, "amount")}[/b] {L("temporary hit points", "puntos de golpe temporales")}");
             case RuleEvents.ConditionApplied:
-                return Entry("condition", $"{target} is [b]{UiKit.Esc(ConditionName(rules, Str(d, "condition")))}[/b]" + (Int(d, "rounds") > 0 ? $" ({Int(d, "rounds")} rounds)" : ""));
+                return Entry("condition", $"{target} {L("is", "queda")} [b]{UiKit.Esc(ConditionName(rules, Str(d, "condition")))}[/b]" + (Int(d, "rounds") > 0 ? $" ({Int(d, "rounds")} {L("rounds", "asaltos")})" : ""));
             case RuleEvents.ConditionRemoved:
-                return Entry("condition", $"{target} is no longer {UiKit.Esc(ConditionName(rules, Str(d, "condition")))}", detail: Sentence(Str(d, "reason")));
+                return Entry("condition", $"{target} {L("is no longer", "ya no está")} {UiKit.Esc(ConditionName(rules, Str(d, "condition")))}", detail: Sentence(Str(d, "reason")));
             case RuleEvents.EffectResisted:
-                return Entry("condition", $"{target} is unaffected" + (Str(d, "reason").Length > 0 ? $" ({UiKit.Esc(Sentence(Str(d, "reason")).ToLowerInvariant())})" : ""));
+                return Entry("condition", $"{target} {L("is unaffected", "no se ve afectado")}" + (Str(d, "reason").Length > 0 ? $" ({UiKit.Esc(Sentence(Str(d, "reason")).ToLowerInvariant())})" : ""));
             case RuleEvents.CreatureDied:
-                return Entry("damage", $"[b]{target}[/b] dies");
+                return Entry("damage", $"[b]{target}[/b] {L("dies", "muere")}");
             case RuleEvents.CreatureDowned:
-                return Entry("damage", $"[b]{target}[/b] {(Flag(d, "knocked_out") ? "is knocked out" : "falls")}");
+                return Entry("damage", $"[b]{target}[/b] {(Flag(d, "knocked_out") ? L("is knocked out", "queda sin sentido") : L("falls", "cae"))}");
             case RuleEvents.CreatureStabilized:
-                return Entry("other", $"{target} is stable");
+                return Entry("other", $"{target} {L("is stable", "se estabiliza")}");
             case RuleEvents.CreatureRevived:
-                return Entry("other", $"{target} is back on their feet");
+                return Entry("other", $"{target} {L("is back on their feet", "vuelve a estar en pie")}");
             case RuleEvents.DeathSaveRolled:
-                return Entry("save", $"[b]{actor}[/b] · death saving throw: [b]{Int(d, "total")}[/b] ({Int(d, "successes")} ✓ / {Int(d, "failures")} ✗)", Flag(d, "success") ? "saved" : "failed");
+                return Entry("save", $"[b]{actor}[/b] · {L("death saving throw", "salvación contra muerte")}: [b]{Int(d, "total")}[/b] ({Int(d, "successes")} ✓ / {Int(d, "failures")} ✗)", Flag(d, "success") ? "saved" : "failed");
             case RuleEvents.SpellCast:
-                return Entry("other", $"[b]{actor}[/b] casts [b]{UiKit.Esc(Str(d, "name", Sentence(Str(d, "spell"))))}[/b]" + (Int(d, "slot_level") > 0 ? $" (level {Int(d, "slot_level")} slot)" : ""));
+                return Entry("other", $"[b]{actor}[/b] {L("casts", "lanza")} [b]{UiKit.Esc(Name(session.Packs, Str(d, "name", Sentence(Str(d, "spell")))))}[/b]" + (Int(d, "slot_level") > 0 ? $" ({L("level", "espacio de nivel")} {Int(d, "slot_level")}{L(" slot", "")})" : ""));
             case RuleEvents.FeatureUsed:
-                return Entry("other", $"[b]{actor}[/b] uses {UiKit.Esc(Str(d, "name", Sentence(Str(d, "feature"))))}");
+                return Entry("other", $"[b]{actor}[/b] {L("uses", "usa")} {UiKit.Esc(Name(session.Packs, Str(d, "name", Sentence(Str(d, "feature")))))}");
             case RuleEvents.ItemUsed:
-                return Entry("other", $"[b]{actor}[/b] uses {UiKit.Esc(Str(d, "name", Sentence(Str(d, "item"))))}");
+                return Entry("other", $"[b]{actor}[/b] {L("uses", "usa")} {UiKit.Esc(Name(session.Packs, Str(d, "name", Sentence(Str(d, "item")))))}");
             case RuleEvents.ActionUsed:
             {
                 string action = Str(d, "action");
@@ -535,22 +538,31 @@ public static partial class Adapters
                 return Entry("other", $"[b]{actor}[/b] · {UiKit.Esc(Sentence(action))}" + (target.Length > 0 ? $" → {target}" : ""), detail: Str(d, "detail"));
             }
             case RuleEvents.ReactionTaken:
-                return Entry("other", $"[b]{actor}[/b] reacts: {UiKit.Esc(Sentence(Str(d, "reaction")))}");
+                return Entry("other", $"[b]{actor}[/b] {L("reacts", "reacciona")}: {UiKit.Esc(Sentence(Str(d, "reaction")))}");
             case RuleEvents.MasteryApplied:
-                return Entry("other", $"{actor}: {UiKit.Esc(Sentence(Str(d, "mastery")))} on {target}", detail: Str(d, "detail"));
+                return Entry("other", $"{actor}: {UiKit.Esc(Sentence(Str(d, "mastery")))} {L("on", "sobre")} {target}", detail: Str(d, "detail"));
             case RuleEvents.RiderApplied:
                 return Entry("other", $"{actor}: {UiKit.Esc(Sentence(Str(d, "feature")))}", detail: Str(d, "detail"));
             case RuleEvents.ConcentrationEnded:
-                return Entry("condition", $"{actor} loses concentration" + (Str(d, "key").Length > 0 ? $" on {UiKit.Esc(rules.Spells.TryGetValue(Str(d, "key"), out var cs) ? cs.Name : Sentence(Str(d, "key")))}" : ""));
+                return Entry("condition", $"{actor} {L("loses concentration", "pierde la concentración")}" + (Str(d, "key").Length > 0 ? $" {L("on", "en")} {UiKit.Esc(rules.Spells.TryGetValue(Str(d, "key"), out var cs) ? cs.Name : Sentence(Str(d, "key")))}" : ""));
             case RuleEvents.HiddenChanged:
-                return Entry("other", Flag(d, "hidden") ? $"{actor} slips out of sight" : $"{actor} is revealed");
+                return Entry("other", Flag(d, "hidden") ? $"{actor} {L("slips out of sight", "desaparece de la vista")}" : $"{actor} {L("is revealed", "queda al descubierto")}");
             case RuleEvents.CreatureLeftCombat:
-                return Entry("other", $"[b]{actor}[/b] {(Str(d, "how") == "surrendered" ? "surrenders" : "flees")}");
+                return Entry("other", $"[b]{actor}[/b] {(Str(d, "how") == "surrendered" ? L("surrenders", "se rinde") : L("flees", "huye"))}");
             case RuleEvents.StoodUp:
-                return Entry("other", $"{actor} stands up");
+                return Entry("other", $"{actor} {L("stands up", "se levanta")}");
             default:
                 return null;
         }
+    }
+
+    /// <summary>"Dexterity save" and the like, as the engine labels its rolls.</summary>
+    static string LogLabel(GamePacks packs, string label)
+    {
+        if (Loc.Language != "es") return label;
+        foreach (var (tail, form) in new[] { (" saving throw", "Salvación de {0}"), (" save", "Salvación de {0}"), (" check", "Prueba de {0}") })
+            if (label.EndsWith(tail, StringComparison.OrdinalIgnoreCase)) return string.Format(form, Name(packs, label[..^tail.Length]));
+        return Name(packs, label);
     }
 
     // ── floating text ──────────────────────────────────────────────────────────────────────────────────────
@@ -575,7 +587,7 @@ public static partial class Adapters
             case RuleEvents.HealApplied:
                 return Int(d, "amount") > 0 ? new FloatingTextVm(FloatingTextKind.Heal, Int(d, "amount")) : null;
             case RuleEvents.TempHpGained:
-                return Int(d, "amount") > 0 ? new FloatingTextVm(FloatingTextKind.Note, Int(d, "amount"), Text: $"+{Int(d, "amount")} temp") : null;
+                return Int(d, "amount") > 0 ? new FloatingTextVm(FloatingTextKind.Note, Int(d, "amount"), Text: $"+{Int(d, "amount")} {L("temp", "temporales")}") : null;
             case RuleEvents.AttackRolled:
                 return Flag(d, "hit") ? null : new FloatingTextVm(FloatingTextKind.Miss);
             case RuleEvents.SaveRolled:
@@ -595,7 +607,7 @@ public static partial class Adapters
 
     static string AbilityId(string ability) => ability.Length >= 3 ? ability[..3].ToLowerInvariant() : ability.ToLowerInvariant();
 
-    static string AbilityWord(string ability) => AbilityId(ability) switch
+    static string AbilityWord(string ability) => LocalRules.Word(AbilityId(ability)) ?? AbilityId(ability) switch
     {
         "str" => "Strength", "dex" => "Dexterity", "con" => "Constitution", "int" => "Intelligence", "wis" => "Wisdom", "cha" => "Charisma", _ => Sentence(ability),
     };

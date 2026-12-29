@@ -128,7 +128,7 @@ public partial class WorldScene
             return;
         }
         _targeting = action; _targetSlot = slotId;
-        Hud.BeginTargeting(Adapters.TargetPrompt(action, slotId, action.SpellId is { } sid0 && Packs.Rules.Spells.TryGetValue(sid0, out var sp0) && sp0.Targeting?.AllowRepeat == true));
+        Hud.BeginTargeting(Adapters.TargetPrompt(Host.Session.Packs, action, slotId, action.SpellId is { } sid0 && Packs.Rules.Spells.TryGetValue(sid0, out var sp0) && sp0.Targeting?.AllowRepeat == true));
         foreach (var id in action.TargetIds) if (Actors.TryGetValue(id, out var a)) a.SetHighlight(TargetHighlight(id));
         Grid.ClearReachable();
         ShowActionBar();

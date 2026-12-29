@@ -1,3 +1,4 @@
+using static DmGame.Game.LocalRules;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -30,6 +31,7 @@ public static partial class Adapters
     static string Title(string? id)
     {
         if (string.IsNullOrEmpty(id)) return "";
+        if (LocalRules.Word(id) is { } local) return char.ToUpperInvariant(local[0]) + local[1..];
         var words = id.Replace('_', ' ').Replace(':', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return string.Join(" ", words.Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
     }
@@ -38,7 +40,7 @@ public static partial class Adapters
 
     static string RechargeWord(string? recharge) => recharge switch
     {
-        "short_rest" => "Short Rest", "long_rest" => "Long Rest", null or "" => "", _ => Title(recharge),
+        "short_rest" => L("Short Rest", "Descanso corto"), "long_rest" => L("Long Rest", "Descanso largo"), null or "" => "", _ => Title(recharge),
     };
 
     static string ClassName(Rulepack rules, Creature c) =>
@@ -56,8 +58,8 @@ public static partial class Adapters
     {
         if (e is null) return "";
         if (e.RoundsLeft is int r) return r == 1 ? "1 round" : $"{r} rounds";
-        if (e.SaveEnds is not null) return $"Save ends ({e.SaveAbility} DC {e.SaveDc})";
-        if (e.ConcentrationGroup is not null) return "Concentration";
+        if (e.SaveEnds is not null) return L($"Save ends ({e.SaveAbility} DC {e.SaveDc})", $"Termina con una salvación ({Title(e.SaveAbility.ToString())} CD {e.SaveDc})");
+        if (e.ConcentrationGroup is not null) return L("Concentration", "Concentración");
         return "";
     }
 
@@ -103,7 +105,7 @@ public static partial class Adapters
         // An option picked inside another feature (fighting style, divine order).
         foreach (var (owner, pick) in c.FeatureChoices)
             if (pick == f.Id && rules.Features.TryGetValue(owner, out var parent)) return parent.Name;
-        return f.Kind == "feat" ? "Feat" : Title(f.Kind);
+        return f.Kind == "feat" ? L("Feat", "Dote") : f.Kind switch { "species_trait" => L("Species Trait", "Rasgo de especie"), "class_feature" => L("Class Feature", "Rasgo de clase"), _ => Title(f.Kind) };
     }
 
     // ── Party bar ──────────────────────────────────────────────────────────────────────────────────────────
@@ -163,17 +165,17 @@ public static partial class Adapters
 
     static string RangeText(WeaponDef w)
     {
-        string reach = w.Has("reach") ? "10 ft" : "5 ft";
+        string reach = w.Has("reach") ? L("10 ft", "10 pies") : L("5 ft", "5 pies");
         if (w.Range is null) return reach;
         string range = $"{w.Range.Normal}/{w.Range.Long}";
-        return w.Ranged ? range + " ft" : $"{reach} · {range}";
+        return w.Ranged ? range + L(" ft", " pies") : $"{reach} · {range}";
     }
 
     static List<string> PropertyWords(WeaponDef w)
     {
         var list = new List<string>();
         foreach (var p in w.Properties)
-            list.Add(p == "versatile" && w.VersatileDamage is not null ? $"Versatile ({w.VersatileDamage})" : Title(p));
+            list.Add(p == "versatile" && w.VersatileDamage is not null ? $"{L("Versatile", "Versátil")} ({w.VersatileDamage})" : Title(p));
         return list;
     }
 
@@ -206,13 +208,13 @@ public static partial class Adapters
         {
             var first = a.Damage.FirstOrDefault();
             list.Add(new AttackVm(a.Id, a.Name, "weapon", a.Attack!.Bonus ?? 0, first?.Dice ?? "", first?.Type ?? "",
-                a.Attack.RangeFt > 0 ? $"{a.Attack.RangeFt} ft" : $"{a.Attack.ReachFt} ft", Array.Empty<string>(), RulesText: a.Description));
+                a.Attack.RangeFt > 0 ? $"{a.Attack.RangeFt} {L("ft", "pies")}" : $"{a.Attack.ReachFt} {L("ft", "pies")}", Array.Empty<string>(), RulesText: a.Description));
         }
         if (c.ClassId is not null)
         {
             // Unarmed Strike, as Attacks.BuildProfile resolves it: Strength + proficiency to hit, 1 + Strength damage.
             int str = c.Mod(Ability.Str);
-            list.Add(new AttackVm("unarmed", "Unarmed Strike", "unarmed", str + c.ProficiencyBonus, Math.Max(0, 1 + str).ToString(CultureInfo.InvariantCulture),
+            list.Add(new AttackVm("unarmed", L("Unarmed Strike", "Ataque sin armas"), "unarmed", str + c.ProficiencyBonus, Math.Max(0, 1 + str).ToString(CultureInfo.InvariantCulture),
                 "bludgeoning", "5 ft", Array.Empty<string>()));
         }
         return list;
@@ -248,7 +250,7 @@ public static partial class Adapters
             list.Add(new ResourceVm(id, name, pool.Current, pool.Max, RechargeWord(pool.Recharge), icon, text));
         }
         if (c.Resources.TryGetValue("hit_dice", out var hd) && hd.Max > 0)
-            list.Add(new ResourceVm("hit_dice", $"Hit Dice (d{c.HitDie})", hd.Current, hd.Max, RechargeWord(hd.Recharge), "d20", ""));
+            list.Add(new ResourceVm("hit_dice", $"{L("Hit Dice", "Dados de golpe")} (d{c.HitDie})", hd.Current, hd.Max, RechargeWord(hd.Recharge), "d20", ""));
         return list;
     }
 
@@ -257,27 +259,27 @@ public static partial class Adapters
     static List<ProficiencyLineVm> ProficiencyLines(Rulepack rules, Creature c, PartyMemberView m, BackgroundDef? background)
     {
         var lines = new List<ProficiencyLineVm>();
-        if (c.ArmorTraining.Count > 0) lines.Add(new("Armor", string.Join(", ", c.ArmorTraining.Select(Title))));
-        if (c.WeaponTraining.Count > 0) lines.Add(new("Weapons", string.Join(", ", c.WeaponTraining.Select(w => rules.Weapons.TryGetValue(w, out var d) ? d.Name : Title(w)))));
-        if (c.ToolProficiencies.Count > 0) lines.Add(new("Tools", string.Join(", ", c.ToolProficiencies.Select(t => ItemName(rules, t)))));
-        if (c.Languages.Count > 0) lines.Add(new("Languages", string.Join(", ", c.Languages.Select(Title))));
+        if (c.ArmorTraining.Count > 0) lines.Add(new(L("Armor", "Armaduras"), string.Join(", ", c.ArmorTraining.Select(Title))));
+        if (c.WeaponTraining.Count > 0) lines.Add(new(L("Weapons", "Armas"), string.Join(", ", c.WeaponTraining.Select(w => rules.Weapons.TryGetValue(w, out var d) ? d.Name : Title(w)))));
+        if (c.ToolProficiencies.Count > 0) lines.Add(new(L("Tools", "Herramientas"), string.Join(", ", c.ToolProficiencies.Select(t => ItemName(rules, t)))));
+        if (c.Languages.Count > 0) lines.Add(new(L("Languages", "Idiomas"), string.Join(", ", c.Languages.Select(Title))));
         var senses = new List<string>();
         int dark = Stats.Darkvision(rules, c);
-        if (dark > 0) senses.Add($"Darkvision {dark} ft");
+        if (dark > 0) senses.Add(L($"Darkvision {dark} ft", $"Visión en la oscuridad {dark} pies"));
         foreach (var (k, v) in c.Senses)
-            if (k != "darkvision" && v > 0) senses.Add($"{Title(k)} {v} ft");
-        senses.Add($"Passive Perception {m.PassivePerception}");
-        lines.Add(new("Senses", string.Join(" · ", senses)));
-        if (background is not null && background.Description.Length > 0) lines.Add(new("Background", $"{background.Name}: {background.Description}"));
+            if (k != "darkvision" && v > 0) senses.Add($"{Title(k)} {v} {L("ft", "pies")}");
+        senses.Add($"{L("Passive Perception", "Percepción pasiva")} {m.PassivePerception}");
+        lines.Add(new(L("Senses", "Sentidos"), string.Join(" · ", senses)));
+        if (background is not null && background.Description.Length > 0) lines.Add(new(L("Background", "Trasfondo"), $"{background.Name}: {background.Description}"));
         return lines;
     }
 
     static string CastingTime(SpellDef s) => s.CastingTime switch
     {
-        "action" => "Action", "bonus" or "bonus_action" => "Bonus", "reaction" => "Reaction", _ => Title(s.CastingTime),
+        "action" => L("Action", "Acción"), "bonus" or "bonus_action" => L("Bonus", "Adicional"), "reaction" => L("Reaction", "Reacción"), _ => Title(s.CastingTime),
     };
 
-    static string SpellRange(SpellDef s) => s.Touch ? "Touch" : s.RangeFt > 0 ? $"{s.RangeFt} ft" : "Self";
+    static string SpellRange(SpellDef s) => s.Touch ? L("Touch", "Toque") : s.RangeFt > 0 ? $"{s.RangeFt} {L("ft", "pies")}" : L("Self", "Lanzador");
 
     static string SpellDuration(SpellDef s)
     {
@@ -285,11 +287,11 @@ public static partial class Adapters
         string unit = d.Unit.ToString();
         return unit switch
         {
-            "Instant" => "Instantaneous",
-            "Permanent" => "Until dispelled",
-            "Rounds" => d.Amount == 1 ? "1 round" : $"{d.Amount} rounds",
-            "Minutes" => d.Amount == 1 ? "1 minute" : $"{d.Amount} minutes",
-            "Hours" => d.Amount == 1 ? "1 hour" : $"{d.Amount} hours",
+            "Instant" => L("Instantaneous", "Instantáneo"),
+            "Permanent" => L("Until dispelled", "Hasta que se disipe"),
+            "Rounds" => d.Amount == 1 ? L("1 round", "1 asalto") : $"{d.Amount} {L("rounds", "asaltos")}",
+            "Minutes" => d.Amount == 1 ? L("1 minute", "1 minuto") : $"{d.Amount} {L("minutes", "minutos")}",
+            "Hours" => d.Amount == 1 ? L("1 hour", "1 hora") : $"{d.Amount} {L("hours", "horas")}",
             _ => d.ToString(),
         };
     }
@@ -364,28 +366,28 @@ public static partial class Adapters
             case WeaponDef w:
                 category = "weapon";
                 typeLine = $"{Title(w.Category)} {(w.Ranged ? "ranged" : "melee")} weapon";
-                props.Add($"{w.Damage} {w.DamageType}");
+                props.Add($"{w.Damage} {Damage(w.DamageType)}");
                 props.AddRange(PropertyWords(w));
-                if (w.Range is not null) props.Add($"Range {w.Range.Normal}/{w.Range.Long}");
-                if (w.Mastery is not null) props.Add("Mastery: " + Title(w.Mastery));
+                if (w.Range is not null) props.Add($"{L("Range", "Alcance")} {w.Range.Normal}/{w.Range.Long}");
+                if (w.Mastery is not null) props.Add(L("Mastery: ", "Maestría: ") + Title(w.Mastery));
                 fits.Add("main_hand");
                 if (w.Has("light")) fits.Add("off_hand");
                 break;
             case ArmorDef a:
                 category = "armor";
                 bool shield = IsShield(rules, id);
-                typeLine = shield ? "Shield" : $"{Title(a.Category)} armor";
-                if (shield) props.Add($"AC {UiKit.Signed(a.AcBonus)}");
-                else props.Add(a.DexCap is null ? $"AC {a.BaseAc} + Dex" : a.DexCap == 0 ? $"AC {a.BaseAc}" : $"AC {a.BaseAc} + Dex (max {a.DexCap})");
-                if (a.StrengthRequired > 0) props.Add($"Str {a.StrengthRequired}");
-                if (a.StealthDisadvantage) props.Add("Stealth Disadvantage");
+                typeLine = shield ? L("Shield", "Escudo") : L($"{Title(a.Category)} armor", "Armadura " + a.Category switch { "light" => "ligera", "medium" => "media", _ => "pesada" });
+                if (shield) props.Add($"{L("AC", "CA")} {UiKit.Signed(a.AcBonus)}");
+                else props.Add(a.DexCap is null ? L($"AC {a.BaseAc} + Dex", $"CA {a.BaseAc} + Des") : a.DexCap == 0 ? $"{L("AC", "CA")} {a.BaseAc}" : L($"AC {a.BaseAc} + Dex (max {a.DexCap})", $"CA {a.BaseAc} + Des (máx. {a.DexCap})"));
+                if (a.StrengthRequired > 0) props.Add($"{L("Str", "Fue")} {a.StrengthRequired}");
+                if (a.StealthDisadvantage) props.Add(L("Stealth Disadvantage", "Desventaja en Sigilo"));
                 fits.Add(shield ? "off_hand" : "armor");
                 break;
             case GearDef g:
                 category = g.Kind switch { "potion" => "potion", "scroll" => "scroll", "treasure" or "gem" or "art" => "treasure", "ammunition" => "gear", _ => "gear" };
                 typeLine = Title(g.Kind);
                 usable = g.Use is not null;
-                if (g.Light is { } l) props.Add($"Light {l.Bright}/{l.Dim} ft");
+                if (g.Light is { } l) props.Add($"{L("Light", "Luz")} {l.Bright}/{l.Dim} {L("ft", "pies")}");
                 if (g.Kind == "ammunition") fits.Add("ammo");
                 break;
         }
@@ -401,7 +403,7 @@ public static partial class Adapters
         var c = m.Sheet;
         var items = c.Inventory.Where(s => s.Qty > 0).Select(s => ItemVmOf(rules, c, s)).ToList();
         foreach (var story in m.StoryItems)
-            items.Add(new ItemVm(story.Id, story.Name, "quest_item", "", "quest", 1, "Story item", UiKit.Esc(story.OneLine), Array.Empty<string>(), 0, ""));
+            items.Add(new ItemVm(story.Id, story.Name, "quest_item", "", "quest", 1, L("Story item", "Objeto de la historia"), UiKit.Esc(story.OneLine), Array.Empty<string>(), 0, ""));
         var e = c.Equipped;
         var slots = InventoryPanel.SlotOrder.Select(slot => new EquipSlotVm(slot, slot switch
         {
@@ -425,7 +427,7 @@ public static partial class Adapters
     static int At(List<int> table, int level) => table.Count == 0 ? 0 : table[Math.Clamp(level - 1, 0, table.Count - 1)];
 
     static LevelUpOptionVm SpellOption(SpellDef s) => new(s.Id, s.Name,
-        s.Level == 0 ? $"{Title(s.School)} cantrip" : $"Level {s.Level} {s.School.ToLowerInvariant()}", Icons.Has(s.School.ToLowerInvariant()) ? s.School.ToLowerInvariant() : "feature",
+        s.Level == 0 ? L($"{Title(s.School)} cantrip", $"Truco de {Damage(s.School)}") : L($"Level {s.Level} {s.School.ToLowerInvariant()}", $"{Title(s.School)} de nivel {s.Level}"), Icons.Has(s.School.ToLowerInvariant()) ? s.School.ToLowerInvariant() : "feature",
         s.Description, Cite(s));
 
     static LevelUpOptionVm FeatureOption(FeatureDef f, string subtitle = "") => new(f.Id, f.Name, subtitle, FeatureIcon(f), f.Description, Cite(f));
@@ -448,9 +450,9 @@ public static partial class Adapters
         int hp = Progression.FixedHpPerLevel(cls.HitDie, con);
         string hpDetail = $"d{cls.HitDie} → {cls.HitDie / 2 + 1}, {UiKit.Signed(con)} Constitution";
 
-        changes.Add(new("Hit Dice", $"{to}d{cls.HitDie}"));
+        changes.Add(new(L("Hit Dice", "Dados de golpe"), $"{to}d{cls.HitDie}"));
         int pbNow = c.ProficiencyBonus, pbNext = rules.ProficiencyForLevel(to);
-        if (pbNext != pbNow) changes.Add(new("Proficiency Bonus", UiKit.Signed(pbNext)));
+        if (pbNext != pbNow) changes.Add(new(L("Proficiency Bonus", "Bonificador por competencia"), UiKit.Signed(pbNext)));
 
         var newFeatureIds = cls.FeaturesAt(to).ToList();
         bool picksSubclass = to == cls.SubclassLevel && c.SubclassId is null && cls.Subclasses.Count > 0;
@@ -489,12 +491,12 @@ public static partial class Adapters
         {
             rules.Features.TryGetValue("ability_score_improvement", out var asiDef);
             var abilityOpts = AbilityOrder.Where(a => c.Abilities.Get(a) < 20).Select(a => new LevelUpOptionVm(
-                AbilityId(a), a switch { Ability.Str => "Strength", Ability.Dex => "Dexterity", Ability.Con => "Constitution", Ability.Int => "Intelligence", Ability.Wis => "Wisdom", _ => "Charisma" },
+                AbilityId(a), a switch { Ability.Str => L("Strength", "Fuerza"), Ability.Dex => L("Dexterity", "Destreza"), Ability.Con => L("Constitution", "Constitución"), Ability.Int => L("Intelligence", "Inteligencia"), Ability.Wis => L("Wisdom", "Sabiduría"), _ => L("Charisma", "Carisma") },
                 c.Abilities.Get(a).ToString(CultureInfo.InvariantCulture), AbilityId(a), "", Cite(asiDef))).ToList();
             var feats = rules.Features.Values.Where(x => x.Kind == "feat" && x.Category == "general" && !c.Features.Contains(x.Id))
-                .OrderBy(x => x.Name, StringComparer.Ordinal).Select(x => FeatureOption(x, "General feat")).ToList();
+                .OrderBy(x => x.Name, StringComparer.Ordinal).Select(x => FeatureOption(x, L("General feat", "Dote general"))).ToList();
             groups.Add(new LevelUpGroupVm(GAsi, "asi", asiDef?.Name ?? "Ability Score Improvement", asiDef?.Description ?? "", abilityOpts, 2, feats.Count > 0 ? GFeat : "", true));
-            if (feats.Count > 0) groups.Add(new LevelUpGroupVm(GFeat, "feat", "Feat", "", feats, 1, GAsi));
+            if (feats.Count > 0) groups.Add(new LevelUpGroupVm(GFeat, "feat", L("Feat", "Dote"), "", feats, 1, GAsi));
         }
 
         if (cls.Spellcasting is { } sc)
@@ -505,16 +507,16 @@ public static partial class Adapters
             for (int i = 0; i < slotsNext.Count; i++)
             {
                 int before = i < slotsNow.Count ? slotsNow[i] : 0;
-                if (slotsNext[i] != before) changes.Add(new($"Level {i + 1} spell slots", slotsNext[i].ToString(CultureInfo.InvariantCulture)));
+                if (slotsNext[i] != before) changes.Add(new(L($"Level {i + 1} spell slots", $"Espacios de nivel {i + 1}"), slotsNext[i].ToString(CultureInfo.InvariantCulture)));
             }
             bool OnList(SpellDef s, int min, int max) => s.Classes.Contains(cls.Id) && s.Level >= min && s.Level <= max;
 
             int newCantrips = At(sc.CantripsKnown, to) - At(sc.CantripsKnown, from);
             if (newCantrips > 0)
             {
-                changes.Add(new("Cantrips known", At(sc.CantripsKnown, to).ToString(CultureInfo.InvariantCulture)));
+                changes.Add(new(L("Cantrips known", "Trucos conocidos"), At(sc.CantripsKnown, to).ToString(CultureInfo.InvariantCulture)));
                 var opts = rules.Spells.Values.Where(s => OnList(s, 0, 0) && !c.Cantrips.Contains(s.Id)).OrderBy(s => s.Name, StringComparer.Ordinal).Select(SpellOption).ToList();
-                if (opts.Count > 0) groups.Add(new LevelUpGroupVm(GCantrips, "cantrips", "New cantrip", "", opts, Math.Min(newCantrips, opts.Count)));
+                if (opts.Count > 0) groups.Add(new LevelUpGroupVm(GCantrips, "cantrips", L("New cantrip", "Truco nuevo"), "", opts, Math.Min(newCantrips, opts.Count)));
             }
             var bookAfter = new HashSet<string>(c.Spellbook);
             if (sc.Spellbook)
@@ -523,27 +525,27 @@ public static partial class Adapters
                 int add = Math.Max(0, target - c.Spellbook.Count);
                 var opts = rules.Spells.Values.Where(s => OnList(s, 1, maxSpellLevel) && !c.Spellbook.Contains(s.Id))
                     .OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.Ordinal).Select(SpellOption).ToList();
-                if (add > 0 && opts.Count > 0) groups.Add(new LevelUpGroupVm(GSpellbook, "spells", "Spellbook", "", opts, Math.Min(add, opts.Count)));
+                if (add > 0 && opts.Count > 0) groups.Add(new LevelUpGroupVm(GSpellbook, "spells", L("Spellbook", "Libro de conjuros"), "", opts, Math.Min(add, opts.Count)));
             }
             int newPrepared = At(sc.Prepared, to) - c.PreparedSpells.Count(s => !c.AlwaysPrepared.Contains(s));
-            if (At(sc.Prepared, to) != At(sc.Prepared, from)) changes.Add(new("Prepared spells", At(sc.Prepared, to).ToString(CultureInfo.InvariantCulture)));
+            if (At(sc.Prepared, to) != At(sc.Prepared, from)) changes.Add(new(L("Prepared spells", "Conjuros preparados"), At(sc.Prepared, to).ToString(CultureInfo.InvariantCulture)));
             // A wizard prepares from the spellbook, which the picks above change: let the engine fill those by default.
             if (newPrepared > 0 && !sc.Spellbook)
             {
                 var opts = rules.Spells.Values.Where(s => OnList(s, 1, maxSpellLevel) && !c.PreparedSpells.Contains(s.Id) && !c.AlwaysPrepared.Contains(s.Id))
                     .OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.Ordinal).Select(SpellOption).ToList();
-                if (opts.Count > 0) groups.Add(new LevelUpGroupVm(GSpells, "spells", "Prepared spells", "", opts, Math.Min(newPrepared, opts.Count)));
+                if (opts.Count > 0) groups.Add(new LevelUpGroupVm(GSpells, "spells", L("Prepared spells", "Conjuros preparados"), "", opts, Math.Min(newPrepared, opts.Count)));
             }
         }
 
         int masteryNow = At(cls.WeaponMasteryCount, from), masteryNext = At(cls.WeaponMasteryCount, to);
         if (masteryNext > masteryNow && (c.HasFeature("weapon_mastery") || newFeatureIds.Contains("weapon_mastery")))
         {
-            changes.Add(new("Weapon masteries", masteryNext.ToString(CultureInfo.InvariantCulture)));
+            changes.Add(new(L("Weapon masteries", "Maestrías con armas"), masteryNext.ToString(CultureInfo.InvariantCulture)));
             var opts = rules.Weapons.Values.Where(w => w.Mastery is not null && Stats.TrainedWith(c, w) && !c.WeaponMasteries.Contains(w.Id))
                 .OrderBy(w => w.Name, StringComparer.Ordinal)
                 .Select(w => new LevelUpOptionVm(w.Id, w.Name, Title(w.Mastery), "weapon", MasteryText(rules, w.Mastery), Cite(w))).ToList();
-            if (opts.Count > 0) groups.Add(new LevelUpGroupVm(GMastery, "mastery", "Weapon Mastery", "", opts, Math.Min(masteryNext - masteryNow, opts.Count)));
+            if (opts.Count > 0) groups.Add(new LevelUpGroupVm(GMastery, "mastery", L("Weapon Mastery", "Maestría con armas"), "", opts, Math.Min(masteryNext - masteryNow, opts.Count)));
         }
 
         // Resource pools whose maximum grows with level.

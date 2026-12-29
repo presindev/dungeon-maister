@@ -227,6 +227,10 @@ public sealed class EventPlayer(WorldScene world)
                         await Wait(1.6f);
                         break;
                     }
+                    case SessionEvents.Milestone:
+                        Hud.Toasts.Push(new ToastVm(ToastKind.Thread, Loc.Language == "es" ? "Hito de la historia" : "Story milestone", Str(e.Data, "reason")));
+                        Audio.PlayStinger("quest");
+                        break;
                     case RuleEvents.XpAwarded:
                         if (world.View.PlayerId == e.ActorId || world.View.Party.Count == 1)
                         {

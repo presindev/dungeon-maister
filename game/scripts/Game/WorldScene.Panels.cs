@@ -176,7 +176,8 @@ public partial class WorldScene
         }
         var dlg = new ModalDialog(es ? "Acampar" : "Make camp",
             es ? "Un descanso corto dura una hora y permite gastar dados de golpe. Un descanso largo dura ocho horas: el mundo sigue su curso mientras dormís."
-               : "A short rest takes an hour and lets you spend Hit Dice. A long rest takes eight hours, and the world does not wait while you sleep.", Icons.Has("rest") ? "rest" : "info", FrameStyle.Glass, 520);
+               : "A short rest takes an hour and lets you spend Hit Dice. A long rest takes eight hours, and the world does not wait while you sleep.", Icons.Has("rest") ? "rest" : "info", FrameStyle.Glass, 720);
+        dlg.AddButton("wait", es ? "Esperar dos horas" : "Wait two hours", ButtonStyle.Normal);
         dlg.AddButton("short", es ? "Descanso corto" : "Short rest", ButtonStyle.Normal);
         dlg.AddButton("long", es ? "Descanso largo" : "Long rest", ButtonStyle.Primary);
         dlg.AddButton("export", es ? "Exportar crónica" : "Export chronicle", ButtonStyle.Ghost);
@@ -187,6 +188,7 @@ public partial class WorldScene
         {
             _camp = null;
             if (id is "short" or "long") await DoRest(id == "long");
+            else if (id == "wait") await DoWait(120);
             else if (id == "export") await Export();
         };
     }
@@ -203,6 +205,16 @@ public partial class WorldScene
             Audio.PlaySfx("ui.confirm");
             Hud.Caption.ShowCaption(longRest ? (es ? "Descanso largo" : "A long rest") : (es ? "Descanso corto" : "A short rest"), Adapters.When(View.WorldMinutes));
         }
+    }
+
+    /// <summary>Lets time pass without resting; the DM then tells what the world did meanwhile (the time_passed beat).</summary>
+    public async Task DoWait(int minutes)
+    {
+        bool es = Loc.Language == "es";
+        await App.FadeTo(1f, 0.5f);
+        var o = await Command(s => s.Wait(minutes));
+        await App.FadeTo(0f, 0.7f);
+        if (o is { Ok: true }) Hud.Caption.ShowCaption(es ? "Pasa el tiempo" : "Time passes", Adapters.When(View.WorldMinutes));
     }
 
     // ── automation hooks (the same engine calls the panels make) ──

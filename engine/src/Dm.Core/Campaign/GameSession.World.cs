@@ -209,7 +209,8 @@ public sealed partial class GameSession
         var anchors = new List<GridPos>();
         var exit = arrivalExitId is not null ? map.Exits.FirstOrDefault(e => e.Id == arrivalExitId) : null;
         exit ??= fromLocationId is not null ? map.Exits.FirstOrDefault(e => e.ToLocationId == fromLocationId) : null;
-        if (exit is not null) anchors.AddRange(exit.Cells);
+        if (exit is not null && ThresholdInside(map, exit) is { } inside) anchors.AddRange(inside);
+        if (exit is not null && anchors.Count == 0) anchors.AddRange(exit.Cells);
         if (anchors.Count == 0) anchors.AddRange(map.Spawns.Where(s => s.Tag == "party").Select(s => s.Pos));
         if (anchors.Count == 0) anchors.Add(new GridPos(map.Width / 2, map.Height / 2));
         foreach (var m in State.Party)
@@ -224,6 +225,31 @@ public sealed partial class GameSession
             m.LocationId = map.Id;
             i++;
         }
+    }
+
+    /// <summary>
+    /// Under a roof the way in is a doorstep behind a shut door. Arriving means coming in: an unlocked, untrapped door
+    /// beside the exit is opened and the party stands just inside, where there is something to see. Null when the exit
+    /// has no such door (outdoors, open passages, a door that is locked): the party then stands at the exit itself.
+    /// </summary>
+    private List<GridPos>? ThresholdInside(LocationMap map, MapExit exit)
+    {
+        if (map.Ambience.Outdoors) return null;
+        foreach (var cell in exit.Cells)
+            foreach (var (dx, dy) in new[] { (0, -1), (0, 1), (-1, 0), (1, 0) })
+            {
+                var at = new GridPos(cell.X + dx, cell.Y + dy);
+                var door = map.Objects.FirstOrDefault(o => o.Pos == at && o.Kind.Contains("door", StringComparison.Ordinal));
+                if (door is null || door.Flag("locked") || door.Flag("trapped") || door.Flag("hidden")) continue;
+                GridPos Step(int into, int aside) => new(at.X + dx * into + dy * aside, at.Y + dy * into + dx * aside);
+                bool Free(GridPos c) => map.IsWalkable(c);
+                if (!Free(Step(1, 0))) continue;
+                if (!door.Flag("open")) SetObjectFlag(door, "open", true, State.PlayerId);
+                // The leader two steps in when there is room, the others beside and behind.
+                var spots = new[] { Step(2, 0), Step(1, 0), Step(2, 1), Step(2, -1), Step(1, 1), Step(1, -1) }.Where(Free).ToList();
+                return spots;
+            }
+        return null;
     }
 
     /// <summary>

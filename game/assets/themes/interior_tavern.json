@@ -134,8 +134,8 @@
   "deep": "#0c3038"
  },
  "env": {
-  "ambient": "#6a5f5a",
-  "ambient_energy": 0.42,
+  "ambient": "#74788a",
+  "ambient_energy": 0.52,
   "fog_color": "#b09a80",
   "fog_density": 0.55,
   "void": "#030202",

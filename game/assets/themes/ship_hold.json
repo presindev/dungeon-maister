@@ -7,11 +7,11 @@
  "family": "built",
  "surfaces": {
   "WoodPlanks": {
-   "a": "planks_dark",
+   "a": "planks_old",
    "scale": 3.0,
-   "macro": 0.22,
-   "rough": 1.25,
-   "tint": "#a48c74"
+   "macro": 0.3,
+   "rough": 1.35,
+   "tint": "#b9b2a6"
   },
   "Carpet": {
    "a": "fabric",
@@ -86,11 +86,11 @@
    "glow_tint": "#ff4a10"
   },
   "default": {
-   "a": "planks_dark",
+   "a": "planks_old",
    "scale": 3.0,
-   "macro": 0.22,
-   "rough": 1.25,
-   "tint": "#a48c74"
+   "macro": 0.3,
+   "rough": 1.35,
+   "tint": "#b9b2a6"
   },
   "Stone": {
    "a": "planks_old",
@@ -113,7 +113,7 @@
  "wall": {
   "a": "planks_old",
   "scale": 2.4,
-  "tint": "#8f7a66",
+  "tint": "#a89a8a",
   "height": 2.7,
   "jitter": 0.01,
   "bevel": 0.06,
@@ -122,7 +122,7 @@
   "rough": 1.1,
   "thickness": 0.4,
   "timber": true,
-  "timber_tint": "#6a5444",
+  "timber_tint": "#8a7462",
   "style": "hull"
  },
  "water": {
@@ -130,12 +130,13 @@
   "deep": "#0c2830"
  },
  "env": {
-  "ambient": "#6e645c",
-  "ambient_energy": 0.55,
-  "fog_color": "#a08a70",
+  "ambient": "#7f8ca6",
+  "ambient_energy": 0.8,
+  "fog_color": "#a09888",
   "fog_density": 0.6,
   "void": "#020202",
-  "prop_tint": "#b4bcc8"
+  "prop_tint": "#b4bcc8",
+  "exposure": 1.12
  },
  "objects": {
   "door": {

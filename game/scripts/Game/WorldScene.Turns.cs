@@ -126,12 +126,28 @@ public partial class WorldScene
         var streamed = new System.Text.StringBuilder();
         bool streaming = false;
         CheckInfo? stakes = null;
+        string? draftLine = null;
+        void DropDraft()
+        {
+            if (draftLine is not { } id) return;
+            draftLine = null;
+            Hud.Narration.RemoveLines(vm => vm.Id == id);
+        }
         try
         {
             await foreach (var u in reader.ReadAllAsync())
             {
+                // a draft of the stakes stands only until the ruling itself says something
+                if (u.Kind is not (TurnUpdateKind.Thinking or TurnUpdateKind.StakesDraft)) DropDraft();
                 switch (u.Kind)
                 {
+                    case TurnUpdateKind.StakesDraft:
+                        if (streaming) { Hud.Narration.EndLine(); streaming = false; }
+                        DropDraft();
+                        if (string.IsNullOrWhiteSpace(u.Text)) break;
+                        draftLine = NextId("sd");
+                        Hud.Narration.AddLine(new NarrationLineVm(draftLine, NarrationKind.System, u.Text!, Icon: "d20"));
+                        break;
                     case TurnUpdateKind.Thinking:
                         // may come again mid-turn (after the lead-in, while the ruling is written)
                         if (streaming) { Hud.Narration.EndLine(); streaming = false; }

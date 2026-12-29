@@ -96,9 +96,9 @@ public sealed partial class LevelBuilder
                     float px = (x + 0.2f + 0.6f * Hash.F(hk ^ 1u)) * S, pz = (y + 0.2f + 0.6f * Hash.F(hk ^ 2u)) * S;
                     float r = Mathf.Lerp(0.45f, 1.0f, Hash.F(hk ^ 3u)) * 1.25f;
                     float gy = _view.GroundHeight(px, pz);
-                    snow.Rock(new Vector3(px, gy + r * 0.38f, pz), new Vector3(r * 0.8f, r * 0.3f, r * 0.75f), hk ^ 9u, 0.2f, 5, 8);
+                    snow.Rock(new Vector3(px, gy + r * 0.38f, pz), new Vector3(r * 0.8f, r * 0.3f, r * 0.75f), hk ^ 9u, 0.14f, 9, 18, smooth: true);
                 }
-            AddMesh("OutcropSnow", snow.ToMesh(MaterialLibrary.Prop("snow")), castShadow: false);
+            AddMesh("OutcropSnow", snow.ToMesh(DriftMaterial()), castShadow: false);
         }
     }
 

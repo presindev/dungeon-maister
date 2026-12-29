@@ -227,11 +227,15 @@ public static partial class Adapters
         string id = (end?.EndingId ?? "").ToLowerInvariant();
         string tone = playerDead || id.Contains("defeat") || id.Contains("death") ? "tragic" : id.Contains("victory") || id.Contains("triumph") ? "triumph" : "open";
 
-        var epilogue = new List<string>();
-        // "defeat" and "death" are the engine's own words for why the protagonist fell, not prose
-        if (end?.Reason is { Length: > 0 } reason && reason is not ("defeat" or "death")) epilogue.Add(reason);
-        // the last narration the player actually read
-        foreach (var j in state.Journal.Where(j => j.Kind == "narration").TakeLast(2)) epilogue.Add(j.Text);
+        var sum = session.EndingSummary();
+        var epilogue = new List<string>(sum?.Epilogue ?? new());
+        if (epilogue.Count == 0)
+        {
+            // An ending the engine declared by itself has no epilogue: its reason ("defeat" and "death" are the
+            // engine's own words, not prose) and the last narration the player read.
+            if (end?.Reason is { Length: > 0 } reason && reason is not ("defeat" or "death")) epilogue.Add(reason);
+            foreach (var j in state.Journal.Where(j => j.Kind == "narration").TakeLast(2)) epilogue.Add(j.Text);
+        }
 
         var fates = new List<FateVm>();
         foreach (var m in state.Party) fates.Add(new FateVm(m.Name, PortraitKey(m.Id), "", m.Dead ? "dead" : "alive"));
@@ -240,17 +244,18 @@ public static partial class Adapters
             bool dead = (state.Creatures.TryGetValue(e.Id, out var c) && c.Dead) || !story.IsAlive(e.Id);
             fates.Add(new FateVm(e.Name, PortraitKey(e.Id), e.Sheet?.Role ?? "", dead ? "dead" : "alive"));
         }
-        var clocks = story.Trackers.Clocks.Where(c => c.PortentsDelivered > 0)
-            .Select(c => new EndingClockVm(c.Name, c.Segments, Math.Clamp(c.Filled, 0, c.Segments), c.IsFull ? c.ConsequenceAtFull : "")).ToList();
-        var loose = story.Trackers.Threads.Where(t => t.KnownToParty && t.IsOpen).Select(t => t.Title).ToList();
+        var clocks = (sum?.Clocks ?? new()).Select(c => new EndingClockVm(c.Name, c.Segments, c.Filled, c.Consequence)).ToList();
+        var loose = (sum?.LooseThreads ?? new()).Concat(sum?.OpenPromises ?? new()).ToList();
+        bool es = session.State.Meta.Language == "es";
+        string N(int n) => n.ToString(CultureInfo.InvariantCulture);
         var stats = new List<StatVm>
         {
-            new("Days", WorldTime.Day(state.WorldMinutes).ToString(CultureInfo.InvariantCulture), "clock"),
-            new("Turns", state.TurnCount.ToString(CultureInfo.InvariantCulture), "story"),
-            new("Checks rolled", state.Rulings.Count(r => r.Resolution == "check").ToString(CultureInfo.InvariantCulture), "d20"),
-            new("Places seen", state.Locations.Count.ToString(CultureInfo.InvariantCulture), "map"),
+            new(es ? "Días" : "Days", N(sum?.Day ?? WorldTime.Day(state.WorldMinutes)), "clock"),
+            new(es ? "Turnos" : "Turns", N(state.TurnCount), "story"),
+            new(es ? "Tiradas" : "Checks rolled", N(sum?.Checks ?? 0), "d20"),
+            new(es ? "Lugares vistos" : "Places seen", N(state.Locations.Count), "map"),
         };
-        if (pc is not null) stats.Add(new StatVm("Level", pc.Level.ToString(CultureInfo.InvariantCulture), "star"));
+        if (pc is not null) stats.Add(new StatVm(es ? "Nivel" : "Level", N(pc.Level), "star"));
         return new EndingVm(state.Meta.Title, outcome, tone, epilogue, fates, clocks, loose, stats, !playerDead);
     }
 

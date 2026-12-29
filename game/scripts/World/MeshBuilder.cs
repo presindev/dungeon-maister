@@ -219,7 +219,7 @@ public sealed class MeshBuilder
     }
 
     /// <summary>A lumpy rock: a sphere displaced by value noise. Deterministic from <paramref name="seed"/>.</summary>
-    public void Rock(Vector3 centre, Vector3 radii, uint seed, float lumpiness = 0.28f, int rings = 7, int sides = 10, bool flatBottom = true)
+    public void Rock(Vector3 centre, Vector3 radii, uint seed, float lumpiness = 0.28f, int rings = 7, int sides = 10, bool flatBottom = true, bool smooth = false)
     {
         int start = V.Count;
         var pts = new Vector3[(rings + 1) * (sides + 1)];
@@ -250,7 +250,8 @@ public sealed class MeshBuilder
                     fn = fn.Normalized();
                     var mid = (p0 + p1 + p2) / 3f;
                     if (fn.Dot(mid) < 0) fn = -fn;
-                    Vector3 Nn(Vector3 p) => (fn * 0.55f + p.Normalized() * 0.45f).Normalized();
+                    // smooth: the ellipsoid's own normal, shared by neighbouring faces (snow, not stone)
+                    Vector3 Nn(Vector3 p) => smooth ? (p / (radii * radii)).Normalized() : (fn * 0.55f + p.Normalized() * 0.45f).Normalized();
                     int i0 = Add(centre + p0, Nn(p0)), i1 = Add(centre + p1, Nn(p1)), i2 = Add(centre + p2, Nn(p2));
                     if ((p1 - p0).Cross(p2 - p0).Dot(fn) > 0) Tri(i0, i2, i1); else Tri(i0, i1, i2);
                 }

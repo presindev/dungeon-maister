@@ -323,14 +323,53 @@ public sealed partial class LevelBuilder
             float keep = 0.16f + 0.1f * Hash.F(bs ^ 41);   // fraction of the slope left bare at the eave
             for (int sgn = -1; sgn <= 1; sgn += 2)
             {
+                // A settled sheet, not a slab: it swells and thins, its lower edge is ragged, and in places a
+                // length of it has slid off and left the tiles showing higher up.
                 var n = Dir(0, sgn * rise, half).Normalized();
-                float v0 = sgn * half * (1f - keep), yv0 = eave + rise * keep;
-                Vector3 a = P(0.05f, v0, yv0), b = P(len - 0.05f, v0, yv0), c = P(len - 0.05f, 0, ridge + 0.03f), d = P(0.05f, 0, ridge + 0.03f);
-                float lift = th + 0.09f;
-                OQuad(snowB, a + n * lift, b + n * lift, c + n * lift, d + n * lift, n, new Vector2(0, slopeLen), new Vector2(len, slopeLen), new Vector2(len, 0), new Vector2(0, 0));
-                // the thick lip of the snow sheet facing down-slope
-                var down = Dir(0, sgn, -0.4f).Normalized();
-                OQuad(snowB, a + n * th, b + n * th, b + n * lift, a + n * lift, down, default, new Vector2(len, 0), new Vector2(len, 0.2f), new Vector2(0, 0.2f));
+                uint ss = bs ^ (sgn < 0 ? 0x51u : 0x52u);
+                int nu = Mathf.Clamp((int)(len / 0.3f), 8, 80);
+                const int nv = 9;
+                float Wave(float u, float f, uint salt)
+                {
+                    float x = u * f; int i = Mathf.FloorToInt(x); float t = x - i; t = t * t * (3f - 2f * t);
+                    return Mathf.Lerp(Hash.F(Hash.U(i, 7, ss ^ salt)), Hash.F(Hash.U(i + 1, 7, ss ^ salt)), t);
+                }
+                float slideAt = len * (0.15f + 0.7f * Hash.F(ss ^ 3)), slideW = 0.7f + 0.9f * Hash.F(ss ^ 4), slideUp = 0.2f + 0.3f * Hash.F(ss ^ 5);
+                float Edge(float u)
+                {
+                    float e = keep * 0.5f + 0.13f * Wave(u, 0.8f, 11) + 0.05f * Wave(u, 2.7f, 12);
+                    float k = 1f - Mathf.SmoothStep(slideW * 0.7f, slideW, Mathf.Abs(u - slideAt));
+                    return Mathf.Min(0.8f, e + slideUp * k);
+                }
+                Vector3 At(int iu, int iv)
+                {
+                    float u = Mathf.Lerp(0.05f, len - 0.05f, iu / (float)nu), e = Edge(u);
+                    float t = iv / (float)nv, up = Mathf.Lerp(e, 1f, t);           // 0 at the eave, 1 at the ridge
+                    float thick = 0.05f + 0.1f * Mathf.Sqrt(Mathf.Min(1f, t * 3f)) * (0.55f + 0.9f * Wave(u + up * 3.1f, 1.1f, 21)) * (0.7f + 0.6f * Wave(up * slopeLen + u * 0.6f, 1.4f, 22));
+                    if (iv == 0) thick = -0.01f;                                   // the edge meets the tiles
+                    if (iv == nv) thick = 0.12f;                                   // both slopes meet on the ridge
+                    return P(u, sgn * half * (1f - up), eave + rise * up) + n * (th + thick);
+                }
+                var ids = new int[(nu + 1) * (nv + 1)];
+                for (int iu = 0; iu <= nu; iu++)
+                    for (int iv = 0; iv <= nv; iv++)
+                    {
+                        var du = At(Math.Min(iu + 1, nu), iv) - At(Math.Max(iu - 1, 0), iv);
+                        var dv = At(iu, Math.Min(iv + 1, nv)) - At(iu, Math.Max(iv - 1, 0));
+                        var vn = du.Cross(dv).Normalized();
+                        if (vn.Dot(n) < 0) vn = -vn;
+                        var p = At(iu, iv);
+                        ids[iu * (nv + 1) + iv] = snowB.AddRaw(p, vn, Colors.White, default, new Vector2(iu / (float)nu * len, iv / (float)nv * slopeLen));
+                    }
+                // Godot's front faces wind clockwise seen from outside
+                bool flip = (At(1, 1) - At(0, 1)).Cross(At(0, 2) - At(0, 1)).Dot(n) > 0;
+                for (int iu = 0; iu < nu; iu++)
+                    for (int iv = 0; iv < nv; iv++)
+                    {
+                        int i0 = ids[iu * (nv + 1) + iv], i1 = ids[(iu + 1) * (nv + 1) + iv], i2 = ids[(iu + 1) * (nv + 1) + iv + 1], i3 = ids[iu * (nv + 1) + iv + 1];
+                        if (flip) { snowB.Tri(i0, i2, i1); snowB.Tri(i0, i3, i2); }
+                        else { snowB.Tri(i0, i1, i2); snowB.Tri(i0, i2, i3); }
+                    }
             }
             snowB.Commit(roofMesh, snowMat);
             tileTint = new Color(0.5f, 0.45f, 0.46f);

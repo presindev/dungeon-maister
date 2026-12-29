@@ -172,19 +172,19 @@ T["interior_tavern"] = {
                  "Flagstone": S("blocks", 3.4, tint="#b4a694"), "Cobble": S("cobble", 4), "Dirt": S("dirt_dark", 4), "Carpet": S("fabric", 1.6, tint="#7a2a2a", macro=0.1)},
     "wall": S("plaster", 3.5, tint="#c8b898", b="wood", b_scale=2.5, b_tint="#6a4a34", blend=0.0, height=3.1, jitter=0.015, bevel=0.08, trim=True, macro=0.2, thickness=0.5, timber=True),
     "water": {"shallow": "#3f8a8a", "deep": "#0c3038"},
-    "env": {"ambient": "#6a5f5a", "ambient_energy": 0.42, "fog_color": "#b09a80", "fog_density": 0.55, "void": "#030202", "prop_tint": "#c0c6d0"},
+    "env": {"ambient": "#74788a", "ambient_energy": 0.52, "fog_color": "#b09a80", "fog_density": 0.55, "void": "#030202", "prop_tint": "#c0c6d0"},
     "objects": {"door": {"proc": "door", "arg": "wood", "mount": "door"}},
 }
 
 # A vessel's hold: chosen by ThemeKit.ForMap when a timber interior's name/description puts it aboard (never by the map).
-DECK = S("planks_dark", 3.0, macro=0.22, rough=1.25, tint="#a48c74")
+DECK = S("planks_old", 3.0, macro=0.3, rough=1.35, tint="#b9b2a6")
 T["ship_hold"] = {
     "aliases": ["ship_interior", "barge_hold"], "kinds": [], "family": "built",
     "surfaces": {**INDOOR_COMMON, "default": DECK, "WoodPlanks": DECK, "Stone": S("planks_old", 3.4, tint="#77695a", macro=0.25), "Flagstone": S("planks_old", 2.8, tint="#8a7862", macro=0.25),
                  "Cobble": S("planks_old", 3.4, tint="#6e6052"), "Dirt": S("planks_old", 3.4, tint="#665a4e"), "Carpet": S("fabric", 1.6, tint="#6a2a26", macro=0.1)},
-    "wall": S("planks_old", 2.4, tint="#8f7a66", height=2.7, jitter=0.01, bevel=0.06, trim=True, macro=0.25, rough=1.1, thickness=0.4, timber=True, timber_tint="#6a5444", style="hull"),
+    "wall": S("planks_old", 2.4, tint="#a89a8a", height=2.7, jitter=0.01, bevel=0.06, trim=True, macro=0.25, rough=1.1, thickness=0.4, timber=True, timber_tint="#8a7462", style="hull"),
     "water": {"shallow": "#3f6a6a", "deep": "#0c2830"},
-    "env": {"ambient": "#6e645c", "ambient_energy": 0.55, "fog_color": "#a08a70", "fog_density": 0.6, "void": "#020202", "prop_tint": "#b4bcc8"},
+    "env": {"ambient": "#7f8ca6", "ambient_energy": 0.8, "fog_color": "#a09888", "fog_density": 0.6, "void": "#020202", "prop_tint": "#b4bcc8", "exposure": 1.12},
     "objects": {
         "door": {"proc": "door", "arg": "wood", "mount": "door"},
         "window": {"proc": "none", "mount": "in_wall", "shadow": False},

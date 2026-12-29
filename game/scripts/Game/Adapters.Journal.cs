@@ -97,7 +97,7 @@ public static partial class Adapters
 
         // ── threads ──
         var threads = new List<ThreadVm>();
-        foreach (var t in story.Trackers.Threads.Where(t => t.KnownToParty))
+        foreach (var t in story.Trackers.Threads.Where(t => t.KnownToParty && !t.IsLooseEnd))
         {
             string status = t.Status switch { ThreadStatus.Resolved => "resolved", ThreadStatus.Failed => "failed", _ => "open" };
             string giver = t.Giver is { Length: > 0 } g && reg.Get(g) is { KnownToParty: true } ge ? ge.Name : "";

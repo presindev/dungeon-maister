@@ -182,21 +182,70 @@ public sealed partial class LevelBuilder
             // the lee side collects the long drift; a low skirt goes all the way round
             float px = cx + wind.X * reach, pz = cz + wind.Y * reach;
             float len = (tree ? 0.9f : 0.7f) + 0.5f * Hash.F(os ^ 1), wid = (tree ? 0.5f : Mathf.Max(fw, fh) * 0.32f) * (0.8f + 0.4f * Hash.F(os ^ 2));
-            snow.Push(new Transform3D(new Basis(Vector3.Up, Mathf.Atan2(wind.X, wind.Y) + (Hash.F(os ^ 3) - 0.5f) * 0.5f), new Vector3(px, _view.GroundHeight(px, pz) - 0.04f, pz)));
-            snow.Rock(new Vector3(0, 0, len * 0.35f), new Vector3(wid, 0.13f + 0.12f * Hash.F(os ^ 4), len), os, 0.16f, 5, 8);
-            snow.Pop();
-            if (!tree)
-            {
-                snow.Rock(new Vector3(cx, _view.GroundHeight(cx, cz) - 0.05f, cz), new Vector3(fw * 0.5f + 0.12f, 0.1f, fh * 0.5f + 0.12f), os ^ 9, 0.14f, 4, 10);
-            }
+            float yaw = Mathf.Atan2(wind.X, wind.Y) + (Hash.F(os ^ 3) - 0.5f) * 0.5f;
+            var along = new Vector2(Mathf.Sin(yaw), Mathf.Cos(yaw));
+            Mound(snow, new Vector2(px, pz) + along * len * 0.35f, along, len * 1.35f, wid * 1.45f, 0.14f + 0.12f * Hash.F(os ^ 4), os);
+            if (!tree) Mound(snow, new Vector2(cx, cz), new Vector2(0, 1), fh * 0.5f + 0.45f, fw * 0.5f + 0.45f, 0.11f, os ^ 9);
             n++;
         }
         if (snow.V.Count > 0)
         {
-            var mi = AddMesh("SnowDrifts", snow.ToMesh(MaterialLibrary.Prop("snow")), castShadow: false);
+            var mi = AddMesh("SnowDrifts", snow.ToMesh(DriftMaterial()), castShadow: false);
             mi.GIMode = GeometryInstance3D.GIModeEnum.Disabled;
         }
         if (_theme.Water.Frozen && _map.Objects.Any(o => o.Kind is "boat" or "raft" or "dock_post")) MoreBarges();
+    }
+
+    /// <summary>Drift snow in the tone of the snowy ground (the prop snow is whiter and shows as a pasted patch).</summary>
+    private static StandardMaterial3D DriftMaterial() => new()
+    {
+        AlbedoColor = new Color(0.74f, 0.77f, 0.84f), AlbedoTexture = MaterialLibrary.Pbr("snow").Albedo, Roughness = 0.85f,
+        NormalEnabled = true, NormalTexture = MaterialLibrary.Pbr("snow").Normal, NormalScale = 0.8f,
+        BacklightEnabled = true, Backlight = new Color(0.08f, 0.13f, 0.22f),
+    };
+
+    /// <summary>
+    /// A low heap of snow that runs out into the ground: height falls to nothing at a ragged rim with no visible edge.
+    /// <paramref name="along"/> is the long axis, <paramref name="a"/> and <paramref name="b"/> the half lengths.
+    /// </summary>
+    private void Mound(MeshBuilder mb, Vector2 c, Vector2 along, float a, float b, float h, uint seed)
+    {
+        const int Rings = 6, Seg = 20;
+        var side = new Vector2(along.Y, -along.X);
+        Vector3 At(int r, int s)
+        {
+            float t = r / (float)Rings, ang = s * Mathf.Tau / Seg;
+            float rag = 0.82f + 0.3f * Hash.Noise2(Mathf.Cos(ang) * 1.6f + 9f, Mathf.Sin(ang) * 1.6f + 9f, seed);
+            var q = c + (along * (Mathf.Cos(ang) * a) + side * (Mathf.Sin(ang) * b)) * (t * rag);
+            float f = 1f - t * t; f *= f;
+            float y = h * f * (0.8f + 0.4f * Hash.Noise2(q.X * 2.3f, q.Y * 2.3f, seed ^ 77u));
+            return new Vector3(q.X, _view.GroundHeight(q.X, q.Y) + y - 0.03f * t * t, q.Y);
+        }
+        var ids = new int[(Rings + 1) * Seg];
+        for (int r = 0; r <= Rings; r++)
+            for (int s = 0; s < Seg; s++)
+            {
+                var p = At(r, s);
+                var vn = Vector3.Up;
+                if (r > 0)
+                {
+                    vn = (At(r, (s + 1) % Seg) - At(r, (s + Seg - 1) % Seg)).Cross(At(Math.Min(r + 1, Rings), s) - At(r - 1, s)).Normalized();
+                    if (vn.Y < 0) vn = -vn;
+                }
+                ids[r * Seg + s] = mb.AddRaw(p, vn, Colors.White, default, new Vector2(p.X, p.Z) * 0.5f);
+            }
+        void Face(int i, int j, int k)
+        {
+            // front faces wind clockwise seen from above
+            if ((mb.V[j] - mb.V[i]).Cross(mb.V[k] - mb.V[i]).Y > 0) mb.Tri(i, k, j); else mb.Tri(i, j, k);
+        }
+        for (int r = 0; r < Rings; r++)
+            for (int s = 0; s < Seg; s++)
+            {
+                int i0 = ids[r * Seg + s], i1 = ids[r * Seg + (s + 1) % Seg], o0 = ids[(r + 1) * Seg + s], o1 = ids[(r + 1) * Seg + (s + 1) % Seg];
+                Face(i0, o0, o1);
+                if (r > 0) Face(i0, o1, i1);
+            }
     }
 
     /// <summary>

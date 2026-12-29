@@ -654,6 +654,8 @@ internal static class Furnisher
         foreach (var rule in purpose.Props)
         {
             if (rule.Kind == "pillar" && hasPillars) continue;
+            // A place has one well and one notice board; the purpose's own list does not add another to one already standing.
+            if (rule.Kind is "well" or "fountain" or "notice_board" && ctx.Map.Objects.Exists(o => o.Kind == rule.Kind)) continue;
             int n = rng.Range(rule.Min, rule.Max);
             // Small rooms take fewer optional props; the minimum is honoured where physically possible.
             int cap = Math.Max(rule.Min, area / 6);

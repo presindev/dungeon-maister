@@ -84,6 +84,8 @@ float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 void vertex() {
 	v_region = COLOR.r * 255.0;
 	v_paint = COLOR;
+	// Mesh colours arrive as stored (sRGB); uniforms marked source_color are converted for us, these are not.
+	if (vertex_paint) v_paint.rgb = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), COLOR.rgb));
 	v_local = vertex_paint ? vec3(UV, UV2.x) : VERTEX;
 	v_wnormal = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }

@@ -189,7 +189,7 @@ public static class CampaignFactory
         var member = new PartyMember { Id = hero.Id, Name = hero.Name, OneLine = $"{sp0} {cls0}".Trim().ToLowerInvariant() + (request.Hero.FreeText is { Length: > 0 and < 160 } ft ? $" — {ft.Trim()}" : "") };
         string given = hero.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? hero.Name;
         if (given != hero.Name) member.Aliases.Add(given);
-        state.Story = StoryBootstrap.Create(hand, bible, packs.Predicates, names, new[] { member }, packs.StoryVocabulary());
+        state.Story = StoryBootstrap.Create(hand, bible, packs.Predicates, names, new[] { member }, packs.StoryVocabulary(state.Meta.Language));
 
         // ---- save, then enter the first scene ---------------------------------------------------------
         var session = new GameSession(packs, store, model, state, options);

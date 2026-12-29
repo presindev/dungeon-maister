@@ -434,6 +434,8 @@ public static class EffectOps
                 P("ITEM_DUPLICATE", $"'{e.ItemName}' reads as the story object already on record: {twin.Name} [{twin.Id}], held by {(holder.Length > 0 ? $"{state.Story.Register.NameOf(holder)} [{holder}]" : "nobody on record")}. " +
                     "A thing on record cannot be found a second time: move it with its item_id from its holder, or give the new thing a name that tells it apart.");
             }
+            else if (UnfoundTwin(g, e.ItemName!) is { } real)
+                P("ITEM_DUPLICATE", $"'{e.ItemName}' is what this adventure calls {real.Item.Name} [{real.Item.Id}]. Do not make a new item: move that one with item_id '{real.Item.Id}' and from_id '{(real.Holder == state.CurrentLocationId ? "scene" : real.Holder)}'.");
             return;
         }
 
@@ -775,6 +777,31 @@ public static class EffectOps
     /// A story item already on record whose name shares every distinctive word of the shorter name with
     /// <paramref name="name"/> ("the hay-sale slip" / "a creased hay sale slip"): the same thing found twice.
     /// </summary>
+    /// <summary>Story objects the party does not know of whose holder on record is this place or someone present.</summary>
+    internal static IEnumerable<(Entity Item, string Holder)> UnfoundHere(GameSession g)
+    {
+        var story = g.State.Story;
+        foreach (var e in story.Register.OfKind(EntityKinds.Item).Where(e => !e.KnownToParty))
+        {
+            string holder = story.Facts.LiveValue(e.Id, Predicates.HeldBy) ?? "";
+            if (holder == g.State.CurrentLocationId || (holder.Length > 0 && story.Scene.Present.Contains(holder))) yield return (e, holder);
+        }
+    }
+
+    /// <summary>
+    /// The unfound object of this scene that a "new" item is really about: every distinctive word of its name comes from
+    /// a clue anchored on that object, and there are at least two of them.
+    /// </summary>
+    private static (Entity Item, string Holder)? UnfoundTwin(GameSession g, string name)
+    {
+        var words = Story.Context.ContextAssembler.RecallStems(name);
+        if (words.Count < 2) return null;
+        foreach (var (item, holder) in UnfoundHere(g))
+            foreach (var clue in g.State.Story.Bible.Clues.Where(c => c.Anchors.Contains(item.Id)))
+                if (words.IsSubsetOf(Story.Context.ContextAssembler.RecallStems(clue.Form))) return (item, holder);
+        return null;
+    }
+
     internal static Entity? SameStoryItem(StoryState story, string name)
     {
         var words = Story.Context.ContextAssembler.RecallStems(name);

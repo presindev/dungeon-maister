@@ -118,8 +118,9 @@ no source, a stranger who watches, a thing out of place, an errand someone takes
 name it in a few plain words in `loose_end` (always present, empty when there is none; `open_thread` with
 `thread_type: "loose_end"` does the same). `settled` takes the ids of the ones this answer pays off. The director's note lists the loose ends you have opened. Pay one off (it turns out to matter) or
 lay it to rest in the fiction (it is explained, it leaves, it proves to be nothing) and record that with
-`advance_thread` or `close_thread`, before raising another. Colour that asks no question is not a set-up and needs no
-record; prefer it when several loose ends are open.
+`advance_thread` or `close_thread`, before raising another. A question somebody puts to the protagonist is the
+player's to answer or ignore: it is not a set-up either, and nobody else repeats it. Colour that asks no question is not
+a set-up and needs no record; prefer it when several loose ends are open.
 
 - Effects and proposals at the top level happen now, regardless of any roll. Those inside a branch happen only on that
   outcome.

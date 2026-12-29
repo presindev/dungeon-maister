@@ -155,6 +155,40 @@ public class ValidationTests
     }
 
     [Fact]
+    public async Task Someone_coming_up_to_answer_a_question_is_not_the_player_acting()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Options.MaxRepairs = 0;
+        // The captain walks up in the same plan, and what she carries on her (a clue) is here with her.
+        var plan = PlanObject("Krorgada Stokkun comes up the towpath, and the little finger of her cut-down glove is crooked.", "none", actKind: "ask_npc", actor: Hero);
+        ((JsonArray)plan["effects"]!).Add(Effect("move_creature", ("target_ids", Ids("npc:captain")), ("where", "near:" + Hero)));
+        ((JsonArray)plan["proposals"]!).Add(new JsonObject { ["kind"] = "plant_clue", ["clue_id"] = "clue:same_hand", ["quote"] = "the little finger of her cut-down glove is crooked" });
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("Captain, is that you?"));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Contains("clue:same_hand", s.State.Story.CluesUsed);
+
+        // Asking is still not taking.
+        var taken = PlanObject("The coins are in your palm.", "none", actKind: "ask_npc", actor: Hero);
+        ((JsonArray)taken["effects"]!).Add(Effect("transfer_coins", ("from_id", "npc:captain"), ("to_id", Hero), ("coins_cp", 100)));
+        h.Model.Enqueue(taken.ToJsonString());
+        Assert.Contains("QUESTION_ACTED", Result(await h.Text("Will you pay me?")).Rejections);
+    }
+
+    [Theory]
+    [InlineData("Whether Dradra Gorruld laughs or not, the ice stays where it is.")]
+    [InlineData("A woman shoves a plate at you. Dumpling, she calls you, and Dumpling it will be.")]
+    public async Task Ordinary_words_with_a_capital_are_not_invented_names(string narration)
+    {
+        using var h = await StartAsync();
+        h.Options.MaxRepairs = 0;
+        h.Model.Enqueue(Plan(narration));
+        var r = Result(await h.Text("I look about."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+    }
+
+    [Fact]
     public async Task A_question_is_not_an_action_and_an_offer_is_not_a_transfer()
     {
         using var h = await StartAsync();

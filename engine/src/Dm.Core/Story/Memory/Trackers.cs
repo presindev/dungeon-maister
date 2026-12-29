@@ -62,6 +62,8 @@ public sealed class StoryThread
     public int OpenedTurn { get; set; }
     /// <summary>The drama turn on which the thread was last advanced, or opened.</summary>
     public int LastTouchedTurn { get; set; }
+    /// <summary>The drama turn on which the director last asked for this loose end to be brought back (0: never).</summary>
+    public int AskedTurn { get; set; }
     /// <summary>A set-up: something the DM introduced unexplained, owed a payoff or an explicit close.</summary>
     [JsonIgnore] public bool IsLooseEnd => Type == ThreadTypes.LooseEnd;
     [JsonIgnore] public bool IsOpen => Status is ThreadStatus.Open or ThreadStatus.Advanced or ThreadStatus.Dormant;

@@ -204,6 +204,8 @@ public sealed class DirectorNote
     public List<string> EndingsSatisfied { get; set; } = new();
     /// <summary>Open set-ups (loose ends), oldest first: id, title and age in turns.</summary>
     public List<LooseEndNote> LooseEnds { get; set; } = new();
+    /// <summary>The loose end asked for when the beat due is pay_off; null otherwise.</summary>
+    public string? PayOffId { get; set; }
     /// <summary>
     /// The texture the engine asks of this stretch of play, rotated so scenes do not all feel alike:
     /// reveal | complication | character | humour | danger | choice. Empty when the beat leaves no room for it.

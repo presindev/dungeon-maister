@@ -220,21 +220,35 @@ public sealed partial class TurnDirector
         Task<TurnPlan?>? early = null;
         TurnPacket? earlyPacket = null;
         GatedEmit? earlyGate = null;
+        using var earlyStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         void OnRoute(string route)
         {
-            if (route != "ruling" || !_g.Options.ParallelLeadIn || !_g.Options.EarlyRoute) return;
             trace.RouteAtMs = trace.Clock.ElapsedMilliseconds;
+            if (route == "ruling") StartRuling();
+            else earlyStop.Cancel();   // plain talk: the ruling started on a guess is not wanted
+        }
+        void StartRuling()
+        {
+            if (early is not null || !_g.Options.ParallelLeadIn || !_g.Options.EarlyRoute) return;
             earlyPacket = BuildPacket("dm_turn", text, addressee, null, leadInElsewhere: true);
             earlyGate = new GatedEmit(emit);
             var (p, g) = (earlyPacket, earlyGate);
-            early = Task.Run(() => ObtainPlanAsync(p, g.Emit, trace, dmInitiated: false, ct, schema: schema, leadIn: LeadInPlaceholder), CancellationToken.None);
+            early = Task.Run(() => ObtainPlanAsync(p, g.Emit, trace, dmInitiated: false, earlyStop.Token, schema: schema, leadIn: LeadInPlaceholder), CancellationToken.None);
         }
+        // Measured: the lean call names its route only after its hidden reasoning, about three seconds in. Words that do
+        // not end on a question nearly always need a ruling, so it starts now and is dropped if the answer is "talk".
+        if (_g.Options.SpeculativeRuling && !EndsOnQuestion(text)) StartRuling();
         LeanAnswer answer;
         try { answer = await RunLeanAsync(leanPacket, TurnPlanSchema.Lean, "talk", emit, trace, ct, OnRoute).ConfigureAwait(false); }
         catch (OperationCanceledException)
         {
             if (early is not null) { try { await early.ConfigureAwait(false); } catch (Exception) { /* cancelled with us */ } }
             throw;
+        }
+        if (early is not null && earlyStop.IsCancellationRequested)
+        {
+            try { await early.ConfigureAwait(false); } catch (Exception) { /* dropped on purpose */ }
+            early = null;
         }
         if (early is not null && earlyPacket is not null && earlyGate is not null)
         {
@@ -301,6 +315,23 @@ public sealed partial class TurnDirector
         plan.Proposals.Add(new Proposal { Kind = ProposalKinds.OpenThread, Title = title, ThreadType = ThreadTypes.LooseEnd });
     }
 
+    /// <summary>World time that must pass on a clock before the DM may ask for its next segment.</summary>
+    public const int ClockRestMinutes = 240;
+
+    /// <summary>
+    /// A clock tells days, not exchanges. The DM shows a portent, asks for the segment that goes with it, is handed the
+    /// next portent, and so runs a five-day countdown in a quarter of an hour of talk. A segment asked for within
+    /// <see cref="ClockRestMinutes"/> of the clock's last advance is left out without a repair; the days, the factions
+    /// and neglect move clocks as before. Call under the state lock.
+    /// </summary>
+    internal void HoldClocks(TurnPlan plan)
+    {
+        bool TooSoon(Proposal p) => p.Kind == ProposalKinds.RequestClockTick && (p.Delta ?? 0) > 0 && Story.Trackers.Clock(p.ClockId) is { } c
+            && c.History.LastOrDefault(t => t.Delta > 0) is { } last && State.WorldMinutes - last.WorldMinutes < ClockRestMinutes;
+        plan.Proposals.RemoveAll(TooSoon);
+        foreach (var (_, branch) in plan.Branches()) branch.Proposals.RemoveAll(TooSoon);
+    }
+
     /// <summary>Intents that are questions or recollection rather than something attempted: the lean call answers those.</summary>
     private static readonly HashSet<string> AskingIntents = new() { "recall_lore", "ask_rule", "perceive", "read_person" };
 
@@ -329,6 +360,9 @@ public sealed partial class TurnDirector
         if (t.EndsWith('?') && !t.Contains('.') && !t.Contains('"')) return false;
         return true;
     }
+
+    /// <summary>Do the player's words end on a question? Those are nearly always talk; everything else usually is not.</summary>
+    public static bool EndsOnQuestion(string text) => text.TrimEnd(' ', '\n', '\r', '\t', '"', '”', '’', '\'', '»', ')').EndsWith('?');
 
     private const string LeadInPlaceholder = "\u2026";
 

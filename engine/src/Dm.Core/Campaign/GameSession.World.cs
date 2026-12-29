@@ -129,7 +129,7 @@ public sealed partial class GameSession
         {
             do { id = $"npc:{statBlock}_{State.NextSpawn++}"; } while (State.Creatures.ContainsKey(id));
         }
-        var c = Packs.Rules.SpawnMonster(statBlock, id, name ?? def.Name);
+        var c = Packs.Rules.SpawnMonster(statBlock, id, name ?? Packs.MonsterName(statBlock, Lang));
         bool person = c.CreatureType.Equals("humanoid", StringComparison.OrdinalIgnoreCase);
         c.Kind = person ? CreatureKind.Npc : CreatureKind.Monster;
         c.Attitude = attitude ?? (person ? RulesAttitude.Indifferent : RulesAttitude.Hostile);
@@ -140,7 +140,7 @@ public sealed partial class GameSession
         {
             Story.Register.Add(new Entity
             {
-                Id = id, Kind = EntityKinds.Npc, Name = c.Name, OneLine = oneLine ?? (role is { Length: > 0 } ? role : def.Name.ToLowerInvariant()),
+                Id = id, Kind = EntityKinds.Npc, Name = c.Name, OneLine = oneLine ?? (role is { Length: > 0 } ? role : Packs.MonsterName(statBlock, Lang).ToLowerInvariant()),
                 IntroducedEvent = NewEventIdSafe(), KnownToParty = !hiddenFromRegister && announce,
                 Sheet = new NpcSheet { Role = role ?? "", StatBlockRef = statBlock },
             });

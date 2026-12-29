@@ -251,7 +251,7 @@ public static class TurnPlanSchema
         ["subject"] = Str(), ["predicate"] = Str(), ["object"] = Str("An entity id."), ["value"] = Str("A literal value."),
         ["fact_kind"] = Str(null, new[] { "truth", "belief", "rumor", "intent", "claim" }),
         ["holder"] = Str(), ["visibility"] = Str(null, new[] { "dm_only", "party", "known_by" }),
-        ["knowers"] = Arr(Str()), ["quote"] = Str("Verbatim span of your own narration or speech."), ["basis"] = Arr(Str()), ["supersedes"] = Str(),
+        ["knowers"] = Arr(Str()), ["quote"] = Str("Verbatim span of your own narration or speech; for a promise by the protagonist, of the player's input."), ["basis"] = Arr(Str()), ["supersedes"] = Str(),
         ["secret_id"] = Str(), ["clue_id"] = Str(), ["fact_id"] = Str(),
         ["by"] = Str(), ["to"] = Str(), ["terms"] = Str(), ["due_world_minutes"] = Int(), ["due_condition"] = Str(),
         ["promise_id"] = Str(), ["outcome"] = Str("kept | broken | released"),

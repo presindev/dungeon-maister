@@ -1,4 +1,5 @@
 using Dm.Core.Campaign;
+using Dm.Core.Director;
 using Dm.Core.Story.Context;
 using static Dm.Core.Tests.Director.Harness;
 
@@ -46,6 +47,69 @@ public class LongPlayTests
         Assert.True(Result(await h.Text("I wait a little longer.")).Ok);
         Assert.Equal(segment, clock.PortentsDelivered);
         Assert.DoesNotContain("PORTENT to show", s.PreviewPrompt("I wait."));
+    }
+
+    [Fact]
+    public async Task A_clock_does_not_run_its_days_down_in_a_quarter_of_an_hour_of_talk()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var clock = s.State.Story.Trackers.Clock("clk:kept")!;
+        int start = clock.Filled;
+        string Tick(string narration)
+        {
+            var plan = PlanObject(narration, "none");
+            ((System.Text.Json.Nodes.JsonArray)plan["proposals"]!).Add(new System.Text.Json.Nodes.JsonObject
+                { ["kind"] = "request_clock_tick", ["clock_id"] = clock.Id, ["delta"] = 1, ["why"] = "it was shown" });
+            return plan.ToJsonString();
+        }
+        h.Model.Enqueue(Tick("Someone lifts the first plank."));
+        Assert.True(Result(await h.Text("I watch.")).Ok);
+        Assert.Equal(start + 1, clock.Filled);
+        s.State.PendingBeats.Clear();
+
+        // Asked again minutes later: left out, without a repair.
+        h.Model.Enqueue(Tick("Someone leads the beasts away."));
+        var again = Result(await h.Text("I go on watching."));
+        Assert.True(again.Ok);
+        Assert.Equal(0, again.Repairs);
+        Assert.Equal(start + 1, clock.Filled);
+
+        Assert.True(s.Wait(TurnDirector.ClockRestMinutes).Ok);
+        s.State.PendingBeats.Clear();
+        int waited = clock.Filled;
+        h.Model.Enqueue(Tick("Hours later, another plank goes."));
+        Assert.True(Result(await h.Text("I watch the ramps.")).Ok);
+        Assert.Equal(waited + 1, clock.Filled);
+    }
+
+    [Fact]
+    public async Task What_others_demand_of_the_protagonist_is_not_the_protagonists_promise()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var other = s.State.Creatures.Values.First(c => c.LocationId == s.State.CurrentLocationId && c.Id.StartsWith("npc:") && s.State.Story.Register.Contains(c.Id));
+        string Promise(string? quote)
+        {
+            var plan = PlanObject("The terms hang in the cold air.", "none");
+            var p = new System.Text.Json.Nodes.JsonObject
+                { ["kind"] = "make_promise", ["by"] = s.State.PlayerId, ["to"] = other.Id, ["terms"] = "Bring the oxen home.", ["due_condition"] = "by dawn" };
+            if (quote is not null) p["quote"] = quote;
+            ((System.Text.Json.Nodes.JsonArray)plan["proposals"]!).Add(p);
+            return plan.ToJsonString();
+        }
+        h.Model.Enqueue(Promise(null));
+        h.Model.Enqueue(Plan("The terms hang in the cold air."));
+        var demanded = Result(await h.Text("The oxen sleep where I say."));
+        Assert.True(demanded.Ok, demanded.Error);
+        Assert.Contains("PROMISE_NOT_GIVEN", demanded.Rejections);
+        Assert.Empty(s.State.Story.Trackers.Promises);
+
+        h.Model.Enqueue(Promise("i give you my word"));
+        var given = Result(await h.Text("Fine. I give you my word, they will be home."));
+        Assert.True(given.Ok, given.Error + string.Join(" ", given.Rejections));
+        Assert.Equal(0, given.Repairs);
+        Assert.Single(s.State.Story.Trackers.Promises);
     }
 
     [Fact]

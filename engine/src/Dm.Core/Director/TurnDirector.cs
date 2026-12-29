@@ -27,6 +27,8 @@ public sealed class TurnPacket
     public bool Combat { get; set; }
     /// <summary>What the player typed this turn (null for a beat).</summary>
     public string? PlayerText { get; set; }
+    /// <summary>The loose end the director's note asked this turn to bring back, if any.</summary>
+    public string? PayOffId { get; set; }
 }
 
 /// <summary>
@@ -238,6 +240,21 @@ public sealed partial class TurnDirector
         return sb.ToString();
     }
 
+    /// <summary>
+    /// The adventure's own objects that are within reach but not found yet. Without their ids the DM hands over a second
+    /// object made up from the clue's words ("an oilcloth packet") while the real one stays where the bible put it.
+    /// </summary>
+    private string UnfoundObjects(HashSet<string> supplied)
+    {
+        var sb = new StringBuilder();
+        foreach (var (item, holder) in EffectOps.UnfoundHere(_g))
+        {
+            supplied.Add(item.Id);
+            sb.Append($"- {item.Name} [{item.Id}] — {(holder == State.CurrentLocationId ? "hidden in this place (from_id \"scene\")" : $"on {Story.Register.NameOf(holder)} (from_id \"{holder}\")")}\n");
+        }
+        return sb.ToString();
+    }
+
     private string PartyState(HashSet<string> supplied)
     {
         var rules = Packs.Rules;
@@ -345,6 +362,7 @@ public sealed partial class TurnDirector
             _ => playerText is null ? ContextTask.NarrateOutcome : ContextTask.AdjudicateAction,
         };
         var note = _g.Drama.BuildNote(Story, interjection);
+        packet.PayOffId = note.PayOffId;
         var request = new ContextRequest { Task = contextTask, PlayerUtterance = playerText, DirectorNote = note };
         if (addresseeId is not null) request.ExtraSeedIds.Add(addresseeId);
         if (State.ConversationWith is { } talking && talking != addresseeId) request.ExtraSeedIds.Add(talking);
@@ -364,6 +382,8 @@ public sealed partial class TurnDirector
         // Shown when the talk is about counting; otherwise it is only more to weigh (the check on stated figures runs regardless).
         if (!combat && Figures.AsksForCount(playerText) && FigureLedger() is { Length: > 0 } figures) sb.Append(figures).Append('\n');
         if (objects.Length > 0) sb.Append("# Story objects on record (each exists once, where the record says; one cannot be found again or turn up elsewhere)\n").Append(objects).Append('\n');
+        if (!combat && !lean && UnfoundObjects(supplied) is { Length: > 0 } unfound)
+            sb.Append("# Adventure objects here that the party has not found (DM-only: do not name them before they turn up; when one does, move it with give_item and this item_id, never as a new item)\n").Append(unfound).Append('\n');
         if (combat) sb.Append("# Combat\n").Append(CombatCard()).Append("\n\n");
         var (nuisance, deadly, _, _) = Packs.Policy.ImprovisedDamage(_g.PartyLevel);
         sb.Append($"# Table\nTime: {WorldTime.Format(State.WorldMinutes)}. Party level {_g.PartyLevel}: improvised damage is {nuisance} for a setback, at most {deadly} for something deadly.\n");

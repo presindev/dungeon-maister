@@ -287,6 +287,14 @@ public sealed partial class TurnDirector
 
     private const string MinorSchema = """{"type":"object","properties":{"speech":{"type":"string"},"narration":{"type":"string"},"needs_dm":{"type":"boolean"}},"required":["speech","narration","needs_dm"],"additionalProperties":false}""";
 
+    private static readonly System.Text.RegularExpressions.Regex SetsOff = new(
+        @"\b(?:I['’]ll|I\s+will|I['’]m|I\s+am|I|let['’]s|we['’]ll)\s+(?:just\s+|then\s+)?(?:go(?:ing)?|walk(?:ing)?|head(?:ing)?|leav(?:e|ing)|cross(?:ing)?|follow(?:ing)?|set(?:ting)?\s+off)\b|\b(?:me\s+voy|voy\s+(?:a|al|hacia|por)|vamos|salgo|cruzo|camino\s+hacia|sigo\s+a)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>True when the text names a person of the story who is not in this scene.</summary>
+    private bool NamesSomeoneAbsent(string text) => Story.Register.Seed(text).Hits.Any(h => h.Match == "alias"
+        && Story.Register.Get(h.EntityId) is { Kind: EntityKinds.Npc } && !Story.Scene.Present.Contains(h.EntityId) && !_g.IsPartyMember(h.EntityId));
+
     /// <summary>
     /// Small talk with a minor NPC (not a bible character, not a companion) on the cheap <c>npc_minor</c> role, with
     /// only that NPC's own knowledge in the prompt. Anything consequential — or any doubt — goes to the full DM turn.
@@ -301,6 +309,8 @@ public sealed partial class TurnDirector
         if (!npc.CreatureType.Equals("humanoid", StringComparison.OrdinalIgnoreCase)) return false;
         if (text.Length > 240 || IntentGuess.Guess(text).Count > 0) return false;
         if (!Story.Scene.Present.Contains(npcId)) return false;
+        // Where someone else is, and going there, are the DM's to answer: this character's model has no record of either.
+        if (SetsOff.IsMatch(text) || NamesSomeoneAbsent(text)) return false;
 
         var view = NpcView.For(Story, npcId);
         var sb = new StringBuilder();
@@ -328,7 +338,7 @@ public sealed partial class TurnDirector
         if (root.TryGetProperty("needs_dm", out var nd) && nd.ValueKind == JsonValueKind.True) return false;
         string speech = root.TryGetProperty("speech", out var sp) ? (sp.GetString() ?? "").Trim() : "";
         string narration = root.TryGetProperty("narration", out var na) ? (na.GetString() ?? "").Trim() : "";
-        if (speech.Length == 0) return false;
+        if (speech.Length == 0 || NamesSomeoneAbsent(speech) || NamesSomeoneAbsent(narration)) return false;
 
         var plan = new TurnPlan { Narration = narration, Speech = { new SpokenLine { SpeakerId = npcId, Text = speech } } };
         plan.Interpretation.Acts.Add(new PlanAct { Kind = "say", ActorId = State.PlayerId, Goal = "talk", TargetIds = { npcId } });

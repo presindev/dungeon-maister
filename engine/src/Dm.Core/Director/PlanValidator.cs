@@ -33,6 +33,7 @@ public static class PlanValidator
 {
     private static readonly Regex Token = new(@"\{(new:[a-z0-9_]+)(\.short)?\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex StoryId = new(@"^(?:npc|pc|loc|item|fac|thr|prm|sec|clk|f|ev|utt|scn|tru|clue|end|sum):[A-Za-z0-9_\-]+$", RegexOptions.Compiled);
+    private static readonly Regex SpanishContraction = new(@"(?<![\p{L}])([Dd]e|[Aa]) el (?=\p{Ll})", RegexOptions.Compiled);
     private static readonly Regex AnyBrace = new(@"\{[^{}]{0,40}\}", RegexOptions.Compiled);
     private static readonly Regex InventedNumber = new(
         @"\b(?:DC|CD)\s*\d+|\b\d+\s*(?:points?\s+of\s+(?:\w+\s+)?damage|(?:\w+\s+)?damage\b|hit\s+points?|HP\b|puntos?\s+de\s+(?:daño|golpe|vida)|de\s+daño)|\b(?:roll(?:s|ed)?|saca(?:s|n)?|tira(?:s|n)?)\s+(?:a|an|un)\s+\d+",
@@ -173,12 +174,12 @@ public static class PlanValidator
                         proposals.Add(new Proposal
                         {
                             Kind = ProposalKinds.IntroduceEntity, EntityId = e.NewId, Name = e.Name, ShortName = shortName, EntityKind = EntityKinds.Npc,
-                            OneLine = !string.IsNullOrWhiteSpace(e.OneLine) ? e.OneLine : !string.IsNullOrWhiteSpace(e.Role) ? e.Role : def?.Name.ToLowerInvariant() ?? "a newcomer",
+                            OneLine = !string.IsNullOrWhiteSpace(e.OneLine) ? e.OneLine : !string.IsNullOrWhiteSpace(e.Role) ? e.Role : def is not null ? g.Packs.MonsterName(def.Id, g.Lang).ToLowerInvariant() : "a newcomer",
                             Role = e.Role, Culture = e.Culture, StatBlockRef = e.StatBlock,
                         });
                 }
                 else if (known2)
-                    names[e.NewId!] = ("the " + def!.Name.ToLowerInvariant(), "the " + def.Name.ToLowerInvariant());
+                    names[e.NewId!] = (g.Packs.MonsterNameWithArticle(def!.Id, g.Lang), g.Packs.MonsterNameWithArticle(def.Id, g.Lang));
             }
         }
 
@@ -188,7 +189,9 @@ public static class PlanValidator
         string Sub(string? text)
         {
             if (string.IsNullOrEmpty(text) || text.IndexOf('{') < 0) return text ?? "";
-            return Token.Replace(text, m => names.TryGetValue(m.Groups[1].Value.ToLowerInvariant(), out var n) ? (m.Groups[2].Success ? n.Short : n.Full) : m.Value);
+            string put = Token.Replace(text, m => names.TryGetValue(m.Groups[1].Value.ToLowerInvariant(), out var n) ? (m.Groups[2].Success ? n.Short : n.Full) : m.Value);
+            // "de" + "el lobo" is one word in Spanish.
+            return g.Lang == "es" ? SpanishContraction.Replace(put, m => m.Groups[1].Value + "l ") : put;
         }
         void SubBranch(OutcomeBranch b)
         {
@@ -216,7 +219,7 @@ public static class PlanValidator
         foreach (var (_, b) in plan.Branches()) SubBranch(b);
     }
 
-    public static PlanProblems Validate(GameSession g, TurnPlan plan, IReadOnlySet<string> suppliedIds, bool combat, bool dmInitiated, string? speakerOnly = null, Func<string, bool>? ordinaryWord = null)
+    public static PlanProblems Validate(GameSession g, TurnPlan plan, IReadOnlySet<string> suppliedIds, bool combat, bool dmInitiated, string? speakerOnly = null, Func<string, bool>? ordinaryWord = null, string? playerText = null)
     {
         var problems = new PlanProblems();
         var state = g.State;
@@ -279,7 +282,9 @@ public static class PlanValidator
             bool onlyAsk = kinds.All(k => k is "ask_dm" or "ask_npc" or "hypothetical" or "meta");
             if (onlyAsk && plan.Resolution == "check")
                 problems.Add("QUESTION_ACTED", "The player only asked or wondered; nothing was attempted. Answer the question (resolution none); do not roll a check or change the world.");
-            if (onlyAsk && plan.Effects.Any(e => e.Type is not ("advance_time")))
+            // Someone stepping up to answer, or a voice from the next bunk, is the world answering, not the player acting.
+            bool Answering(DmEffect e) => e.Type is "advance_time" || (e.Type is "spawn_creature" or "move_creature" && kinds.Contains("ask_npc") && !e.TargetIds.Any(g.IsPartyMember));
+            if (onlyAsk && !plan.Effects.All(Answering))
                 problems.Add("QUESTION_ACTED", "The player only asked or wondered. A question is not an action: remove the effects and just answer.");
             if (kinds.Contains("offer"))
                 foreach (var e in plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)))
@@ -378,7 +383,8 @@ public static class PlanValidator
             var vctx = new ValidationContext
             {
                 State = story, SuppliedIds = suppliedIds, EventId = g.NewEventId(), SpeakerNpcId = speakerOnly, BanList = g.Packs.Names.BanList,
-                AllowDmOnlyFacts = speakerOnly is null,
+                AllowDmOnlyFacts = speakerOnly is null, PlayerText = playerText, PlayerId = state.PlayerId,
+                ArrivingIds = Arriving(state, plan, label),
             };
             var result = CanonValidator.Validate(response, vctx);
             // Someone the plan itself walks up to the party may speak on arrival.
@@ -452,6 +458,7 @@ public static class PlanValidator
     private static readonly HashSet<string> Exclamations = new(StringComparer.Ordinal)
     {
         "god", "gods", "lord", "lady", "sir", "madam", "miss", "mister", "master", "mistress", "dios", "señor", "señora", "don", "doña",
+        "dumpling", "duckling", "pudding", "child", "cousin", "darling", "dear", "love", "sweetheart", "lad", "lass", "cariño", "cielo", "niña", "niño", "hija", "hijo", "guapa", "guapo",
         "easy", "medium", "hard", "strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
         "fuerza", "destreza", "constitución", "inteligencia", "sabiduría", "carisma", "fácil", "media", "difícil",
     };
@@ -501,6 +508,12 @@ public static class PlanValidator
         }
         foreach (var (name, b) in plan.Branches()) yield return ($"check.{name}:", Compose(plan, b));
     }
+
+    /// <summary>Ids of the people whom the plan (its top level and the branch the label names) walks up to the party.</summary>
+    internal static List<string> Arriving(CampaignState state, TurnPlan plan, string label) =>
+        plan.Effects.Concat(plan.Branches().Where(b => label.Contains(b.Name)).SelectMany(b => b.Branch.Effects))
+            .Where(e => e.Type == "move_creature" && (e.Where ?? "").StartsWith("near:", StringComparison.Ordinal)).SelectMany(e => e.TargetIds)
+            .Where(id => state.Creatures.TryGetValue(id, out var c) && c.LocationId == state.CurrentLocationId && !c.IsDown).Distinct().ToList();
 
     /// <summary>What the story layer sees for one path: narration, lines and proposals of the top level plus the branch taken.</summary>
     public static DmResponse Compose(TurnPlan plan, OutcomeBranch? branch)

@@ -193,6 +193,27 @@ by a keyword intent guess, the rulings ledger, the last `dm_notes`, and the play
     `Figures` (finds counts in English and Spanish prose), `TurnPacket.PlayerText`, and a "Figures on record" section
     in every non-combat prompt.
   - A portent the DM has shown becomes a loose end on its ledger (`GameSession.RecordPortentShown`, internal).
+- Fourth pass, all additive:
+  - `SessionOptions.SpeculativeRuling` (on by default; needs `EarlyRoute` and `ParallelLeadIn`): when the keyword router
+    is unsure and the line does not end on a question (`TurnDirector.EndsOnQuestion`), the ruling call starts together
+    with the lean call and is cancelled if the lean call answers "talk". Cost: a cancelled call on some talk turns.
+  - A clock takes at most one step at the DM's own request in four world hours (`TurnDirector.ClockRestMinutes`);
+    a further request is dropped without a repair. Steps the engine makes itself and the defeat beat are not limited.
+  - `PROMISE_NOT_GIVEN`: a promise recorded as the protagonist's must quote the player's own words
+    (`ValidationContext.PlayerText`, `.PlayerId`).
+  - `ITEM_DUPLICATE` also when a "new" story object is one the adventure already has here, still unfound, as its clues
+    describe it. The ruling prompt lists such objects under "Adventure objects here that the party has not found"
+    (DM-only).
+  - A person who only steps up to answer a question (`move_creature` or `spawn_creature` with an `ask_npc` act) no longer
+    counts as `QUESTION_ACTED`, and a clue anchored on someone the same plan brings to the party can be used at once
+    (`ValidationContext.ArrivingIds`).
+  - Spanish creature names: `GamePacks.SpanishNames` (rulepack `i18n/es.json`, loaded once; missing file = English),
+    `MonsterName(statBlock, language)`, `MonsterNameWithArticle(…)`, `StoryVocabulary(language)`. An unnamed creature is
+    "Rata gigante" in a Spanish campaign; ids, English campaigns and creatures already in a save are unchanged.
+  - The `npc_minor` path is skipped when the line names someone who is not here or sets off somewhere, and its answer is
+    dropped when it names someone absent.
+  - `StoryThread.AskedTurn`, `DirectorNote.PayOffId`, `TurnPacket.PayOffId`, `DramaManager.LooseEndRestTurns`: the
+    `pay_off` beat asks for one loose end once, then leaves it alone for six turns.
 - `DM_LLM_TRACE=<dir>` writes every Claude CLI call (system, stdin, schema, timed stream) for latency work.
 
 In combat the same loop runs with the `combat_turn` contract: free text becomes one improvised action with a cost
@@ -219,6 +240,8 @@ present and are really held.
 | `DC_OFF_LADDER`, `SKILL_UNKNOWN`, `STAKES_MISSING`, `BRANCH_MISSING`, `ADVANTAGE_NO_BASIS` | Check discipline. |
 | `CREATURE_UNKNOWN / ABSENT / NOT_VISIBLE`, `ITEM_NOT_HELD`, `COINS_NOT_HELD`, `STAT_BLOCK_UNKNOWN`, `EFFECT_OUT_OF_BOUNDS`, `ATTITUDE_STEP` | Effects that do not match the world. |
 | `NAME_UNKNOWN`, `NAME_NOT_MINTED`, `SPEAKER_NOT_PRESENT`, `KNOWLEDGE_BOUNDARY` | From the canon validator: invented proper nouns, absent speakers, an NPC saying what they cannot know. |
+| `PROMISE_NOT_GIVEN` | A promise in the protagonist's name without the player's own words behind it. |
+| `FIGURE_NOT_ON_RECORD`, `TRAVEL_ELSEWHERE` | A count the record does not hold; a journey to another place than the player named. |
 | `ACTION_USED`, `COST_MISSING` | Combat economy. |
 | `SCHEMA`, `JSON_INVALID`, `MODEL_UNAVAILABLE` | Transport. |
 
@@ -293,12 +316,13 @@ Clock portents from the director's note (the ramps being taken up plank by plank
 ### Known weaknesses
 
 - **Latency of rulings.** A check the keyword router recognises reaches the dice in about 10 s (stakes readable at
-  7 s); one the router misses goes through the lean call first and takes 13–14 s, and a repair adds a whole call.
+  7 s); one the router misses took 13–20 s (n = 4) and 11.1 s in the one roll measured since the ruling starts
+  together with the lean call; if the line ends on a question it still waits. A repair adds a whole call.
   The ruling call's median fell from 10–12 s to 7–8 s when the task stopped asking the model to run a checklist
   first. Opus low was measured against Sonnet low on identical prompts and was slower; routing stays on Sonnet.
 - **Fast paths barely exercised.** The `dm_fast` combat flavour line ran live once (1.5 s), after a bug that kept its
   first-blood trigger from ever firing was fixed. The `npc_minor` path needs a conversation with a named minor NPC who
-  is not a bible character. The ending beat has never run live.
+  is not a bible character.
 - **Name detection is a heuristic.** An invented name that is also an ordinary word ("Rose", "Miller") would now pass.
   Names for animals and nicknames are refused, which costs a repair.
 - **Long play** was measured with simulated players (`dm simulate`, `dm audit`; `docs/research/dm-latency.md`
@@ -306,9 +330,9 @@ Clock portents from the director's note (the ramps being taken up plank by plank
   reproduces the prompt exactly. A model judge scores coherence 2–3 of 5 and variety 2–3 of 5, and the second pass
   did not move those scores beyond what two sessions can show (one up, one down). Its fixes for what the last judges
   named (lead-ins that all freeze a hand, a roll's consequence forgotten a few turns on, set-ups never recorded) have
-  tests but no judge read yet. Known and not fixed: clock portents are shown and then left; speech can be shown after
-  the arrival narration of the same plan; an NPC can do the adventure's arithmetic wrongly; four of the six personas
-  have never been played; no session reached an ending.
+  tests but no judge read yet. A later session (section 11) scored 3/3/3/4/3, no better. Known and not fixed: speech can be shown after the arrival
+  narration of the same plan; an NPC can do the adventure's arithmetic wrongly; the forgetful and wanderer personas have
+  never been played. Three sessions reached an ending with an epilogue; no level-up has been seen in play.
 - **Combat prose is plain.** Routine blows come from templates, and spell attacks read the same as weapon attacks.
 - **Stakes sometimes name the mechanics** ("It's a medium Athletics check") although the client already shows the
   check label. The charter was tightened after the last run; not re-measured.

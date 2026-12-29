@@ -29,6 +29,11 @@ public sealed class SessionOptions
     public bool CheckFigures { get; set; } = true;
     /// <summary>Start the ruling call as soon as the lean call's first field says "ruling", beside the lead-in still being written.</summary>
     public bool EarlyRoute { get; set; } = true;
+    /// <summary>
+    /// When the player's words do not end on a question, start the ruling together with the lean call and drop it the
+    /// moment the lean call answers "talk". Costs a cancelled call on some talk turns; needs <see cref="EarlyRoute"/>.
+    /// </summary>
+    public bool SpeculativeRuling { get; set; } = true;
     public int MaxRepairs { get; set; } = 2;
     /// <summary>
     /// Answer plain talk, questions and looking around with one lean call (<c>dm_lean</c>), and let the same call write

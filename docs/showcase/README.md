@@ -47,5 +47,8 @@ off a list, the nickname "Dumpling").
   denies a fact it narrated thirty turns earlier: the finding that led to the memory fixes).
 - `session-long-b.md` — 44 turns, a simulated bully with a recruited companion: checks with stakes, a companion who
   objects, two clocks advancing; its audit is appended.
+- `session-long-c.md` — 32 turns, the negotiator again after the later fixes (cut short of the 40 planned); its audit is
+  appended. Scores 3/3/3/4/3, no better than A. No dice were rolled and no secret came out; two of the five major
+  findings were fixed afterwards, two are open (a deadline and a thread that nobody mentions again), one was wrong.
 
 The players of the long sessions are a model playing a persona (`evals/sim/`), not people.

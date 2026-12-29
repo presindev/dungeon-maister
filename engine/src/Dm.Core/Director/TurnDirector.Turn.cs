@@ -380,12 +380,13 @@ public sealed partial class TurnDirector
                 {
                     PlanValidator.Normalise(plan);
                     LedgerToProposals(plan);
+                    if (extraCheck is null) HoldClocks(plan);
                     if (leadIn is { Length: > 0 }) plan.LeadIn = leadIn;
                     PlanValidator.MintAndSubstitute(_g, plan, minted);
                     var ordinary = OrdinaryWords(new[] { packet.User },
                         plan.Branches().SelectMany(b => b.Branch.Speech.Select(l => l.Text ?? "").Append(b.Branch.Narration).Append(b.Branch.Consequence))
                             .Concat(plan.Speech.Select(l => l.Text ?? "")).Append(plan.Narration).Append(plan.LeadIn).Append(plan.Check?.Stakes ?? "").Append(plan.Question ?? ""));
-                    problems = PlanValidator.Validate(_g, plan, packet.SuppliedIds, packet.Combat, dmInitiated, ordinaryWord: ordinary);
+                    problems = PlanValidator.Validate(_g, plan, packet.SuppliedIds, packet.Combat, dmInitiated, ordinaryWord: ordinary, playerText: packet.PlayerText);
                     if (_g.Options.CheckFigures && !packet.Combat) PlanValidator.FigureProblems(plan, FiguresOnRecord(packet), problems, FigureLedger());
                     if (!packet.Combat) TravelProblems(plan, packet.PlayerText, problems);
                     if (packet.Combat) CombatCostProblems(plan, problems);
@@ -576,7 +577,8 @@ public sealed partial class TurnDirector
         // Story first (introductions give real ids), then engine effects.
         var response = PlanValidator.Compose(plan, branch);
         string ev = _g.NewEventId();
-        var vctx = new ValidationContext { State = Story, SuppliedIds = packet.SuppliedIds, EventId = ev, BanList = Packs.Names.BanList };
+        var vctx = new ValidationContext { State = Story, SuppliedIds = packet.SuppliedIds, EventId = ev, BanList = Packs.Names.BanList, PlayerText = playerText ?? toldText, PlayerId = State.PlayerId,
+            ArrivingIds = PlanValidator.Arriving(State, plan, plan.Branches().Where(b => b.Branch == branch).Select(b => b.Name).FirstOrDefault() ?? "") };
         var validation = CanonValidator.Validate(response, vctx);
         var applied = CanonWriter.Apply(response, validation, vctx);
         foreach (var tick in applied.ClockTicks) EmitClockTick(tick);
@@ -626,6 +628,7 @@ public sealed partial class TurnDirector
         }
         bool acted = plan.Interpretation.Acts.Any(a => a.Kind is "attempt" or "say" or "ask_npc" or "offer");
         if (!acted && playerText is not null) _g.Drama.Observe(Story, DramaSignal.Of(SignalKind.PlayerIdle));
+        if (Story.Trackers.Thread(packet.PayOffId) is { } asked) asked.AskedTurn = Story.Drama.Turn;
         _g.Drama.EndTurn(Story);
 
         if (plan.Resolution == "ask_player" && plan.Question.Length > 0)

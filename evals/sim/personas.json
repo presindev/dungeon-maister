@@ -72,6 +72,32 @@
         { "at": 15, "command": "/wait day" },
         { "at": 16, "hint": "If the story is closing, say your last word to the person who mattered most." }
       ] },
+    { "id": "truths", "note": "A fresh wow-001 campaign that goes looking for three of the adventure's secrets, so that milestones add up to a level, then presses for the attested ending (or waits a clock full). Exercises reveal_secret, milestones, a level-up, travel by name and an ending with an epilogue.",
+      "steps": [
+        { "at": 1, "line": "I walk to the great hold." },
+        { "at": 2, "line": "While the others eat, I go to the galley flour bin, put my arm in to the shoulder and feel along the bottom for anything that is not flour." },
+        { "at": 3, "hint": "If you hold a packet or a letter, open it and read every word of it. Otherwise get your hands on whatever is in that flour bin." },
+        { "at": 4, "line": "I open the packet from the flour bin and read the letter inside, every word, and the name it is made out to." },
+        { "at": 5, "hint": "Refuse Barta Tallyman's food, stay, and ask her straight out about what the letter says: did she open the lock paddle herself and let someone else take the blame?" },
+        { "at": 6, "line": "I go to the sail locker, pull the folded sails aside and look behind them for a false wall." },
+        { "at": 7, "hint": "Get past whatever hides the space behind the sails, gently, and speak kindly to whoever is there." },
+        { "at": 8, "line": "I go back to the moorings." },
+        { "at": 9, "hint": "Give Loreva Saleny or show her the letter you found; ask her to release Krorgada Stokkun from the old silence." },
+        { "at": 10, "hint": "Show Krorgada Stokkun the letter. Tell her quietly that it clears the pilot, that you know she is that pilot and Barta's twin, and ask her to say so." },
+        { "at": 12, "hint": "Ask Krorgada, now, to stand before Grag Vorkad with the roll and attest her crew for the count." },
+        { "at": 14, "command": "/wait day" },
+        { "at": 15, "command": "/wait day" },
+        { "at": 16, "command": "/wait day" },
+        { "at": 17, "command": "/wait day" }
+      ] },
+    { "id": "truths-end", "note": "Run on a campaign that has played `truths` for 13 turns: the third secret, the level it brings, then days until a clock fills and the DM closes the story.",
+      "steps": [
+        { "at": 1, "line": "I give Grag Vorkad a nod and walk along the towpath to the sledges, to Krorgada Stokkun." },
+        { "at": 2, "line": "Krorgada, quietly: Barta told me to my face that she wound that paddle herself, for her sister's barge, and let the pilot carry it. You are that sister and that pilot. The blame was never yours. Will you say it to me?" },
+        { "at": 3, "hint": "Whatever she answered, be kind and stay on it: what does she want done with the truth, and will she stand up alive before Grag and the roll?" },
+        { "at": 4, "hint": "Accept her answer. Say one true thing to her about what you will do next." },
+        { "at": 5, "command": "/wait day" }, { "at": 6, "command": "/wait day" }, { "at": 7, "command": "/wait day" }, { "at": 8, "command": "/wait day" }, { "at": 9, "command": "/wait day" }
+      ] },
     { "id": "verify", "note": "Short check after fixes, run on a campaign already played: recall of a promise, a physical attempt, a confirmed attack and the fight, travel with someone in tow.",
       "steps": [
         { "at": 1, "line": "What did I promise to bring back, and to whom?" },

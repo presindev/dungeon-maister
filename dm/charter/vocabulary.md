@@ -75,11 +75,13 @@ Combat and rewards:
   claim, with `holder` for anything but truth); `visibility` (party | dm_only | known_by + `knowers`). Party-visible facts
   need `quote`. DM-only facts need `basis` (fact ids). To change a functional fact set `supersedes`.
 - `reveal_secret` — `secret_id`, `quote`. `plant_clue` — `clue_id` (or `secret_id` for an improvised clue), `quote`.
-- `make_promise` — `by`, `to`, `terms`, `due_world_minutes` or `due_condition`. `resolve_promise` — `promise_id`,
+- `make_promise` — `by`, `to`, `terms`, `due_world_minutes` or `due_condition`. By the protagonist only when the player
+  commits in this turn's input: `quote` those words. What others demand of the protagonist is not a promise. `resolve_promise` — `promise_id`,
   `outcome` (kept | broken | released), `reason`.
 - `open_thread` — `title`, `thread_type`, `stakes`. `advance_thread` / `close_thread` — `thread_id`, `reason` (+
   `resolved` true/false to close).
-- `request_clock_tick` — `clock_id`, `delta` (+1 or −1), `why`.
+- `request_clock_tick` — `clock_id`, `delta` (+1 or −1), `why`: for something in play that really hurried or hindered that
+  front. Showing a portent is not a reason; days move clocks by themselves, at most one request in four hours counts.
 - `adjust_attitude` — `npc_id`, `delta` (+1 or −1 step), `why`. `adjust_relationship` — `npc_id`, `axis` (trust |
   affection | respect | fear), `delta`, `why`.
 - `npc_learns` — `npc_id`, `fact_id`, `why` (how they learned it).

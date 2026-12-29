@@ -36,7 +36,7 @@ public static class ProperNouns
         "inside","outside","somewhere","someone","something","nothing","nobody","everyone","everything","nearby","meanwhile","suddenly","finally",
         "slowly","quietly","only","even","both","neither","either","each","every","most","many","few","several","another","other","such","whatever",
         "please","thank","thanks","well","oh","ah","yes","no","not","never","always","already","again","though","although","because","since","until",
-        "unless","however","instead","together","alone","tonight","today","tomorrow","yesterday","first","second","third","last","next","three","four",
+        "unless","whether","whoever","wherever","however","instead","together","alone","tonight","today","tomorrow","yesterday","first","second","third","last","next","three","four",
         "five","six","seven","eight","nine","ten","sir","madam","listen","look","come","go","wait","tell","show","give","take","let","stop","hold",
         "entonces","ahora","aqui","alli","luego","despues","antes","quizas","tal","detras","dentro","fuera","alguien","algo","nada","nadie","todos",
         "mientras","finalmente","lentamente","solo","tambien","nunca","siempre","aunque","porque","hasta","sin","hoy","manana","ayer","primero",

@@ -28,6 +28,11 @@ public sealed class ValidationContext
     /// <summary>False for tasks whose contract forbids DM-only facts (npc_reply, combat_narration, summarise_scene).</summary>
     public bool AllowDmOnlyFacts { get; set; } = true;
     public BanList? BanList { get; set; }
+    /// <summary>What the player typed this turn, and who plays: a promise by that character needs the player's own words. Null on a beat.</summary>
+    public string? PlayerText { get; set; }
+    public string? PlayerId { get; set; }
+    /// <summary>People the same response brings to the party: a clue they carry is here as soon as they are.</summary>
+    public IReadOnlyCollection<string> ArrivingIds { get; set; } = Array.Empty<string>();
     public CanonLimits Limits { get; set; } = new();
 }
 
@@ -251,7 +256,7 @@ public static class CanonValidator
                     string secretId = clue?.Reveals ?? p.SecretId!;
                     if (!Cite(secretId, i, "Secret")) break;
                     if (clue is not null && s.CluesUsed.Contains(clue.Id)) { Reject("CLUE_ALREADY_USED", i, $"Clue '{clue.Id}' was already delivered.", "Pick a remaining clue or improvise one with secret_id."); break; }
-                    if (clue is { Floating: false } && !clue.Anchors.Contains(s.Scene.LocationId) && !clue.Anchors.Any(s.Scene.Present.Contains))
+                    if (clue is { Floating: false } && !clue.Anchors.Contains(s.Scene.LocationId) && !clue.Anchors.Any(s.Scene.Present.Contains) && !clue.Anchors.Any(ctx.ArrivingIds.Contains))
                     { Reject("CLUE_NOT_HERE", i, $"Clue '{clue.Id}' is anchored at {string.Join(", ", clue.Anchors)}, not in this scene.", "Use a floating clue here, or wait until the party reaches its anchor."); break; }
                     if (string.IsNullOrWhiteSpace(p.Quote)) Reject("QUOTE_MISSING", i, "plant_clue needs the verbatim passage where the party perceives the clue.", "Quote your narration.");
                     else if (!delivered.Contains(TextNorm.Squash(p.Quote), StringComparison.Ordinal))
@@ -270,7 +275,14 @@ public static class CanonValidator
                         Reject("PROMISE_NO_DUE", i, "The promise has no due time or condition.", "Give due_world_minutes or a due_condition (e.g. 'when the ferry is repaired') so the engine can bring it back.");
                     if (p.DueWorldMinutes is long due && due < s.Scene.WorldMinutes)
                         Reject("PROMISE_DUE_PAST", i, $"The promise is due at {WorldTime.Format(due)}, which is already past ({WorldTime.Format(s.Scene.WorldMinutes)}).", "Give a future time.");
-                    if (!string.IsNullOrWhiteSpace(p.Quote) && !delivered.Contains(TextNorm.Squash(p.Quote), StringComparison.Ordinal))
+                    if (ctx.PlayerText is { Length: > 0 } said && ctx.PlayerId is not null && p.By == ctx.PlayerId)
+                    {
+                        // The protagonist is bound only by what the player said: a demand made of them is not their word.
+                        if (string.IsNullOrWhiteSpace(p.Quote) || !TextNorm.Squash(said).Contains(TextNorm.Squash(p.Quote).Trim('"', '.', ' '), StringComparison.OrdinalIgnoreCase))
+                            Reject("PROMISE_NOT_GIVEN", i, "A promise by the protagonist needs `quote`: the player's own words, copied from this turn's input, in which they commit themselves.",
+                                "Copy those words. If the player did not commit (a demand, a condition or an offer made to them), drop the proposal: what others ask of the protagonist is not a promise.", p.By!);
+                    }
+                    else if (!string.IsNullOrWhiteSpace(p.Quote) && !delivered.Contains(TextNorm.Squash(p.Quote), StringComparison.Ordinal))
                         Reject("QUOTE_NOT_VERBATIM", i, $"The promise quote \"{Clip(p.Quote!)}\" does not appear verbatim in your response.", "Copy the words in which the promise was made, or omit the quote if the player made it.");
                     break;
                 }

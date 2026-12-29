@@ -502,9 +502,9 @@ public sealed class DramaManager
             note.BeatDue = "promise_due";
             note.Note = "A promise has come due. Someone keeps it, breaks it, or asks after it — now.";
         }
-        else if (d.Phase != TensionPhase.Peak && PayOffDue(note))
+        else if (d.Phase != TensionPhase.Peak && PayOffDue(s, note) is { } due)
         {
-            var due = note.LooseEnds[0];
+            note.PayOffId = due.Id;
             note.BeatDue = "pay_off";
             note.Note = $"A loose end is owed: {due.Title} [{due.Id}]. Bring it back now — let it turn out to matter, or lay it to rest in plain sight — and record it with advance_thread or close_thread. Open nothing new.";
         }
@@ -550,8 +550,14 @@ public sealed class DramaManager
     /// <summary>A loose end is due when three or more are open, or the oldest has waited this long.</summary>
     public const int LooseEndDueAfterTurns = 7;
 
-    private static bool PayOffDue(DirectorNote note) =>
-        note.LooseEnds.Count > 0 && (note.LooseEnds.Count >= 3 || note.LooseEnds[0].AgeTurns >= LooseEndDueAfterTurns);
+    /// <summary>A loose end asked for and brought back without an end is left alone this long: asked for every turn, it becomes a refrain.</summary>
+    public const int LooseEndRestTurns = 6;
+
+    private static LooseEndNote? PayOffDue(StoryState s, DirectorNote note)
+    {
+        if (note.LooseEnds.Count == 0 || (note.LooseEnds.Count < 3 && note.LooseEnds[0].AgeTurns < LooseEndDueAfterTurns)) return null;
+        return note.LooseEnds.FirstOrDefault(l => s.Trackers.Thread(l.Id) is { } t && (t.AskedTurn == 0 || s.Drama.Turn - t.AskedTurn >= LooseEndRestTurns));
+    }
 
     private sealed record TextureKind(string Id, string Hint, Func<NoteAllowances, TensionPhase, bool> Allowed);
 

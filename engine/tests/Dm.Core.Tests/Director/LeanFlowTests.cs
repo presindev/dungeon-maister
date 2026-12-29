@@ -231,6 +231,32 @@ public class LeanFlowTests
     }
 
     [Fact]
+    public async Task A_ruling_started_on_a_guess_is_dropped_when_the_answer_is_talk()
+    {
+        using var h = await StartLeanAsync(parallel: true);
+        var s = h.Session;
+        string pc = s.State.PlayerId;
+        h.Model.Delay = TimeSpan.FromMilliseconds(80);
+        h.Model.Handler = q => new ModelResponse { Text = q.Role == "dm_lean" ? Lean("talk", "The lamps hiss.") : LazyCheck(pc, 5, "high") };
+        int before = h.Model.Requests.Count;
+        const string said = "Fine weather for oxen, that is all I am saying.";
+        Assert.False(Dm.Core.Director.TurnDirector.LooksLikeAttempt(said));
+        var updates = await h.Text(said);
+        var r = Result(updates);
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Equal("talk", r.Path);
+        Assert.Empty(r.Rejections);
+        Assert.Contains(h.Model.Requests.Skip(before), q => q.Role == "dm_turn");
+        Assert.DoesNotContain(updates, u => u.Kind is TurnUpdateKind.StakesDraft or TurnUpdateKind.StakesOffered);
+        Assert.Null(s.State.Pending.Check);
+
+        // Words that end on a question wait for the lean call.
+        int asked = h.Model.Requests.Count;
+        Assert.True(Result(await h.Text("Fine weather. What do you make of it, friend?")).Ok);
+        Assert.Equal(asked + 1, h.Model.Requests.Count);
+    }
+
+    [Fact]
     public async Task An_obvious_attempt_runs_lead_in_and_ruling_side_by_side()
     {
         using var h = await StartLeanAsync(parallel: true);

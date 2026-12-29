@@ -22,7 +22,9 @@ dm audit sim-a --judge --db $DB --out audit.md
 - The scenarios in the file: `long-a` and `long-b` (the two 40-turn sessions every pass re-runs: a planted fact and
   its recall, travel, a rest, a recruit, a fight), `rolls` (twelve attempts in a row, for the time from the player's
   line to the dice), `verify` (nine turns on a played campaign) and `finale` (a fresh campaign pressed for its central
-  secret and then driven with `/wait day` until a clock fills and the DM closes the story).
+  secret and then driven with `/wait day` until a clock fills and the DM closes the story), `truths` (a fresh campaign
+  aimed at three secrets, then days of waiting) and `truths-end` (nine turns on a copy of a campaign that has played
+  `truths` for 13).
 - A `command` step can be any text-client command: `/rest long`, `/wait day`, `/wait 6` (hours), `/go <exit>`.
   The simulated player takes a level as soon as the sheet offers one (`/levelup`), and when the adventure ends the
   transcript closes with the ending summary (`/ending`: epilogue, fronts, what was left open).

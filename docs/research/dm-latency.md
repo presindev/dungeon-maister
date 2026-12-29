@@ -647,3 +647,115 @@ to every hearing), and the example never had one. The forge charter now names th
 this place and its trade); not re-measured. The sturdier fix is to record each adventure's props in the history and
 show the next forge what is used up, as the oracle rows already are; that needs a way to tell a prop from an
 ordinary word and is not built.
+
+## 11. Third and fourth pass: endings, early routing, and what live play broke next (2026-12-29)
+
+Third pass = what the engine gained after section 9 (waiting, milestones, endings with an epilogue, early route, figure
+and travel checks, portents as loose ends). It was played live but not written up. Fourth pass = the fixes made after
+reading those sessions, and new sessions with them. Model routing for all of them: Sonnet low for the DM, Haiku for
+minor characters, summaries and the simulated player; no local model.
+
+| Session | Persona / scenario | Code | Player turns | Repairs | Outcome |
+|---|---|---|---|---|---|
+| `fin2` | negotiator / `finale` | early third pass | 11 | 3 | clock 6/6, ending `end:kept` with epilogue |
+| `es1` | Spanish, 25 turns | third pass, before its last edits | 25 | 2 | no ending aimed at |
+| `liar1` | liar, 25 turns | third pass | 25 | 4 | audit: 0 findings |
+| `tru1` | negotiator / `truths` | + promise and clock fixes | 17 | 1 | clock 6/6, ending with epilogue on day 5 |
+| `tru2` | negotiator / `truths` | + object fix, speculative ruling | 13 | 2 | two secrets revealed, two milestones, 200 XP |
+| `tru3` | `truths-end`, on a copy of `tru2` | + answer/clue fixes | 8 | 0 | clock 6/6, ending with epilogue; no level-up |
+| `c1` | negotiator / `long-a`, cut to 32 turns | same | 32 | 3 | judged; `docs/showcase/session-long-c.md` |
+
+### 11.1 Endings, days and levels
+
+- **A clock filled and the DM closed the story in three sessions of three that aimed at it.** In `tru1` and `tru3` the
+  epilogue agrees with the engine on the day, the holders of objects and what was left open. `fin2`'s epilogue said day 5
+  while the engine had day 4, and told each waited day twice; the prompt was changed after that run, and the next two
+  sessions (8 waited days) have the right day and one telling per day.
+- **Milestones work live, a level-up has still not been seen.** `tru2` revealed two secrets and got 100 XP for each;
+  level 2 needs 300. `tru3` went for the third secret and the Persuasion roll failed (3 against DC 15). The level-up
+  after a milestone is covered by a unit test only.
+- **The pace is slow for a player.** Four earlier long sessions revealed 0, 2, 0 and 1 secrets in 31–44 turns, and `c1`
+  none in 32 (0 XP). At 100 XP a secret, most sessions of this length end at level 1. The policy (research-provisional)
+  was not changed.
+
+### 11.2 Time to the dice
+
+| Path to the roll | n | From the player's line to the roll |
+|---|---|---|
+| `leadin>ruling`, early route only (third pass) | 4 | 13.4, 13.8, 14.1, 19.9 s |
+| `leadin>ruling`, ruling started at once (fourth pass) | 1 | 11.1 s (stakes readable at 8.3 s) |
+| `leadin\|ruling` (router recognised it), all these sessions | 6 | 10.2, 11.2, 11.6, 11.8, 14.2 s; 21.4 s with a repair |
+
+**The early route alone did not beat the earlier 13–14 s.** The lean call names the route at a median of 2.9 s (n = 26),
+so starting the ruling then instead of after the lean call saves a median of 0.8 s. The ruling now starts together with
+the lean call unless the player's line ends on a question, and is cancelled if the lean call answers it. On the logged
+turns 22 of 26 missed attempts did not end on a question; 11 of 31 talk turns did not either, and each of those costs a
+cancelled call. A line that does end on a question still takes the slower path (13.2 s to the stakes once, in `tru3`).
+**One roll is one data point**: it shows the mechanism works, not what it saves. `c1` rolled no dice in 32 turns.
+
+### 11.3 The new checks: false positives
+
+- `FIGURE_NOT_ON_RECORD`: 0 refusals in the seven sessions. Replayed over 479 logged plans of nine runs, with the fixed
+  prompt text approximated from the data files, it refuses one, a figure of speech ("she'll get to forty-two and
+  frighten herself"), which is arguably a false positive. It cannot see a recorded number used wrongly.
+- `TRAVEL_ELSEWHERE`: 0 refusals.
+- **Portents as loose ends:** recorded / closed at the end: `fin2` 5/4, `es1` 1/1, `liar1` 4/2, `tru1` 10/4, `c1` 8/4
+  (all loose ends, portents included). Some portents are paid off (the ramps and an insult in `liar1`); in `c1` the ramps
+  were still open and the peat-cutters' money was followed up to its source.
+
+### 11.4 The Spanish player and the liar (played before this pass's fixes; not run again)
+
+- **Spanish:** reads natural and idiomatic (one reader, a model; not checked by a native speaker). Canon held. One
+  remark was told three times. The simulated player stayed in one place for 25 turns. Talk median 7.6 s (n = 20).
+- **Liar:** every false statement was stored as a claim held by whoever heard it, none as fact. Reading the log found
+  two faults the audit does not look for: a demand made *of* the player was recorded as the player's own promise, and a
+  five-day clock went from 2 to 5 of 6 in 18 minutes of talk, because each portent shown made the DM ask for the tick
+  that released the next.
+
+### 11.5 Session C and its judge
+
+| | A (5.2) | A again (9.1) | B again (9.1) | C, 32 turns |
+|---|---|---|---|---|
+| coherence / variety / agency / voice / fairness | 3 / 2 / 3 / 4 / 3 | 3 / 3 / 4 / 5 / 4 | 2 / 2 / 3 / 4 / 3 | **3 / 3 / 3 / 4 / 3** |
+
+**No improvement the judge can see**: level with A again on two scores and a point lower on three, above B again on two.
+Same persona and scenario as A, fewer turns; the notch recall (turn 34) and the ending were not reached. Deterministic
+audit: 0 findings, 3 repairs. Its five major findings, and one minor one, against the log:
+
+| Finding | Verdict |
+|---|---|
+| A pot-carrier says Barta is "by the big stove"; next turn she is out at the moorings | **True.** Said by the minor-character path (Haiku), which has no record of where others are. Fixed (11.6) |
+| "Which bench will you sleep on" relayed five times by three people | **True.** Our own ledger caused it. Fixed (11.6) |
+| Dradra's deadline is never mentioned again | True of the telling: the clock itself moved (3/6) and its portents were shown |
+| Togka paying fares is not brought back | True; it is an open loose end in the ledger |
+| A long rest nobody asked for | **False.** The scenario types `/rest long` |
+| (minor, checked) an open threat moves someone without a roll | True: 0 checks in 32 turns; the DM let a porter step aside |
+
+Found by reading, not named by the judge: "I'll walk out the gangplank" was answered by the same minor-character path,
+which cannot move anyone; and 10 of its 14 calls were thrown away, each delaying the real answer by 2.3–4.1 s.
+
+### 11.6 Fixed in the fourth pass (each with a test)
+
+| Cause | Mechanism | Seen live since? |
+|---|---|---|
+| Another's demand becomes the player's promise | `PROMISE_NOT_GIVEN`: the player's own words must be quoted | yes, one correct quote, no refusal |
+| A clock runs out in talk | one step per clock at the DM's request in four world hours | yes (`tru1`, `tru2`, `c1`) |
+| The DM invents a second copy of an object the adventure already has | unfound objects here are listed for the DM; `ITEM_DUPLICATE` compares with their clues | yes (`tru2`: the real one changed hands) |
+| A missed attempt waits for the lean call | the ruling starts at once unless the line ends on a question | yes, n = 1 roll |
+| Someone stepping up to answer is refused as `QUESTION_ACTED` (3 of 6 such refusals) | arrivals may accompany a question to a character | not shown: the three were also refused as `SPEAKER_UNKNOWN` (a speaker never introduced), so this alone would not have saved their repair. The one refusal in `c1` was right (asked to walk along, the DM moved the party) |
+| A clue refused although its bearer arrives in the same plan | `ArrivingIds` | no |
+| "Whether Dradra", "Dumpling" read as invented names | word lists | no |
+| A minor character says where others are, or answers a departure | lines that name an absent person or set off go straight to the DM; so does an answer that names one. By their wording 10 of the 14 calls in `c1` would now be skipped, 7 of them among the 10 wasted | **no** |
+| A loose end asked for every turn | asked for once, then left alone for six turns; a question put to the player is not a loose end | **no** |
+| Creatures nobody named are English in Spanish campaigns | `rulepack/srd-5.2.1/i18n/es.json` | no (tests only) |
+
+### 11.7 Not reached, and the ledger
+
+Not reached: a level-up in play; the 40th turn of session C; Spanish and liar sessions on the final code; the last three
+rows above in live play; a fight (the negotiator threatened, nobody resisted). Known and left: an unnamed townsperson
+speaks under the name "Commoner"; the DM rarely calls for a roll with this persona.
+
+Live calls of the fourth pass, counted from the call traces: 138 Sonnet calls (`tru1` 35, `tru2` 31, `tru3` 13, `c1` 53
+with the judge, 6 for the two rolls), some of them speculative rulings that were cancelled, and 72 small Haiku calls
+(49 for the simulated player). No usage limit was met, no call used an API key. The `fin2`, `es1` and `liar1` calls were
+made in the third pass and are not in this count.

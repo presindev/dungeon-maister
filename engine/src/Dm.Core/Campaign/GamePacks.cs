@@ -55,7 +55,42 @@ public sealed class GamePacks
         };
     }
 
-    /// <summary>Capitalised game words that are not names (species, classes, skills…), so the proper-noun check does not flag them.</summary>
+    /// <summary>Spanish display names by kind and rule id (rulepack i18n/es.json). Empty when the file is missing: everything stays English.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> SpanishNames { get; init; } = new Dictionary<string, IReadOnlyDictionary<string, string>>();
+
+    /// <summary>What a creature of this stat block is called when nobody has named it, in the campaign's language.</summary>
+    public string MonsterName(string statBlock, string language) =>
+        language == "es" && SpanishNames.TryGetValue("monsters", out var es) && es.TryGetValue(statBlock, out var name) ? name : Rules.Monster(statBlock).Name;
+
+    private static readonly HashSet<string> FeminineHeads = new(StringComparer.Ordinal) { "serpiente", "estirge" };
+    private static readonly HashSet<string> MasculineHeads = new(StringComparer.Ordinal) { "guardia", "espía", "centinela" };
+
+    /// <summary>The same with its definite article, for the middle of a sentence: "the giant rat", "la rata gigante".</summary>
+    public string MonsterNameWithArticle(string statBlock, string language)
+    {
+        string name = MonsterName(statBlock, language).ToLowerInvariant();
+        if (language != "es" || !SpanishNames.TryGetValue("monsters", out var es) || !es.ContainsKey(statBlock)) return "the " + name;
+        string head = name.Split(' ')[0];
+        bool feminine = FeminineHeads.Contains(head) || (head.EndsWith('a') && !MasculineHeads.Contains(head));
+        return (feminine ? "la " : "el ") + name;
+    }
+
+    private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> LoadNames(string path)
+    {
+        var kinds = new Dictionary<string, IReadOnlyDictionary<string, string>>();
+        if (!File.Exists(path)) return kinds;
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+        foreach (var kind in doc.RootElement.EnumerateObject().Where(k => k.Value.ValueKind == System.Text.Json.JsonValueKind.Object))
+            kinds[kind.Name] = kind.Value.EnumerateObject().Where(n => n.Value.ValueKind == System.Text.Json.JsonValueKind.String && n.Value.GetString() is { Length: > 0 })
+                .ToDictionary(n => n.Name, n => n.Value.GetString()!);
+        return kinds;
+    }
+
+    /// <summary>Capitalised game words that are not names (species, classes, skills…), so the proper-noun check does not flag them. A Spanish campaign also knows the Spanish creature names.</summary>
+    public IEnumerable<string> StoryVocabulary(string language) =>
+        language == "es" && SpanishNames.TryGetValue("monsters", out var es) ? StoryVocabulary().Concat(es.Values).Distinct().ToList() : StoryVocabulary();
+
+    /// <summary>The language-neutral part of <see cref="StoryVocabulary(string)"/>.</summary>
     public IEnumerable<string> StoryVocabulary() =>
         Rules.Species.Values.Select(s => s.Name).Concat(Rules.Classes.Values.Select(c => c.Name)).Concat(Rules.Skills.Values.Select(s => s.Name))
             .Concat(Rules.Monsters.Values.Select(m => m.Name)).Concat(new[] { "Dungeon Master", "DM", "Heroic Inspiration", "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" })
@@ -109,6 +144,7 @@ public sealed class GamePacks
                 Knowledge = knowledge, Policy = policy,
                 Charter = File.Exists(charterPath) ? File.ReadAllText(charterPath) : "You are the Dungeon Master.",
                 Vocabulary = File.Exists(Path.Combine(root, "dm", "charter", "vocabulary.md")) ? File.ReadAllText(Path.Combine(root, "dm", "charter", "vocabulary.md")) : "",
+                SpanishNames = LoadNames(Path.Combine(root, "rulepack", "srd-5.2.1", "i18n", "es.json")),
                 Tasks = tasks, Drama = new DramaManager(null, tables),
             };
             Cache[key] = packs;

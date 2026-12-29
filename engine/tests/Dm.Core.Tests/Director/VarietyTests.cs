@@ -37,7 +37,7 @@ public class VarietyTests
         Assert.Contains(end.Id, s.PreviewPrompt("I wait."));
 
         // Left alone it becomes the beat that is due.
-        for (int i = 0; i < DramaManager.LooseEndDueAfterTurns; i++)
+        for (int i = 0; i < DramaManager.LooseEndDueAfterTurns - 1; i++)
         {
             h.Model.Enqueue(Talk("The ice ticks as it settles."));
             Assert.True(Result(await h.Text("I listen a while longer.")).Ok);
@@ -87,6 +87,52 @@ public class VarietyTests
         h.Model.Enqueue(pay.ToJsonString());
         Assert.True(Result(await h.Text("I ask after my boots.")).Ok);
         Assert.Equal(ThreadStatus.Resolved, story.Trackers.Thread(boots.Id)!.Status);
+    }
+
+    [Fact]
+    public async Task A_loose_end_brought_back_without_an_end_is_not_asked_for_again_every_turn()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        h.Model.Enqueue(Talk("Grag asks which bench you will sleep on.", "which bench the protagonist will sleep on"));
+        Assert.True(Result(await h.Text("What does he want?")).Ok);
+        var end = Assert.Single(story.Trackers.OpenLooseEnds());
+        int asked = 0;
+        for (int i = 0; i < 18; i++)
+        {
+            if (s.PreviewPrompt("I wait.").Contains("A loose end is owed")) asked++;
+            h.Model.Enqueue(Talk("The ice ticks as it settles, and settles again."));
+            Assert.True(Result(await h.Text("I listen a while longer.")).Ok);
+        }
+        Assert.InRange(asked, 1, 2);   // it was asked for on every one of the last eleven before
+        Assert.True(story.Trackers.Thread(end.Id)!.IsOpen);
+    }
+
+    [Theory]
+    [InlineData("Lovely morning for it, friend.", "Cold enough to crack a tooth.", "npc_minor", 1)]
+    [InlineData("Fine, I'll walk out the gangplank myself.", "Mind your feet.", "talk", 0)]
+    [InlineData("And where would I find Barta Tallyman, friend?", "By the big stove.", "talk", 0)]
+    [InlineData("Lovely morning for it, friend.", "Barta Tallyman is by the big stove.", "talk", 1)]
+    public async Task A_passing_word_never_says_where_somebody_absent_is_nor_swallows_a_departure(string said, string answer, string path, int minorCalls)
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var plan = PlanObject("A drover with a nosebag over one arm stops beside you.", "none", actor: Hero);
+        ((JsonArray)plan["effects"]!).Add(Effect("spawn_creature", ("new_id", "new:drover"), ("stat_block", "commoner"), ("name", "the drover"), ("where", "near:" + Hero)));
+        h.Model.Enqueue(plan.ToJsonString());
+        var first = Result(await h.Text("I shove a sledge to see who comes."));
+        Assert.True(first.Ok, first.Error + string.Join(" ", first.Rejections));
+        string drover = s.State.Creatures.Values.Single(c => c.Name == "the drover").Id;
+        Assert.DoesNotContain("npc:warden", s.State.Story.Scene.Present);
+        h.Options.MinorNpcFastPath = h.Options.LeanTalk = h.Options.LazyOutcomes = true;
+        int before = h.Model.Requests.Count(r => r.Role == "npc_minor");
+        if (minorCalls == 1) h.Model.Enqueue(new JsonObject { ["speech"] = answer, ["narration"] = "", ["needs_dm"] = false }.ToJsonString());
+        if (path == "talk") h.Model.Enqueue(Talk("The drover shrugs."));
+        var r = Result(await h.Text(said, drover));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Equal(path, r.Path);
+        Assert.Equal(minorCalls, h.Model.Requests.Count(q => q.Role == "npc_minor") - before);
     }
 
     [Fact]
@@ -157,6 +203,31 @@ public class VarietyTests
         string prompt = s.PreviewPrompt("I ask her who took the oxen.");
         Assert.Contains("What recent rolls settled", prompt);
         Assert.Contains("refuses any name or help", prompt);
+    }
+
+    [Fact]
+    public async Task What_a_clue_describes_is_the_adventures_own_object_and_not_a_new_one()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var go = PlanObject("You climb the gangplank.", "auto_success", actor: Hero);
+        ((JsonArray)go["effects"]!).Add(Effect("travel_to", ("exit_id", "exit_barge_hold")));
+        h.Model.Enqueue(go.ToJsonString());
+        Assert.True(Result(await h.Text("I go aboard.")).Ok);
+        s.State.PendingBeats.Clear();
+        string prompt = s.PreviewPrompt("I feel along the bottom of the flour bin.");
+        Assert.Contains("the old pardon [item:pardon] — hidden in this place", prompt);
+        var made = PlanObject("Your fingers close on something wrapped in oilcloth.", "auto_success", actor: Hero);
+        ((JsonArray)made["effects"]!).Add(Effect("give_item", ("to_id", Hero), ("item_name", "oilcloth packet"), ("one_line", "a floury packet, not yet opened")));
+        var moved = PlanObject("Your fingers close on something wrapped in oilcloth.", "auto_success", actor: Hero);
+        ((JsonArray)moved["effects"]!).Add(Effect("give_item", ("to_id", Hero), ("item_id", "item:pardon"), ("from_id", "scene")));
+        h.Model.Enqueue(made.ToJsonString());
+        h.Model.Enqueue(moved.ToJsonString());
+        var r = Result(await h.Text("I feel along the bottom of the flour bin."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Contains("ITEM_DUPLICATE", r.Rejections);
+        Assert.Equal(Hero, s.State.Story.Facts.LiveValue("item:pardon", Predicates.HeldBy));
+        Assert.DoesNotContain("hidden in this place", s.PreviewPrompt("I look at it."));
     }
 
     [Fact]

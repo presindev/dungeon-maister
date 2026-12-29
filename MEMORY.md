@@ -43,6 +43,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - DM pacing: older 40-turn sessions found 0-3 clues and hardly a secret. Clues now come due after 8 dry turns and earn
   XP (`DramaManager.ClueDue`, `clue_xp_per_level`); four live sessions found 2-4 clues each and no secret;
   a secret with two clues now comes within reach after 4 dry turns, with its text and reveal conditions in the note.
+  No roll may withhold it. Seen live once: confronted with the clues, the culprit confessed (100 XP). Still open: the party
+  may never go to whoever knows (14 turns passed without it), and no level-up has been seen live.
   A purpose nobody mentions for 10 turns is brought up again (`DramaManager.Unspoken`); seen working in
   one 28-turn live session.
 - Story library (`worldpack/stories/`, 8 cards): building adventures on it was tested twice and **rejected**, because

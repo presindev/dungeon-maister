@@ -590,7 +590,10 @@ public sealed class DramaManager
         var ripe = open.Where(c => Here(c) || c.Floating).Select(c => c.Reveals).Distinct().Where(id => Found(id) >= CluesForReveal)
             .OrderByDescending(Found).ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
         if (ripe is not null && s.Bible.Secrets.FirstOrDefault(x => x.Id == ripe) is { } secret)
-            return (ripe, $"The party holds enough clues to learn this secret [{ripe}]: {secret.Text} How it comes out: {(secret.RevealConditions.Length > 0 ? secret.RevealConditions : "someone who knows admits it, or the evidence says it.")} Bring that within reach in this scene: the person who knows is shaken, the proof lies where the player can take it, someone lets half of it slip. If the player's action reaches it, it comes out plainly, now, and is recorded with reveal_secret. Do not recite it unasked.");
+        {
+            var knowers = secret.PointsTo.Where(id => Ids.Is(id, Ids.Npc) && s.Scene.Present.Contains(id)).Select(id => $"{s.Register.NameOf(id)} [{id}]").ToList();
+            return (ripe, $"The party holds enough clues to learn this secret [{ripe}]: {secret.Text} How it comes out: {(secret.RevealConditions.Length > 0 ? secret.RevealConditions : "someone who knows admits it, or the evidence says it.")} Bring that within reach in this scene: the person who knows is shaken, the proof lies where the player can take it, someone lets half of it slip.{(knowers.Count > 0 ? $" Here and concerned in it: {string.Join(", ", knowers)}; have one of them speak up, even if the player is busy with somebody else." : "")} If the player's action reaches it, it comes out plainly, now, and is recorded with reveal_secret. They have earned it: a roll may decide what it costs, never whether it comes out, so if there is a check, reveal it on failure too, at a price. Do not recite it unasked.");
+        }
         if (dry < ClueDueAfterTurns) return null;
         var next = open.Where(c => !s.CluesUsed.Contains(c.Id) && (Here(c) || c.Floating))
             .OrderByDescending(c => Found(c.Reveals)).ThenByDescending(Here).ThenByDescending(c => s.Trackers.Secret(c.Reveals)!.Importance).ThenBy(c => c.Id, StringComparer.Ordinal).FirstOrDefault();

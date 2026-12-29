@@ -83,6 +83,14 @@ public class EndingTests
         story.Trackers.PlantClue(clue.Reveals, null, "another sign", "ev:1", 1);
         story.Drama.Turn = story.Drama.LastDiscoveryTurn + DramaManager.ClueDueAfterTurns; story.Drama.ClueAskedTurn = 0;
         Assert.Equal(clue.Reveals, drama.BuildNote(story).ClueDueId);
+
+        // The DM is told what it is and who here is concerned in it, and that no roll may withhold it.
+        var secret = story.Bible.Secrets.Single(x => x.Id == clue.Reveals);
+        string ask = drama.BuildNote(story).Note;
+        Assert.Contains(secret.Text, ask);
+        Assert.Contains("reveal it on failure too", ask);
+        foreach (string id in secret.PointsTo.Where(id => id.StartsWith("npc:")))
+            Assert.Equal(story.Scene.Present.Contains(id), ask.Contains("[" + id + "]"));
     }
 
     [Fact]

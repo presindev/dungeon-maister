@@ -629,6 +629,7 @@ public sealed partial class TurnDirector
         bool acted = plan.Interpretation.Acts.Any(a => a.Kind is "attempt" or "say" or "ask_npc" or "offer");
         if (!acted && playerText is not null) _g.Drama.Observe(Story, DramaSignal.Of(SignalKind.PlayerIdle));
         if (Story.Trackers.Thread(packet.PayOffId) is { } asked) asked.AskedTurn = Story.Drama.Turn;
+        if (packet.ClueDueId is not null) Story.Drama.ClueAskedTurn = Math.Max(1, Story.Drama.Turn);
         _g.Drama.EndTurn(Story);
 
         if (plan.Resolution == "ask_player" && plan.Question.Length > 0)
@@ -669,23 +670,28 @@ public sealed partial class TurnDirector
 
     /// <summary>
     /// Experience for the story moving, given by the engine from the policy pack: a secret of the adventure revealed,
-    /// or a thread the party knew of resolved (the DM's own loose ends do not count). Not during a fight.
+    /// or a thread the party knew of resolved (the DM's own loose ends do not count). A clue the adventure was written
+    /// with is worth less, once; clues the DM improvises are worth nothing. Not during a fight.
     /// </summary>
     private void AwardMilestones(IReadOnlyList<AppliedChange> applied)
     {
         var policy = Packs.Policy.Advancement;
-        if (policy.MilestoneXpPerLevel <= 0 || _g.Ctx.Encounter is { Over: false }) return;
+        if (_g.Ctx.Encounter is { Over: false }) return;
         var reasons = new List<string>();
+        int clues = 0;
         foreach (var change in applied)
         {
             if (change.Kind == ProposalKinds.RevealSecret && Story.Trackers.Secret(change.Id) is not null)
                 reasons.Add(_g.Lang == "es" ? "un secreto sale a la luz" : "a secret comes to light");
             else if (change.Kind == ProposalKinds.CloseThread && Story.Trackers.Threads.FirstOrDefault(t => t.Id == change.Id) is { IsLooseEnd: false, KnownToParty: true, Status: ThreadStatus.Resolved } thread)
                 reasons.Add((_g.Lang == "es" ? "resuelto: " : "resolved: ") + thread.Title);
+            else if (change.Kind == ProposalKinds.PlantClue && Story.Bible.Clues.Any(c => c.Id == change.Id)) clues++;
         }
-        foreach (string reason in reasons.Take(policy.MaxMilestonesPerTurn))
+        var awards = reasons.Select(r => (Reason: r, PerLevel: policy.MilestoneXpPerLevel)).ToList();
+        if (clues > 0) awards.Add((_g.Lang == "es" ? "una pista" : "a clue found", policy.ClueXpPerLevel));
+        foreach (var (reason, perLevel) in awards.Where(a => a.PerLevel > 0).Take(policy.MaxMilestonesPerTurn))
         {
-            int xp = policy.MilestoneXpPerLevel * _g.PartyLevel;
+            int xp = perLevel * _g.PartyLevel;
             foreach (var member in State.Party.Where(m => !m.Dead))
                 Progression.AwardXp(_g.Ctx, member, xp);
             _g.Emit(new GameEvent(SessionEvents.Milestone, _g.Lang == "es" ? $"Hito: {reason}." : $"Milestone: {reason}.").With("xp", xp).With("reason", reason));

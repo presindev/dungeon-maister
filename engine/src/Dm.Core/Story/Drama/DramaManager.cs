@@ -90,6 +90,7 @@ public sealed class DramaManager
                 break;
             case SignalKind.Discovery or SignalKind.SecretRevealed or SignalKind.ThreadResolved or SignalKind.DamageTaken:
                 d.IdleTurns = 0;
+                if (sig.Kind is SignalKind.Discovery or SignalKind.SecretRevealed) d.LastDiscoveryTurn = d.Turn;
                 break;
         }
         return ticks;
@@ -502,6 +503,12 @@ public sealed class DramaManager
             note.BeatDue = "promise_due";
             note.Note = "A promise has come due. Someone keeps it, breaks it, or asks after it — now.";
         }
+        else if (d.Phase != TensionPhase.Peak && ClueDue(s) is { } find)
+        {
+            note.BeatDue = "surface_clue";
+            note.ClueDueId = find.Id;
+            note.Note = find.Note;
+        }
         else if (d.Phase != TensionPhase.Peak && PayOffDue(s, note) is { } due)
         {
             note.PayOffId = due.Id;
@@ -545,6 +552,32 @@ public sealed class DramaManager
             note.TextureHint = pick.Hint;
         }
         return note;
+    }
+
+    /// <summary>After this many turns without a find, the director names one; asked for in vain, it waits before asking again.</summary>
+    public const int ClueDueAfterTurns = 8, ClueRestTurns = 4;
+    /// <summary>Clues found after which a secret is ripe to come out.</summary>
+    public const int CluesForReveal = 2;
+
+    /// <summary>
+    /// What the party should be able to find now. Measured without this: one to three clues in forty turns and hardly a
+    /// secret, so adventures never turned. A secret the party has two clues to comes out; otherwise the next clue that
+    /// can be had here is named, first for the secret they already know most about.
+    /// </summary>
+    private static (string Id, string Note)? ClueDue(StoryState s)
+    {
+        var d = s.Drama;
+        if (d.Turn - d.LastDiscoveryTurn < ClueDueAfterTurns || (d.ClueAskedTurn > 0 && d.Turn - d.ClueAskedTurn < ClueRestTurns)) return null;
+        bool Here(Bible.BibleClue c) => c.Anchors.Contains(s.Scene.LocationId) || c.Anchors.Any(s.Scene.Present.Contains);
+        int Found(string secret) => s.Trackers.Secret(secret)?.CluesPlanted.Count ?? 0;
+        var open = s.Bible.Clues.Where(c => s.Trackers.Secret(c.Reveals) is { Revealed: false }).ToList();
+        var ripe = open.Where(c => Here(c) || c.Floating).Select(c => c.Reveals).Distinct().Where(id => Found(id) >= CluesForReveal)
+            .OrderByDescending(Found).ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
+        if (ripe is not null)
+            return (ripe, $"The party holds enough clues to this secret: {ripe} [{ripe}]. If what the player does now touches it at all, let it come out plainly — someone who knows admits it, or the evidence says it — and record it with reveal_secret. Never recite it unprompted.");
+        var next = open.Where(c => !s.CluesUsed.Contains(c.Id) && (Here(c) || c.Floating))
+            .OrderByDescending(c => Found(c.Reveals)).ThenByDescending(Here).ThenByDescending(c => s.Trackers.Secret(c.Reveals)!.Importance).ThenBy(c => c.Id, StringComparer.Ordinal).FirstOrDefault();
+        return next is null ? null : (next.Id, $"The party has found nothing for a while. In answering what the player does, let them come across this clue: {next.Form} [{next.Id}] (points to [{next.Reveals}]). Show it, do not explain it, and record it with plant_clue. No new threats.");
     }
 
     /// <summary>A loose end is due when three or more are open, or the oldest has waited this long.</summary>

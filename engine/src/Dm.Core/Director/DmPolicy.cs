@@ -66,6 +66,7 @@ public sealed class DmPolicy
         {
             var a = new AdvancementPolicy();
             if (adv.TryGetProperty("milestone_xp_per_level", out var mx0) && mx0.TryGetInt32(out int mxp)) a.MilestoneXpPerLevel = Math.Clamp(mxp, 0, 1000);
+            if (adv.TryGetProperty("clue_xp_per_level", out var cx) && cx.TryGetInt32(out int cxp)) a.ClueXpPerLevel = Math.Clamp(cxp, 0, 1000);
             if (adv.TryGetProperty("max_milestones_per_turn", out var mm) && mm.TryGetInt32(out int mmv)) a.MaxMilestonesPerTurn = Math.Clamp(mmv, 0, 5);
             p.Advancement = a;
         }
@@ -215,6 +216,8 @@ public sealed class AdvancementPolicy
 {
     /// <summary>XP to each party member per milestone, times the party's level. 0 switches milestones off.</summary>
     public int MilestoneXpPerLevel { get; set; } = 100;
+    /// <summary>XP to each party member for finding one of the adventure's own clues, times the party's level. 0 switches it off.</summary>
+    public int ClueXpPerLevel { get; set; } = 50;
     public int MaxMilestonesPerTurn { get; set; } = 2;
 }
 

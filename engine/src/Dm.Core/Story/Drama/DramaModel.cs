@@ -156,6 +156,9 @@ public sealed class DramaState
     public int LastInterruptTurn { get; set; } = -100;
     public int IdleTurns { get; set; }
     public int LastInterjectionTurn { get; set; } = -100;
+    /// <summary>The turn on which the party last found a clue or learned a secret, and the turn a clue was last asked for (0: never).</summary>
+    public int LastDiscoveryTurn { get; set; }
+    public int ClueAskedTurn { get; set; }
     public Dictionary<string, int> CompanionLastSpoke { get; set; } = new();
     public List<QueuedPortent> QueuedPortents { get; set; } = new();
     public int LastFactionTurnDay { get; set; }
@@ -206,6 +209,8 @@ public sealed class DirectorNote
     public List<LooseEndNote> LooseEnds { get; set; } = new();
     /// <summary>The loose end asked for when the beat due is pay_off; null otherwise.</summary>
     public string? PayOffId { get; set; }
+    /// <summary>The clue (or the secret ripe to come out) this note names when the beat due is surface_clue; null otherwise.</summary>
+    public string? ClueDueId { get; set; }
     /// <summary>
     /// The texture the engine asks of this stretch of play, rotated so scenes do not all feel alike:
     /// reveal | complication | character | humour | danger | choice. Empty when the beat leaves no room for it.

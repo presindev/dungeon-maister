@@ -207,6 +207,9 @@ by a keyword intent guess, the rulings ledger, the last `dm_notes`, and the play
   - A person who only steps up to answer a question (`move_creature` or `spawn_creature` with an `ask_npc` act) no longer
     counts as `QUESTION_ACTED`, and a clue anchored on someone the same plan brings to the party can be used at once
     (`ValidationContext.ArrivingIds`).
+  - Clues come due: after `DramaManager.ClueDueAfterTurns` turns without a find the note names one clue that can be had
+    here (or, with two clues to a secret already found, the secret itself), at most every `ClueRestTurns` turns and
+    ahead of loose ends. A clue of the bible is worth `advancement.clue_xp_per_level` once.
   - Spanish creature names: `GamePacks.SpanishNames` (rulepack `i18n/es.json`, loaded once; missing file = English),
     `MonsterName(statBlock, language)`, `MonsterNameWithArticle(…)`, `StoryVocabulary(language)`. An unnamed creature is
     "Rata gigante" in a Spanish campaign; ids, English campaigns and creatures already in a save are unchanged.

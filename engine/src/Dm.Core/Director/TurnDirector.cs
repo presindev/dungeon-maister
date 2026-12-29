@@ -29,6 +29,8 @@ public sealed class TurnPacket
     public string? PlayerText { get; set; }
     /// <summary>The loose end the director's note asked this turn to bring back, if any.</summary>
     public string? PayOffId { get; set; }
+    /// <summary>The clue or secret the director's note asked for this turn, if any.</summary>
+    public string? ClueDueId { get; set; }
 }
 
 /// <summary>
@@ -363,6 +365,7 @@ public sealed partial class TurnDirector
         };
         var note = _g.Drama.BuildNote(Story, interjection);
         packet.PayOffId = note.PayOffId;
+        packet.ClueDueId = note.ClueDueId;
         var request = new ContextRequest { Task = contextTask, PlayerUtterance = playerText, DirectorNote = note };
         if (addresseeId is not null) request.ExtraSeedIds.Add(addresseeId);
         if (State.ConversationWith is { } talking && talking != addresseeId) request.ExtraSeedIds.Add(talking);

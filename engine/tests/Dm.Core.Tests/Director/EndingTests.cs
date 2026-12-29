@@ -1,3 +1,4 @@
+using Dm.Core.Story.Drama;
 using System.Text.Json.Nodes;
 using Dm.Core.Campaign;
 using Dm.Core.Story.Memory;
@@ -45,6 +46,43 @@ public class EndingTests
         var again = h.Reopen();
         Assert.Contains(again.EndingSummary()!.Epilogue, p => p.Contains("first loaded sledge"));
         Assert.False(again.Wait(60).Ok);
+    }
+
+    [Fact]
+    public async Task A_dry_spell_names_a_clue_and_finding_it_is_worth_experience()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var drama = new DramaManager();
+        story.Drama.Phase = TensionPhase.BuildUp;
+        story.Drama.Turn = story.Drama.LastDiscoveryTurn + DramaManager.ClueDueAfterTurns - 1;
+        Assert.Null(drama.BuildNote(story).ClueDueId);
+        story.Drama.Turn++;
+        var note = drama.BuildNote(story);
+        Assert.Equal("surface_clue", note.BeatDue);
+        var clue = story.Bible.Clues.Single(c => c.Id == note.ClueDueId);
+        Assert.Contains(clue.Form, note.Note);
+
+        // Asked for once, it is not asked for again on the next turn.
+        story.Drama.ClueAskedTurn = story.Drama.Turn;
+        Assert.Null(drama.BuildNote(story).ClueDueId);
+        story.Drama.ClueAskedTurn = 0;
+
+        int xp0 = s.State.Player.Xp;
+        var plan = PlanObject("Something is scratched into the wood here.", "auto_success", actor: Hero);
+        ((JsonArray)plan["proposals"]!).Add(new JsonObject { ["kind"] = "plant_clue", ["clue_id"] = clue.Id, ["quote"] = "Something is scratched into the wood here." });
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("I look over the woodwork."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Contains(clue.Id, story.CluesUsed);
+        Assert.Equal(xp0 + 50, s.State.Player.Xp);
+        Assert.Null(drama.BuildNote(story).ClueDueId);
+
+        // Two clues to one secret: the next dry spell asks for the secret itself.
+        story.Trackers.PlantClue(clue.Reveals, null, "another sign", "ev:1", 1);
+        story.Drama.Turn = story.Drama.LastDiscoveryTurn + DramaManager.ClueDueAfterTurns; story.Drama.ClueAskedTurn = 0;
+        Assert.Equal(clue.Reveals, drama.BuildNote(story).ClueDueId);
     }
 
     [Fact]

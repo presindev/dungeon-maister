@@ -42,6 +42,8 @@ public class VarietyTests
             h.Model.Enqueue(Talk("The ice ticks as it settles."));
             Assert.True(Result(await h.Text("I listen a while longer.")).Ok);
         }
+        // Nothing found in all this time: a clue goes first, but only on one turn in ClueRestTurns; the loose end has the next.
+        if (s.Packs.Drama.BuildNote(story).ClueDueId is not null) story.Drama.ClueAskedTurn = story.Drama.Turn;
         var note = s.Packs.Drama.BuildNote(story);
         if (note.PendingPortents.Count == 0 && note.DuePromises.Count == 0 && note.RandomEvent is null && note.EndingsSatisfied.Count == 0 && note.Phase != TensionPhase.Peak)
             Assert.Equal("pay_off", note.BeatDue);

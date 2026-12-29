@@ -72,6 +72,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - `dotnet test engine/Dm.sln` does **not** rebuild the CLI: run `dotnet build engine/src/Dm.Cli` before using `Dm.Cli.dll`.
 - People look as described: `PersonTraits` (engine) reads age, build, hair and dress out of the public description, the client
   draws them (`AsDescribed`), and nobody changes face by joining the party.
+- Landmarks (`MapDescriber.IsLandmark`: bridge, gate, well, altar…) are always named to the DM with their id, however far; other
+  objects are still cut by distance. Before this the DM put the hero on a bridge the engine had not walked them to.
 - "A bridge over a gorge" in the story makes one on the map (`OutdoorTools.Gorge`, feature `chasm` outdoors). Bridges are
   one structure per crossing and carry people (they used to stand on the ground underneath).
 - People only spoken of (`presence`: elsewhere | dead) get a name but no body in the scene.

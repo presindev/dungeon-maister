@@ -109,7 +109,7 @@ public static class MapDescriber
     {
         public string Name = "";
         public string Adjectives = "";
-        public bool Clutter;
+        public bool Clutter, Landmark;
         public int Count;
         public Near Nearest;
         public int MinDist => Nearest.Dist;
@@ -138,7 +138,7 @@ public static class MapDescriber
 
             var key = (Text(o.Name, Words(o.Kind)), Adjectives(o), IsClutter(o));
             if (!groups.TryGetValue(key, out var g))
-                groups[key] = g = new Group { Name = key.Item1, Adjectives = key.Item2, Clutter = key.Item3, FirstId = o.Id };
+                groups[key] = g = new Group { Name = key.Item1, Adjectives = key.Item2, Clutter = key.Item3, Landmark = IsLandmark(o), FirstId = o.Id };
             g.Count++;
             if (string.CompareOrdinal(o.Id, g.FirstId) < 0) g.FirstId = o.Id;
             if (g.Count == 1 || near.CloserThan(g.Nearest)) g.Nearest = near;
@@ -157,11 +157,12 @@ public static class MapDescriber
         else
         {
             sb.Append("Objects in view:\n");
-            foreach (var g in notable.Take(Math.Max(0, options.MaxObjectGroups)))
+            // What a place is known by is named however far it stands; the rest is cut by distance.
+            int cut = Math.Max(0, options.MaxObjectGroups);
+            foreach (var g in notable.Where((g, i) => i < cut || g.Landmark))
                 sb.Append("- ").Append(Phrase(g, viewer)).Append('\n');
-            int hiddenGroups = notable.Count - Math.Max(0, options.MaxObjectGroups);
-            if (hiddenGroups > 0)
-                sb.Append("- and ").Append(notable.Skip(options.MaxObjectGroups).Sum(g => g.Count)).Append(" more objects farther away\n");
+            int left = notable.Skip(cut).Where(g => !g.Landmark).Sum(g => g.Count);
+            if (left > 0) sb.Append("- and ").Append(left).Append(" more objects farther away\n");
         }
 
         int cap = Math.Max(0, options.MaxClutterGroups);
@@ -173,8 +174,18 @@ public static class MapDescriber
         }
     }
 
+    private static readonly HashSet<string> Landmarks = new(StringComparer.Ordinal)
+    {
+        "bridge", "rope_bridge", "gate", "portcullis", "portal_arch", "cave_mouth", "well", "fountain", "altar", "statue", "obelisk", "throne", "magic_circle", "winch",
+        "watch_platform", "sarcophagus", "boat",
+    };
+
+    /// <summary>Something people would name when they describe the place.</summary>
+    public static bool IsLandmark(MapObject o) => Landmarks.Contains(o.Kind);
+
     private static bool IsClutter(MapObject o)
     {
+        if (IsLandmark(o)) return false;
         if (o.Tags.Contains("clutter") || o.Tags.Contains("decor")) return true;
         return !o.BlocksMove && !o.BlocksSight && o.Cover == CoverLevel.None && o.LightRadius <= 0
             && o.Contents.Count == 0 && o.State.Count == 0 && o.Tags.Count == 0;
@@ -305,6 +316,7 @@ public static class MapDescriber
     private static string Plural(string noun)
     {
         if (noun.Length == 0) return noun;
+        if (noun.EndsWith("s", StringComparison.Ordinal) && (!noun.EndsWith("ss", StringComparison.Ordinal) || noun.EndsWith("grass", StringComparison.Ordinal))) return noun;   // wildflowers, chains, tall grass
         if (noun.EndsWith("s", StringComparison.Ordinal) || noun.EndsWith("x", StringComparison.Ordinal)
             || noun.EndsWith("ch", StringComparison.Ordinal) || noun.EndsWith("sh", StringComparison.Ordinal))
             return noun + "es";

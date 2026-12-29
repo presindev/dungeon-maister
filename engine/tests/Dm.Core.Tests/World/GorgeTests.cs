@@ -44,13 +44,13 @@ public class GorgeTests
         for (ulong seed = 1; seed <= 40; seed++)
         {
             var (map, report) = WorldTestKit.Gen(Pass(seed % 2 == 0 ? "road" : "forest"), seed);
-            if (seed <= 3) File.WriteAllText(Path.Combine(Path.GetTempPath(), $"dm-gorge-{seed}.txt"), MapAscii.Render(map, zones: true));
             int chasm = 0;
             foreach (var t in map.Tiles) if (t.Kind == TileKind.Chasm) chasm++;
             Assert.True(chasm > 60, $"seed {seed}: only {chasm} chasm cells; {string.Join("; ", report.Warnings)}");
             var decks = Decks(map);
             Assert.NotEmpty(decks);
             if (decks.Count == 1) single++;
+            foreach (var b in map.Objects.Where(o => o.Kind == "bridge")) Assert.Equal(Surface.Bridge, map.At(b.Pos).Surface);
             var head = map.Zones.Find(z => z.Id == "bridge_head")!;
             if (decks.Any(d => d.Count >= 6 && d.Min(p => p.DistanceTo(new GridPos(Math.Clamp(p.X, head.X, head.X + head.W - 1), Math.Clamp(p.Y, head.Y, head.Y + head.H - 1)))) <= 4)) near++;
         }

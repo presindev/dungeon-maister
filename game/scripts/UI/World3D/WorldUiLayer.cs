@@ -235,10 +235,29 @@ public partial class WorldUiLayer : Control
     public override void _Process(double delta)
     {
         foreach (var a in _plates.Values) Project(a);
+        SpreadPlates();
         foreach (var (id, a) in _bubbles) Project(a, _plates.GetValueOrDefault(id));
         if (_prompt != null) Project(_prompt);
         if (_radial != null) Project(_radial);
         if (_tip != null) Project(_tip);
+    }
+
+    readonly List<Control> _spread = new();
+
+    /// <summary>Names never print over each other: the one lower on the screen (nearer) stays, the one behind it moves up.</summary>
+    void SpreadPlates()
+    {
+        _spread.Clear();
+        foreach (var a in _plates.Values) if (IsInstanceValid(a.View) && a.View.Visible) _spread.Add(a.View);
+        _spread.Sort((p, q) => p.Position.Y != q.Position.Y ? q.Position.Y.CompareTo(p.Position.Y) : p.GetIndex().CompareTo(q.GetIndex()));
+        for (int i = 1; i < _spread.Count; i++)
+            for (int guard = 0; guard < i; guard++)
+            {
+                var r = new Rect2(_spread[i].Position, _spread[i].Size).GrowIndividual(-12, 0, -12, 0);   // the sides are empty margin
+                int hit = _spread.FindIndex(0, i, o => r.Intersects(new Rect2(o.Position, o.Size).GrowIndividual(-12, 0, -12, 0)));
+                if (hit < 0) break;
+                _spread[i].Position = new Vector2(_spread[i].Position.X, _spread[hit].Position.Y - _spread[i].Size.Y);
+            }
     }
 
     void Project(Anchor a, Anchor? above = null)
@@ -258,6 +277,8 @@ public partial class WorldUiLayer : Control
         a.View.Visible = !behind && alpha > 0.01f;
         if (behind) return;
         var point = cam.UnprojectPosition(a.Pos);
+        // the name of somebody out of the picture would pile up at the edge and point at nothing
+        if (a.View is Nameplate && (point.X < -20 || point.X > Size.X + 20 || point.Y < 0 || point.Y > Size.Y + 40)) { a.View.Visible = false; return; }
         // a bubble sits on top of its speaker's nameplate instead of covering it
         if (above != null && IsInstanceValid(above.View) && above.View.Visible)
             point = new Vector2(above.View.Position.X + above.View.Size.X / 2f, Mathf.Min(point.Y, above.View.Position.Y + 1));

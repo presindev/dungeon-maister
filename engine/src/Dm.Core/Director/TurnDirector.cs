@@ -302,7 +302,8 @@ public sealed partial class TurnDirector
         sb.Append(MapDescriber.Describe(map, State.Leader.Pos, visible, new DescribeOptions { CarriedLights = _g.CarriedLights(), Grid = _g.Grid, MaxObjectGroups = 10 }).Trim());
         // Ids the DM needs for effects: nearby interactable objects, zones and exits.
         var objs = map.Objects.Where(o => !o.Flag("hidden") && _g.PartySeesObject(o) && (o.BlocksMove || o.State.Count > 0 || o.Contents.Count > 0 || o.LightRadius > 0))
-            .OrderBy(o => o.Pos.DistanceTo(State.Leader.Pos)).ThenBy(o => o.Id, StringComparer.Ordinal).Take(14).ToList();
+            .OrderBy(o => MapDescriber.IsLandmark(o) ? 0 : 1).ThenBy(o => o.Pos.DistanceTo(State.Leader.Pos)).ThenBy(o => o.Id, StringComparer.Ordinal).Take(14)
+            .OrderBy(o => o.Pos.DistanceTo(State.Leader.Pos)).ThenBy(o => o.Id, StringComparer.Ordinal).ToList();
         if (objs.Count > 0)
             sb.Append("\nObject ids in view: ").AppendJoin("; ", objs.Select(o => $"{o.Id} = {o.Name}{(o.Flag("locked") ? " (locked)" : "")}{(o.Contents.Count > 0 && !o.Flag("looted") ? " (has contents)" : "")}"));
         var unseenTraps = map.Objects.Where(o => o.Tags.Contains("trap") && !o.Flag("spotted") && !o.Flag("sprung") && o.Pos.DistanceFeet(State.Leader.Pos) <= 30).ToList();

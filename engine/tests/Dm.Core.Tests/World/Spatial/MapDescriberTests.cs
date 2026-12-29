@@ -68,6 +68,21 @@ public class MapDescriberTests
     }
 
     [Fact]
+    public void A_landmark_is_named_however_far_it_stands()
+    {
+        var map = AsciiMap.Open(30, 5);
+        for (int x = 2; x < 8; x++) map.Objects.Add(new MapObject { Id = "o" + x, Kind = "crate", Name = "crate " + (char)('a' + x), Pos = P(x, 1), BlocksMove = true });
+        map.Objects.Add(new MapObject { Id = "b", Kind = "bridge", Name = "bridge", Pos = P(28, 2) });
+        for (int x = 3; x < 6; x++) map.Objects.Add(new MapObject { Id = "f" + x, Kind = "flowers", Name = "wildflowers", Pos = P(x, 3) });
+        var visible = new HashSet<GridPos>();
+        for (int y = 0; y < 5; y++) for (int x = 0; x < 30; x++) visible.Add(P(x, y));
+        string text = MapDescriber.Describe(map, P(0, 2), visible, new DescribeOptions { MaxObjectGroups = 2 });
+        Assert.Contains("- a bridge 140 ft east", text);
+        Assert.Contains("and 4 more objects farther away", text);
+        Assert.Contains("3 wildflowers ", text);
+    }
+
+    [Fact]
     public void Header_NamesLocationAmbienceAndLight()
     {
         var text = DescribeRoom();

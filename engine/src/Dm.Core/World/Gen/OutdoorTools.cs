@@ -340,7 +340,10 @@ internal static class OutdoorTools
                 else ctx.Map.Tiles[c].Kind = TileKind.ShallowWater;
             }
             var def = asBridge ? bridge : stones;
-            if (def != null && (ctx.Layers[group[0]] & GenContext.LayerGround) == 0) ctx.PlaceUnchecked(def, ctx.P(group[0]), 0);
+            // the object sits mid-span: "I walk onto the bridge" ends there, over the drop
+            double mx = group.Average(c => ctx.P(c).X), my = group.Average(c => ctx.P(c).Y);
+            int middle = group.OrderBy(c => Math.Pow(ctx.P(c).X - mx, 2) + Math.Pow(ctx.P(c).Y - my, 2)).ThenBy(c => c).First();
+            if (def != null && (ctx.Layers[middle] & GenContext.LayerGround) == 0) ctx.PlaceUnchecked(def, ctx.P(middle), 0);
         }
     }
 

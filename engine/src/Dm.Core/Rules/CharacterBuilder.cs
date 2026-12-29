@@ -230,6 +230,7 @@ public static class CharacterBuilder
                 foreach (var a in g.ArmorTraining) AddOnce(_c.ArmorTraining, a);
                 foreach (var s in g.Cantrips) AddOnce(_c.Cantrips, s);
                 foreach (var s in g.Spells) AddOnce(_c.AlwaysPrepared, s);
+                foreach (var (s, pool) in g.FreeSpells) { AddOnce(_c.AlwaysPrepared, s); _c.FreeSpells[s] = pool; }
                 foreach (var l in g.Languages) AddOnce(_c.Languages, l);
                 if (g.SkillChoice is { } sc) ChooseSkills(f, sc);
                 if (g.ExpertiseCount > 0) ChooseExpertise(f, g.ExpertiseCount, null);

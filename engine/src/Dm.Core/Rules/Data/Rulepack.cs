@@ -252,7 +252,7 @@ public sealed partial class Rulepack
                 foreach (var s in g.Skills) Ref(Skills, s, "skill", where);
                 foreach (var s in g.SkillChoice?.From ?? new()) Ref(Skills, s, "skill", where);
                 foreach (var s in g.Cantrips) Ref(Spells, s, "spell", where);
-                foreach (var s in g.Spells) Ref(Spells, s, "spell", where);
+                foreach (var s in g.Spells.Concat(g.FreeSpells.Keys)) Ref(Spells, s, "spell", where);
             }
             foreach (var o in f.Options) Ref(Features, o, "feature", where);
             foreach (var a in f.Actions) Effects(a.Effects, $"{where}/{a.Id}");

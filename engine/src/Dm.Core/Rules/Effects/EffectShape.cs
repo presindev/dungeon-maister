@@ -39,7 +39,7 @@ public static partial class EffectExecutor
                 if (string.IsNullOrEmpty(e.Condition)) p.Add("remove_condition: needs condition.");
                 break;
             case EffectType.Modify:
-                if (e.Modifiers is not { Count: > 0 }) p.Add("modify: needs modifiers.");
+                if (e.Modifiers is not { Count: > 0 } && e.TurnDamage is null) p.Add("modify: needs modifiers.");
                 if (!timed) p.Add("modify: needs a non-instant duration.");
                 break;
             case EffectType.Move:
@@ -65,6 +65,8 @@ public static partial class EffectExecutor
             case EffectType.Revive:
                 break;
         }
+        if (e.TurnDamage is not null && !DiceExpr.TryParse(e.TurnDamage, out _)) p.Add($"{t}: invalid turn_damage '{e.TurnDamage}'.");
+        if (e.TurnDamage is not null && string.IsNullOrEmpty(e.TurnDamageType)) p.Add($"{t}: turn_damage needs turn_damage_type.");
         foreach (var m in e.Modifiers ?? new())
         {
             if (m.Dice is not null && !DiceExpr.TryParse(m.Dice, out _)) p.Add($"{t}: invalid modifier dice '{m.Dice}'.");

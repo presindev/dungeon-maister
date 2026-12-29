@@ -55,6 +55,8 @@ public static class Spellcasting
         if (!Stats.CastableSpells(c).Contains(spellId)) { why = $"{c.Name} does not have {spell.Name} prepared."; return false; }
         if (!Stats.CanAct(ctx.Rules, c)) { why = $"{c.Name} cannot act."; return false; }
         if (Stats.ArmorWithoutTraining(ctx.Rules, c)) { why = "Cannot cast spells in armor without training."; return false; }
+        if (Rage.Active(c)) { why = $"{c.Name} cannot cast spells while raging."; return false; }
+        if (spell.AfterHit is not null && AfterHitTarget(ctx, c, spell) is null) { why = $"{spell.Name} is cast right after a hit{(spell.AfterHit == "melee" ? " with a melee weapon or an unarmed strike" : " with a weapon")}."; return false; }
         if (reaction != (spell.CastingTime == "reaction")) { why = reaction ? $"{spell.Name} is not a reaction spell." : $"{spell.Name} is cast as a reaction."; return false; }
         if (spell.Level == 0) return true;
         if (slotLevel is null && FreeUse(c, spellId) is not null) return true;
@@ -73,9 +75,26 @@ public static class Spellcasting
     /// <summary>The free-casting resource for a spell if one is usable now: "" (at will) or a pool id with uses left; null if none.</summary>
     public static string? FreeUse(Creature c, string spellId)
     {
+        if (c.Effects.Exists(e => e.Key == spellId && e.Movable)) return "";   // moving the mark to a new quarry
         if (!c.FreeSpells.TryGetValue(spellId, out var res)) return null;
         if (res == "") return "";
         return c.ResourceLeft(res) > 0 ? res : null;
+    }
+
+    /// <summary>For spells cast right after a hit: the creature the caster has just hit this turn, if it still stands and the hit was of the right kind.</summary>
+    public static Creature? AfterHitTarget(RulesContext ctx, Creature c, SpellDef spell)
+    {
+        if (ctx.Encounter is not { Over: false } enc || enc.Turn.ActorId != c.Id || enc.Turn.LastHitId is not { } id) return null;
+        if (spell.AfterHit == "melee" ? !enc.Turn.LastHitMelee : !enc.Turn.LastHitWeapon) return null;
+        return ctx.Find(id) is { Dead: false } t && Combat.Sides.InFight(ctx, t) ? t : null;
+    }
+
+    /// <summary>A marked creature has dropped: whoever marked it may move Hunter's Mark to a new one without spending a slot.</summary>
+    internal static void QuarryFell(RulesContext ctx, string id)
+    {
+        foreach (var c in ctx.Creatures.Values)
+            foreach (var e in c.Effects)
+                if (e.Key == "hunters_mark" && e.Modifiers.Exists(m => m.OtherId == id)) e.Movable = true;
     }
 
     /// <summary>Validates a cast without changing anything. Returns problems (empty = legal) and the resolved plan.</summary>
@@ -144,6 +163,14 @@ public static class Spellcasting
                     else if (!ctx.Field.HasLineOfSight(c.Pos, dest)) p.Add("Destination is not visible.");
                 }
                 break;
+            case "creature" when spell.AfterHit is not null:
+            {
+                var struck = AfterHitTarget(ctx, c, spell);
+                if (struck is null) p.Add($"{spell.Name} is cast right after a hit.");
+                else if (req.TargetIds.Any(id => id != struck.Id)) p.Add($"{spell.Name} falls on the creature just hit, {struck.Name}.");
+                else plan.Targets.Add(struck);
+                break;
+            }
             case "creature":
             {
                 int max = MaxTargets(spell, plan.SlotLevel);
@@ -252,6 +279,9 @@ public static class Spellcasting
 
         // Casting a spell with a Verbal component ends hiding (SRD 5.2.1 Rules Glossary, Hide).
         if (spell.Verbal) Lifecycle.RemoveByKey(ctx, c, "hidden", "cast_spell");
+        if (spell.AfterHit is not null) ectx.Crit = ctx.Encounter?.Turn.LastHitCrit ?? false;
+        // A mark moved to a new quarry keeps the time it had left.
+        int? timeLeft = c.Effects.Find(e => e.Key == spell.Id && e.Movable)?.RoundsLeft;
         if (spell.Concentration) ectx.ConcentrationGroup = Concentration.Start(ctx, c, spell.Id);
 
         // Spells that only work on certain kinds of creature (Hold Person: Humanoids) fizzle on the others.
@@ -268,6 +298,11 @@ public static class Spellcasting
         if (spell.Handler == "spare_the_dying")
             foreach (var t in plan.Targets) if (t.Hp <= 0 && !t.Dead) Health.Stabilize(ctx, t, c.Id);
         EffectExecutor.Apply(ctx, ectx, spell.Effects, plan.Targets.Count > 0 || tg.Kind is "creature" or "area" ? affected : new List<Creature> { c });
+
+        // Vines that found no hold wither at once: nothing is left to concentrate on.
+        if (spell is { AfterHit: not null, Concentration: true } && !ctx.Creatures.Values.Any(x => x.Effects.Exists(e => e.ConcentrationGroup == ectx.ConcentrationGroup)))
+            Concentration.End(ctx, c, "effect_ended");
+        if (timeLeft is int left && c.Effects.Find(e => e.Key == spell.Id) is { } moved) moved.RoundsLeft = left;
 
         // A summon that can attack immediately does so against the first chosen creature within 5 feet of it.
         if (spell.Effects.Any(e => e.Type == EffectType.Summon) && req.TargetIds.Count > 0)

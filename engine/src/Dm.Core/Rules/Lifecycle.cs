@@ -58,7 +58,11 @@ public static class Lifecycle
             string name = ctx.Rules.Conditions.TryGetValue(e.Condition, out var def) ? def.Name : e.Condition;
             ctx.Emit(new GameEvent(RuleEvents.ConditionApplied, $"{target.Name} is {name}.", e.SourceId, target.Id)
                 .With("condition", e.Condition).With("key", e.Key).With("rounds", e.RoundsLeft).With("effect_id", e.Id));
-            if (Stats.Incapacitated(ctx.Rules, target)) Concentration.End(ctx, target, "incapacitated");
+            if (Stats.Incapacitated(ctx.Rules, target))
+            {
+                Concentration.End(ctx, target, "incapacitated");
+                RemoveByKey(ctx, target, Rage.Key, "incapacitated");
+            }
             CheckGrapples(ctx);
         }
         else
@@ -151,6 +155,13 @@ public static class Lifecycle
         var self = ctx.Find(turnOf);
         if (self is not null && !self.Dead)
         {
+            if (phase == TurnPhase.Start)
+                foreach (var e in self.Effects.Where(e => e.TurnDamage is not null).ToList())
+                {
+                    if (!self.Effects.Contains(e)) continue;
+                    Health.ApplyDamage(ctx, self, new[] { new DamagePacket(DiceExpr.Parse(e.TurnDamage!).Roll(ctx.Rng).Total, e.TurnDamageType ?? "force") }, new DamageOptions { SourceId = e.SourceId, Key = e.Key });
+                    if (self.Dead) break;
+                }
             foreach (var e in self.Effects.Where(e => e.SaveEnds is not null && e.SaveEnds.When == phase).ToList())
             {
                 if (!self.Effects.Contains(e)) continue;
@@ -208,7 +219,7 @@ public static class Lifecycle
     public static void CheckGrapples(RulesContext ctx)
     {
         foreach (var c in ctx.Present().ToList())
-            foreach (var e in c.Effects.Where(e => e.EscapeDc is not null && e.SourceId is not null).ToList())
+            foreach (var e in c.Effects.Where(e => e.EscapeDc is not null && !e.Rooted && e.SourceId is not null).ToList())
             {
                 var g = ctx.Find(e.SourceId);
                 bool ends = g is null || g.Dead || g.Hp <= 0 || Stats.Incapacitated(ctx.Rules, g) || g.Pos.DistanceFeet(c.Pos) > Math.Max(5, Attacks.MeleeReach(ctx.Rules, g));
@@ -264,4 +275,40 @@ public static class Concentration
         var save = Checks.SavingThrow(ctx, c, Ability.Con, SaveDc(damage), new RollOptions { Label = "Constitution save to maintain Concentration", Key = "concentration" });
         if (!save.Success) End(ctx, c, "damage");
     }
+}
+
+/// <summary>The Barbarian's Rage (SRD 5.2.1 p.28). It lasts until the end of the next turn and is kept up by attacking, by forcing a save or with a Bonus Action.</summary>
+public static class Rage
+{
+    public const string Key = "rage";
+
+    private static readonly HashSet<string> PrimalSkills = new() { "acrobatics", "intimidation", "perception", "stealth", "survival" };
+
+    public static bool Active(Creature c) => c.Effects.Exists(e => e.Key == Key);
+
+    public static void Begin(RulesContext ctx, Creature c)
+    {
+        Concentration.End(ctx, c, "rage");
+        int damage = ctx.Rules.Features.TryGetValue(Key, out var f) ? f.ScaleAt("damage", c.Level, 2) : 2;
+        var str = new List<Ability> { Ability.Str };
+        var e = new ActiveEffect { Key = Key, Label = "Rage", SourceId = c.Id };
+        foreach (var type in new[] { "bludgeoning", "piercing", "slashing" })
+            e.Modifiers.Add(new Modifier { Stat = ModStat.Resistance, DamageType = type, Label = "Rage" });
+        e.Modifiers.Add(new Modifier { Stat = ModStat.Damage, Value = damage, Abilities = str, Label = "Rage" });
+        e.Modifiers.Add(new Modifier { Stat = ModStat.Check, Adv = AdvantageState.Advantage, Abilities = str, Label = "Rage" });
+        e.Modifiers.Add(new Modifier { Stat = ModStat.Save, Adv = AdvantageState.Advantage, Abilities = str, Label = "Rage" });
+        Lifecycle.SetDuration(ctx, e, new DurationSpec(DurationUnit.TargetTurnEnd), c.Id, c.Id);
+        Lifecycle.Add(ctx, c, e);
+    }
+
+    /// <summary>On the barbarian's own turn: the rage now lasts until the end of their next turn.</summary>
+    public static void Extend(RulesContext ctx, Creature c)
+    {
+        if (ctx.Encounter is not { Over: false } enc || enc.ActiveId != c.Id) return;
+        foreach (var e in c.Effects) if (e.Key == Key) e.RoundsLeft = 2;   // the end of this turn and the end of the next
+    }
+
+    /// <summary>Primal Knowledge (Barbarian 3): while raging, some skills can be used with Strength.</summary>
+    public static Ability CheckAbility(Creature c, Ability ability, string? skill) =>
+        skill is not null && PrimalSkills.Contains(skill) && c.HasFeature("primal_knowledge") && Active(c) && c.Mod(Ability.Str) >= c.Mod(ability) ? Ability.Str : ability;
 }

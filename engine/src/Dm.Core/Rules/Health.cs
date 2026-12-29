@@ -143,6 +143,7 @@ public static class Health
             foreach (var e in target.Effects.Where(e => e.EndsOnDamage).ToList())
                 Lifecycle.Remove(ctx, target, e, "damage");
 
+        if (deathReason is not null || res.Downed || knockedOut) Spellcasting.QuarryFell(ctx, target.Id);
         if (deathReason is not null) Kill(ctx, target, deathReason, opts.SourceId);
         else if (res.Downed)
         {

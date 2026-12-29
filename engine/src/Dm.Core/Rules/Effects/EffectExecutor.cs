@@ -35,6 +35,8 @@ public sealed class EffectContext
     public int HealBonus { get; set; }
     /// <summary>Creature ids that automatically succeed on saves and take no damage on a success (Sculpt Spells; DM rulings).</summary>
     public List<string> Protected { get; set; } = new();
+    /// <summary>The effect rides on a critical hit (a smite): its damage dice are doubled.</summary>
+    public bool Crit { get; set; }
     /// <summary>Range in feet of attack-gated effects (from the spell).</summary>
     public int RangeFt { get; set; }
 
@@ -91,6 +93,7 @@ public static partial class EffectExecutor
         else if (e.ExceptCreatureTypes is { Count: > 0 } && e.ExceptCreatureTypes.Any(target.IsType)) reason = "wrong_type";
         else if (e.MaxSize is { } max && target.Size > max) reason = "too_large";
         if (reason is null) return true;
+        if (e.Quiet) return false;
         ctx.Emit(new GameEvent(RuleEvents.EffectResisted, $"{target.Name} is unaffected by {ectx.Label}.", ectx.SourceId, target.Id)
             .With("reason", reason).With("key", ectx.Key));
         return false;
@@ -138,11 +141,22 @@ public static partial class EffectExecutor
             foreach (var r in e.OnFail) ApplyOne(ctx, ectx, r, target);
     }
 
+    private static void TurnDamage(EffectContext ectx, Effect e, ActiveEffect a)
+    {
+        if (e.TurnDamage is null) return;
+        var d = DiceExpr.Parse(e.TurnDamage);
+        int up = Math.Max(0, ectx.SlotLevel - ectx.BaseLevel);
+        if (up > 0 && e.Scaling?.DicePerSlotLevel is { } per) d = d with { Count = d.Count + DiceExpr.Parse(per).Count * up };
+        a.TurnDamage = d.ToString();
+        a.TurnDamageType = e.TurnDamageType ?? "force";
+    }
+
     /// <summary>The body of an effect after its gate: <paramref name="saved"/> = the target succeeded on the save (if any).</summary>
     internal static DamageResult? ApplyBody(RulesContext ctx, EffectContext ectx, Effect e, Creature target, bool saved, bool crit, DamageOptions? dopts = null, bool half = false)
     {
         var source = ctx.Find(ectx.SourceId);
         var recipient = e.ApplyTo == "self" && source is not null ? source : target;
+        crit |= ectx.Crit;
         bool potent = ectx.IsCantrip && source is not null && source.HasFeature("potent_cantrip");
         switch (e.Type)
         {
@@ -186,7 +200,9 @@ public static partial class EffectExecutor
                     a.SaveAbility = e.Save?.Ability ?? e.SaveEnds?.Ability ?? Ability.Con;
                     a.SaveDc = e.Save?.Dc ?? e.SaveEnds?.Dc ?? ectx.SaveDc ?? 10;
                     a.EndsOnDamage = e.EndsOnDamage;
-                    a.EscapeDc = e.EscapeDc;
+                    a.EscapeDc = e.EscapeBySaveDc ? a.SaveDc : e.EscapeDc;
+                    a.Rooted = e.EscapeBySaveDc;
+                    TurnDamage(ectx, e, a);
                     a.ConcentrationGroup = ectx.ConcentrationGroup;
                 });
                 return null;
@@ -208,9 +224,11 @@ public static partial class EffectExecutor
                     var copy = m.Clone();
                     if (copy.Skills is not null && ectx.SkillChoice is not null)
                         copy.Skills = copy.Skills.Select(s => s == "$skill" ? ectx.SkillChoice : s).ToList();
+                    if (copy.OtherId == "$target") copy.OtherId = target.Id;
                     if (up > 0 && e.Scaling?.AmountPerSlotLevel is int per && copy.Value is int v) copy.Value = v + per * up;
                     a.Modifiers.Add(copy);
                 }
+                TurnDamage(ectx, e, a);
                 Lifecycle.SetDuration(ctx, a, e.Duration, ectx.SourceId, recipient.Id);
                 // The same effect key keeps separate entries for modifiers, lights and conditions (see Lifecycle.Add).
                 Lifecycle.Add(ctx, recipient, a);

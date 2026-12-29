@@ -227,6 +227,8 @@ public sealed class GrantSpec
     public List<string> Cantrips { get; set; } = new();
     /// <summary>Spells that are always prepared (do not count against the prepared limit).</summary>
     public List<string> Spells { get; set; } = new();
+    /// <summary>Spells castable without a slot from a resource pool: spell id → pool id (Favored Enemy: Hunter's Mark).</summary>
+    public Dictionary<string, string> FreeSpells { get; set; } = new();
     public List<string> Languages { get; set; } = new();
     /// <summary>Number of skills in which the creature gains Expertise (chosen among its proficiencies).</summary>
     public int ExpertiseCount { get; set; }
@@ -454,6 +456,8 @@ public sealed class SpellDef : Record
     public string CastingTime { get; set; } = "action";
     /// <summary>For reaction spells: "hit_by_attack" (Shield).</summary>
     public string? ReactionTrigger { get; set; }
+    /// <summary>A Bonus Action spell cast immediately after a hit, on the creature that was hit: "weapon" (any weapon) or "melee" (Melee weapon or Unarmed Strike).</summary>
+    public string? AfterHit { get; set; }
     public bool Ritual { get; set; }
     /// <summary>Component letters, e.g. "V,S,M".</summary>
     public string Components { get; set; } = "V,S";

@@ -207,7 +207,12 @@
   "fireball": "Bola de fuego",
   "lightning_bolt": "Relámpago",
   "mass_healing_word": "Palabra de curación en masa",
-  "revivify": "Revivificar"
+  "revivify": "Revivificar",
+  "hunters_mark": "Marca del cazador",
+  "ensnaring_strike": "Golpe apresador",
+  "divine_smite": "Castigo divino",
+  "searing_smite": "Castigo abrasador",
+  "longstrider": "Zancada prodigiosa"
  },
  "features": {
   "darkvision_60": "Visión en la oscuridad (18 m)",
@@ -269,7 +274,27 @@
   "archery": "Tiro con arco",
   "defense": "Defensa",
   "great_weapon_fighting": "Combate con armas a dos manos",
-  "two_weapon_fighting": "Combate con dos armas"
+  "two_weapon_fighting": "Combate con dos armas",
+  "rage": "Furia",
+  "unarmored_defense": "Defensa sin armadura",
+  "danger_sense": "Sentir el peligro",
+  "reckless_attack": "Ataque temerario",
+  "primal_knowledge": "Saber primigenio",
+  "fast_movement": "Movimiento rápido",
+  "frenzy": "Frenesí",
+  "spellcasting_ranger": "Lanzamiento de conjuros",
+  "favored_enemy": "Enemigo predilecto",
+  "deft_explorer": "Explorador diestro",
+  "hunters_lore": "Saber del cazador",
+  "hunters_prey": "Presa del cazador",
+  "lay_on_hands": "Imposición de manos",
+  "lay_on_hands_cure": "Imposición de manos: curar veneno",
+  "spellcasting_paladin": "Lanzamiento de conjuros",
+  "paladins_smite": "Castigo del paladín",
+  "channel_divinity_paladin": "Canalizar divinidad",
+  "divine_sense": "Sentido divino",
+  "oath_of_devotion_spells": "Conjuros del Juramento de Devoción",
+  "sacred_weapon": "Arma sagrada"
  },
  "monsters": {
   "rat": "Rata",
@@ -369,7 +394,10 @@
   "fighter": "Guerrero",
   "rogue": "Pícaro",
   "cleric": "Clérigo",
-  "wizard": "Mago"
+  "wizard": "Mago",
+  "barbarian": "Bárbaro",
+  "ranger": "Explorador",
+  "paladin": "Paladín"
  },
  "species": {
   "human": "Humano",

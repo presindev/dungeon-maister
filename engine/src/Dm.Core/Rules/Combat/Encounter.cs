@@ -31,6 +31,8 @@ public sealed class Combatant
     public bool ReactionUsed { get; set; }
     /// <summary>Turn counter value when Sneak Attack was last used (once per turn, on anyone's turn).</summary>
     public long SneakAttackTurn { get; set; } = -1;
+    /// <summary>Turn counter value when Colossus Slayer was last used (once per turn).</summary>
+    public long ColossusTurn { get; set; } = -1;
     public ReadiedAction? Readied { get; set; }
     /// <summary>Per-encounter AI hint set by the DM; overrides the creature's own <see cref="Creature.Tactics"/> mode when not empty.</summary>
     public string Tactics { get; set; } = "";
@@ -71,6 +73,15 @@ public sealed class TurnState
     public bool SpeedLocked { get; set; }
     /// <summary>Remaining steps of a Multiattack in progress.</summary>
     public List<MultiattackStep> Multiattack { get; set; } = new();
+    /// <summary>An attack roll has been made this turn (Reckless Attack must be declared before the first).</summary>
+    public bool AttackRolled { get; set; }
+    /// <summary>The creature last hit with a weapon or Unarmed Strike this turn, for spells cast right after a hit.</summary>
+    public string? LastHitId { get; set; }
+    public bool LastHitMelee { get; set; }
+    public bool LastHitWeapon { get; set; }
+    public bool LastHitCrit { get; set; }
+    /// <summary>Frenzy (Berserker 3) has been dealt this turn.</summary>
+    public bool FrenzyUsed { get; set; }
     /// <summary>Commands executed this turn (guards against runaway AI loops).</summary>
     public int Commands { get; set; }
 }

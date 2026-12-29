@@ -197,6 +197,7 @@ public static class Checks
     {
         opts ??= new RollOptions();
         var rules = ctx.Rules;
+        ability = Rage.CheckAbility(c, ability, skill);
         string skillName = skill is not null && rules.Skills.TryGetValue(skill, out var sd) ? sd.Name : "";
         var t = new D20Test
         {

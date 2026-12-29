@@ -22,13 +22,13 @@ D&D **System Reference Document 5.2.1** (the 2024 rules), the slice needed for c
 | `weapons.json` | `WeaponDef` | 38 | Every SRD weapon: damage, properties, range, mastery. |
 | `armor.json` | `ArmorDef` | 13 | Every SRD armor and the Shield. |
 | `gear.json` | `GearDef` | 111 | Adventuring gear, ammunition, tools, packs, Potion of Healing. |
-| `spells.json` | `SpellDef` | 40 | Seed spells, levels 0–3, for Cleric and Wizard. |
+| `spells.json` | `SpellDef` | 45 | Seed spells, levels 0–3, for Cleric, Wizard, Ranger and Paladin. |
 | `monsters.json` | `MonsterDef` | 55 | Stat blocks, CR 0–4. |
-| `features.json` | `FeatureDef` | 52 | Species traits and class features, levels 1–5. |
+| `features.json` | `FeatureDef` | 71 | Species traits and class features, levels 1–5. |
 | `feats.json` | `FeatureDef` | 8 | Origin feats and Fighting Style feats. |
 | `species.json` | `SpeciesDef` | 5 | Human, Elf (three lineages), Dwarf, Halfling, Orc. |
 | `backgrounds.json` | `BackgroundDef` | 4 | Acolyte, Criminal, Sage, Soldier. |
-| `classes.json` | `ClassDef` | 4 | Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), levels 1–5. |
+| `classes.json` | `ClassDef` | 7 | Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), Barbarian (Berserker), Ranger (Hunter), Paladin (Devotion), levels 1–5. |
 | `tables.json` | `RuleTables` | 1 | XP thresholds, proficiency bonus, CR→XP, DC ladder, encounter budgets, travel pace. |
 | `rules_patches.json` | `RulesPatchFile` | 1 | Versioned errata applied on top of the pinned text. |
 
@@ -407,6 +407,7 @@ Modifiers (`Modifier`), used in `effect.modifiers` and in a feature's always-on 
 | `armor_training` | list<string> | Armor training granted ("light", "medium", "heavy", "shield"). | `["heavy"]` |
 | `cantrips` | list<string> | Cantrips learned. | `["light"]` |
 | `spells` | list<string> | Spells that are always prepared (do not count against the prepared limit). | `["bless"]` |
+| `free_spells` | map<string, string> | Always-prepared spells castable without a slot, and the resource pool that pays. | `{"hunters_mark": "favored_enemy"}` |
 | `languages` | list<string> | Languages learned. | `["thieves_cant"]` |
 | `expertise_count` | int | Number of skills in which the creature gains Expertise (chosen among its proficiencies). | `2` |
 | `bonus_action_options` | list<string> | Actions that may be taken as a Bonus Action: "dash", "disengage", "hide" (Cunning Action, Nimble Escape). | `["dash", "disengage", "hide"]` |
@@ -649,6 +650,7 @@ Ability scores (`AbilityScores`), used here and in monsters:
 | `school` | string | School of magic. | `"evocation"` |
 | `classes` | list<string> | Class ids whose spell list includes it. | `["sorcerer", "wizard"]` |
 | `casting_time` | string | "action", "bonus", "reaction", or "minute" (a casting time of 1 minute or longer: cannot be cast in combat). Default `"action"`. | `"action"` |
+| `after_hit` | string? | Cast right after a hit, on the creature hit: "weapon" or "melee" (melee weapon or Unarmed Strike). | `"melee"` |
 | `reaction_trigger` | string? | For reaction spells: "hit_by_attack" (Shield). | `"hit_by_attack"` |
 | `ritual` | bool | Can be cast as a Ritual. | `true` |
 | `components` | string | Component letters, e.g. "V,S,M". Default `"V,S"`. | `"V,S"` |
@@ -1033,10 +1035,10 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
 
 ### Scope limits
 
-1. **Levels 1–5 only**, four classes with one subclass each (Fighter/Champion, Rogue/Thief, Cleric/Life Domain,
-   Wizard/Evoker), five species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
+1. **Levels 1–5 only**, seven classes with one subclass each (Fighter/Champion, Rogue/Thief, Cleric/Life Domain,
+   Wizard/Evoker, Barbarian/Berserker, Ranger/Hunter, Paladin/Devotion), five species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
    spell-list names.
-2. **Seed spell list**: 40 spells of levels 0–3. Consequences: a level-5 Cleric can prepare 9 spells but the
+2. **Seed spell list**: 45 spells of levels 0–3. Consequences: a level-5 Cleric can prepare 9 spells but the
    seed list (beyond the always-prepared Life Domain spells) offers fewer, so the builder prepares what exists;
    High Elf and Drow lineage spells that are not in the list (for example Faerie Fire is present, Darkness is
    not) are skipped; monster spells not in the list are recorded in `spellcasting.omitted` and cannot be cast.
@@ -1139,10 +1141,24 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
 31. **Parry** (Bandit Captain, Knight, Noble, Veteran) is used automatically whenever +2 AC turns the hit into a
     miss and the reaction is free.
 
+32. **Barbarian**: Rage's 10-minute limit is not tracked, and only attacks, grapples and shoves (or the Bonus Action)
+    keep it up. A Rage begun outside combat ends as soon as time passes. Weapon Mastery is not limited to melee weapons.
+33. **Spells cast right after a hit** (`after_hit`: Ensnaring Strike, Divine Smite, Searing Smite): a Bonus Action later
+    in the same turn, on the last creature hit that turn; a critical hit doubles their damage dice. An attack made
+    after the first hit does not close the window. Only the Large-size Advantage on Ensnaring Strike's save and freeing
+    somebody else from the vines are missing.
+34. **Hunter's Mark** adds its die to weapon and unarmed hits (not to spell attacks); the Advantage on checks to find
+    the quarry, and the longer durations of higher slots, are left to the DM. Moving the mark costs no slot.
+35. **Ranger**: Druidic Warrior and Horde Breaker are not offered (Hunter's Prey is always Colossus Slayer), Deft
+    Explorer's two languages are fixed, and Hunter's Lore is text only.
+36. **Paladin**: Blessed Warrior, Faithful Steed and the oath spells Protection from Evil and Good and Zone of Truth
+    are missing. Sacred Weapon applies to any melee weapon in hand and always deals the weapon's own damage type. Divine
+    Sense reveals Celestials, Fiends and Undead within 60 feet at the moment of use; it does not sense places.
+
 ### Engine conventions that are not rules
 
-32. One grid cell is 5 feet; diagonal steps cost 5 feet; a creature occupies one cell.
-33. Initiative ties are broken by Dexterity score, then by creature id (the SRD lets the DM or players decide).
-34. Area damage is rolled once and applied to every target; saves are rolled in creature-id order. This fixes
+37. One grid cell is 5 feet; diagonal steps cost 5 feet; a creature occupies one cell.
+38. Initiative ties are broken by Dexterity score, then by creature id (the SRD lets the DM or players decide).
+39. Area damage is rolled once and applied to every target; saves are rolled in creature-id order. This fixes
     the dice order so that a seed always replays identically.
-35. An encounter stops as a `stalemate` after `EncounterSettings.MaxRounds` (default 200) rounds.
+40. An encounter stops as a `stalemate` after `EncounterSettings.MaxRounds` (default 200) rounds.

@@ -129,6 +129,7 @@ public static class TacticalAi
                 && foes.Any(t => me.Pos.DistanceFeet(t.Pos) <= w.Range!.Normal && ctx.Field.HasLineOfSight(me.Pos, t.Pos)))
             && !foes.Any(t => t.Pos.DistanceFeet(me.Pos) <= 5))
             return new CombatCommand { Type = CommandType.UseFeature, ActorId = actorId, FeatureId = "steady_aim", ActionId = "steady_aim" };
+        if (BeforeAttacking(ctx, me, foes, turn, actionFree && !attacking) is { } first) return first;
         if (actionFree || attacking)
         {
             if (actionFree && !attacking)
@@ -510,6 +511,16 @@ public static class TacticalAi
                 }
                 return v;
             }
+            if (sp.AfterHit is not null)
+            {
+                // A smite or snare on the creature just hit: worth it when the target will survive long enough to matter.
+                if (Spellcasting.AfterHitTarget(ctx, me, sp) is { } struck)
+                {
+                    double v = sp.Effects.Any(e => e.Condition is { } cond && (Stats.Has(rules, struck, cond) || Stats.ImmuneToCondition(rules, struck, cond))) ? 0 : Per(struck);
+                    if (v > 0) options.Add(new Option(DamageValue(struck, v) - cost * 0.5, CombatCommand.Cast(me.Id, id, new[] { struck.Id })));
+                }
+                continue;
+            }
             switch (sp.Role)
             {
                 case "damage" or "control" when tg.Kind == "creature":
@@ -585,6 +596,33 @@ public static class TacticalAi
         }
     }
 
+    /// <summary>What martial heroes do before they swing: rage, throw caution away, light the sacred weapon, mark a quarry.</summary>
+    private static CombatCommand? BeforeAttacking(RulesContext ctx, Creature me, List<Creature> foes, TurnState turn, bool attackAhead)
+    {
+        if (!attackAhead || me.ClassId is null) return null;
+        var rules = ctx.Rules;
+        int nearest = foes.Min(f => f.Pos.DistanceFeet(me.Pos));
+        CombatCommand Use(string feature, string action) => new() { Type = CommandType.UseFeature, ActorId = me.Id, FeatureId = feature, ActionId = action };
+        if (!turn.BonusUsed && me.HasFeature("rage") && !Rage.Active(me) && me.ResourceLeft("rage") > 0 && nearest <= Stats.Speed(rules, me) + 5
+            && !(me.Equipped.Armor is { } worn && rules.Armor.TryGetValue(worn, out var a) && a.Category == "heavy"))
+            return Use("rage", "rage");
+        bool strong = me.Equipped.MainHand is { } hand && rules.Weapons.TryGetValue(hand, out var w) && !w.Ranged && !(w.Has("finesse") && me.Mod(Ability.Dex) > me.Mod(Ability.Str));
+        // Recklessness is for a barbarian who can take the blows: healthy, and not surrounded.
+        if (strong && me.HasFeature("reckless_attack") && !turn.AttackRolled && !me.Effects.Exists(e => e.Key == "reckless_attack") && nearest <= 5
+            && me.Hp * 2 > Stats.MaxHp(rules, me) && foes.Count(f => f.Pos.DistanceFeet(me.Pos) <= 5) <= 2)
+            return Use("reckless_attack", "reckless_attack");
+        if (strong && me.HasFeature("sacred_weapon") && me.ResourceLeft("channel_divinity") > 0 && !me.Effects.Exists(e => e.Key == "sacred_weapon") && nearest <= 5 && foes.Sum(f => f.Hp) >= 15)
+            return Use("sacred_weapon", "sacred_weapon");
+        if (!turn.BonusUsed && Stats.CastableSpells(me).Contains("hunters_mark") && Spellcasting.CanCastNow(ctx, me, "hunters_mark", out _)
+            && (me.Concentration is null || me.Effects.Exists(e => e.Key == "hunters_mark" && e.Movable)))
+        {
+            var quarry = foes.Where(f => f.Pos.DistanceFeet(me.Pos) <= 90 && ctx.Field.HasLineOfSight(me.Pos, f.Pos) && (Spellcasting.FreeUse(me, "hunters_mark") is not null || f.Hp >= 10))
+                .OrderBy(f => f.Pos.DistanceFeet(me.Pos)).ThenByDescending(f => f.Hp).ThenBy(f => f.Id, StringComparer.Ordinal).FirstOrDefault();
+            if (quarry is not null) return CombatCommand.Cast(me.Id, "hunters_mark", new[] { quarry.Id });
+        }
+        return null;
+    }
+
     private static void AddFeatureActions(RulesContext ctx, Creature me, List<Creature> foes, List<Option> options, TurnState turn, bool wantBonus)
     {
         var rules = ctx.Rules;
@@ -600,6 +638,20 @@ public static class TacticalAi
                 var cmd = new CombatCommand { Type = CommandType.UseFeature, ActorId = me.Id, FeatureId = fid, ActionId = fa.Id };
                 switch (fa.Handler)
                 {
+                    case "rage":
+                        if (Rage.Active(me) && !turn.AttackRolled) options.Add(new Option(3, cmd));   // nobody in reach this turn: keep the fury up
+                        break;
+                    case "lay_on_hands":
+                    {
+                        var hurt = Sides.AlliesOf(ctx, me).Append(me).Where(a => !a.Dead && (Health.IsDying(a) || a.Hp > 0 && a.Hp * 2 <= Stats.MaxHp(rules, a)) && me.Pos.DistanceFeet(a.Pos) <= 5)
+                            .OrderByDescending(a => Health.IsDying(a)).ThenBy(a => a.Hp).ThenBy(a => a.Id, StringComparer.Ordinal).FirstOrDefault();
+                        if (hurt is null) break;
+                        cmd.TargetId = hurt.Id;
+                        // One point is enough to wake a dying friend; the rest stays in the pool for the next one.
+                        if (Health.IsDying(hurt)) cmd.Option = Math.Max(1, me.ResourceLeft("lay_on_hands") / 2).ToString();
+                        options.Add(new Option(Health.IsDying(hurt) ? 28 : 9, cmd));
+                        break;
+                    }
                     case "second_wind":
                         if (me.Hp * 2 <= maxHp) options.Add(new Option(8 + 10.0 * (maxHp - me.Hp) / maxHp, cmd));
                         break;

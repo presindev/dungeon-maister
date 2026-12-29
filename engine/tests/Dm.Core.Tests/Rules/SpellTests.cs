@@ -51,13 +51,14 @@ public class SpellTests
                 continue;
             }
             if (spell.CastingTime == "minute") { CombatEngine.EndEncounter(ctx, "ended"); ctx.Encounter = null; }
+            if (spell.AfterHit is not null) { var t = ctx.Encounter!.Turn; t.LastHitId = "foe"; t.LastHitMelee = t.LastHitWeapon = true; }
             int events = ctx.Events.Count;
             var problems = Spellcasting.Cast(ctx, req);
             Assert.True(problems.Count == 0, $"{spell.Id}: {string.Join(" ", problems)}");
             var ev = ctx.Events.Skip(events).Last(RuleEvents.SpellCast);
             Assert.NotNull(ev);
             Assert.Equal(spell.Id, ev!.Get<string>("spell"));
-            if (spell.Concentration) Assert.Equal(spell.Id, c.Concentration?.Key);
+            if (spell.Concentration && spell.AfterHit is null) Assert.Equal(spell.Id, c.Concentration?.Key);
             SimulationTests.AssertSane(ctx);
         }
     }

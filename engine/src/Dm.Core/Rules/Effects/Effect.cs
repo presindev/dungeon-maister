@@ -201,7 +201,7 @@ public sealed class Modifier
     public string? When { get; set; }
     /// <summary>The modifier is consumed after applying to this many rolls (Guiding Bolt, Help, Vex: 1).</summary>
     public int? Uses { get; set; }
-    /// <summary>Only for rolls against/by this creature id (Attack: the target; Attacked: the attacker).</summary>
+    /// <summary>Only for rolls against/by this creature id (Attack: the target; Attacked: the attacker). "$target" in data = the creature the effect was aimed at.</summary>
     public string? OtherId { get; set; }
     public string? Label { get; set; }
 
@@ -246,6 +246,13 @@ public sealed class Effect
     public List<string>? ExceptCreatureTypes { get; set; }
     /// <summary>For the Grappled condition: the DC of the Athletics/Acrobatics check to escape.</summary>
     public int? EscapeDc { get; set; }
+    /// <summary>The bearer can use an action for a Strength (Athletics) check against the effect's save DC to end it (Ensnaring Strike). Unlike a grapple it holds wherever the caster stands.</summary>
+    public bool EscapeBySaveDc { get; set; }
+    /// <summary>Damage the affected creature takes at the start of each of its turns while a condition or modify effect lasts, e.g. "1d6" + "fire"; grows with <see cref="Scaling"/>.</summary>
+    public string? TurnDamage { get; set; }
+    public string? TurnDamageType { get; set; }
+    /// <summary>Creatures the effect does not apply to are passed over without an event (Divine Smite's extra die against Undead).</summary>
+    public bool Quiet { get; set; }
     /// <summary>Only affects creatures of this size or smaller.</summary>
     public Size? MaxSize { get; set; }
 

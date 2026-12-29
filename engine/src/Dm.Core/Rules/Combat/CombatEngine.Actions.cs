@@ -156,6 +156,7 @@ public static partial class CombatEngine
         int dc = 8 + actor.Mod(Ability.Str) + actor.ProficiencyBonus;
         var ability = Stats.SaveBonus(rules, target, Ability.Dex).Total > Stats.SaveBonus(rules, target, Ability.Str).Total ? Ability.Dex : Ability.Str;
         Lifecycle.RemoveByKey(ctx, actor, "hidden", "attacked");
+        Rage.Extend(ctx, actor);
         var save = Checks.SavingThrow(ctx, target, ability, dc, new RollOptions
         { OtherId = actor.Id, Key = option, VsCondition = option == "grapple" ? "grappled" : option == "shove_prone" ? "prone" : null });
         if (save.Success) return null;
@@ -471,7 +472,7 @@ public static partial class CombatEngine
         if (CostProblem(turn, "action") is { } cp) return cp;
         Pay(turn, "action");
         Used(ctx, actor, "escape", "action", grapple.SourceId);
-        bool acro = Stats.CheckBonus(ctx.Rules, actor, Ability.Dex, "acrobatics").Total > Stats.CheckBonus(ctx.Rules, actor, Ability.Str, "athletics").Total;
+        bool acro = !grapple.Rooted && Stats.CheckBonus(ctx.Rules, actor, Ability.Dex, "acrobatics").Total > Stats.CheckBonus(ctx.Rules, actor, Ability.Str, "athletics").Total;
         var check = Checks.SkillCheck(ctx, actor, acro ? "acrobatics" : "athletics", grapple.EscapeDc, new RollOptions { UseInspiration = cmd.UseInspiration });
         if (check.Success)
             foreach (var linked in actor.Effects.Where(x => x.Key == grapple.Key && x.SourceId == grapple.SourceId).ToList())
@@ -508,6 +509,13 @@ public static partial class CombatEngine
         return null;
     }
 
+    /// <summary>Why a feature cannot be used in the creature's present state (null = it can). Shared by legality, combat and use outside combat.</summary>
+    internal static string? FeatureProblem(RulesContext ctx, Creature actor, FeatureAction fa)
+    {
+        if (fa.Handler == "rage" && actor.Equipped.Armor is { } worn && ctx.Rules.Armor.TryGetValue(worn, out var a) && a.Category == "heavy") return "Nobody can rage in Heavy armor.";
+        return null;
+    }
+
     private static string? DoFeature(RulesContext ctx, Encounter enc, Creature actor, CombatCommand cmd)
     {
         var rules = ctx.Rules;
@@ -516,7 +524,10 @@ public static partial class CombatEngine
         string cost = fa.Cost;
         if (cost == "reaction") return $"{fa.Name} is a reaction.";
         if (CostProblem(turn, cost) is { } cp) return cp;
-        if (fa.Resource is not null && actor.ResourceLeft(fa.Resource) < fa.ResourceCost) return $"No uses of {fa.Name} left.";
+        // Keeping a rage up with a Bonus Action costs no use of it.
+        bool keepRaging = fa.Handler == "rage" && Rage.Active(actor);
+        if (!keepRaging && fa.Resource is not null && actor.ResourceLeft(fa.Resource) < fa.ResourceCost) return $"No uses of {fa.Name} left.";
+        if (FeatureProblem(ctx, actor, fa) is { } fp) return fp;
 
         var ability = fa.Ability ?? Stats.SpellAbility(rules, actor);
         var ectx = new EffectContext
@@ -570,6 +581,12 @@ public static partial class CombatEngine
             case "action_surge":
                 if (turn.ActionSurgeUsed) return "Action Surge can be used only once per turn.";
                 break;
+            case "reckless_attack":
+                if (turn.AttackRolled) return "Reckless Attack is declared before the first attack of the turn.";
+                break;
+            case "lay_on_hands":
+                if (targets[0].Hp >= Stats.MaxHp(rules, targets[0])) return $"{targets[0].Name} is not hurt.";
+                break;
             case "divine_spark":
                 if (cmd.Option is not (null or "heal" or "radiant" or "necrotic")) return "Divine Spark option must be heal, radiant or necrotic.";
                 break;
@@ -580,7 +597,7 @@ public static partial class CombatEngine
         }
 
         Pay(turn, cost, magic: cost == "magic");
-        if (fa.Resource is not null) Resources.Spend(ctx, actor, fa.Resource, fa.ResourceCost);
+        if (fa.Resource is not null && !keepRaging) Resources.Spend(ctx, actor, fa.Resource, fa.ResourceCost);
         var ev = new GameEvent(RuleEvents.FeatureUsed, $"{actor.Name} uses {fa.Name}.", actor.Id, targets.Count == 1 && targets[0].Id != actor.Id ? targets[0].Id : null)
             .With("feature", feature.Id).With("action", fa.Id).With("name", fa.Name).With("cost", cost);
         if (fa.Resource is not null) ev.With("resource", fa.Resource).With("resource_left", actor.ResourceLeft(fa.Resource));
@@ -593,6 +610,22 @@ public static partial class CombatEngine
                 turn.ActionSurgeUsed = true;
                 if (turn.ActionUsed) turn.ActionUsed = false; else turn.ExtraActions++;
                 return null;
+            case "rage":
+                if (keepRaging) Rage.Extend(ctx, actor); else Rage.Begin(ctx, actor);
+                return null;
+            case "lay_on_hands":
+                LayOnHands(ctx, actor, targets[0], fa, int.TryParse(cmd.Option, out int asked) ? asked : null);
+                return null;
+            case "divine_sense":
+            {
+                // Divine Sense (Paladin 3): Celestials, Fiends and Undead within 60 feet are located, hidden or not.
+                var sensed = Sides.Participants(ctx).Where(c => c.Id != actor.Id && !c.Dead && actor.Pos.DistanceFeet(c.Pos) <= 60
+                    && (c.IsType("celestial") || c.IsType("fiend") || c.IsType("undead"))).ToList();
+                foreach (var c in sensed) Lifecycle.RemoveByKey(ctx, c, "hidden", "found");
+                ctx.Emit(new GameEvent(RuleEvents.RiderApplied, sensed.Count == 0 ? $"{actor.Name} senses no celestial, fiend or undead nearby." : $"{actor.Name} senses {string.Join(", ", sensed.Select(c => $"{c.Name} ({c.CreatureType})"))}.", actor.Id)
+                    .With("feature", "divine_sense").With("sensed", sensed.Select(c => c.Id).ToList()));
+                return null;
+            }
             case "steady_aim":
             {
                 turn.SpeedLocked = true;
@@ -652,6 +685,15 @@ public static partial class CombatEngine
             }
         }
         return null;
+    }
+
+    /// <summary>Lay On Hands (Paladin 1, SRD 5.2.1 p.53): up to <paramref name="asked"/> Hit Points from the pool (default: all the target needs). One point has been paid already.</summary>
+    internal static void LayOnHands(RulesContext ctx, Creature actor, Creature target, FeatureAction fa, int? asked)
+    {
+        int left = actor.ResourceLeft(fa.Resource!) + fa.ResourceCost;
+        int give = Math.Clamp(Math.Min(asked ?? int.MaxValue, Stats.MaxHp(ctx.Rules, target) - target.Hp), 1, left);
+        if (give > fa.ResourceCost) Resources.Spend(ctx, actor, fa.Resource!, give - fa.ResourceCost);
+        Health.Heal(ctx, target, give, actor.Id, fa.Id);
     }
 
     // ------------------------------------------------------------------ Monster non-attack actions

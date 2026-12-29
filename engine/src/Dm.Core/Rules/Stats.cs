@@ -78,7 +78,7 @@ public static class Stats
     public static IEnumerable<SourcedModifier> Modifiers(Rulepack rules, Creature c)
     {
         foreach (var fid in c.Features)
-            if (rules.Features.TryGetValue(fid, out var f))
+            if (rules.Features.TryGetValue(fid, out var f) && f.Modifiers.Count > 0 && !Suspended(rules, c, fid))
                 foreach (var m in f.Modifiers) yield return new SourcedModifier(m, null, m.Label ?? f.Name);
         if (c.SpeciesId is not null && c.LineageId is not null && rules.Species.TryGetValue(c.SpeciesId, out var sp))
         {
@@ -99,6 +99,14 @@ public static class Stats
             foreach (var m in e.Modifiers) yield return new SourcedModifier(m, e, m.Label ?? e.Label);
         }
     }
+
+    /// <summary>Features that switch off with the bearer's state: Danger Sense while Incapacitated, Fast Movement in Heavy armor.</summary>
+    private static bool Suspended(Rulepack rules, Creature c, string featureId) => featureId switch
+    {
+        "danger_sense" => HasFlag(rules, c, r => r.NoActions),
+        "fast_movement" => c.Equipped.Armor is { } worn && rules.Armor.TryGetValue(worn, out var a) && a.Category == "heavy",
+        _ => false,
+    };
 
     public static bool WearingArmor(Creature c) => c.Equipped.Armor is not null;
 

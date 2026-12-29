@@ -90,6 +90,13 @@ public sealed class ActiveEffect
     public bool EndsOnDamage { get; set; }
     /// <summary>Grapple escape DC (Athletics or Acrobatics check).</summary>
     public int? EscapeDc { get; set; }
+    /// <summary>Held by something other than a grappler (vines): the escape check is Athletics, and the caster's distance does not matter.</summary>
+    public bool Rooted { get; set; }
+    /// <summary>Damage dice and type the bearer takes at the start of each of its turns (Searing Smite, Ensnaring Strike).</summary>
+    public string? TurnDamage { get; set; }
+    public string? TurnDamageType { get; set; }
+    /// <summary>The marked creature has fallen: the spell can be moved to a new one without a slot (Hunter's Mark).</summary>
+    public bool Movable { get; set; }
     /// <summary>Stealth total while hidden: the DC to find the creature.</summary>
     public int? StealthTotal { get; set; }
     /// <summary>Ends at the end of the current turn regardless of whose it is (Steady Aim).</summary>

@@ -817,5 +817,599 @@
     "detect_magic"
    ]
   }
+ },
+ {
+  "id": "barbarian",
+  "name": "Barbarian",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 28,
+   "section": "Barbarian"
+  },
+  "description": "A fierce warrior of primal rage, hard to hurt and harder to stop.",
+  "hit_die": 12,
+  "primary_abilities": [
+   "str"
+  ],
+  "save_proficiencies": [
+   "str",
+   "con"
+  ],
+  "skill_choices": {
+   "count": 2,
+   "from": [
+    "animal_handling",
+    "athletics",
+    "intimidation",
+    "nature",
+    "perception",
+    "survival"
+   ]
+  },
+  "weapon_training": [
+   "simple",
+   "martial"
+  ],
+  "armor_training": [
+   "light",
+   "medium",
+   "shield"
+  ],
+  "tool_proficiencies": [],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "greataxe",
+      "qty": 1
+     },
+     {
+      "item": "handaxe",
+      "qty": 4
+     },
+     {
+      "item": "explorers_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 15
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 75
+   }
+  ],
+  "weapon_mastery_count": [
+   2,
+   2,
+   2,
+   3,
+   3
+  ],
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "rage",
+     "unarmored_defense",
+     "weapon_mastery"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "danger_sense",
+     "reckless_attack"
+    ]
+   },
+   {
+    "level": 3,
+    "features": [
+     "primal_knowledge"
+    ]
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "extra_attack",
+     "fast_movement"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "berserker",
+    "name": "Path of the Berserker",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 30,
+     "section": "Path of the Berserker"
+    },
+    "description": "Channel rage into violent fury.",
+    "features": {
+     "3": [
+      "frenzy"
+     ]
+    }
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 15,
+    "dex": 13,
+    "con": 14,
+    "int": 10,
+    "wis": 12,
+    "cha": 8
+   },
+   "background": "soldier",
+   "skills": [
+    "perception",
+    "survival",
+    "nature"
+   ],
+   "equipment_package": "a",
+   "weapon_masteries": [
+    "greataxe",
+    "handaxe",
+    "javelin"
+   ],
+   "feature_choices": {},
+   "asi_order": [
+    "str"
+   ]
+  }
+ },
+ {
+  "id": "ranger",
+  "name": "Ranger",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 57,
+   "section": "Ranger"
+  },
+  "description": "A wandering hunter who tracks quarry through the wilds with blade, bow and a little of nature's magic.",
+  "hit_die": 10,
+  "primary_abilities": [
+   "dex",
+   "wis"
+  ],
+  "save_proficiencies": [
+   "str",
+   "dex"
+  ],
+  "skill_choices": {
+   "count": 3,
+   "from": [
+    "animal_handling",
+    "athletics",
+    "insight",
+    "investigation",
+    "nature",
+    "perception",
+    "stealth",
+    "survival"
+   ]
+  },
+  "weapon_training": [
+   "simple",
+   "martial"
+  ],
+  "armor_training": [
+   "light",
+   "medium",
+   "shield"
+  ],
+  "tool_proficiencies": [],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "studded_leather_armor",
+      "qty": 1
+     },
+     {
+      "item": "scimitar",
+      "qty": 1
+     },
+     {
+      "item": "shortsword",
+      "qty": 1
+     },
+     {
+      "item": "longbow",
+      "qty": 1
+     },
+     {
+      "item": "arrow",
+      "qty": 20
+     },
+     {
+      "item": "quiver",
+      "qty": 1
+     },
+     {
+      "item": "druidic_focus",
+      "qty": 1
+     },
+     {
+      "item": "explorers_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 7
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 150
+   }
+  ],
+  "weapon_mastery_count": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "spellcasting": {
+   "ability": "wis",
+   "cantrips_known": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "prepared": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "slots": [
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     3
+    ],
+    [
+     4,
+     2
+    ]
+   ]
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "spellcasting_ranger",
+     "favored_enemy",
+     "weapon_mastery"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "deft_explorer",
+     "fighting_style"
+    ]
+   },
+   {
+    "level": 3,
+    "features": []
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "extra_attack"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "hunter",
+    "name": "Hunter",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 60,
+     "section": "Hunter"
+    },
+    "description": "Protect nature and people from destruction.",
+    "features": {
+     "3": [
+      "hunters_lore",
+      "hunters_prey"
+     ]
+    }
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 12,
+    "dex": 15,
+    "con": 13,
+    "int": 8,
+    "wis": 14,
+    "cha": 10
+   },
+   "background": "soldier",
+   "skills": [
+    "perception",
+    "stealth",
+    "survival",
+    "nature"
+   ],
+   "expertise": [
+    "perception",
+    "survival"
+   ],
+   "equipment_package": "a",
+   "weapon_masteries": [
+    "longbow",
+    "shortsword"
+   ],
+   "prepared_spells": [
+    "cure_wounds",
+    "ensnaring_strike"
+   ],
+   "feature_choices": {
+    "fighting_style": "archery"
+   },
+   "asi_order": [
+    "dex"
+   ],
+   "spell_priority": [
+    "longstrider",
+    "detect_magic",
+    "aid",
+    "lesser_restoration"
+   ]
+  }
+ },
+ {
+  "id": "paladin",
+  "name": "Paladin",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 53,
+   "section": "Paladin"
+  },
+  "description": "A devout warrior of sacred oaths, who heals with a touch and strikes with holy light.",
+  "hit_die": 10,
+  "primary_abilities": [
+   "str",
+   "cha"
+  ],
+  "save_proficiencies": [
+   "wis",
+   "cha"
+  ],
+  "skill_choices": {
+   "count": 2,
+   "from": [
+    "athletics",
+    "insight",
+    "intimidation",
+    "medicine",
+    "persuasion",
+    "religion"
+   ]
+  },
+  "weapon_training": [
+   "simple",
+   "martial"
+  ],
+  "armor_training": [
+   "light",
+   "medium",
+   "heavy",
+   "shield"
+  ],
+  "tool_proficiencies": [],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "chain_mail",
+      "qty": 1
+     },
+     {
+      "item": "shield",
+      "qty": 1
+     },
+     {
+      "item": "longsword",
+      "qty": 1
+     },
+     {
+      "item": "javelin",
+      "qty": 6
+     },
+     {
+      "item": "holy_symbol",
+      "qty": 1
+     },
+     {
+      "item": "priests_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 9
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 150
+   }
+  ],
+  "weapon_mastery_count": [
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "spellcasting": {
+   "ability": "cha",
+   "cantrips_known": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "prepared": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "slots": [
+    [
+     2
+    ],
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     3
+    ],
+    [
+     4,
+     2
+    ]
+   ]
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "lay_on_hands",
+     "spellcasting_paladin",
+     "weapon_mastery"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "fighting_style",
+     "paladins_smite"
+    ]
+   },
+   {
+    "level": 3,
+    "features": [
+     "channel_divinity_paladin"
+    ]
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "extra_attack"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "devotion",
+    "name": "Oath of Devotion",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 56,
+     "section": "Oath of Devotion"
+    },
+    "description": "Uphold the ideals of justice and order.",
+    "features": {
+     "3": [
+      "oath_of_devotion_spells",
+      "sacred_weapon"
+     ]
+    },
+    "always_prepared": {
+     "3": [
+      "shield_of_faith"
+     ],
+     "5": [
+      "aid"
+     ]
+    }
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 15,
+    "dex": 10,
+    "con": 13,
+    "int": 8,
+    "wis": 12,
+    "cha": 14
+   },
+   "background": "acolyte",
+   "skills": [
+    "athletics",
+    "persuasion",
+    "intimidation"
+   ],
+   "equipment_package": "a",
+   "weapon_masteries": [
+    "longsword",
+    "javelin"
+   ],
+   "prepared_spells": [
+    "searing_smite",
+    "bless"
+   ],
+   "feature_choices": {
+    "fighting_style": "defense"
+   },
+   "asi_order": [
+    "str"
+   ],
+   "spell_priority": [
+    "cure_wounds",
+    "shield_of_faith",
+    "detect_magic",
+    "lesser_restoration",
+    "aid"
+   ]
+  }
  }
 ]

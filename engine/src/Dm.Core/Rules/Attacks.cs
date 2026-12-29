@@ -289,6 +289,12 @@ public static class Attacks
         req.Crit = result.Success && (result.Natural >= critRange
             || (feet <= 5 && Stats.HasFlag(rules, target, r => r.CritWhenHitWithin5)));
 
+        if (ctx.Encounter is { Over: false } fight && fight.ActiveId == attacker.Id)
+        {
+            fight.Turn.AttackRolled = true;
+            if (Sides.AreEnemies(ctx, attacker, target)) Rage.Extend(ctx, attacker);
+        }
+
         // Attacking reveals a hidden attacker (SRD 5.2.1 Rules Glossary, Hide).
         Lifecycle.RemoveByKey(ctx, attacker, "hidden", "attacked");
 
@@ -460,6 +466,27 @@ public static class Attacks
             packets.Add(new DamagePacket((req.Crit ? d.Critical() : d).Roll(ctx.Rng).Total, bonus.Type));
         }
 
+        // Frenzy (Berserker 3, SRD 5.2.1 p.30): reckless and raging, the first Strength hit of the turn deals d6s equal to the Rage Damage bonus.
+        if (p.Ability == Ability.Str && turn is { FrenzyUsed: false } && turn.ActorId == attacker.Id && attacker.HasFeature("frenzy")
+            && Rage.Active(attacker) && attacker.Effects.Exists(e => e.Key == "reckless_attack"))
+        {
+            turn.FrenzyUsed = true;
+            int dice = rules.Features.TryGetValue(Rage.Key, out var rf) ? rf.ScaleAt("damage", attacker.Level, 2) : 2;
+            var d = new DiceExpr(dice, 6, 0);
+            packets.Add(new DamagePacket((req.Crit ? d.Critical() : d).Roll(ctx.Rng).Total, mainType));
+            ctx.Emit(new GameEvent(RuleEvents.RiderApplied, $"{attacker.Name} strikes in a frenzy.", attacker.Id, target.Id).With("feature", "frenzy").With("dice", $"{dice}d6"));
+        }
+
+        // Colossus Slayer (Hunter 3, SRD 5.2.1 p.60): once per turn, 1d8 more against a creature that is already hurt.
+        if (p.Weapon && attacker.HasFeature("hunters_prey") && target.Hp < Stats.MaxHp(rules, target)
+            && (ctx.Encounter?.Find(attacker.Id) is not { } hcb || hcb.ColossusTurn != ctx.Encounter!.TurnCounter))
+        {
+            if (ctx.Encounter?.Find(attacker.Id) is { } used) used.ColossusTurn = ctx.Encounter!.TurnCounter;
+            var d = new DiceExpr(1, 8, 0);
+            packets.Add(new DamagePacket((req.Crit ? d.Critical() : d).Roll(ctx.Rng).Total, mainType));
+            ctx.Emit(new GameEvent(RuleEvents.RiderApplied, $"{attacker.Name} presses a wounded quarry.", attacker.Id, target.Id).With("feature", "hunters_prey").With("dice", "1d8"));
+        }
+
         // Sneak Attack (SRD 5.2.1 p.61): once per turn; Finesse or Ranged weapon; Advantage, or an ally within 5 ft of the target and no Disadvantage.
         string? cunning = null;
         if (attacker.HasFeature("sneak_attack") && p.WeaponDef is { } sw && (sw.Has("finesse") || sw.Ranged))
@@ -488,6 +515,11 @@ public static class Attacks
             KnockOut = req.KnockOut && p.Melee,
         });
         dealt = result2.Total > 0;
+        if (turn is not null && turn.ActorId == attacker.Id)
+        {
+            turn.LastHitId = target.Id; turn.LastHitCrit = req.Crit;
+            turn.LastHitWeapon = p.WeaponDef is not null; turn.LastHitMelee = p.Melee && (p.WeaponDef is { Ranged: false } || p.Unarmed);
+        }
 
         if (p.Action is not null && p.Action.OnHit.Count > 0 && !target.Dead)
         {

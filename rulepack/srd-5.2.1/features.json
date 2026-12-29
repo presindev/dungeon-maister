@@ -956,5 +956,493 @@
   },
   "kind": "class_feature",
   "description": "Whenever you finish a Short Rest, you can replace one prepared level 1+ Wizard spell with another from your spellbook."
+ },
+ {
+  "id": "rage",
+  "name": "Rage",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 28,
+   "section": "Barbarian"
+  },
+  "kind": "class_feature",
+  "description": "Bonus Action, not in Heavy armor: Resistance to Bludgeoning, Piercing and Slashing damage, a bonus to damage with Strength attacks, and Advantage on Strength checks and saves; no Concentration or spells. It lasts until the end of your next turn and is kept up by attacking an enemy, forcing one to save, or a Bonus Action.",
+  "resource": {
+   "id": "rage",
+   "max_by_level": [
+    2,
+    2,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    6
+   ],
+   "recharge": "long_rest",
+   "short_rest_regain": 1
+  },
+  "scale": {
+   "damage": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    4
+   ]
+  },
+  "actions": [
+   {
+    "id": "rage",
+    "name": "Rage",
+    "description": "Resistance to weapon damage, more damage and Advantage with Strength. Attack each turn to keep it going, or use this again.",
+    "cost": "bonus",
+    "resource": "rage",
+    "target": "self",
+    "handler": "rage"
+   }
+  ]
+ },
+ {
+  "id": "unarmored_defense",
+  "name": "Unarmored Defense",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 28,
+   "section": "Barbarian"
+  },
+  "kind": "class_feature",
+  "description": "While you wear no armor, your base Armor Class is 10 plus your Dexterity and Constitution modifiers. A Shield still counts.",
+  "modifiers": [
+   {
+    "stat": "ac_base",
+    "value": 10,
+    "value_from": "con_mod",
+    "when": "unarmored"
+   }
+  ]
+ },
+ {
+  "id": "danger_sense",
+  "name": "Danger Sense",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 28,
+   "section": "Barbarian"
+  },
+  "kind": "class_feature",
+  "description": "Advantage on Dexterity saving throws unless you have the Incapacitated condition.",
+  "modifiers": [
+   {
+    "stat": "save",
+    "adv": "advantage",
+    "abilities": [
+     "dex"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "reckless_attack",
+  "name": "Reckless Attack",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 28,
+   "section": "Barbarian"
+  },
+  "kind": "class_feature",
+  "description": "Before your first attack roll on your turn you can attack recklessly: Advantage on attack rolls using Strength until the start of your next turn, but attack rolls against you have Advantage during that time.",
+  "actions": [
+   {
+    "id": "reckless_attack",
+    "name": "Reckless Attack",
+    "description": "Advantage on your Strength attacks until your next turn; attacks against you have Advantage too.",
+    "cost": "free",
+    "target": "self",
+    "handler": "reckless_attack",
+    "effects": [
+     {
+      "type": "modify",
+      "modifiers": [
+       {
+        "stat": "attack",
+        "adv": "advantage",
+        "abilities": [
+         "str"
+        ]
+       },
+       {
+        "stat": "attacked",
+        "adv": "advantage"
+       }
+      ],
+      "duration": {
+       "unit": "target_turn_start",
+       "amount": 1
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "primal_knowledge",
+  "name": "Primal Knowledge",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 29,
+   "section": "Barbarian"
+  },
+  "kind": "class_feature",
+  "description": "Proficiency in another Barbarian skill. While you rage, you can use Strength for Acrobatics, Intimidation, Perception, Stealth and Survival checks.",
+  "grants": {
+   "skill_choice": {
+    "count": 1,
+    "from": [
+     "animal_handling",
+     "athletics",
+     "intimidation",
+     "nature",
+     "perception",
+     "survival"
+    ]
+   }
+  }
+ },
+ {
+  "id": "fast_movement",
+  "name": "Fast Movement",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 29,
+   "section": "Barbarian"
+  },
+  "kind": "class_feature",
+  "description": "Your Speed increases by 10 feet while you aren't wearing Heavy armor.",
+  "modifiers": [
+   {
+    "stat": "speed",
+    "value": 10
+   }
+  ]
+ },
+ {
+  "id": "frenzy",
+  "name": "Frenzy",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 30,
+   "section": "Path of the Berserker"
+  },
+  "kind": "class_feature",
+  "description": "If you use Reckless Attack while raging, the first target you hit on your turn with a Strength-based attack takes extra damage: a number of d6s equal to your Rage Damage bonus."
+ },
+ {
+  "id": "spellcasting_ranger",
+  "name": "Spellcasting",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 57,
+   "section": "Ranger"
+  },
+  "kind": "class_feature",
+  "description": "You cast Ranger spells using Wisdom; you can change one prepared spell after a Long Rest."
+ },
+ {
+  "id": "favored_enemy",
+  "name": "Favored Enemy",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 58,
+   "section": "Ranger"
+  },
+  "kind": "class_feature",
+  "description": "You always have the Hunter's Mark spell prepared, and can cast it without a spell slot a number of times, regained on a Long Rest.",
+  "resource": {
+   "id": "favored_enemy",
+   "max_by_level": [
+    2,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    6
+   ],
+   "recharge": "long_rest"
+  },
+  "grants": {
+   "free_spells": {
+    "hunters_mark": "favored_enemy"
+   }
+  }
+ },
+ {
+  "id": "deft_explorer",
+  "name": "Deft Explorer",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 58,
+   "section": "Ranger"
+  },
+  "kind": "class_feature",
+  "description": "Expertise in one of your skill proficiencies, and two more languages from your travels.",
+  "grants": {
+   "expertise_count": 1,
+   "languages": [
+    "elvish",
+    "giant"
+   ]
+  }
+ },
+ {
+  "id": "hunters_lore",
+  "name": "Hunter's Lore",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 60,
+   "section": "Hunter"
+  },
+  "kind": "class_feature",
+  "description": "While a creature is marked by your Hunter's Mark, you know its Immunities, Resistances and Vulnerabilities, if it has any."
+ },
+ {
+  "id": "hunters_prey",
+  "name": "Hunter's Prey",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 60,
+   "section": "Hunter"
+  },
+  "kind": "class_feature",
+  "description": "Colossus Slayer: once per turn, when you hit a creature with a weapon, it takes 1d8 extra damage if it is missing any of its Hit Points."
+ },
+ {
+  "id": "lay_on_hands",
+  "name": "Lay On Hands",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 53,
+   "section": "Paladin"
+  },
+  "kind": "class_feature",
+  "description": "A pool of healing power, five times your Paladin level, refilled on a Long Rest. As a Bonus Action, touch a creature and restore Hit Points from the pool, or spend 5 points to remove the Poisoned condition.",
+  "resource": {
+   "id": "lay_on_hands",
+   "max_by_level": [
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40,
+    45,
+    50,
+    55,
+    60,
+    65,
+    70,
+    75,
+    80,
+    85,
+    90,
+    95,
+    100
+   ],
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "lay_on_hands",
+    "name": "Lay On Hands",
+    "description": "Touch a creature: it regains the Hit Points it needs, as far as the pool goes.",
+    "cost": "bonus",
+    "resource": "lay_on_hands",
+    "target": "ally",
+    "range_ft": 5,
+    "handler": "lay_on_hands"
+   },
+   {
+    "id": "lay_on_hands_cure",
+    "name": "Lay On Hands: Cure Poison",
+    "description": "Spend 5 points of the pool to remove the Poisoned condition.",
+    "cost": "bonus",
+    "resource": "lay_on_hands",
+    "resource_cost": 5,
+    "target": "ally",
+    "range_ft": 5,
+    "effects": [
+     {
+      "type": "remove_condition",
+      "condition": "poisoned"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "spellcasting_paladin",
+  "name": "Spellcasting",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 54,
+   "section": "Paladin"
+  },
+  "kind": "class_feature",
+  "description": "You cast Paladin spells using Charisma; you can change one prepared spell after a Long Rest."
+ },
+ {
+  "id": "paladins_smite",
+  "name": "Paladin's Smite",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 54,
+   "section": "Paladin"
+  },
+  "kind": "class_feature",
+  "description": "You always have the Divine Smite spell prepared, and can cast it once without a spell slot between Long Rests.",
+  "resource": {
+   "id": "paladins_smite",
+   "max_by_level": [
+    0,
+    1
+   ],
+   "recharge": "long_rest"
+  },
+  "grants": {
+   "free_spells": {
+    "divine_smite": "paladins_smite"
+   }
+  }
+ },
+ {
+  "id": "channel_divinity_paladin",
+  "name": "Channel Divinity",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 54,
+   "section": "Paladin"
+  },
+  "kind": "class_feature",
+  "description": "Channel divine energy to fuel Divine Sense or your oath's power. Regain one use on a Short Rest and all on a Long Rest.",
+  "resource": {
+   "id": "channel_divinity",
+   "max_by_level": [
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    3
+   ],
+   "recharge": "long_rest",
+   "short_rest_regain": 1
+  },
+  "actions": [
+   {
+    "id": "divine_sense",
+    "name": "Divine Sense",
+    "description": "Bonus Action: know where any Celestial, Fiend or Undead within 60 feet is, hidden or not.",
+    "cost": "bonus",
+    "resource": "channel_divinity",
+    "target": "self",
+    "handler": "divine_sense"
+   }
+  ]
+ },
+ {
+  "id": "oath_of_devotion_spells",
+  "name": "Oath of Devotion Spells",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 56,
+   "section": "Oath of Devotion"
+  },
+  "kind": "class_feature",
+  "description": "You always have certain spells prepared: Shield of Faith (level 3) and Aid (level 5)."
+ },
+ {
+  "id": "sacred_weapon",
+  "name": "Sacred Weapon",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 57,
+   "section": "Oath of Devotion"
+  },
+  "kind": "class_feature",
+  "description": "One use of Channel Divinity when you attack: for 10 minutes you add your Charisma modifier (minimum +1) to attack rolls with your melee weapon, and it sheds Bright Light for 20 feet and Dim Light for 20 more.",
+  "actions": [
+   {
+    "id": "sacred_weapon",
+    "name": "Sacred Weapon",
+    "description": "For 10 minutes, add your Charisma modifier to melee weapon attack rolls; the weapon shines.",
+    "cost": "free",
+    "resource": "channel_divinity",
+    "target": "self",
+    "ability": "cha",
+    "effects": [
+     {
+      "type": "modify",
+      "modifiers": [
+       {
+        "stat": "attack",
+        "value_from": "cha_mod_min1",
+        "when": "melee,weapon"
+       }
+      ],
+      "duration": {
+       "unit": "minutes",
+       "amount": 10
+      }
+     },
+     {
+      "type": "light",
+      "bright": 20,
+      "dim": 20,
+      "duration": {
+       "unit": "minutes",
+       "amount": 10
+      }
+     }
+    ]
+   }
+  ]
  }
 ]

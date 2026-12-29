@@ -304,18 +304,33 @@ public static class CampaignFactory
 
     private static readonly (string Id, string[] Words)[] ClassWords =
     {
+        ("paladin", new[] { "paladin", "paladín", "holy warrior", "crusader", "templar", "cruzad" }),
+        ("ranger", new[] { "ranger", "hunter", "huntress", "tracker", "trapper", "forester", "gamekeeper", "cazador", "rastread", "trampero", "montaraz", "guardabosq" }),
+        ("barbarian", new[] { "barbarian", "berserk", "bárbar", "barbar" }),
         ("wizard", new[] { "wizard", "mage", "sorcer", "arcan", "scholar", "spellbook", "mago", "maga", "hechicer", "erudit" }),
         ("cleric", new[] { "cleric", "priest", "healer", "acolyte", "monk", "pious", "faith", "clérig", "clerig", "sacerdot", "sanador", "curander" }),
         ("rogue", new[] { "rogue", "thief", "burglar", "smuggler", "spy", "scout", "poacher", "sneak", "pícar", "picar", "ladr", "contraband", "espía", "furtiv" }),
         ("fighter", new[] { "fighter", "soldier", "guard", "warrior", "knight", "mercenary", "veteran", "brawler", "guerrer", "soldad", "guardia", "mercenari", "caballer" }),
     };
 
-    private static string? ClassFromText(Rulepack rules, string text)
+    /// <summary>The class a description suggests, or null.</summary>
+    public static string? ClassFromText(Rulepack rules, string text)
     {
         string t = text.ToLowerInvariant();
+        // A class named outright wins over what the rest of the sentence suggests ("ranger: a former temple guard").
+        var named = rules.Classes.Keys.Select(id => (id, at: WordAt(t, id))).Where(x => x.at >= 0).OrderBy(x => x.at).ToList();
+        if (named.Count > 0) return named[0].id;
         foreach (var (id, words) in ClassWords)
-            if (rules.Classes.ContainsKey(id) && words.Any(w => t.Contains(w, StringComparison.Ordinal))) return id;
+            if (rules.Classes.ContainsKey(id) && words.Any(w => WordAt(t, w) >= 0)) return id;
         return null;
+    }
+
+    /// <summary>Where a word starting with <paramref name="stem"/> begins, or -1. "ranger" is not in "stranger".</summary>
+    private static int WordAt(string text, string stem)
+    {
+        for (int i = text.IndexOf(stem, StringComparison.Ordinal); i >= 0; i = text.IndexOf(stem, i + 1, StringComparison.Ordinal))
+            if (i == 0 || !char.IsLetter(text[i - 1])) return i;
+        return -1;
     }
 
     internal static string? SpeciesFromText(Rulepack rules, string text)
@@ -348,7 +363,7 @@ public static class CampaignFactory
     private static string CompanionClass(Rulepack rules, string hint, HashSet<string> taken)
     {
         if (ClassFromText(rules, hint) is { } fromHint) return fromHint;
-        foreach (var id in new[] { "cleric", "rogue", "wizard", "fighter" })
+        foreach (var id in new[] { "cleric", "rogue", "wizard", "fighter", "ranger", "paladin", "barbarian" })
             if (rules.Classes.ContainsKey(id) && !taken.Contains(id)) return id;
         return rules.Classes.ContainsKey("fighter") ? "fighter" : rules.Classes.Keys.OrderBy(k => k).First();
     }

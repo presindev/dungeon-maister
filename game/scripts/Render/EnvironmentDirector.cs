@@ -81,7 +81,9 @@ public partial class EnvironmentDirector : Node3D
             if (weather is "rain" or "storm") { L.SkyEnergy *= time == "night" ? 0.7f : 0.6f; L.FogColor = L.FogColor.Lerp(new Color(0.45f, 0.5f, 0.56f), 0.6f); }
             if (weather == "storm") { L.SkyEnergy *= 0.75f; L.SunEnergy *= 0.6f; }
             L.AmbientColor = Colors.White; L.AmbientEnergy = 1f;
-            L.FogDensity = 0.0008f + (float)a.Fog * 0.008f + (weather == "fog" ? 0.006f : weather is "rain" or "storm" or "snow" ? 0.005f : 0f);
+            // The play camera looks down through 30 m of this before it meets the ground, so it stays thin: the fog one
+            // sees lies low, in the fog volumes and mist over water and obscured tiles (LevelBuilder.BuildFogVolumes).
+            L.FogDensity = 0.0008f + (float)a.Fog * 0.0028f + (weather == "fog" ? 0.0022f : weather is "rain" or "storm" or "snow" ? 0.005f : 0f);
             if (a.BaseLight == "dim") { L.SkyEnergy *= 0.75f; L.SunEnergy *= 0.75f; }
             if (a.BaseLight == "dark" && time != "night") { L.SkyEnergy *= 0.5f; L.SunEnergy *= 0.5f; }
         }
@@ -148,7 +150,7 @@ public partial class EnvironmentDirector : Node3D
         // ---- tonemap, exposure, glow
         env.TonemapMode = ToneMapper;
         env.TonemapWhite = 6f;
-        env.TonemapExposure = L.Exposure;
+        env.TonemapExposure = L.Exposure * (a.Outdoors && time != "night" ? 1f + 0.3f * Mathf.Clamp((float)a.Fog, 0f, 1f) : 1f);   // fog scatters light: soft, not dark
         env.GlowEnabled = q.Glow;
         env.GlowIntensity = 0.75f; env.GlowStrength = 1.0f; env.GlowBloom = 0.02f;
         env.GlowBlendMode = Godot.Environment.GlowBlendModeEnum.Screen;
@@ -183,7 +185,7 @@ public partial class EnvironmentDirector : Node3D
         env.FogSkyAffect = a.Outdoors ? Mathf.Clamp(0.15f + L.FogDensity * 14f, 0f, 0.95f) : 0f;
         env.FogAerialPerspective = a.Outdoors ? 0.5f : 0f;
         env.FogSunScatter = 0.15f;
-        env.FogHeight = 3f; env.FogHeightDensity = a.Outdoors ? 0.008f + (float)a.Fog * 0.03f : 0f;
+        env.FogHeight = 3f; env.FogHeightDensity = a.Outdoors ? 0.006f + (float)a.Fog * 0.012f : 0f;
 
         ApplyGrade(env, mood, a);
         bool winter = theme?.Winter == true && a.Outdoors;

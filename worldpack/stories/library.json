@@ -1,0 +1,332 @@
+{
+ "version": 1,
+ "note": "Story cards for the forge and the DM: mechanisms retold in our own words from public-domain works. The source is credit for people; it is never sent to the model. See README.md.",
+ "stories": [
+  {
+   "id": "tested_town",
+   "source": {
+    "title": "The Man That Corrupted Hadleyburg",
+    "author": "Mark Twain",
+    "year": 1899,
+    "licence": "public domain"
+   },
+   "summary": "A community famous for its honesty is offered a fortune that belongs to whoever once did a stranger a kindness. Nobody did it, and one after another its best citizens privately decide to claim it.",
+   "skeleton": {
+    "wants": [
+     "The insulted outsider wants the community to shame itself, not to be robbed or hurt.",
+     "The leading households each want the money and want to be seen not wanting it.",
+     "The one person who could tell the truth wants to protect somebody who was once decent to them."
+    ],
+    "dilemma": "Exposing one liar exposes all of them, including those who were kind to you.",
+    "hidden_truth": "The good deed never happened. Every claimant was sent the same private 'reminder' of it.",
+    "clue_ladder": [
+     "Two respectable people are spending against money they do not have yet.",
+     "Two claims use the same unusual words.",
+     "The reminders were all written by one hand."
+    ],
+    "if_nobody_acts": "The claims are read out in public, one after another, and the community's name is finished.",
+    "ways_out": [
+     "Get the claimants to confess before the reading.",
+     "Find the outsider and settle the old insult.",
+     "Let it happen and deal with who is left standing."
+    ]
+   },
+   "concepts": [
+    "A reputation nobody has tested is a debt.",
+    "Everyone knows one other person's guilt and thinks it is the only one.",
+    "Temptation arrives as a chance to be thanked."
+   ],
+   "twists": [
+    "The one household publicly spared is guilty too, and being spared is what breaks them.",
+    "The prize is worthless; what was staked on it is not.",
+    "The outsider comes to respect one claimant and tries to stop their own trap."
+   ]
+  },
+  {
+   "id": "poisoned_spring",
+   "source": {
+    "title": "An Enemy of the People",
+    "author": "Henrik Ibsen",
+    "year": 1882,
+    "licence": "public domain"
+   },
+   "summary": "Someone finds that the thing a town lives on is making people ill. Proving it was the easy part: everyone who thanked them for it learns what the repair would cost.",
+   "skeleton": {
+    "wants": [
+     "The discoverer wants to be believed, and a little to be admired.",
+     "The official, close kin to the discoverer, wants time, silence and a smaller truth.",
+     "The townspeople want to go on earning."
+    ],
+    "dilemma": "Telling everyone ruins the people it would save.",
+    "hidden_truth": "The source is fouled by a trade whose owner is tied to the discoverer's own family.",
+    "clue_ladder": [
+     "Visitors fall ill, locals who avoid the place do not.",
+     "A cheaper plan was chosen years ago against written advice.",
+     "The fouling starts at a respected relative's works."
+    ],
+    "if_nobody_acts": "The season opens, the crowd comes, and people fall ill in numbers nobody can hide.",
+    "ways_out": [
+     "Win a public vote.",
+     "Make the culprit pay for the repair.",
+     "Close the place by force or trick.",
+     "Find another living for the town."
+    ]
+   },
+   "concepts": [
+    "The majority can be wrong and still be hungry.",
+    "Allies agree in private and count heads in public.",
+    "A true report is edited one reasonable word at a time."
+   ],
+   "twists": [
+    "The culprit quietly buys up the ruined shares in the discoverer's name, so that the truth now looks like a swindle.",
+    "The official believed the first report and has been drinking elsewhere ever since.",
+    "The ones who shout loudest against the discoverer have already moved their children away."
+   ]
+  },
+  {
+   "id": "wrong_envoy",
+   "source": {
+    "title": "The Government Inspector",
+    "author": "Nikolai Gogol",
+    "year": 1836,
+    "licence": "public domain"
+   },
+   "summary": "Corrupt local officials hear an inspector is coming in secret and decide that a penniless traveller at the inn is the one. The traveller slowly understands, and helps themself.",
+   "skeleton": {
+    "wants": [
+     "The officials want their small thefts overlooked, and each will sell the others for it.",
+     "The traveller wants supper, then money, then to be gone in time.",
+     "The people who were robbed want one honest hearing from anybody."
+    ],
+    "dilemma": "The false inspector is the only one the wronged have ever dared to speak to.",
+    "hidden_truth": "The traveller is nobody. The real inspector is still to come, or has been here a while.",
+    "clue_ladder": [
+     "The great visitor could not pay for a meal last week.",
+     "Everyone has lent the visitor money and thinks they are the only one.",
+     "A private letter by the visitor laughs at them all."
+    ],
+    "if_nobody_acts": "The traveller leaves with the bribes, the complaints vanish, and those who complained are punished.",
+    "ways_out": [
+     "Unmask the traveller.",
+     "Keep the pretence up long enough to get a real confession.",
+     "Take the complaints to the true inspector."
+    ]
+   },
+   "concepts": [
+    "Guilt chooses whom it recognises.",
+    "A lie the listeners build themselves needs no liar.",
+    "A borrowed office still has duties."
+   ],
+   "twists": [
+    "The party is taken for the inspector's people, or for the inspector.",
+    "The real inspector has been a servant in the house all along.",
+    "The false one, handed real grievances, begins to act on them."
+   ]
+  },
+  {
+   "id": "one_name_for_all",
+   "source": {
+    "title": "Fuenteovejuna",
+    "author": "Lope de Vega",
+    "year": 1619,
+    "licence": "public domain"
+   },
+   "summary": "A cruel commander is killed by the whole village. The judge who comes to find the killer gets the same answer from everyone, under any pressure: the village did it.",
+   "skeleton": {
+    "wants": [
+     "The villagers want nobody to hang alone.",
+     "The judge wants one name, because an order needs one.",
+     "The dead commander's allies want an example made."
+    ],
+    "dilemma": "The law cannot be satisfied without punishing someone who had good reason, or everyone.",
+    "hidden_truth": "All of them took part, and one of them did something the rest have not been told.",
+    "clue_ladder": [
+     "Every witness uses the same sentence.",
+     "A child has been taught the answer.",
+     "One wound does not fit the others."
+    ],
+    "if_nobody_acts": "The judge starts putting people to the question, youngest and oldest first.",
+    "ways_out": [
+     "Prove what the commander did, so that the case turns round.",
+     "Give the judge a way to close it with honour.",
+     "Break the village's silence, and live with it.",
+     "Get people out."
+    ]
+   },
+   "concepts": [
+    "Silence can be the bravest thing a crowd does.",
+    "A shared guilt is lighter and never leaves.",
+    "The interrogator begins to hope that nobody talks."
+   ],
+   "twists": [
+    "Someone was going to confess to save the rest, and the rest prevent it.",
+    "The commander was dying already; the crowd killed him an hour early.",
+    "The judge has found the truth and is asking for a better story."
+   ]
+  },
+  {
+   "id": "generous_job",
+   "source": {
+    "title": "The Red-Headed League",
+    "author": "Arthur Conan Doyle",
+    "year": 1891,
+    "licence": "public domain"
+   },
+   "summary": "A modest shopkeeper is paid very well to do a silly task somewhere else every day, for a reason that fits only them. One morning the job is gone. The pay was never for the work: it was for the absence.",
+   "skeleton": {
+    "wants": [
+     "The victim wants the easy money back and is ashamed to ask why it was easy.",
+     "The helpful new assistant wants the premises empty at certain hours.",
+     "The neighbour with something worth stealing wants no talk of any risk."
+    ],
+    "dilemma": "Raise the alarm and the thieves vanish; wait and they must be met in the dark.",
+    "hidden_truth": "The shop is only a way in to the place next door.",
+    "clue_ladder": [
+     "The assistant works for half pay and spends hours in the cellar.",
+     "The knees of their clothes are worn and stained.",
+     "The street behind backs on to something valuable."
+    ],
+    "if_nobody_acts": "On the quietest night of the week the wall comes through.",
+    "ways_out": [
+     "Wait in the dark for them.",
+     "Turn the assistant.",
+     "Move the prize and let them dig.",
+     "Make a better offer for the tunnel."
+    ]
+   },
+   "concepts": [
+    "When pay is absurd, ask what your absence is worth.",
+    "A ridiculous detail is what stops people asking.",
+    "The victim defends the trick, because it flattered them."
+   ],
+   "twists": [
+    "The victim guessed long ago and was saving for a share.",
+    "The tunnel was dug to put something in, not to take it out.",
+    "The prize next door was already gone, and its keeper needs a burglary."
+   ]
+  },
+  {
+   "id": "poison_garden",
+   "source": {
+    "title": "Rappaccini's Daughter",
+    "author": "Nathaniel Hawthorne",
+    "year": 1844,
+    "licence": "public domain"
+   },
+   "summary": "Behind a wall, a brilliant healer raises deadly plants and a child who has grown immune to them, and deadly to everyone else. A visitor falls in love over the wall and slowly changes as well.",
+   "skeleton": {
+    "wants": [
+     "The healer wants a child nobody can ever hurt, and calls it love.",
+     "The child wants to be touched and asked.",
+     "The healer's rival wants to win an argument and calls it rescue."
+    ],
+    "dilemma": "The cure and the poison are the same treatment: to save her may be to kill her.",
+    "hidden_truth": "The visitor was let in on purpose, as company for the child.",
+    "clue_ladder": [
+     "Insects die near her; flowers wilt in her hand.",
+     "She warns people away from one plant and calls it her sister.",
+     "The visitor's own breath begins to kill small things."
+    ],
+    "if_nobody_acts": "The visitor is changed past return, and the rival's cure is given to her anyway.",
+    "ways_out": [
+     "Make the healer choose in front of the child.",
+     "Find a way to live with what she is.",
+     "Test the rival's cure before anyone drinks it.",
+     "Ask her."
+    ]
+   },
+   "concepts": [
+    "Protection that asks nothing of the protected is a cage.",
+    "Two experts fight over a person as if over a proof.",
+    "She is the only honest one, and nobody questions her."
+   ],
+   "twists": [
+    "The rival knows the cure will kill, and says so too late.",
+    "The healer is the one dying, and made her strong so as not to leave her unguarded.",
+    "She has known how to get out for years; she stays to guard the plants from the world."
+   ]
+  },
+  {
+   "id": "costly_wishes",
+   "source": {
+    "title": "The Monkey's Paw",
+    "author": "W. W. Jacobs",
+    "year": 1902,
+    "licence": "public domain"
+   },
+   "summary": "A worn little object grants what is asked, by the shortest and cruellest road. A comfortable family asks for a modest sum, and it is paid to them as compensation.",
+   "skeleton": {
+    "wants": [
+     "The former owner wants rid of it and cannot bring themself to destroy it.",
+     "The family wanted something small, and then wants one thing back.",
+     "Whoever comes after it is sure they would word it better."
+    ],
+    "dilemma": "There is one wish left, and someone you love is asking you for it.",
+    "hidden_truth": "It gives nothing. It moves a loss from one place to another, and the asker is always close by.",
+    "clue_ladder": [
+     "Each earlier owner's luck has a funeral next to it.",
+     "The sum asked for and the sum paid match to the coin.",
+     "The former owner's last request was for their own end."
+    ],
+    "if_nobody_acts": "The grieving one uses what is left, and something comes to the door at night.",
+    "ways_out": [
+     "Persuade them to leave it unspoken.",
+     "Spend the last wish on undoing.",
+     "Take the price on yourself.",
+     "Destroy it and accept what stays lost."
+    ]
+   },
+   "concepts": [
+    "Terror is a knock and the time it takes to reach the bolt.",
+    "Wanting little is no defence.",
+    "The worst moment is when it works."
+   ],
+   "twists": [
+    "What came back is harmless and heartbroken, and was sent away unseen.",
+    "The object does nothing: someone nearby is arranging the results.",
+    "The next price falls on whoever talked them out of it."
+   ]
+  },
+  {
+   "id": "borrowed_jewel",
+   "source": {
+    "title": "The Moonstone",
+    "author": "Wilkie Collins",
+    "year": 1868,
+    "licence": "public domain"
+   },
+   "summary": "A jewel with a bloody history is left to a young heir as a gift that may be a revenge. It disappears on the first night, and the heir, who saw who took it, refuses to say.",
+   "skeleton": {
+    "wants": [
+     "The heir wants to protect the thief they saw.",
+     "The thief wants to find the thief, and does not know what they did.",
+     "The jewel's rightful keepers want it home and have already waited for years."
+    ],
+    "dilemma": "Clearing one innocent person means breaking the heart of another.",
+    "hidden_truth": "It was taken by someone not in their right senses, meaning to keep it safe; a respectable friend saw, and kept it.",
+    "clue_ladder": [
+     "A smear on fresh paint puts someone in the room at a certain hour.",
+     "A servant hid a stained garment out of love, not guilt.",
+     "The most helpful friend has debts nobody has mentioned."
+    ],
+    "if_nobody_acts": "The jewel is pledged, then cut up or carried off, and the servant takes the blame.",
+    "ways_out": [
+     "Repeat the night exactly and watch.",
+     "Follow the debts.",
+     "Give it back to those it was taken from.",
+     "Make the heir speak."
+    ]
+   },
+   "concepts": [
+    "Every witness tells the truth and is wrong about what it means.",
+    "The accused behaves guiltily out of love.",
+    "An inheritance can be a weapon."
+   ],
+   "twists": [
+    "The investigator is the one who took it.",
+    "Its rightful keepers have had it for days and stay to see justice done.",
+    "The giver knew it would destroy the family, and left it with an apology."
+   ]
+  }
+ ]
+}

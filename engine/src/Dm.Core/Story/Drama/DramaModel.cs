@@ -217,6 +217,8 @@ public sealed class DirectorNote
     /// </summary>
     public string Texture { get; set; } = "";
     public string TextureHint { get; set; } = "";
+    /// <summary>An idea from the adventure's library card, offered now and then; the DM may ignore it.</summary>
+    public string Idea { get; set; } = "";
 
     public string Render()
     {
@@ -233,6 +235,7 @@ public sealed class DirectorNote
                 .Append(string.Join("; ", LooseEnds.Select(l => $"{l.Title} [{l.Id}] {l.AgeTurns} turns ago"))).Append('\n');
         }
         if (Texture.Length > 0) sb.Append("texture for this stretch: ").Append(Texture).Append(" — ").Append(TextureHint).Append('\n');
+        if (Idea.Length > 0) sb.Append("an idea you may use or ignore (only if nothing on record contradicts it; never explain it): ").Append(Idea).Append('\n');
         if (DuePromises.Count > 0) sb.Append("promises due now: ").Append(string.Join(", ", DuePromises.Select(t => $"[{t}]"))).Append('\n');
         if (RandomEvent is { } r)
         {

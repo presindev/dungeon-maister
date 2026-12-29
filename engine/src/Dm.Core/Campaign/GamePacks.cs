@@ -20,6 +20,7 @@ public sealed class GamePacks
     public required Rulepack Rules { get; init; }
     public required WorldCatalog Catalog { get; init; }
     public required OracleTables Tables { get; init; }
+    public StoryLibrary Stories { get; init; } = new();
     public required NamePack Names { get; init; }
     public required NameGenerator NameGenerator { get; init; }
     public required PredicateCatalog Predicates { get; init; }
@@ -47,7 +48,7 @@ public sealed class GamePacks
         string charter = Path.Combine(Root, "dm", "charter", "forge.md");
         return new ForgePacks
         {
-            Tables = Tables, Names = Names, Catalog = Catalog,
+            Tables = Tables, Names = Names, Catalog = Catalog, Stories = Stories,
             StatBlockCr = Rules.Monsters.ToDictionary(m => m.Key, m => MonsterDef.CrValue(m.Value.Cr)),
             ItemIds = Rules.Items.Keys.ToList(),
             CharterText = File.Exists(charter) ? File.ReadAllText(charter) : "",
@@ -139,7 +140,7 @@ public sealed class GamePacks
                     tasks[Path.GetFileNameWithoutExtension(f)] = File.ReadAllText(f);
             var packs = new GamePacks
             {
-                Root = root, Rules = rules, Catalog = catalog, Tables = tables, Names = names, NameGenerator = new NameGenerator(names),
+                Root = root, Rules = rules, Catalog = catalog, Tables = tables, Stories = StoryLibrary.Load(Path.Combine(root, "worldpack", "stories", "library.json")), Names = names, NameGenerator = new NameGenerator(names),
                 Predicates = PredicateCatalog.Load(Path.Combine(root, "worldpack", "oracle", "fact-predicates.json")),
                 Knowledge = knowledge, Policy = policy,
                 Charter = File.Exists(charterPath) ? File.ReadAllText(charterPath) : "You are the Dungeon Master.",

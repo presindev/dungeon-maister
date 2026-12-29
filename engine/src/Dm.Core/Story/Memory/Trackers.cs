@@ -62,6 +62,8 @@ public sealed class StoryThread
     public int OpenedTurn { get; set; }
     /// <summary>The drama turn on which the thread was last advanced, or opened.</summary>
     public int LastTouchedTurn { get; set; }
+    /// <summary>The drama turn on which anybody last spoke of this thread at the table, whether or not it moved (0: not since the opening).</summary>
+    public int LastToldTurn { get; set; }
     /// <summary>The drama turn on which the director last asked for this loose end to be brought back (0: never).</summary>
     public int AskedTurn { get; set; }
     /// <summary>A set-up: something the DM introduced unexplained, owed a payoff or an explicit close.</summary>

@@ -58,6 +58,28 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task A_purpose_nobody_mentions_is_brought_up_again_and_a_mention_resets_it()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var purpose = new StoryThread { Id = "thr:oxen", Title = "Get the oxen away before dawn on the fifth day", Type = "quest", KnownToParty = true };
+        foreach (var t in story.Trackers.Threads) t.KnownToParty = false;
+        story.Trackers.Threads.Add(purpose);
+        story.Drama.Phase = TensionPhase.BuildUp;
+        story.Drama.Turn = DramaManager.UnspokenAfterTurns;
+        story.Drama.LastDiscoveryTurn = story.Drama.Turn;
+        var note = s.Packs.Drama.BuildNote(story);
+        Assert.Equal("return_to_thread", note.BeatDue);
+        Assert.Equal(purpose.Id, note.PayOffId);
+
+        h.Model.Enqueue(Talk("Somebody counts the oxen again; the fifth day is closer than it was."));
+        Assert.True(Result(await h.Text("What are they doing over there?")).Ok);
+        Assert.True(purpose.LastToldTurn >= DramaManager.UnspokenAfterTurns);
+        Assert.NotEqual(purpose.Id, s.Packs.Drama.BuildNote(story).PayOffId);
+    }
+
+    [Fact]
     public async Task A_ruling_names_its_loose_end_and_a_scene_summary_adds_what_nobody_tracked()
     {
         using var h = await StartAsync();

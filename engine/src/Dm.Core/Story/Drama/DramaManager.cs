@@ -509,6 +509,12 @@ public sealed class DramaManager
             note.ClueDueId = find.Id;
             note.Note = find.Note;
         }
+        else if (d.Phase != TensionPhase.Peak && Unspoken(s) is { } silent)
+        {
+            note.PayOffId = silent.Id;
+            note.BeatDue = "return_to_thread";
+            note.Note = $"Nobody has spoken of this for {d.Turn - Math.Max(silent.LastToldTurn, silent.LastTouchedTurn)} turns, and it is what the party is here for: {silent.Title} [{silent.Id}]. In answering the player, let someone or something in this scene bring it up, with what it costs that time is passing. A line is enough; do not steer the player.";
+        }
         else if (d.Phase != TensionPhase.Peak && PayOffDue(s, note) is { } due)
         {
             note.PayOffId = due.Id;
@@ -550,6 +556,12 @@ public sealed class DramaManager
             var pick = options[(d.Turn / 2 + d.ScenesPlayed * 2) % options.Count];
             note.Texture = pick.Id;
             note.TextureHint = pick.Hint;
+            // One turn in four, the library cards lend an idea: a twist while pressure builds, a concept when it is quiet.
+            if (s.Hand.Story is { } card && d.Turn % 4 == 3)
+            {
+                var ideas = note.BeatDue == "raise_stakes" ? (s.Hand.SecretStory ?? card).Twists : card.Concepts;
+                if (ideas.Count > 0) note.Idea = ideas[d.Turn / 4 % ideas.Count];
+            }
         }
         return note;
     }
@@ -579,6 +591,18 @@ public sealed class DramaManager
             .OrderByDescending(c => Found(c.Reveals)).ThenByDescending(Here).ThenByDescending(c => s.Trackers.Secret(c.Reveals)!.Importance).ThenBy(c => c.Id, StringComparer.Ordinal).FirstOrDefault();
         return next is null ? null : (next.Id, $"The party has found nothing for a while. In answering what the player does, let them come across this clue: {next.Form} [{next.Id}] (points to [{next.Reveals}]). Show it, do not explain it, and record it with plant_clue. No new threats.");
     }
+
+    /// <summary>A purpose the party knows of that nobody has mentioned for this long is brought up again.</summary>
+    public const int UnspokenAfterTurns = 10;
+
+    /// <summary>
+    /// The thread the table has forgotten: open, known to the party, not a loose end, and out of every sentence told for
+    /// <see cref="UnspokenAfterTurns"/> turns. The oldest silence first; asked for, it rests like a loose end.
+    /// </summary>
+    private static StoryThread? Unspoken(StoryState s) => s.Trackers.Threads
+        .Where(t => t.IsOpen && t.KnownToParty && !t.IsLooseEnd && s.Drama.Turn - Math.Max(t.LastToldTurn, t.LastTouchedTurn) >= UnspokenAfterTurns
+            && (t.AskedTurn == 0 || s.Drama.Turn - t.AskedTurn >= LooseEndRestTurns))
+        .OrderBy(t => Math.Max(t.LastToldTurn, t.LastTouchedTurn)).ThenBy(t => t.Id, StringComparer.Ordinal).FirstOrDefault();
 
     /// <summary>A loose end is due when three or more are open, or the oldest has waited this long.</summary>
     public const int LooseEndDueAfterTurns = 7;

@@ -76,6 +76,12 @@ public sealed class OracleHand
     /// <summary>Culture ids (see <see cref="OracleTables.FindCulture"/>).</summary>
     public List<string> Cultures { get; set; } = new();
     public string BanListVersion { get; set; } = "";
+    /// <summary>
+    /// Library cards, without their sources. <see cref="Story"/> lends the DM ideas during play; the forge sees neither card
+    /// unless <see cref="SecretStory"/> is set too, which only the <c>BuildOnStories</c> experiment does.
+    /// </summary>
+    public StoryCard? Story { get; set; }
+    public StoryCard? SecretStory { get; set; }
 
     /// <summary>
     /// Stable keys and texts of every drawn element: "tone:&lt;id&gt;", "theme", "antagonist.archetype",
@@ -106,6 +112,11 @@ public sealed class OracleHand
         }
         foreach (var h in PartyHooks) list.Add(($"party_hook:{h.Id}", h.Text));
         foreach (var c in Cultures) list.Add(($"culture:{c}", c));
+        if (Story is not null && SecretStory is not null)
+        {
+            list.Add(("story.conflict", Story.Skeleton.Dilemma));
+            list.Add(("story.secret", SecretStory.Skeleton.HiddenTruth));
+        }
         return list;
     }
 
@@ -123,6 +134,7 @@ public sealed class OracleHand
         if (LocationSet.Id.Length > 0) keys.Add($"{OracleTableNames.LocationSets}/{LocationSet.Id}");
         foreach (var h in PartyHooks) Add(h);
         foreach (var c in Cultures) keys.Add($"{OracleTableNames.Cultures}/{c}");
+        foreach (var card in new[] { Story, SecretStory }) if (card is not null) keys.Add($"{StoryLibrary.Table}/{card.Id}");
         return keys;
     }
 
@@ -152,6 +164,10 @@ public sealed class OracleHand
         }
         foreach (var h in PartyHooks) sb.Append("party_hook:").Append(h.Id).Append(": ").Append(h.Text).Append('\n');
         sb.Append("cultures: ").Append(string.Join(", ", Cultures)).Append(" (names are minted by the engine; never type a proper noun)\n");
+        if (Story is null || SecretStory is null) return sb.ToString();
+        sb.Append("Two proven mechanisms, from two different stories. Take only how they work and restate both in this hand's own place, trade and object; keep none of their situations, props, letters, claims or turns of phrase. Somebody who knows either original must not recognise it.\n");
+        sb.Append("story.conflict: ").Append(Story.ConflictForForge()).Append('\n');
+        sb.Append("story.secret: ").Append(SecretStory.SecretForForge()).Append('\n');
         return sb.ToString();
     }
 }

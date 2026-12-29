@@ -113,6 +113,7 @@ public static class CampaignFactory
                 bible = Json.Deserialize<AdventureBible>(File.ReadAllText(path));
             }
             hand = packs.Tables.Draw(Rng.FromSeed(seed, RngStreams.Oracle), new OracleHistory());
+            hand.Story = packs.Stories.Draw(Rng.FromSeed(seed + ":story", RngStreams.Oracle), new OracleHistory())?.Conflict;
             if (!bible.Named)
             {
                 var naming = BibleNaming.Apply(bible, packs.NameGenerator, rng.Get("names"), names, hand.Cultures.FirstOrDefault());

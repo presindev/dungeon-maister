@@ -724,7 +724,7 @@ public sealed partial class TurnDirector
     /// <summary>Post-processes events, commits state + events + the stored result (for idempotent retries) and logs the turn.</summary>
     private void Commit(TurnResult result, string? sha, Action<TurnUpdate> emit, TurnTrace trace, TurnPacket? packet, TurnPlan? plan, string outcome)
     {
-        if (packet is not null && !packet.Combat && result.Ok) MarkPortentsShown(result);
+        if (packet is not null && !packet.Combat && result.Ok) { MarkPortentsShown(result); MarkThreadsTold(result, packet.PlayerText); }
         _g.ProcessEngineEvents();
         var events = _g.TakeEvents();
         result.Events = events;
@@ -772,6 +772,17 @@ public sealed partial class TurnDirector
                 // A portent shown is a debt like any other set-up: the table will want to hear what came of it.
                 _g.RecordPortentShown(text);
             }
+    }
+
+    /// <summary>Notes which of the party's purposes this turn spoke of, so that a forgotten one can be brought up again.</summary>
+    private void MarkThreadsTold(TurnResult result, string? playerText)
+    {
+        var told = Dm.Core.Story.Context.ContextAssembler.RecallStems(string.Join(" ", result.Narration.Concat(result.Speech.Select(l => l.Text)).Append(playerText ?? "")));
+        foreach (var t in Story.Trackers.Threads.Where(t => t.IsOpen && t.KnownToParty && !t.IsLooseEnd))
+        {
+            var stems = Dm.Core.Story.Context.ContextAssembler.RecallStems(t.Title);
+            if (stems.Count > 0 && stems.Count(told.Contains) >= Math.Min(2, stems.Count)) t.LastToldTurn = Story.Drama.Turn;
+        }
     }
 
     private static readonly System.Text.RegularExpressions.Regex DraftStakes = new("\"stakes\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", System.Text.RegularExpressions.RegexOptions.Compiled);

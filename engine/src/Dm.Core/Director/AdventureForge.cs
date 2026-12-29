@@ -23,6 +23,11 @@ public sealed class ForgeRequest
     public List<string> PartyLines { get; set; } = new();
     public int MaxRepairs { get; set; } = 2;
     /// <summary>
+    /// Experiment, off: also build the adventure on the mechanisms of two library stories. Blind readers recognised the
+    /// originals every time (docs/research/story-library.md). Off, a card still lends the DM ideas during play.
+    /// </summary>
+    public bool BuildOnStories { get; set; }
+    /// <summary>
     /// Repair a draft by pointer edits (<see cref="BiblePatch"/>) instead of asking for the whole bible again.
     /// Off: every repair rewrites the complete bible.
     /// </summary>
@@ -54,6 +59,7 @@ public sealed class ForgePacks
 {
     public required OracleTables Tables { get; init; }
     public required NamePack Names { get; init; }
+    public StoryLibrary Stories { get; init; } = new();
     public required WorldCatalog Catalog { get; init; }
     /// <summary>Stat block id → challenge rating, from the rulepack.</summary>
     public required IReadOnlyDictionary<string, double> StatBlockCr { get; init; }
@@ -100,6 +106,9 @@ public sealed class AdventureForge
         void Say(string s) { result.Log.Add(s); progress?.Invoke(s); }
 
         var hand = _packs.Tables.Draw(Rng.FromSeed(request.CampaignSeed, RngStreams.Oracle), history);
+        // Its own stream position: drawn last, so the rest of the hand is the same with and without the library.
+        if (_packs.Stories.Draw(Rng.FromSeed(request.CampaignSeed + ":story", RngStreams.Oracle), history) is var (conflict, secret))
+            (hand.Story, hand.SecretStory) = (conflict, request.BuildOnStories ? secret : null);
         result.Hand = hand;
         Say("The dice chose the bones of this adventure.");
 

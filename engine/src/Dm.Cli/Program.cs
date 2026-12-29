@@ -66,7 +66,7 @@ public static class Program
                 cr[m.GetProperty("id").GetString()!] = ParseCr(m.TryGetProperty("cr", out var c) ? c : default);
         return new ForgePacks
         {
-            Tables = tables, Names = names, Catalog = catalog, StatBlockCr = cr,
+            Tables = tables, Names = names, Catalog = catalog, StatBlockCr = cr, Stories = StoryLibrary.Load(Path.Combine(root, "worldpack", "stories", "library.json")),
             CharterText = File.ReadAllText(Path.Combine(root, "dm", "charter", "forge.md")),
             ExampleBibleJson = Regex.Replace(File.ReadAllText(Path.Combine(root, "dm", "examples", "sample-bible.json")), @"^\s*//.*$", "", RegexOptions.Multiline),
         };
@@ -110,6 +110,7 @@ public static class Program
         string historyPath = Arg(args, "--history", "");
         var history = OracleHistoryStore.Load(historyPath);
         if (args.Contains("--full-repairs")) req.PatchRepairs = false;
+        if (args.Contains("--build-on-stories")) req.BuildOnStories = true;
         var result = await forge.ForgeAsync(req, history, null, s => Console.Error.WriteLine("· " + s));
         if (result.Ok) OracleHistoryStore.Record(historyPath, history, result.Hand);
         Console.Error.WriteLine($"ok={result.Ok} repairs={result.Repairs} (as edits: {result.PatchRepairs}) fallback={result.FromFallback} elapsed={result.Elapsed.TotalSeconds:0}s draft={result.DraftTime.TotalSeconds:0}s repair={result.RepairTime.TotalSeconds:0}s");

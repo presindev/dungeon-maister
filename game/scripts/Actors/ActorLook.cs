@@ -233,7 +233,7 @@ public static class Archetypes
         adds.Remove("straw_hat"); adds.Remove("apron"); adds.Remove("cape");
         bool robed = adds.Contains("robe");
         bool helmeted = adds.Any(a => a.StartsWith("helmet", StringComparison.Ordinal) || a is "wizard_hat" or "crown");
-        bool monster = Hostiles.Contains(l.Archetype) && l.Archetype is not ("bandit" or "cultist");
+        bool monster = (Hostiles.Contains(l.Archetype) && l.Archetype is not ("bandit" or "cultist")) || adds.Contains("head_orc") || adds.Contains("ears_long");   // nothing over their heads
         adds.Add("cloak");
         adds.Add(r.Chance(monster ? 0.8f : 0.55f) ? "fur_collar" : "scarf");
         bool hood = l.Hood || (!helmeted && !monster && r.Chance(0.4f));
@@ -258,10 +258,60 @@ public static class Archetypes
         return winter ? Winterise(look, seed) : look;
     }
 
+    /// <summary>Species with a build of their own; written after the archetype as "fighter+dwarf".</summary>
+    public static readonly string[] SpeciesKinds = { "dwarf", "elf", "halfling", "orc" };
+
+    /// <summary>
+    /// The same person as a dwarf, elf, halfling or orc: height, build, ears or head. What would hide the
+    /// difference (closed helm, hood) is taken off elves and orcs.
+    /// </summary>
+    static ActorLook AsSpecies(ActorLook l, string species, ulong seed)
+    {
+        var r = new LookRng(Mix(seed, "species:" + species));
+        var adds = l.AddOns.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        void Bare() => adds.RemoveAll(a => a.StartsWith("helmet", StringComparison.Ordinal) || a is "mask");
+        string Joined() => string.Join(",", adds.Distinct());
+        switch (species)
+        {
+            case "dwarf":
+                Bare();
+                return l with
+                {
+                    Scale = l.Scale * 0.76f, Head = 1.2f, TorsoWidth = l.TorsoWidth * 1.24f, TorsoDepth = 1.22f, LimbThickness = 1.24f, HandSize = 1.15f, ArmLength = 0.96f,
+                    Beard = l.Body == BodyType.Male, Hood = false, Hair = l.Body == BodyType.Male ? r.Pick("Buzzed", "SimpleParted", "") : "Buns",
+                    HairColor = r.Pick(C("8a3a1a"), C("5a2f18"), C("a86a2a"), C("8a8a84"), C("2a1c14")), AddOns = Joined(),
+                };
+            case "halfling":
+                Bare();
+                return l with
+                {
+                    Scale = l.Scale * 0.6f, Head = 1.3f, TorsoWidth = l.TorsoWidth * 1.05f, LimbThickness = 1.06f, HandSize = 1.1f, Beard = false, Hood = false,
+                    Feet = "", ArmoredSlots = string.Join(",", l.ArmoredSlots.Split(',').Where(a => a is not ("feet" or ""))), Kneepads = false,   // bare feet
+                    HairColor = r.Pick(C("5a3418"), C("7a4a22"), C("3a2414")), AddOns = Joined(),
+                };
+            case "elf":
+                Bare(); adds.Add("ears_long");
+                return l with
+                {
+                    Scale = l.Scale * 1.01f, Head = 0.97f, TorsoWidth = l.TorsoWidth * 0.9f, TorsoDepth = 0.92f, LimbThickness = 0.9f, Beard = false, Hood = false,
+                    Hair = "Long", HairColor = r.Pick(C("d8c890"), C("e4e0d4"), C("2a1a14"), C("7a3a1c")), AddOns = Joined(),
+                };
+            case "orc":
+                Bare(); adds.Add("head_orc");
+                return l with
+                {
+                    Skin = r.Pick(C("7e8a70"), C("75836a"), C("6f7f74"), C("8a9279")), Hair = "", HairColor = C("14120f"), Beard = false, Hood = false,
+                    Scale = l.Scale * 1.05f, Head = 1.04f, TorsoWidth = l.TorsoWidth * 1.14f, TorsoDepth = 1.1f, LimbThickness = 1.15f, HandSize = 1.12f, AddOns = Joined(),
+                };
+            default: return l;
+        }
+    }
+
     /// <summary>The archetype's look without seasonal dress.</summary>
     public static ActorLook FromSeedPlain(ulong seed, string archetype)
     {
         archetype = archetype.ToLowerInvariant();
+        if (archetype.IndexOf('+') is > 0 and var plus) return AsSpecies(FromSeedPlain(seed, archetype[..plus]), archetype[(plus + 1)..], seed);
         var r = new LookRng(Mix(seed, archetype));
         switch (archetype)
         {

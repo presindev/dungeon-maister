@@ -27,13 +27,28 @@ public static class ActorLooks
         _ => "fighter",
     };
 
+    /// <summary>"fighter+dwarf": the class sets the outfit, the species the build (see <see cref="Archetypes.SpeciesKinds"/>).</summary>
+    public static string ForHero(string? classId, string? speciesId) =>
+        ForClass(classId) + (Archetypes.SpeciesKinds.Contains((speciesId ?? "").ToLowerInvariant()) ? "+" + speciesId!.ToLowerInvariant() : "");
+
+    /// <summary>A person whose description says what they are ("an old dwarf with…") gets that build.</summary>
+    static string WithSpecies(string kind, string look)
+    {
+        if (!Archetypes.Townsfolk.Contains(kind) && kind is not ("bandit" or "cultist" or "rogue" or "wizard" or "fighter" or "cleric")) return kind;
+        foreach (string s in Archetypes.SpeciesKinds)
+            if (System.Text.RegularExpressions.Regex.IsMatch(look, $@"\b{(s == "orc" ? "(half-)?orc" : s)}(ish|en|ven)?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return kind + "+" + s;
+        foreach (var (word, s) in new[] { ("enan[oa]", "dwarf"), ("elf[oa]", "elf"), ("median[oa]", "halfling"), ("orc[oa]", "orc") })
+            if (System.Text.RegularExpressions.Regex.IsMatch(look, $@"\b(una?|el|la) {word}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return kind + "+" + s;
+        return kind;
+    }
+
     public static string ForParty(PartyMemberView m)
     {
-        if (!string.IsNullOrEmpty(m.Sheet.ClassId)) return ForClass(m.Sheet.ClassId);
+        if (!string.IsNullOrEmpty(m.Sheet.ClassId)) return ForHero(m.Sheet.ClassId, m.Sheet.SpeciesId);
         return ForText(m.Sheet.TemplateId, m.Sheet.CreatureType, m.Sheet.Name, "", false);
     }
 
-    public static string For(CreatureView c) => ForText(c.TemplateId, c.CreatureType, c.Name + " " + c.Id, c.Look, c.Attitude == "hostile");
+    public static string For(CreatureView c) => WithSpecies(ForText(c.TemplateId, c.CreatureType, c.Name + " " + c.Id, c.Look, c.Attitude == "hostile"), c.Look);
 
     /// <summary>Rulepack stat blocks whose id is not itself a model name. Exact, so no word inside an id can mislead.</summary>
     static readonly System.Collections.Generic.Dictionary<string, string> Templates = new()

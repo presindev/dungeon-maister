@@ -362,7 +362,7 @@ public partial class GameApp : Node
         {
             try
             {
-                var tex = await PortraitStudio.Get(this).RenderKind(ActorLooks.ForClass(spec.Class), ActorLooks.Seed("pc:" + spec.Name.ToLowerInvariant()), 256, PortraitMood.Friendly);
+                var tex = await PortraitStudio.Get(this).RenderKind(ActorLooks.ForHero(spec.Class, spec.Species), ActorLooks.Seed("pc:" + spec.Name.ToLowerInvariant()), 256, PortraitMood.Friendly);
                 if (IsInstanceValid(flow)) flow.SetPortraitPreview(tex);
             }
             catch (Exception e) { GD.Print("[game] hero preview: " + e.Message); }

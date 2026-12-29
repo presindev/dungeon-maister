@@ -90,6 +90,27 @@ public sealed class OracleHand
     public List<SparkPair> SparkWords { get; set; } = new();
     public OraclePick GraphShape { get; set; } = new();
     public LocationSetDraw LocationSet { get; set; } = new();
+    /// <summary>"spring", "summer", "autumn" or "winter"; "" in hands drawn before seasons existed.</summary>
+    public string Season { get; set; } = "";
+
+    /// <summary>The season of the adventure: the player's wish first, then what the drawn places say of themselves, else the dice.</summary>
+    public void DrawSeason(Rng rng, string wish = "")
+    {
+        string drawn = rng.PickWeighted(new[] { "spring", "summer", "autumn", "winter" }, s => s == "winter" ? 2 : 3);
+        string places = LocationSet.Text + " " + string.Join(" ", LocationSet.Entries.Select(e => e.Flavour));
+        Season = Named(wish) ?? Named(places) ?? drawn;
+
+        static string? Named(string text)
+        {
+            var words = text.ToLowerInvariant().Split(new[] { ' ', ',', '.', '-', ';', ':', '\'' }, StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+            bool Any(params string[] any) => any.Any(words.Contains);
+            if (Any("summer", "midsummer", "verano")) return "summer";      // before winter: "summer pastures" have a winter village below them
+            if (Any("winter", "midwinter", "frozen", "ice", "snow", "invierno", "nieve", "helado", "hielo")) return "winter";
+            if (Any("autumn", "harvest", "otoño", "cosecha", "vendimia")) return "autumn";
+            if (Any("springtime", "primavera", "thaw", "deshielo")) return "spring";   // "spring" alone may be water
+            return null;
+        }
+    }
     public List<OraclePick> PartyHooks { get; set; } = new();
     /// <summary>Culture ids (see <see cref="OracleTables.FindCulture"/>).</summary>
     public List<string> Cultures { get; set; } = new();
@@ -181,6 +202,9 @@ public sealed class OracleHand
             if (e.Looks.Count > 0) sb.Append(" theme=").Append(string.Join(" or ", e.Looks));
             sb.Append('\n');
         }
+        if (Season.Length > 0)
+            sb.Append("season: ").Append(Season).Append(" (it is ").Append(Season).Append(" in every place: weather, work, food, clothes and roads follow it")
+              .Append(Season == "winter" ? "" : "; no snow or ice outdoors, only underground").Append(")\n");
         foreach (var h in PartyHooks) sb.Append("party_hook:").Append(h.Id).Append(": ").Append(h.Text).Append('\n');
         sb.Append("cultures: ").Append(string.Join(", ", Cultures)).Append(" (names are minted by the engine; never type a proper noun)\n");
         if (Story is null || SecretStory is null) return sb.ToString();

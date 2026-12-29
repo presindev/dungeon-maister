@@ -109,7 +109,7 @@
   },
 
   // ---- villages (timber_village)
-  "stone_hamlet": { "building": { "facade": "brick" }, "look": { "grass": "#9fae84" }, "surfaces": { "Dirt": { "a": "cobble" } } },
+  "stone_hamlet": { "building": { "facade": "brick" }, "look": { "grass": "#7c9a4c" }, "surfaces": { "Dirt": { "a": "cobble" } } },
   "fishing_village": {
     "look": { "trees": ["Pine_1", "Pine_3"], "grass": "#c0bc88", "tree_density": 0.5 },
     "surfaces": {

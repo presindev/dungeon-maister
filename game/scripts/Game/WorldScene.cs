@@ -80,7 +80,8 @@ public partial class WorldScene : Node3D
 
         View = Host.ViewNow();
         var state = Host.Session.State;
-        ThemeKit.DefaultSeason = state.Locations.Values.Any(l => l.Ambience.Weather == "snow") ? "winter"   // it snows somewhere: people dress for it everywhere
+        ThemeKit.DefaultSeason = state.Meta.Season.Length > 0 ? state.Meta.Season
+            : state.Locations.Values.Any(l => l.Ambience.Weather == "snow") ? "winter"   // it snows somewhere: people dress for it everywhere
             : ThemeKit.SeasonFromText(new[] { state.Meta.Title, View.Description }.Concat(state.Locations.Values.Select(l => l.Description)).ToArray());
         WireHud();
         App.PortraitsChanged += OnPortraits;

@@ -391,7 +391,7 @@ public sealed partial class TurnDirector
             sb.Append("# Adventure objects here that the party has not found (DM-only: do not name them before they turn up; when one does, move it with give_item and this item_id, never as a new item)\n").Append(unfound).Append('\n');
         if (combat) sb.Append("# Combat\n").Append(CombatCard()).Append("\n\n");
         var (nuisance, deadly, _, _) = Packs.Policy.ImprovisedDamage(_g.PartyLevel);
-        sb.Append($"# Table\nTime: {WorldTime.Format(State.WorldMinutes)}. Party level {_g.PartyLevel}: improvised damage is {nuisance} for a setback, at most {deadly} for something deadly.\n");
+        sb.Append($"# Table\nTime: {WorldTime.Format(State.WorldMinutes)}{(State.Meta.Season.Length > 0 ? ", " + State.Meta.Season : "")}. Party level {_g.PartyLevel}: improvised damage is {nuisance} for a setback, at most {deadly} for something deadly.\n");
         if (!combat && Packs.Policy.Encounters.BudgetFor(Packs.Rules.Tables.EncounterXpBudgets, _g.PartyLevel, EffectOps.FightingCharacters(_g)) is { } fight)
         {
             var costs = EffectOps.AllowedStatBlocks(_g).Where(b => Packs.Rules.Monsters.ContainsKey(b)).Select(b => (Id: b, Xp: Packs.Rules.Monsters[b].Xp)).OrderBy(x => x.Xp).ThenBy(x => x.Id, StringComparer.Ordinal);

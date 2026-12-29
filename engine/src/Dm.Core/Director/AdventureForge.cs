@@ -122,6 +122,7 @@ public sealed class AdventureForge
 
         var hand = _packs.Tables.Draw(Rng.FromSeed(request.CampaignSeed, RngStreams.Oracle), history);
         hand.LocationSet.DrawLooks(_packs.Catalog, Rng.FromSeed(request.CampaignSeed + ":looks", RngStreams.Oracle));
+        hand.DrawSeason(Rng.FromSeed(request.CampaignSeed + ":season", RngStreams.Oracle), request.PlayerPremise);
         // Its own stream position: drawn last, so the rest of the hand is the same with and without the library.
         if (request.BuildOnStories && _packs.Stories.Draw(Rng.FromSeed(request.CampaignSeed + ":story", RngStreams.Oracle), history) is var (conflict, secret))
             (hand.Story, hand.SecretStory) = (conflict, secret);
@@ -259,6 +260,7 @@ public sealed class AdventureForge
         var named = BibleValidator.Validate(naming.Bible, knownStat, knownKinds, options);
         result.Report = named;
         result.Bible = naming.Bible;
+        naming.Bible.Season = hand.Season;
         result.Ok = named.Ok;
         if (!named.Ok) result.Error = string.Join("; ", named.Errors.Select(p => $"[{p.Code}] {p.Path}: {p.Message}"));
         result.Elapsed = DateTime.UtcNow - started;

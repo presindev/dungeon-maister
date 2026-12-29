@@ -147,7 +147,7 @@ public static class CampaignFactory
         {
             Meta = new CampaignMeta
             {
-                CampaignId = request.CampaignId ?? $"{TextNorm.Slug(heroName)}-{TextNorm.Slug(seed)}", BranchId = "main", Seed = seed, Language = request.Language is "es" ? "es" : "en",
+                CampaignId = request.CampaignId ?? $"{TextNorm.Slug(heroName)}-{TextNorm.Slug(seed)}", BranchId = "main", Seed = seed, Season = bible.Season, Language = request.Language is "es" ? "es" : "en",
                 RulepackId = packs.Rules.Id, PolicyId = packs.Policy.Id, CreatedUtc = (options ?? new SessionOptions()).UtcNow(),
                 Title = bible.Opening.OpeningThread.Length > 0 ? bible.Opening.OpeningThread : bible.Premise.CentralQuestion,
             },

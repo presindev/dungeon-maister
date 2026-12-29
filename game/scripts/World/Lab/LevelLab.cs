@@ -120,7 +120,7 @@ public partial class LevelLab : Node3D
         var entry = int.TryParse(loc, out var li) ? bible.Locations[Math.Clamp(li, 0, bible.Locations.Count - 1)]
             : bible.Locations.FirstOrDefault(l => l.Spec.Id == loc || l.Spec.Id == "loc:" + loc) ?? bible.Locations[0];
         if (Env("DM_LAB_SEASON") == "")
-            _season = ThemeKit.SeasonFromText(new[] { Dm.Core.Common.Json.Serialize(bible.Premise) }.Concat(bible.Locations.Select(l => l.Spec.Description)).ToArray());
+            _season = bible.Season.Length > 0 ? bible.Season : ThemeKit.SeasonFromText(new[] { Dm.Core.Common.Json.Serialize(bible.Premise) }.Concat(bible.Locations.Select(l => l.Spec.Description)).ToArray());
         return entry.Spec;
     }
 

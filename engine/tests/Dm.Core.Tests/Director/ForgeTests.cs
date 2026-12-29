@@ -140,4 +140,21 @@ public class ForgeTests
         }
         foreach (string look in new[] { "autumn_forest", "ice_cave", "lava_cave", "burnt_ruin", "fishing_village" }) Assert.Contains(look, seen);
     }
+
+    [Fact]
+    public void The_dice_choose_the_season_unless_the_player_or_the_places_have_said_it()
+    {
+        var hand = Packs.Tables.Draw(Rng.FromSeed("season", RngStreams.Oracle), null);
+        hand.LocationSet = new LocationSetDraw { Text = "one river, three mills", Entries = { new LocationSetEntry { Kind = "cave", Flavour = "spring head where the river rises" } } };
+        var seen = new HashSet<string>();
+        for (int i = 0; i < 60; i++) { hand.DrawSeason(Rng.FromSeed("s" + i, RngStreams.Oracle)); seen.Add(hand.Season); }
+        Assert.Equal(4, seen.Count);
+        hand.DrawSeason(Rng.FromSeed("s1", RngStreams.Oracle), "Una historia de invierno en la montaña");
+        Assert.Equal("winter", hand.Season);
+        hand.LocationSet.Text = "summer pastures and the way down";
+        hand.LocationSet.Entries.Add(new LocationSetEntry { Kind = "village", Flavour = "winter village in the valley" });
+        hand.DrawSeason(Rng.FromSeed("s1", RngStreams.Oracle));
+        Assert.Equal("summer", hand.Season);
+        Assert.Contains("season: summer", hand.RenderForPrompt());
+    }
 }

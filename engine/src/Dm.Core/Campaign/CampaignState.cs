@@ -15,6 +15,8 @@ public sealed class CampaignMeta
     public string BranchId { get; set; } = "main";
     public string Title { get; set; } = "";
     public string Seed { get; set; } = "";
+    /// <summary>"spring", "summer", "autumn", "winter", or "" when the adventure does not say.</summary>
+    public string Season { get; set; } = "";
     /// <summary>"en" or "es": the language the DM narrates in.</summary>
     public string Language { get; set; } = "en";
     public string RulepackId { get; set; } = "";

@@ -34,6 +34,8 @@ public sealed class AdventureBible
     [EngineOwned] public string CampaignId { get; set; } = "";
     [EngineOwned] public string AdventureId { get; set; } = "";
     [EngineOwned] public string OracleHandId { get; set; } = "";
+    /// <summary>The drawn season; "" in adventures forged before seasons existed.</summary>
+    [EngineOwned] public string Season { get; set; } = "";
 
     public BiblePremise Premise { get; set; } = new();
     [Describe("Two tone words taken from the oracle hand.")]

@@ -116,6 +116,7 @@ public static class Program
         {
             var drawn = packs.Tables.Draw(Rng.FromSeed(req.CampaignSeed, RngStreams.Oracle), history);
             drawn.LocationSet.DrawLooks(packs.Catalog, Rng.FromSeed(req.CampaignSeed + ":looks", RngStreams.Oracle));
+            drawn.DrawSeason(Rng.FromSeed(req.CampaignSeed + ":season", RngStreams.Oracle), req.PlayerPremise);
             Console.WriteLine(drawn.RenderForPrompt());
             return 0;
         }

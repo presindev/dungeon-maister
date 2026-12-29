@@ -304,6 +304,15 @@ public sealed class ThemeKit
     {
         if (t.Winter) return;
         var look = t.Look;
+        if (t.Family == "outdoor" && t.Season == "autumn")
+        {
+            if (look.Leaf == null) (look.Leaf, look.LeafB) = ("#dc7a30", "#ecbc4c");
+            look.Grass ??= "#b4a468";
+            foreach (string s in new[] { "Grass", "TallGrass" })
+                if (t.Surfaces.TryGetValue(s, out var g) && g.Tint == null) g.Tint = "#ded0a0";
+            if (t.Surfaces.TryGetValue("Leaves", out var litter) && litter.Tint == null) { litter.A = "leaves"; litter.Tint = "#d89a60"; }
+        }
+        else if (t.Family == "outdoor" && t.Season == "spring" && look.Leaf == null) (look.Leaf, look.LeafB) = ("#a8dc50", "#d0e470");
         foreach (var s in t.Terrain.Scatter)
         {
             if (s.Scenes.Any(x => x.Contains("Tree_") || x.Contains("Pine_")))
@@ -311,7 +320,7 @@ public sealed class ThemeKit
                 s.Density *= look.TreeDensity;
                 if (look.Trees.Count > 0) s.Scenes = look.Trees.Select(x => "nature/" + x).ToList();
             }
-            else if (s.Foliage) s.Density *= look.GrassDensity;
+            else if (s.Foliage) s.Density *= look.GrassDensity * (s.Scenes.Any(x => x.Contains("Flower")) ? t.Season switch { "spring" => 3f, "autumn" => 0.3f, _ => 1f } : 1f);
         }
         if (look.Trees.Count == 0) return;
         foreach (var kind in new[] { "tree_oak", "tree_birch", "tree_fruit", "tree_swamp" })
@@ -341,7 +350,7 @@ public sealed class ThemeKit
     /// <summary>Finds the theme for a map: exact id, then an alias, then the default for the map kind, then stone_dungeon. Uses <see cref="DefaultSeason"/>.</summary>
     public static ThemeKit For(string? theme, string? kind) => For(theme, kind, DefaultSeason);
 
-    /// <summary>As <see cref="For(string?, string?)"/> with an explicit season ("" or "winter").</summary>
+    /// <summary>As <see cref="For(string?, string?)"/> with an explicit season ("", "spring", "summer", "autumn" or "winter").</summary>
     public static ThemeKit For(string? theme, string? kind, string? season)
     {
         var ids = AllIds();

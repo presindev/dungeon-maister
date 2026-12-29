@@ -13,7 +13,12 @@ namespace DmGame.UI;
 public partial class TargetBanner : Control
 {
     public event Action? Cancelled;
+    /// <summary>Enter while some, but not all, targets are chosen: go with these.</summary>
+    public event Action? Confirmed;
+    /// <summary>Backspace: take back the last pick.</summary>
+    public event Action? Undone;
     Frame? _frame;
+    int _chosen;
 
     public TargetBanner() { MouseFilter = MouseFilterEnum.Ignore; }
 
@@ -28,15 +33,18 @@ public partial class TargetBanner : Control
         row.AddChild(new VSeparator());
         string ask = vm.NeedsPoint ? Loc.T("combat.target.choose_point") : vm.MaxTargets > 1 ? Loc.T("combat.target.choose_many", vm.Chosen, vm.MaxTargets) : Loc.T("combat.target.choose_one");
         row.AddChild(UiKit.Label(ask, TextStyle.Body));
+        if (vm.Picks != "") row.AddChild(UiKit.Chip(vm.Picks, "ring", UiTheme.Ember.Lightened(0.2f)).ShrinkV());
         if (!vm.NeedsPoint) row.AddChild(UiKit.Chip(Loc.T(vm.ValidTargets == 1 ? "combat.target.valid_one" : "combat.target.valid_n", vm.ValidTargets), "ring", vm.ValidTargets > 0 ? UiTheme.Verdigris : UiTheme.Failure).ShrinkV());
         if (vm.AreaText != "") row.AddChild(UiKit.Chip(vm.AreaText, "expand", UiTheme.Azure).ShrinkV());
         if (vm.RangeFt > 0) row.AddChild(UiKit.Chip(Loc.T("combat.range_ft", vm.RangeFt), "ranged", UiTheme.TextDim).ShrinkV());
         row.AddChild(new VSeparator());
+        if (vm.Chosen > 0) row.AddChild(UiKit.HBox(6, UiKit.Key("Enter"), UiKit.Label(Loc.T("combat.target.confirm"), TextStyle.Small)));
         row.AddChild(UiKit.HBox(6, UiKit.Key("Esc"), UiKit.Label(Loc.T("combat.target.cancel"), TextStyle.Small)));
         row.AddChild(UiKit.IconButton("close", 26, ButtonStyle.Ghost, Cancel));
         AddChild(_frame);
         CombatUiExt.Wrap(this, _frame);
-        UiServices.PlaySound("combat.target_mode");
+        if (vm.Chosen == 0) UiServices.PlaySound("combat.target_mode");
+        _chosen = vm.Chosen;
     }
 
     void Cancel() { UiServices.PlaySound("ui.cancel"); Cancelled?.Invoke(); }
@@ -49,6 +57,15 @@ public partial class TargetBanner : Control
             GetViewport().SetInputAsHandled();
             Cancel();
         }
+    }
+
+    // Before the interface sees the key: Enter would otherwise open the text box.
+    public override void _Input(InputEvent e)
+    {
+        if (_chosen == 0 || !IsVisibleInTree() || GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit) return;
+        if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (key.Keycode is Key.Enter or Key.KpEnter) { GetViewport().SetInputAsHandled(); Confirmed?.Invoke(); }
+        else if (key.Keycode == Key.Backspace) { GetViewport().SetInputAsHandled(); Undone?.Invoke(); }
     }
 }
 

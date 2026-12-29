@@ -333,13 +333,13 @@ public static partial class Adapters
 
     // ── targeting ──────────────────────────────────────────────────────────────────────────────────────────
 
-    public static TargetPromptVm TargetPrompt(GamePacks packs, LegalAction a, string slotId, bool repeats = false)
+    public static TargetPromptVm TargetPrompt(GamePacks packs, LegalAction a, string slotId, int picks = 1)
     {
         string area = a.Area is { } ar ? AreaText(ar) : "";
         string name = a.Label.StartsWith("Attack with ", StringComparison.Ordinal) ? a.Label["Attack with ".Length..]
             : a.Label.StartsWith("Cast ", StringComparison.Ordinal) ? a.Label["Cast ".Length..] : a.Label;
         name = Sentence(LocalRules.Name(packs, name));
-        return new TargetPromptVm(slotId, name, ActionIcon(a), a.TargetIds.Count, a.RangeFt, repeats ? 1 : Math.Max(1, a.MaxTargets), 0, a.NeedsPoint, area);
+        return new TargetPromptVm(slotId, name, ActionIcon(a), a.TargetIds.Count, a.RangeFt, picks, 0, a.NeedsPoint, area);
     }
 
     static string AreaText(object area)
@@ -350,7 +350,7 @@ public static partial class Adapters
             var t = area.GetType();
             string shape = t.GetProperty("Shape")?.GetValue(area)?.ToString()?.ToLowerInvariant() ?? "";
             object? size = t.GetProperty("SizeFt")?.GetValue(area) ?? t.GetProperty("RadiusFt")?.GetValue(area) ?? t.GetProperty("LengthFt")?.GetValue(area);
-            return size is int n && n > 0 ? $"{n} ft {shape}".Trim() : Sentence(shape);
+            return size is int n && n > 0 ? (Loc.Language == "es" ? $"{LocalRules.Word(shape) ?? shape} de {n} pies" : $"{n} ft {shape}").Trim() : Sentence(shape);
         }
         catch { return ""; }
     }
@@ -372,8 +372,8 @@ public static partial class Adapters
         if (a.Type == CommandType.Attack && session.PreviewAttack(actorId, a, targetId) is { } pre)
             return new TargetPreviewVm(name, attitude, "bonus", ToHitBonus: pre.ToHitBonus, DamageDice: pre.Damage, DamageType: pre.DamageType, AverageDamage: (float)pre.AverageDamage,
                 HpBand: band is "dead" or "down" ? "" : band, Reasons: pre.Modifiers.Where(m => m.Value != 0).Select(m => $"{Sentence(m.Label)} {(m.Value >= 0 ? "+" : "")}{m.Value}").ToList(),
-                Warning: legal ? "" : a.RangeFt > 0 ? $"Out of range ({a.RangeFt} ft) or out of sight." : "Not a valid target.", OutOfRange: !legal);
-        string warning = legal ? "" : a.RangeFt > 0 ? $"Out of range ({a.RangeFt} ft) or out of sight." : "Not a valid target.";
+                Warning: legal ? "" : a.RangeFt > 0 ? L($"Out of range ({a.RangeFt} ft) or out of sight.", $"Fuera de alcance ({a.RangeFt} pies) o de la vista.") : L("Not a valid target.", "No es un objetivo válido."), OutOfRange: !legal);
+        string warning = legal ? "" : a.RangeFt > 0 ? L($"Out of range ({a.RangeFt} ft) or out of sight.", $"Fuera de alcance ({a.RangeFt} pies) o de la vista.") : L("Not a valid target.", "No es un objetivo válido.");
         string shownBand = band is "dead" or "down" ? "" : band;
         if (a.SpellId is { } spellId && LocalRules.Display(session.Packs).Rules.Spells.TryGetValue(spellId, out var spell) && session.State.Creatures.TryGetValue(actorId, out var caster))
         {
@@ -395,7 +395,7 @@ public static partial class Adapters
                     DamageDice: dice, DamageType: type, HpBand: shownBand, Warning: warning, OutOfRange: !legal);
         }
         return new TargetPreviewVm(name, attitude, "auto", DamageDice: dice, DamageType: type, HpBand: band is "dead" or "down" ? "" : band,
-            Warning: legal ? "" : a.RangeFt > 0 ? $"Out of range ({a.RangeFt} ft) or out of sight." : "Not a valid target.", OutOfRange: !legal);
+            Warning: legal ? "" : a.RangeFt > 0 ? L($"Out of range ({a.RangeFt} ft) or out of sight.", $"Fuera de alcance ({a.RangeFt} pies) o de la vista.") : L("Not a valid target.", "No es un objetivo válido."), OutOfRange: !legal);
     }
 
     // ── reaction prompt ────────────────────────────────────────────────────────────────────────────────────
@@ -623,8 +623,8 @@ public static partial class Adapters
         string abil = AbilityId(c.Ability);
         var risk = c.Risk switch { "high" => CheckRisk.High, "low" => CheckRisk.Low, _ => CheckRisk.Moderate };
         string approach = c.Difficulty.Length > 0 ? $"{c.Label} · {c.Difficulty}" : c.Label;
-        return new CheckVm("check", c.ActorName, PortraitKey(c.ActorId), what + " check", Icons.Has(abil) ? abil : "d20", approach, c.Stakes,
-            c.Dc, c.Dc.HasValue, "DC", ModeOf(c.Advantage), "", risk, Array.Empty<ModifierVm>());
+        return new CheckVm("check", c.ActorName, PortraitKey(c.ActorId), L(what + " check", "Prueba de " + what), Icons.Has(abil) ? abil : "d20", approach, c.Stakes,
+            c.Dc, c.Dc.HasValue, L("DC", "CD"), ModeOf(c.Advantage), "", risk, Array.Empty<ModifierVm>());
     }
 
     static readonly Regex ModTail = new(@"^(?<label>.*?)\s*(?<value>[+\-−]\d+)$", RegexOptions.Compiled);

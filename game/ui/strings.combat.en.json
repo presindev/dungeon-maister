@@ -61,6 +61,7 @@
  "combat.target.choose_point": "Choose a point",
  "combat.target.valid_one": "{0} in reach",
  "combat.target.valid_n": "{0} in reach",
+ "combat.target.confirm": "to cast now",
  "combat.target.cancel": "to cancel",
  "combat.range_ft": "{0} ft",
  "combat.preview.to_hit": "chance to hit",

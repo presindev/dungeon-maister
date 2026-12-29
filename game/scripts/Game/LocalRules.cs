@@ -99,6 +99,8 @@ public static class LocalRules
         ["stabilize"] = "estabilizar", ["opportunity_attack"] = "ataque de oportunidad", ["move"] = "moverse", ["shield"] = "escudo",
         // parts of a roll
         ["proficiency"] = "competencia", ["advantage"] = "ventaja", ["disadvantage"] = "desventaja", ["cover"] = "cobertura", ["bless"] = "bendición", ["magic_bonus"] = "bono mágico",
+        // areas
+        ["sphere"] = "esfera", ["cone"] = "cono", ["cube"] = "cubo", ["line"] = "línea", ["cylinder"] = "cilindro", ["emanation"] = "emanación",
         // schools
         ["abjuration"] = "abjuración", ["conjuration"] = "conjuración", ["divination"] = "adivinación", ["enchantment"] = "encantamiento", ["evocation"] = "evocación",
         ["illusion"] = "ilusión", ["necromancy"] = "nigromancia", ["transmutation"] = "transmutación",

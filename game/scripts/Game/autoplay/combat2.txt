@@ -1,4 +1,4 @@
-# A wizard's fight: a reaction prompt (Shield) answered with the mouse, then a spell picked from the spellbook, its effect on screen.
+# A wizard's fight: a reaction prompt (Shield) answered with the mouse, then a spell picked from the spellbook (one click per dart, one taken back, Enter to cast early), its effect on screen.
 new ready name=Mira class=wizard species=elf background=sage spells=mage_armor,magic_missile,shield,sleep seed=wow-001
 idle
 wait 1
@@ -25,8 +25,16 @@ wait 0.5
 mouse_actor hostile hover
 wait 0.7
 shot game-fight-spell-target
-shot_on_hit game-fight-spell-hit
 mouse_actor hostile left
+wait 0.4
+mouse_actor hostile left
+wait 0.4
+shot game-fight-spell-two-picks
+key Backspace
+wait 0.4
+shot game-fight-spell-undo
+shot_on_hit game-fight-spell-hit
+key Enter
 wait 0.3
 idle
 wait 2

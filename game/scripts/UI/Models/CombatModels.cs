@@ -63,7 +63,7 @@ public sealed record ActionBarVm(
     bool CanEndTurn = true, string ConcentratingOn = "", string SelectedActionId = "", string SubLine = "");
 
 /// <summary>Targeting mode banner.</summary>
-public sealed record TargetPromptVm(string ActionId, string ActionName, string Icon = "attack", int ValidTargets = 0, int RangeFt = 0, int MaxTargets = 1, int Chosen = 0, bool NeedsPoint = false, string AreaText = "");
+public sealed record TargetPromptVm(string ActionId, string ActionName, string Icon = "attack", int ValidTargets = 0, int RangeFt = 0, int MaxTargets = 1, int Chosen = 0, bool NeedsPoint = false, string AreaText = "", string Picks = "");
 
 /// <summary>Preview for the hovered target of the selected action.</summary>
 /// <param name="Kind">"attack" (to-hit vs AC), "save" (target saves vs DC) or "auto" (no roll).</param>

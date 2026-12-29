@@ -52,7 +52,8 @@ public partial class WorldScene
             if (click.ButtonIndex == MouseButton.Left) { UpdateHover(click.Position); _ = OnClick(click.Position); }
             else if (click.ButtonIndex == MouseButton.Right)
             {
-                if (_targeting is not null) CancelTargeting();
+                if (_picks.Count > 0) UndoPick();
+                else if (_targeting is not null) CancelTargeting();
                 else { UpdateHover(click.Position); OpenContext(); }
             }
         }

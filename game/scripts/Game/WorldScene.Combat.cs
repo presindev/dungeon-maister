@@ -22,6 +22,8 @@ public partial class WorldScene
     long _legalRevision = -1;
     LegalAction? _targeting;
     string _targetSlot = "";
+    /// <summary>Targets clicked so far for a spell that takes several (a creature may appear more than once for darts and rays).</summary>
+    readonly List<string> _picks = new();
     TargetPreviewTip? _previewTip;
     Control? _reactionPrompt;
     string? _ringId;
@@ -36,6 +38,8 @@ public partial class WorldScene
         Hud.Actions.ActionChosen += slot => _ = ChooseAction(slot);
         Hud.Actions.EndTurnRequested += () => _ = EndTurn();
         Hud.Target.Cancelled += CancelTargeting;
+        Hud.Target.Confirmed += () => { if (_targeting is { } a && _picks.Count > 0) _ = Execute(a, _picks[0], null, _picks.ToList()); };
+        Hud.Target.Undone += UndoPick;
         Hud.Initiative.CombatantClicked += id => { if (Actors.TryGetValue(id, out var a)) { _cameraHeld = true; Rig.FocusOn(a.GlobalPosition); } };
         Hud.Initiative.CombatantHovered += id => { };
         Hud.Log.RuleRequested += rule => OpenJournal(JournalTab.Rules, rule);
@@ -127,18 +131,37 @@ public partial class WorldScene
             await Execute(action, self, null);
             return;
         }
-        _targeting = action; _targetSlot = slotId;
-        Hud.BeginTargeting(Adapters.TargetPrompt(Host.Session.Packs, action, slotId, action.SpellId is { } sid0 && Packs.Rules.Spells.TryGetValue(sid0, out var sp0) && sp0.Targeting?.AllowRepeat == true));
+        _targeting = action; _targetSlot = slotId; _picks.Clear();
+        Hud.BeginTargeting(TargetPromptNow());
         foreach (var id in action.TargetIds) if (Actors.TryGetValue(id, out var a)) a.SetHighlight(TargetHighlight(id));
         Grid.ClearReachable();
         ShowActionBar();
+    }
+
+    bool MayRepeat(LegalAction action) => action.SpellId is { } id && Packs.Rules.Spells.TryGetValue(id, out var sp) && sp.Targeting?.AllowRepeat == true;
+
+    /// <summary>How many clicks the action takes: every dart, or as many different creatures as there are.</summary>
+    int PicksWanted(LegalAction action) => action.Type != CommandType.Magic ? 1 : MayRepeat(action) ? Math.Max(1, action.MaxTargets) : Math.Max(1, Math.Min(action.MaxTargets, action.TargetIds.Count));
+
+    TargetPromptVm TargetPromptNow()
+    {
+        string picks = string.Join(", ", _picks.GroupBy(x => x).Select(g => (Actors.TryGetValue(g.Key, out var a) ? a.DisplayName : g.Key) + (g.Count() > 1 ? $" ×{g.Count()}" : "")));
+        return Adapters.TargetPrompt(Host.Session.Packs, _targeting!, _targetSlot, PicksWanted(_targeting!)) with { Chosen = _picks.Count, Picks = picks };
+    }
+
+    void UndoPick()
+    {
+        if (_targeting is null || _picks.Count == 0) return;
+        _picks.RemoveAt(_picks.Count - 1);
+        Audio.PlaySfx("ui.cancel");
+        Hud.Target.SetModel(TargetPromptNow());
     }
 
     public void CancelTargeting()
     {
         if (_targeting is null) return;
         var old = _targeting;
-        _targeting = null; _targetSlot = "";
+        _targeting = null; _targetSlot = ""; _picks.Clear();
         foreach (var id in old.TargetIds) if (Actors.TryGetValue(id, out var a)) a.SetHighlight(ActorHighlight.None);
         Hud.EndTargeting();
         HideTargetPreview();
@@ -170,7 +193,13 @@ public partial class WorldScene
             else if (_hoverActor is { } onActor && Actors.TryGetValue(onActor, out var a)) await Execute(action, null, a.Cell);
             return;
         }
-        if (_hoverActor is { } id && action.TargetIds.Contains(id)) await Execute(action, id, null);
+        if (_hoverActor is { } id && action.TargetIds.Contains(id) && (MayRepeat(action) || !_picks.Contains(id)))
+        {
+            _picks.Add(id);
+            if (_picks.Count >= PicksWanted(action)) { await Execute(action, _picks[0], null, _picks.ToList()); return; }
+            Audio.PlaySfx("ui.click");
+            Hud.Target.SetModel(TargetPromptNow());
+        }
         else Audio.PlaySfx("ui.error");
     }
 
@@ -182,7 +211,7 @@ public partial class WorldScene
         await Execute(attack, targetId, null);
     }
 
-    async Task Execute(LegalAction action, string? targetId, GridPos? point)
+    async Task Execute(LegalAction action, string? targetId, GridPos? point, List<string>? picks = null)
     {
         string actor = _legalActor!;
         var cmd = action.ToCommand(actor, targetId);
@@ -190,9 +219,14 @@ public partial class WorldScene
         if (targetId is not null && action.Type == CommandType.Magic)
         {
             var targets = new List<string> { targetId };
-            bool repeat = action.SpellId is { } sid && Packs.Rules.Spells.TryGetValue(sid, out var spell) && spell.Targeting?.AllowRepeat == true;
-            // Darts and rays that may share a target all go where the player pointed (SRD: "a creature of your choice" each).
-            if (repeat) for (int i = 1; i < action.MaxTargets; i++) targets.Add(targetId);
+            bool repeat = MayRepeat(action);
+            if (picks is { Count: > 0 })
+            {
+                targets = picks;
+                if (repeat) while (targets.Count < action.MaxTargets) targets.Add(targets[^1]);   // cast early: the darts left follow the last one
+            }
+            // no picks (scripts, single click paths): all darts at the target, or the nearest others
+            else if (repeat) for (int i = 1; i < action.MaxTargets; i++) targets.Add(targetId);
             else if (action.MaxTargets > 1 && Actors.TryGetValue(targetId, out var first))
                 targets.AddRange(action.TargetIds.Where(t => t != targetId && Actors.ContainsKey(t)).OrderBy(t => Actors[t].GlobalPosition.DistanceTo(first.GlobalPosition)).Take(action.MaxTargets - 1));
             cmd.TargetIds = targets;

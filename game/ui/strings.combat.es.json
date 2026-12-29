@@ -61,6 +61,7 @@
  "combat.target.choose_point": "Elige un punto",
  "combat.target.valid_one": "{0} al alcance",
  "combat.target.valid_n": "{0} al alcance",
+ "combat.target.confirm": "para lanzar ya",
  "combat.target.cancel": "para cancelar",
  "combat.range_ft": "{0} pies",
  "combat.preview.to_hit": "probabilidad de impacto",

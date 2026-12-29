@@ -26,8 +26,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   Arriving indoors opens the door and puts the party inside. Audio exists but nobody has listened to it.
 - All 55 rulepack monsters have a deliberate model (`ActorLooks.Templates`); bears, owlbear, boars, crocodile and
   centipede are sculpted and moved in code (`SculptBeast.cs`). Skeletons still have another art style.
-- Dwarves, elves, halflings and orcs have their own build (`fighter+dwarf`, `Archetypes.AsSpecies`), in the world and
-  in portraits; the other species still look human.
+- All five rulebook species have their own build (`fighter+dwarf`, `Archetypes.AsSpecies`), in the world and in portraits.
 - Spanish: interface, rule names, combat log and sheet are translated (`game/README.md` "Localisation"); rules
   descriptions stay in SRD English.
 - Claude CLI sign-in on this machine expires 2027-01-03..06 (`claude auth login`).
@@ -35,7 +34,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 ## Next
 
 - Art: tavern floor still sparse and orange, forest frame rate on High, skeleton style.
-- Game: click-per-dart UI for spells that split targets, an opportunity-attack prompt nobody has seen, a live Spanish session in the client. Level-1 lethality is bounded by the policy's
-  `encounter_budget` (research-provisional).
+- Game: a live Spanish session in the client. Opportunity attacks are automatic for everyone
+  (`EncounterSettings.AutoOpportunityAttacks`), so there is no prompt for them; offering the choice is open. Level-1
+  lethality is bounded by the policy's `encounter_budget` (research-provisional).
 - DM: checks under 12 s (stream stakes early), patch-style bible repair, threads for unanswered set-ups, run the
   remaining personas (forgetful, liar, wanderer, Spanish), reach an ending in a simulated session.

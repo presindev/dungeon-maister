@@ -130,6 +130,14 @@ public partial class LevelLab : Node3D
     {
         if (Env("DM_LAB_PROPS") == "1") return PropSheet();
         _season = Env("DM_LAB_SEASON") is "none" ? "" : Env("DM_LAB_SEASON");
+        if (Env("DM_LAB_MAP") != "")
+        {
+            // A map dumped by a running game (DM_VIEW_DUMP=<dir> writes one JSON per level built): the exact level the player saw.
+            var loaded = Dm.Core.Common.Json.Deserialize<LocationMap>(System.IO.File.ReadAllText(Env("DM_LAB_MAP")))!;
+            Array.Fill(loaded.Explored, false);
+            if (Env("DM_LAB_ASCII") == "1") GD.Print(MapAscii.Render(loaded, null, true, false, true));
+            return loaded;
+        }
         if (BibleSpec() is { } bs)
         {
             var bmap = MapGenerator.Generate(bs, new Rng((ulong)_seed), WorldCatalog.LoadDefault(), out var brep);

@@ -135,6 +135,13 @@ public static class Sim
             try { await view.Handle(line); }
             catch (Exception e) { tee.WriteLine($"*Harness error: {e.GetType().Name}: {e.Message}*\n"); findings.Add($"turn {turn}: exception {e.GetType().Name}: {e.Message}"); }
 
+            // A player takes a level the moment the sheet offers it.
+            if (session.Mode != GameMode.Combat && session.State.Ended is null && session.View().Party.Any(m => m.IsPlayer && m.CanLevelUp))
+            {
+                tee.WriteLine("\n**> /levelup**\n");
+                try { await view.Handle("/levelup"); } catch (Exception e) { findings.Add($"turn {turn}: level-up failed: {e.Message}"); }
+            }
+
             // Coins never move without a recorded event.
             long coinsAfter = session.State.Party.Sum(p => p.CoinsCp);
             var newEvents = store.ReadEvents(session.CampaignId, session.BranchId, seqBefore, 100000);
@@ -177,7 +184,11 @@ public static class Sim
         await session.FlushBackgroundAsync();
         allStats.AddRange(view.Stats);
         tee.WriteLine("\n---\n");
-        if (session.State.Ended is { } end) tee.WriteLine($"**The adventure ended: {end.Label}** (`{end.EndingId}`, {end.Reason}).\n");
+        if (session.State.Ended is { } end)
+        {
+            tee.WriteLine($"**The adventure ended: {end.Label}** (`{end.EndingId}`, {end.Reason}).\n");
+            view.PrintEnding();
+        }
         tee.WriteLine(StatsOf(allStats, simTurns, findings));
         if (Game.Opt(args, "--out") is { } outFile)
         {

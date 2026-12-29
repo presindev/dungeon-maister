@@ -83,13 +83,24 @@ public sealed partial class TurnDirector
             {
                 var open = Story.Trackers.OpenPromises().Select(p => $"{Story.Register.NameOf(p.By)} to {Story.Register.NameOf(p.To)}: {p.Terms}").Take(4).ToList();
                 return $"The party has just finished a long rest here: eight hours have passed and it is now {beat.Detail}. In 2-4 sentences say what the protagonist wakes to: the light and the hour, " +
-                       "what has visibly changed here meanwhile, and what became of anything arranged for the hours they slept through (someone who was to meet them, a count, a departure): it happened without them, or someone is waiting, annoyed. " +
+                       "what has visibly changed here meanwhile (if the director's note carries a portent, this is where it shows), and what became of anything arranged for the hours they slept through (someone who was to meet them, a count, a departure): it happened without them, or someone is waiting, annoyed. " +
                        (open.Count > 0 ? "Open promises: " + string.Join("; ", open) + ". " : "") +
                        "People present speak only if they have reason to. No new threat; do not decide anything for the protagonist.";
             }
+            case "time_passed":
+                return $"The party has let time go by here without resting: {beat.Detail}. In 2-3 sentences say what the protagonist sees has changed meanwhile: the light and the hour, who has come or gone, " +
+                       "and what became of anything that was due in those hours (it happened without them, or someone is still waiting and says so). If the director's note carries a portent, this is where it shows. " +
+                       "No new threat; do not decide anything for the protagonist.";
             case "ending":
-                return $"An ending condition of this adventure now holds: {beat.Detail}. If the story has truly reached that point, close it: narrate the ending and add the end_adventure effect with that ending_id. " +
-                       "If one more scene is needed first, narrate the moment and leave it open.";
+            {
+                var held = Story.SatisfiedEndings();
+                string what = string.Join(" | ", held.Select(e => $"{e.Id}: {e.Label}"));
+                var full = Story.Trackers.Clocks.Where(c => c.IsFull && c.ConsequenceAtFull.Length > 0).Select(c => c.ConsequenceAtFull).ToList();
+                return $"An ending condition of this adventure now holds: {what}. It is now {WorldTime.Format(State.WorldMinutes)}: tell it at that hour, whatever day the adventure's own notes expected. " + (full.Count > 0 ? "What has come to pass: " + string.Join(" ", full) + " " : "") +
+                       "Unless the protagonist is in the middle of something that must be played first, close the story now: add the end_adventure effect with that ending_id, and make `narration` the epilogue, " +
+                       "4-7 sentences in two short paragraphs: first the moment itself as the protagonist lives it, then what becomes of the people they dealt with and of what they did or left undone here. " +
+                       "Name only what is on record; open nothing new; no speech lines unless one person has a last word. If one more scene is truly needed first, narrate the moment and leave it open.";
+            }
             default:
                 return $"{beat.Kind}: {beat.Detail}";
         }

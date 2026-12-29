@@ -324,6 +324,15 @@ public sealed partial class GameSession
         DayBoundary(dayBefore);
     }
 
+    /// <summary>An ending whose condition holds is offered to the DM as its next beat (once at a time).</summary>
+    internal void CheckEndings()
+    {
+        if (State.Ended is not null) return;
+        var endings = Story.SatisfiedEndings();
+        if (endings.Count > 0 && !State.PendingBeats.Any(b => b.Kind == "ending"))
+            State.PendingBeats.Add(new BeatTrigger { Kind = "ending", Detail = string.Join(", ", endings.Select(e => e.Id)), EntityIds = endings.Select(e => e.Id).ToList(), Revision = State.Revision });
+    }
+
     /// <summary>Queues DM beats for portents and promises that have come due.</summary>
     internal void CheckDeadlines()
     {
@@ -567,6 +576,25 @@ public sealed partial class GameSession
             Story.Register.Add(new Entity { Id = t.Id, Kind = EntityKinds.Thread, Name = t.Title, OneLine = "", IntroducedEvent = ev });
             added++;
         }
+    }
+
+    /// <summary>
+    /// A clock's portent has just been shown to the party. It joins the DM's ledger of loose ends (even past the
+    /// usual cap, up to two more) so the director's note keeps it in front of the DM until its sequel is told.
+    /// </summary>
+    internal void RecordPortentShown(string portent)
+    {
+        if (!Options.LedgerFromSummaries) return;
+        string title = portent.Trim().TrimEnd('.');
+        if (title.Length > 150) title = title[..150].TrimEnd() + "…";
+        if (title.Length < 6 || Story.Trackers.OpenLooseEnds().Count >= ThreadTypes.MaxOpenLooseEnds + 2) return;
+        if (Story.Trackers.Threads.Any(t => t.IsOpen && t.IsLooseEnd && Trackers.SameMatter(t.Title, title))) return;
+        string ev = NewEventIdSafe();
+        var thread = Story.Trackers.OpenThread(title, ThreadTypes.LooseEnd, ev, Story.Scene.Number, State.WorldMinutes);
+        thread.OpenedTurn = thread.LastTouchedTurn = Story.Drama.Turn;
+        thread.KnownToParty = false;
+        thread.Stakes = "a portent already shown to the party: say what came of it";
+        Story.Register.Add(new Entity { Id = thread.Id, Kind = EntityKinds.Thread, Name = thread.Title, OneLine = "", IntroducedEvent = ev });
     }
 
     /// <summary>Waits for background summaries (tests, and before closing the game).</summary>

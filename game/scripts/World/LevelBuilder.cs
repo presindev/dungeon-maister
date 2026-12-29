@@ -35,9 +35,17 @@ public sealed partial class LevelBuilder
         var b = new LevelBuilder(map, theme, quality);
         b.Run();
         b._view.Builder = b;
+        if (OS.GetEnvironment("DM_VIEW_DUMP") is { Length: > 0 } dumpDir)
+        {
+            // Development aid: keep the map as built, so the lab can rebuild this exact level (DM_LAB_MAP).
+            try { System.IO.Directory.CreateDirectory(dumpDir); System.IO.File.WriteAllText(System.IO.Path.Combine(dumpDir, map.Id.Replace(':', '_') + ".json"), Dm.Core.Common.Json.Serialize(map)); }
+            catch (Exception e) { GD.PushWarning("LevelBuilder: map dump failed: " + e.Message); }
+        }
         if (OS.GetEnvironment("DM_VIEW_DEBUG") == "1")
         {
             foreach (var e in map.Exits) if (e.Cells.Count > 0) GD.Print($"LevelBuilder: exit {e.Id} at {e.Cells[0].X},{e.Cells[0].Y} suggested yaw {b._view.SuggestCameraYaw(e.Cells[0])}");
+            GD.Print($"LevelBuilder: ambience light={map.Ambience.BaseLight} time={map.Ambience.TimeOfDay} mood={map.Ambience.Mood}; {b._view.Lights.Count} lights");
+            foreach (var l in b._view.Lights) { var o = map.FindObject(l.ObjectId ?? ""); GD.Print($"LevelBuilder: light {l.ObjectId} {o?.Kind} at {o?.Pos.X},{o?.Pos.Y} energy {l.Energy:0.00} range {l.Light.OmniRange:0.0}"); }
             foreach (var sp in map.Spawns) if (sp.Tag == "party") { GD.Print($"LevelBuilder: party spawn {sp.Pos.X},{sp.Pos.Y} suggested yaw {b._view.SuggestCameraYaw(sp.Pos)}"); break; }
         }
         return b._view;
@@ -93,7 +101,7 @@ public sealed partial class LevelBuilder
         BuildWater();
         BuildBridges();
         string skip = OS.GetEnvironment("DM_LAB_SKIP"); // lab profiling aid: comma list of objects,scatter
-        if (!skip.Contains("objects")) { PlaceObjects(); if (!skip.Contains("dressing")) { DressInterior(); WinterDressing(); } }
+        if (!skip.Contains("objects")) { PlaceObjects(); if (!skip.Contains("dressing")) { DressInterior(); OutcropBoulders(); WinterDressing(); } }
         if (!skip.Contains("scatter")) BuildScatter();
         BuildFogVolumes();
         foreach (var m in _view.CutMaterials) m.SetShaderParameter("cut_amount", 1f);

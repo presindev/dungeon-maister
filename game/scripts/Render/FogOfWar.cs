@@ -25,6 +25,7 @@ public partial class FogOfWar : MeshInstance3D
     private Image? _image; private ImageTexture? _tex;
     private ShaderMaterial _mat = null!;
     private bool _animating;
+    private bool[] _backdrop = System.Array.Empty<bool>();
 
     public FogOfWar()
     {
@@ -47,7 +48,25 @@ public partial class FogOfWar : MeshInstance3D
         int n = _w * _h;
         _explored = new bool[n]; _visible = new bool[n]; _curE = new float[n]; _curV = new float[n]; _pixels = new byte[n * 2];
         if (explored != null && explored.Length == n) System.Array.Copy(explored, _explored, n);
-        for (int i = 0; i < n; i++) _curE[i] = _explored[i] ? 1f : 0f;
+        _backdrop = new bool[n];
+        if (level.Family == "outdoor")
+        {
+            // The solid rim of an outdoor map (border thicket, cliffs) is the same backdrop as the cosmetic margin
+            // beyond it, which is never fogged: leaving the rim black draws a dark outline round every clearing and
+            // gap in the tree line. Flood in from the map edge through solid cells and keep those clear.
+            var map = level.Map;
+            var stack = new Stack<int>();
+            void Seed(int x, int y) { int i = y * _w + x; if (!_backdrop[i] && map.Tiles[i].Kind is TileKind.Wall or TileKind.Void) { _backdrop[i] = true; stack.Push(i); } }
+            for (int x = 0; x < _w; x++) { Seed(x, 0); Seed(x, _h - 1); }
+            for (int y = 0; y < _h; y++) { Seed(0, y); Seed(_w - 1, y); }
+            while (stack.Count > 0)
+            {
+                int c = stack.Pop(); int cx = c % _w, cy = c / _w;
+                if (cx > 0) Seed(cx - 1, cy); if (cx < _w - 1) Seed(cx + 1, cy);
+                if (cy > 0) Seed(cx, cy - 1); if (cy < _h - 1) Seed(cx, cy + 1);
+            }
+        }
+        for (int i = 0; i < n; i++) { _curE[i] = _explored[i] || _backdrop[i] ? 1f : 0f; _curV[i] = _backdrop[i] ? 1f : 0f; }
         _image = Image.CreateEmpty(_w, _h, false, Image.Format.Rg8);
         _tex = ImageTexture.CreateFromImage(_image);
         _mat.SetShaderParameter("state_tex", _tex);
@@ -82,7 +101,7 @@ public partial class FogOfWar : MeshInstance3D
     /// <summary>Skips the fade (after loading a save or for screenshots).</summary>
     public void SnapNow()
     {
-        for (int i = 0; i < _curE.Length; i++) { _curE[i] = _explored[i] ? 1f : 0f; _curV[i] = _visible[i] ? 1f : 0f; }
+        for (int i = 0; i < _curE.Length; i++) { _curE[i] = _explored[i] || _backdrop[i] ? 1f : 0f; _curV[i] = _visible[i] || _backdrop[i] ? 1f : 0f; }
         Upload(); _animating = false;
     }
 
@@ -93,7 +112,7 @@ public partial class FogOfWar : MeshInstance3D
         bool moving = false;
         for (int i = 0; i < _curE.Length; i++)
         {
-            float te = _explored[i] ? 1f : 0f, tv = _visible[i] ? 1f : 0f;
+            float te = _explored[i] || _backdrop[i] ? 1f : 0f, tv = _visible[i] || _backdrop[i] ? 1f : 0f;
             if (_curE[i] != te) { _curE[i] = Mathf.MoveToward(_curE[i], te, step); moving = true; }
             if (_curV[i] != tv) { _curV[i] = Mathf.MoveToward(_curV[i], tv, step * 0.8f); moving = true; }
         }

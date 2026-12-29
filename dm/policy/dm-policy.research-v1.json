@@ -689,6 +689,13 @@
       ]
     }
   },
+  "advancement": {
+    "status": "research-provisional",
+    "basis": "SRD 5.2.1 leaves experience for noncombat challenges to the DM. Project design call: the engine, not the model, awards it, and only when the story itself moves (a secret of the adventure revealed, a thread the party knew of resolved). At 100 XP per level a level 1 character reaches level 2 after three such milestones. Not expert-reviewed.",
+    // XP to each party member per milestone, times the party's level. 0 switches milestones off.
+    "milestone_xp_per_level": 100,
+    "max_milestones_per_turn": 2
+  },
   "defeat": {
     "status": "research-provisional",
     "basis": "docs/expert-review/research-answers-dm-craft.md, 'Keeping death heavy without being cruel' point 6; SRD 5.2.1 death saving throws and Knocking Out a Creature.",

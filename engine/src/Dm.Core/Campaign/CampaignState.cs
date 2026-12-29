@@ -117,6 +117,37 @@ public sealed class EndingInfo
     public string Label { get; set; } = "";
     public string Reason { get; set; } = "";
     public long WorldMinutes { get; set; }
+    /// <summary>The DM's closing narration, paragraph by paragraph (empty for an ending the engine declared itself).</summary>
+    public List<string> Epilogue { get; set; } = new();
+    /// <summary>The adventure's own seeds for what follows this ending (from the bible; may be empty).</summary>
+    public List<string> Aftermath { get; set; } = new();
+}
+
+/// <summary>The closing screen's data (see <c>GameSession.EndingSummary()</c>). Only what the party may know.</summary>
+public sealed class EndingSummary
+{
+    public string EndingId { get; set; } = "";
+    public string Label { get; set; } = "";
+    public string Reason { get; set; } = "";
+    public int Day { get; set; }
+    public List<string> Epilogue { get; set; } = new();
+    public List<string> Aftermath { get; set; } = new();
+    /// <summary>Threads the party knew of and left open (the DM's private loose ends are not listed).</summary>
+    public List<string> LooseThreads { get; set; } = new();
+    public List<string> OpenPromises { get; set; } = new();
+    public List<EndingClock> Clocks { get; set; } = new();
+    public int Level { get; set; }
+    public int Turns { get; set; }
+    public int Checks { get; set; }
+}
+
+public sealed class EndingClock
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int Segments { get; set; }
+    public int Filled { get; set; }
+    public string Consequence { get; set; } = "";
 }
 
 /// <summary>

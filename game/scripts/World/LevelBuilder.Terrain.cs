@@ -21,6 +21,87 @@ public sealed partial class LevelBuilder
         int cx = Math.Clamp(x, 0, W - 1), cy = Math.Clamp(y, 0, H - 1);
         return WaterLike(cx, cy);
     }
+    private float[]? _outcrop;
+
+    /// <summary>
+    /// Outdoors, 1 for rock that belongs to a real cliff and less for a small outcrop (a handful of rock cells): a
+    /// two-cell "cliff" three metres tall reads as a black tower next to the party, so small clusters stay knee-to-
+    /// chest high and get boulders on top (<see cref="OutcropBoulders"/>). Still impassable: that is the map's call.
+    /// </summary>
+    private float OutcropScale(int x, int y)
+    {
+        if (_outcrop == null)
+        {
+            _outcrop = new float[W * H];
+            Array.Fill(_outcrop, 1f);
+            var seen = new bool[W * H];
+            var stack = new Stack<int>(); var comp = new List<int>();
+            for (int i = 0; i < W * H; i++)
+            {
+                if (seen[i] || !RockCell(i % W, i / W)) continue;
+                comp.Clear(); stack.Push(i); seen[i] = true;
+                while (stack.Count > 0)
+                {
+                    int c = stack.Pop(); comp.Add(c);
+                    int cx = c % W, cy = c / W;
+                    for (int d = 0; d < 4; d++)
+                    {
+                        int nx = cx + Dirs[d].X, ny = cy + Dirs[d].Y;
+                        if (!In(nx, ny) || seen[ny * W + nx] || !RockCell(nx, ny)) continue;
+                        seen[ny * W + nx] = true; stack.Push(ny * W + nx);
+                    }
+                }
+                if (comp.Count > 9) continue;
+                float sc = Mathf.Lerp(0.3f, 0.6f, (comp.Count - 1) / 8f);
+                foreach (int c in comp) _outcrop[c] = sc;
+            }
+        }
+        return In(x, y) ? _outcrop[y * W + x] : 1f;
+    }
+    private bool RockCell(int x, int y) { var t = T(x, y); return t.Kind == TileKind.Wall && !_building[y * W + x] && t.Surface is Surface.Rock or Surface.None; }
+
+    /// <summary>Boulders heaped on the small outcrops so they read as rock, not as a bump in the lawn.</summary>
+    private void OutcropBoulders()
+    {
+        if (_theme.Family != "outdoor" || _outcrop == null) return;
+        var mb = new MeshBuilder(); int n = 0;
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                if (_outcrop[y * W + x] >= 1f || !RockCell(x, y)) continue;
+                uint hs = Hash.U(x, y, _seed ^ 0x0C7Au);
+                int count = 2 + (int)(Hash.F(hs) * 2.2f);
+                for (int k = 0; k < count && n < 160; k++, n++)
+                {
+                    uint hk = Hash.U(hs + (uint)k * 977u);
+                    float px = (x + 0.2f + 0.6f * Hash.F(hk ^ 1u)) * S, pz = (y + 0.2f + 0.6f * Hash.F(hk ^ 2u)) * S;
+                    float r = Mathf.Lerp(0.45f, 1.0f, Hash.F(hk ^ 3u)) * (k == 0 ? 1.25f : 0.8f);
+                    float gy = _view.GroundHeight(px, pz);
+                    mb.Push(new Transform3D(new Basis(Vector3.Up, Hash.F(hk ^ 4u) * Mathf.Tau), new Vector3(px, gy - r * 0.3f, pz)));
+                    mb.Rock(Vector3.Zero, new Vector3(r, r * Mathf.Lerp(0.6f, 0.95f, Hash.F(hk ^ 5u)), r * Mathf.Lerp(0.7f, 1.0f, Hash.F(hk ^ 6u))), hk, 0.3f, 6, 9);
+                    mb.Pop();
+                }
+            }
+        if (n == 0) return;
+        AddMesh("Outcrops", mb.ToMesh(MaterialLibrary.Prop(_theme.Winter ? "rock" : "rock_mossy")));
+        if (_theme.Winter)
+        {
+            // snow caps: a flattened white lump on each cell's biggest boulder
+            var snow = new MeshBuilder();
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    if (_outcrop[y * W + x] >= 1f || !RockCell(x, y)) continue;
+                    uint hk = Hash.U(Hash.U(x, y, _seed ^ 0x0C7Au));
+                    float px = (x + 0.2f + 0.6f * Hash.F(hk ^ 1u)) * S, pz = (y + 0.2f + 0.6f * Hash.F(hk ^ 2u)) * S;
+                    float r = Mathf.Lerp(0.45f, 1.0f, Hash.F(hk ^ 3u)) * 1.25f;
+                    float gy = _view.GroundHeight(px, pz);
+                    snow.Rock(new Vector3(px, gy + r * 0.38f, pz), new Vector3(r * 0.8f, r * 0.3f, r * 0.75f), hk ^ 9u, 0.2f, 5, 8);
+                }
+            AddMesh("OutcropSnow", snow.ToMesh(MaterialLibrary.Prop("snow")), castShadow: false);
+        }
+    }
+
     private bool IsThicket(int x, int y) => In(x, y) && K(x, y) == TileKind.Wall && T(x, y).Surface == Surface.Leaves;
     private bool IsRockWall(int x, int y, bool cave)
     {
@@ -139,7 +220,7 @@ public sealed partial class LevelBuilder
                     if (!WaterLike(ccx, ccy) && !ChasmLike(ccx, ccy)) h += _theme.Terrain.Relief * grow * (hill * 1.6f - 0.25f);
                 }
                 hq[q] = h;
-                rockq[q] = rock ? 1f : 0f;
+                rockq[q] = rock ? (cave ? 1f : OutcropScale(ccx, ccy)) : 0f;
                 flatq[q] = inMap && (_building[cy * W + cx] || (t.Kind == TileKind.Wall && !rock && !IsThicket(cx, cy))) ? 1f : 0f;
                 if (cave)
                 {

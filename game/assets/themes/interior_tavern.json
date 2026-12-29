@@ -17,8 +17,8 @@
    "a": "planks",
    "scale": 3.2,
    "macro": 0.2,
-   "rough": 1.5,
-   "tint": "#b8a48c"
+   "rough": 1.7,
+   "tint": "#a09a8e"
   },
   "Carpet": {
    "a": "fabric",
@@ -95,8 +95,8 @@
    "a": "planks",
    "scale": 3.2,
    "macro": 0.2,
-   "rough": 1.5,
-   "tint": "#b8a48c"
+   "rough": 1.7,
+   "tint": "#a09a8e"
   },
   "Stone": {
    "a": "setts",
@@ -138,7 +138,8 @@
   "ambient_energy": 0.42,
   "fog_color": "#b09a80",
   "fog_density": 0.55,
-  "void": "#030202"
+  "void": "#030202",
+  "prop_tint": "#c0c6d0"
  },
  "objects": {
   "door": {

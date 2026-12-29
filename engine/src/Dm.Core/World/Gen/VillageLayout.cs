@@ -152,6 +152,34 @@ internal static class VillageLayout
             while (site == null)
             {
                 int ow = building ? w + 2 : w, oh = building ? h + 2 : h;
+                if (gate.TryGetValue(req, out var gp))
+                {
+                    // Gate cottages take the free plot nearest the way in (searched exhaustively: a random probe misses too often).
+                    int bestD = int.MaxValue;
+                    for (int yy = gp.Y - 9; yy <= gp.Y + 9; yy++)
+                        for (int xx = gp.X - 9; xx <= gp.X + 9; xx++)
+                        {
+                            if (xx < 2 || yy < 2 || xx + ow > W - 2 || yy + oh > H - 2) continue;
+                            var r = new Rect(xx, yy, ow, oh);
+                            int d = r.Center.DistanceTo(gp);
+                            if (d < 3 || d >= bestD) continue;
+                            bool ok = true;
+                            foreach (var o in taken) if (o.Grow(1).Overlaps(r)) { ok = false; break; }
+                            if (!ok) continue;
+                            // The cottage may front the road or back onto the tree line; only its own plot must be open ground.
+                            foreach (var c in r.Grow(1).Cells())
+                            {
+                                if (!ctx.In(c)) { ok = false; break; }
+                                int i = ctx.I(c);
+                                ref Tile t = ref ctx.Map.Tiles[i];
+                                if (t.Zone >= 0) { ok = false; break; }
+                                if (r.Contains(c) && (t.Kind != TileKind.Floor || ctx.PathCell[i] || ctx.Keep[i])) { ok = false; break; }
+                            }
+                            if (!ok) continue;
+                            bestD = d; site = r;
+                        }
+                    break;
+                }
                 bool edgeLover = req.Purpose.Key is "farmyard" or "graveyard";
                 site = OutdoorTools.PickSite(ctx, ow, oh, taken, building ? 2 : 2, 3, r =>
                 {

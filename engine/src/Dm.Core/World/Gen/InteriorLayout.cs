@@ -19,8 +19,11 @@ internal static class InteriorLayout
         double factor = ctx.Spec.Size switch { "small" => 0.8, "large" => 1.25, _ => 1.0 };
         factor *= 1 + 0.15 * attempt; // later attempts get more elbow room
         bool round = ctx.Kind.Param("round") > 0 && attempt < 3;
+        // The room a building exists for (common room, hall, dining room, shop floor) takes the lion's share of the
+        // floor, so it has space for its hearth, its tables and the people in it.
+        double Share(ZoneRequest r) => r.Area * (r.Purpose.Key is "tavern_common_room" or "hall" or "dining_room" or "shop_floor" or "throne_room" ? 1.8 : 1.0);
         double area = 0;
-        foreach (var r in requests) area += r.W * r.H;
+        foreach (var r in requests) area += Share(r);
         area *= factor;
         int n = requests.Count;
         int cols = (int)Math.Ceiling(Math.Sqrt(n));
@@ -62,14 +65,14 @@ internal static class InteriorLayout
                 return;
             }
             // Balanced two-way partition of the requested areas.
-            var sorted = group.OrderByDescending(g => requests[g].Area + rng.NextDouble()).ToList();
+            var sorted = group.OrderByDescending(g => Share(requests[g]) + rng.NextDouble()).ToList();
             var a = new List<int>();
             var b = new List<int>();
             double sa = 0, sb = 0;
             foreach (int g in sorted)
             {
-                if (sa <= sb) { a.Add(g); sa += requests[g].Area; }
-                else { b.Add(g); sb += requests[g].Area; }
+                if (sa <= sb) { a.Add(g); sa += Share(requests[g]); }
+                else { b.Add(g); sb += Share(requests[g]); }
             }
             if (rng.Chance(0.5)) { (a, b) = (b, a); (sa, sb) = (sb, sa); }
             bool vertical = rect.W > rect.H || (rect.W == rect.H && rng.Chance(0.5));

@@ -33,14 +33,60 @@ public sealed partial class GameSession
         if (kind == RestKind.Long) Drama.OnTrigger(Story, ClockTriggers.LongRest, null, ev, "the party took a long rest");
         DayBoundary(dayBefore);
         CheckDeadlines();
+        CheckEndings();
         State.ConversationWith = null;
         // Eight hours have gone by: the DM says what the world did meanwhile (who waited, what moved, what is due).
         if (kind == RestKind.Long && Options.DmAfterRest)
         {
-            State.PendingBeats.RemoveAll(b => b.Kind == "after_rest");
+            State.PendingBeats.RemoveAll(b => b.Kind is "after_rest" or InterruptTriggers.Portent);
             State.PendingBeats.Add(new BeatTrigger { Kind = "after_rest", Detail = WorldTime.Format(Ctx.WorldMinutes), Revision = State.Revision });
         }
         return null;
+    }
+
+    /// <summary>
+    /// Lets time go by where the party stands (10 minutes to a day): effects expire, days turn, factions take their
+    /// turns and clocks move. No recovery: that is what a rest is for. After two hours or more the DM says what the
+    /// world did meanwhile (check <see cref="HasPendingBeats"/>).
+    /// </summary>
+    public CommandOutcome Wait(int minutes) => Run(_ =>
+    {
+        if (RequireExploration() is { } why) return why;
+        if (minutes is < 10 or > WorldTime.MinutesPerDay) return Lang == "es" ? "Se puede esperar entre diez minutos y un día." : "You can wait between ten minutes and a day.";
+        if (PresentOthers().Any(c => !c.Dead && c.Attitude == RulesAttitude.Hostile && PartySees(c)))
+            return Lang == "es" ? "No se puede esperar con enemigos a la vista." : "You cannot wait with enemies in sight.";
+        AdvanceTime(minutes, "waiting");
+        CheckDeadlines();
+        CheckEndings();
+        State.ConversationWith = null;
+        if (minutes >= 120 && Options.DmAfterRest && !State.PendingBeats.Any(b => b.Kind == "ending"))
+        {
+            // One telling for the hours gone by: the portent that came due shows inside it, not in a beat of its own.
+            State.PendingBeats.RemoveAll(b => b.Kind is "time_passed" or InterruptTriggers.Portent);
+            State.PendingBeats.Add(new BeatTrigger { Kind = "time_passed", Detail = $"{minutes / 60} hour(s); it is now {WorldTime.Format(Ctx.WorldMinutes)}", Revision = State.Revision });
+        }
+        return null;
+    });
+
+    /// <summary>
+    /// What the closing screen needs once <see cref="CampaignState.Ended"/> is set: the ending, its epilogue as the DM
+    /// told it, what the party left open, and where every front stood. Null while the adventure is still running.
+    /// </summary>
+    public EndingSummary? EndingSummary()
+    {
+        if (State.Ended is not { } end) return null;
+        var story = Story;
+        var summary = new EndingSummary
+        {
+            EndingId = end.EndingId, Label = end.Label, Reason = end.Reason, Day = WorldTime.Day(end.WorldMinutes),
+            Epilogue = end.Epilogue.ToList(), Aftermath = end.Aftermath.ToList(),
+            LooseThreads = story.Trackers.Threads.Where(t => t.IsOpen && t.KnownToParty && !t.IsLooseEnd).Select(t => t.Title).ToList(),
+            OpenPromises = story.Trackers.OpenPromises().Select(p => $"{story.Register.NameOf(p.By)} → {story.Register.NameOf(p.To)}: {p.Terms}").ToList(),
+            Level = State.Player.Level, Turns = State.TurnCount, Checks = State.Rulings.Count(r => r.Resolution == "check"),
+        };
+        foreach (var c in story.Trackers.Clocks.Where(c => c.PortentsDelivered > 0 || c.IsFull))
+            summary.Clocks.Add(new EndingClock { Id = c.Id, Name = c.Name, Segments = c.Segments, Filled = Math.Clamp(c.Filled, 0, c.Segments), Consequence = c.IsFull ? c.ConsequenceAtFull : "" });
+        return summary;
     }
 
     /// <summary>Applies a pending level-up with the class defaults (or the given choices).</summary>

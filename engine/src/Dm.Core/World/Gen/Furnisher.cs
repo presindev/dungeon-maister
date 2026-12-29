@@ -333,11 +333,29 @@ internal static class Furnisher
         {
             string anchorKind = rule[5..];
             var anchors = new List<GridPos>();
+            var upright = new HashSet<GridPos>();   // anchor cells of long furniture that runs north-south
             foreach (var o in ctx.Map.Objects)
                 if (o.Kind == anchorKind)
                     foreach (var c in o.Cells())
-                        if (ctx.In(c) && ctx.T(c).Zone == zone.Index) anchors.Add(c);
+                        if (ctx.In(c) && ctx.T(c).Zone == zone.Index) { anchors.Add(c); if ((o.Rot & 1) == 1) upright.Add(c); }
+            // Benches line the long sides of a long table, never its ends and never a step away.
+            bool flank = kind == "bench" && anchorKind == "long_table";
             if (anchors.Count == 0) return PlaceByRule(ctx, zone, kind, count, def.Place.StartsWith("near:", StringComparison.Ordinal) ? "scattered" : def.Place == rule ? "scattered" : def.Place);
+            if (def.BlocksMove && def.Place == "against_wall" && zone.Enclosed)
+            {
+                // Kegs by the bar: against the wall, as close to the anchor as the room allows.
+                for (int n = 0; n < count; n++)
+                {
+                    var spots = AgainstWall(ctx, zone, def);
+                    if (spots.Count == 0) break;
+                    int bestD = int.MaxValue;
+                    int Near(Spot s) { int d = int.MaxValue; var fc = FootCentre(def, s); foreach (var a in anchors) d = Math.Min(d, a.DistanceTo(fc)); return d; }
+                    foreach (var s in spots) bestD = Math.Min(bestD, Near(s));
+                    spots = spots.FindAll(s => Near(s) == bestD);
+                    Put(rng.Pick(spots));
+                }
+                return placed;
+            }
             // Seats gather round their table: orthogonal neighbours first, and the anchor with the fewest
             // companions so far gets the next one, so every table ends up with chairs instead of one crowd.
             var served = new Dictionary<GridPos, int>();
@@ -353,6 +371,14 @@ internal static class Furnisher
                         int nearest = int.MaxValue; GridPos near = default;
                         foreach (var a in anchors) { int d = a.DistanceTo(fc); if (d < nearest) { nearest = d; near = a; } }
                         if (nearest != reach) continue;
+                        if (flank)
+                        {
+                            if (reach != 1) continue;
+                            bool beside = false;
+                            foreach (var a in anchors)
+                                if (upright.Contains(a) ? a.Y == fc.Y && Math.Abs(a.X - fc.X) == 1 : a.X == fc.X && Math.Abs(a.Y - fc.Y) == 1) { beside = true; near = a; break; }
+                            if (!beside) continue;
+                        }
                         bool ortho = near.X == fc.X || near.Y == fc.Y;
                         int rank = served.GetValueOrDefault(near) * 2 + (ortho ? 0 : 1);
                         if (rank < bestRank) { bestRank = rank; best.Clear(); }
@@ -426,15 +452,45 @@ internal static class Furnisher
                     if (spots.Count == 0 && rule == "corner") spots = AgainstWall(ctx, zone, def);
                     if (spots.Count == 0) spots = Anywhere(ctx, zone, def);
                     if (spots.Count == 0) break;
+                    if (kind == "fireplace" && zone.Enclosed)
+                    {
+                        // A hearth is the room's focal point: the middle of a wall, not a corner.
+                        int bestD = int.MaxValue;
+                        foreach (var s in spots) bestD = Math.Min(bestD, Dist2(FootCentre(def, s), centre));
+                        spots = spots.FindAll(s => Dist2(FootCentre(def, s), centre) == bestD);
+                    }
                     Put(rng.Pick(spots));
                 }
                 return placed;
             }
             case "center":
             {
+                // Long furniture lies along the room, and several of a kind stand apart (room for seats between them).
+                int along = def.W == def.H ? -1 : (zone.Zone.W >= zone.Zone.H) == (def.W > def.H) ? 0 : 1;
                 for (int n = 0; n < count; n++)
                 {
                     var spots = Anywhere(ctx, zone, def);
+                    if (def.BlocksMove && def.W * def.H > 1)
+                    {
+                        var apart = spots.FindAll(s =>
+                        {
+                            if (along >= 0 && (s.Rot & 1) != along) return false;
+                            bool swap = (s.Rot & 1) == 1;
+                            int w = swap ? def.H : def.W, h = swap ? def.W : def.H;
+                            foreach (var o in ctx.Map.Objects)
+                            {
+                                if (o.Kind != kind || ctx.T(o.Pos).Zone != zone.Index) continue;
+                                bool oswap = (o.Rot & 1) == 1;
+                                int ow = oswap ? o.H : o.W, oh = oswap ? o.W : o.H;
+                                int gx = Math.Max(Math.Max(o.Pos.X - (s.Pos.X + w - 1), s.Pos.X - (o.Pos.X + ow - 1)), 0);
+                                int gy = Math.Max(Math.Max(o.Pos.Y - (s.Pos.Y + h - 1), s.Pos.Y - (o.Pos.Y + oh - 1)), 0);
+                                if (Math.Max(gx, gy) <= 2) return false;
+                            }
+                            return true;
+                        });
+                        if (apart.Count > 0) spots = apart;
+                        else if (n > 0) break;
+                    }
                     if (spots.Count == 0) break;
                     spots.Sort((a, b) =>
                     {
@@ -548,6 +604,35 @@ internal static class Furnisher
 
     private static int Dist2(GridPos a, GridPos b) => (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y);
 
+    /// <summary>
+    /// A story that asks for "a long table", "a bunk" or "a bench" in a room means the room is furnished with them,
+    /// not that it holds exactly one: indoors, things that come in groups are multiplied by the room's size, and
+    /// benches go to the long tables when the room has any.
+    /// </summary>
+    private static (int Count, string? Rule) RequestedGroup(GenContext ctx, ZonePlan zone, string kind, int area)
+    {
+        if (!zone.Enclosed) return (1, null);
+        switch (kind)
+        {
+            case "long_table": return (Math.Clamp(1 + area / 45, 1, 3), null);
+            case "round_table": case "table": return (Math.Clamp(1 + area / 60, 1, 3), null);
+            case "bunk_bed": case "bed": case "cot": case "bedroll": return (Math.Clamp(area / 6, 1, 8), null);
+            case "crate": case "barrel": case "sack": return (Math.Clamp(1 + area / 40, 1, 3), null);
+            case "bench": case "chair": case "stool":
+            {
+                foreach (string table in new[] { "long_table", "round_table", "table" })
+                {
+                    int cells = 0;
+                    foreach (var o in ctx.Map.Objects)
+                        if (o.Kind == table && ctx.T(o.Pos).Zone == zone.Index) cells += o.W * o.H;
+                    if (cells > 0) return (Math.Clamp(table == "long_table" && kind == "bench" ? cells * 2 : cells * 3, 2, 18), "near:" + table);
+                }
+                return (1, null);
+            }
+            default: return (1, null);
+        }
+    }
+
     private static void ZoneProps(GenContext ctx, ZonePlan zone)
     {
         var rng = ctx.Rng;
@@ -558,7 +643,8 @@ internal static class Furnisher
         // Story-requested props first: they have priority for space.
         foreach (string kind in zone.Request.Props)
         {
-            int got = PlaceByRule(ctx, zone, kind, 1);
+            var (want, groupRule) = RequestedGroup(ctx, zone, kind, area);
+            int got = PlaceByRule(ctx, zone, kind, want, groupRule);
             if (got == 0 && ctx.Catalog.FindObjectKind(kind) is { } def)
             {
                 got = PlaceByRuleScattered(ctx, zone, def, 1);
@@ -687,7 +773,7 @@ internal static class Furnisher
             if (!zone.Enclosed || zone.Cells.Count == 0) continue;
             bool lit = false;
             foreach (var o in ctx.Map.Objects)
-                if (IsLight(o) && ctx.In(o.Pos) && ctx.T(o.Pos).Zone == zone.Index) { lit = true; break; }
+                if (IsLight(o) && ctx.In(o.Pos) && ctx.T(o.Pos).Zone == zone.Index && (o.LightRadius >= 15 || zone.Cells.Count <= 12)) { lit = true; break; }   // a candle does not light a room
             if (zone.Request.HasTag("dark"))
             {
                 foreach (var o in ctx.Map.Objects)

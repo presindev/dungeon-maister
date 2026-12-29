@@ -202,6 +202,35 @@ public class LeanFlowTests
     }
 
     [Fact]
+    public async Task The_lean_calls_own_route_starts_the_ruling_before_the_lead_in_is_finished()
+    {
+        using var h = await StartLeanAsync(parallel: true);
+        var s = h.Session;
+        string pc = s.State.PlayerId;
+        h.Model.Handler = q => new ModelResponse
+        {
+            Text = q.Role switch
+            {
+                "dm_lean" => Lean("ruling", "The ledger lies shut on the bollard, a thumb's width of frost along its spine."),
+                "dm_outcome" => Outcome("The page comes away clean."),
+                _ => LazyCheck(pc, 5, "low"),
+            },
+        };
+        // Nothing here that the keyword router knows: only the lean call can tell it is an attempt.
+        Assert.False(Dm.Core.Director.TurnDirector.LooksLikeAttempt("I ease one page out of the ledger while he is busy."));
+        var updates = await h.Text("I ease one page out of the ledger while he is busy.");
+        var r = Result(updates);
+        Assert.True(r.Ok, r.Error + " " + string.Join(",", r.Rejections));
+        Assert.Equal("leadin>ruling", r.Path);
+        Assert.Equal("success", r.Outcome);
+        // The ruling was asked for while the lead-in was still being written by the lean call.
+        Assert.Contains(h.Model.Requests, q => q.Role == "dm_turn" && q.User.Contains("Another narrator is, at this moment", StringComparison.Ordinal));
+        int leadAt = updates.FindIndex(u => u.Kind == TurnUpdateKind.Narration && u.Text!.Contains("ledger lies shut"));
+        int rollAt = updates.FindIndex(u => u.Kind == TurnUpdateKind.RollResult);
+        Assert.True(leadAt >= 0 && rollAt > leadAt, "the lead-in is shown before the dice");
+    }
+
+    [Fact]
     public async Task An_obvious_attempt_runs_lead_in_and_ruling_side_by_side()
     {
         using var h = await StartLeanAsync(parallel: true);

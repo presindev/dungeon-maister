@@ -40,6 +40,7 @@ public static class AddOns
     public static void Build(string id, CharacterRig rig)
     {
         var sk = rig.Skeleton; var look = rig.Look;
+        if (id.StartsWith("head_") || id.StartsWith("bulk_") || id is "fur_cloak" or "fur_hat" or "fur_scarf") { MonsterParts.Build(id, rig); return; }
         var skin = CharMaterials.Flat(look.Skin.Darkened(0.04f), 0.62f);
         var cloth = CharMaterials.Flat(look.Cloth, 0.9f, 0f, 0.5f);
         var cloth2 = CharMaterials.Flat(look.Cloth2, 0.9f, 0f, 0.5f);
@@ -179,11 +180,13 @@ public static class AddOns
                 break;
             case "cloak":
             {
-                // A heavy winter cloak: a long back sheet wrapping well round the sides, and a short front fall over the chest.
+                // A heavy winter cloak: a long back sheet wrapping well round the sides, and its two front edges.
                 var wool = CharMaterials.Flat(look.Cloth2.Lerp(look.Cloth, 0.15f), 0.95f, 0f, 0.25f);
                 bool overRobe = look.HasAddOn("robe");
                 rig.AddSkinned(SkinnedCloth.Sheet(sk, front: false, halfWidthTop: 0.215f, halfWidthBottom: 0.34f, yTop: 1.54f, yBottom: 0.3f, hemZ: overRobe ? 0.34f : 0.31f, lift: 0.03f, wrap: 0.95f), wool, "Cloak");
-                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.2f, halfWidthBottom: 0.25f, yTop: 1.5f, yBottom: 1.08f, hemZ: overRobe ? 0.27f : 0.235f, lift: 0.02f, wrap: 0.9f), wool, "CloakFront");
+                // the cloak's front edges fall from the shoulders on either side of the opening, so the chest shows between them
+                foreach (int sx in new[] { -1, 1 })
+                    rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.07f, halfWidthBottom: 0.085f, yTop: 1.5f, yBottom: 0.62f, hemZ: overRobe ? 0.27f : 0.235f, lift: 0.03f, wrap: 0.4f, xCentre: sx * 0.145f), wool, sx < 0 ? "CloakEdgeR" : "CloakEdgeL");
                 break;
             }
             case "fur_collar":
@@ -360,7 +363,7 @@ public static class SkinnedCloth
     }
 
     /// <summary>A hanging panel in front of (tabard, apron) or behind (cape) the body.</summary>
-    public static Piece Sheet(Skeleton3D sk, bool front, float halfWidthTop, float halfWidthBottom, float yTop, float yBottom, float hemZ, float lift, float wrap = 0.25f)
+    public static Piece Sheet(Skeleton3D sk, bool front, float halfWidthTop, float halfWidthBottom, float yTop, float yBottom, float hemZ, float lift, float wrap = 0.25f, float xCentre = 0f)
     {
         var f = FrameOf(sk);
         const int rows = 12, cols = 6;
@@ -379,8 +382,8 @@ public static class SkinnedCloth
             for (int c = 0; c <= cols; c++)
             {
                 float u = c / (float)cols * 2f - 1f;
-                float x = u * hw;
-                float z = sign * (zBody + lift - wrap * hw * u * u * 0.6f) - 0.02f;
+                float x = xCentre + u * hw;
+                float z = sign * (zBody + lift - wrap * hw * u * u * 0.6f - Mathf.Abs(xCentre) * 0.35f) - 0.02f;
                 v.Add(new Vector3(x, y, z));
                 n.Add(new Vector3(u * wrap, 0.1f, sign).Normalized());
                 uv.Add(new Vector2(c / (float)cols, t));

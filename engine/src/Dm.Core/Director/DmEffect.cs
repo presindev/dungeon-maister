@@ -554,7 +554,7 @@ public static class EffectOps
         }
     }
 
-    private static MapExit? ResolveExit(GameSession g, DmEffect e)
+    internal static MapExit? ResolveExit(GameSession g, DmEffect e)
     {
         var map = g.State.Map;
         if (!string.IsNullOrEmpty(e.ExitId)) return map.Exits.FirstOrDefault(x => x.Id == e.ExitId);

@@ -25,6 +25,10 @@ public sealed class SessionOptions
     public bool MinorNpcFastPath { get; set; } = true;
     /// <summary>Ask the <c>dm_fast</c> role for a flavour line at combat beats (first blood, a kill, the end).</summary>
     public bool CombatFlavour { get; set; } = true;
+    /// <summary>Refuse a count (13 or more, not round, not a measure) that appears nowhere in what the DM was shown.</summary>
+    public bool CheckFigures { get; set; } = true;
+    /// <summary>Start the ruling call as soon as the lean call's first field says "ruling", beside the lead-in still being written.</summary>
+    public bool EarlyRoute { get; set; } = true;
     public int MaxRepairs { get; set; } = 2;
     /// <summary>
     /// Answer plain talk, questions and looking around with one lean call (<c>dm_lean</c>), and let the same call write

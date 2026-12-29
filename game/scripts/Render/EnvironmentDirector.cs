@@ -70,8 +70,8 @@ public partial class EnvironmentDirector : Node3D
                     L.SunColor = new Color(1f, 0.74f, 0.5f); L.SunEnergy = overcast ? 0.75f : 2.1f; L.SunPitch = -17f; L.SunYaw = -112f;
                     L.FillColor = new Color(0.42f, 0.5f, 0.85f); L.FillEnergy = 0.22f; L.FogColor = new Color(0.82f, 0.7f, 0.6f); break;
                 case "night":
-                    L.Sky = "rogland_clear_night"; L.SkyEnergy = overcast ? 0.22f : 0.42f;
-                    L.SunColor = new Color(0.56f, 0.68f, 1f); L.SunEnergy = overcast ? 0.3f : 0.85f; L.SunPitch = -42f; L.SunYaw = -140f;
+                    L.Sky = "rogland_clear_night"; L.SkyEnergy = overcast ? 0.3f : 0.5f;
+                    L.SunColor = new Color(0.56f, 0.68f, 1f); L.SunEnergy = overcast ? 0.45f : 1.0f; L.SunPitch = -42f; L.SunYaw = -140f;
                     L.FillColor = new Color(0.3f, 0.42f, 0.8f); L.FillEnergy = 0.1f; L.FogColor = new Color(0.2f, 0.26f, 0.4f); break;
                 default:
                     L.Sky = overcast ? "overcast_soil_puresky" : "kloofendal_48d_partly_cloudy_puresky"; L.SkyEnergy = overcast ? 0.7f : 0.6f;
@@ -193,7 +193,9 @@ public partial class EnvironmentDirector : Node3D
             env.AdjustmentSaturation *= 0.9f;
             env.FogHeight = 1.6f; env.FogHeightDensity = Mathf.Max(env.FogHeightDensity, 0.035f);
             env.FogLightColor = env.FogLightColor.Lerp(new Color(0.78f, 0.84f, 0.92f), 0.5f);
-            env.TonemapExposure *= 0.8f;   // snow fills the frame: keep the whites below clipping
+            // snow fills the frame: by day keep the whites below clipping; by night it is the snow that makes the
+            // place readable (moonlight on a white field), so the night is lifted instead
+            env.TonemapExposure *= time == "night" ? 1.9f : 0.8f;
         }
         ApplyWeather(winter && weather is "overcast" or "fog" or "clear" ? "flurry" : weather, q);
     }

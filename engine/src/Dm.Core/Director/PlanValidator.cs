@@ -45,6 +45,8 @@ public static class PlanValidator
     {
         plan.Narration = (plan.Narration ?? "").Trim();
         plan.LeadIn = (plan.LeadIn ?? "").Trim();
+        // An epilogue may run on to spring; the clock stops where the story does.
+        if (plan.Effects is not null && plan.Effects.Any(e => e.Type == "end_adventure")) plan.TimeMinutes = 0;
         plan.Speech ??= new();
         plan.Interpretation ??= new();
         plan.Interpretation.Acts ??= new();
@@ -453,6 +455,21 @@ public static class PlanValidator
         "easy", "medium", "hard", "strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma",
         "fuerza", "destreza", "constitución", "inteligencia", "sabiduría", "carisma", "fácil", "media", "difícil",
     };
+
+    /// <summary>
+    /// A count stated in the plan's prose that appears nowhere in what the DM was shown: the model has done the
+    /// adventure's arithmetic itself (or made a figure up). One problem at most; the message lists nothing hidden.
+    /// </summary>
+    public static void FigureProblems(TurnPlan plan, IReadOnlySet<int> record, PlanProblems problems, string ledger = "")
+    {
+        foreach (var (where, text) in AllProse(plan))
+            if (Figures.FirstOffRecord(text, record) is { } f)
+            {
+                problems.Add("FIGURE_NOT_ON_RECORD", $"{where} states the figure \"{f.Text}\", which is nowhere on record. Counts come only from the figures you were given: " +
+                    "repeat one of those exactly, or say it without a number (\"most of them\", \"too few\"). Do not add, subtract or estimate." + (ledger.Length > 0 ? "\n" + ledger.Trim() : ""));
+                return;
+            }
+    }
 
     private static IEnumerable<(string Where, string Text)> AllProse(TurnPlan plan)
     {

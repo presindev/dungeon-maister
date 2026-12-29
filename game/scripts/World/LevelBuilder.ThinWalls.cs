@@ -52,7 +52,7 @@ public sealed partial class LevelBuilder
         var side = new MeshBuilder { UseCustom = true };
         var top = new MeshBuilder { UseCustom = true };
         var timber = new MeshBuilder { UseCustom = true };
-        bool framed = art.Timber;
+        bool framed = art.Timber, hull = art.Style == "hull";
         bool any = false;
         var capShade = Shade(0.1f);
         for (int y = 0; y < H; y++)
@@ -120,6 +120,23 @@ public sealed partial class LevelBuilder
                 {
                     if (!framed) return;
                     var along = (b - a).Normalized(); float len = (b - a).Length();
+                    if (hull)
+                    {
+                        Plank(a, b, n, h - 0.22f, h, 0.1f);                 // beam shelf
+                        Plank(a, b, n, 1.2f, 1.34f, 0.05f);                 // stringer
+                        Plank(a, b, n, 0.0f, 0.2f, 0.07f);                  // ceiling plank at the foot
+                        int ribs = Mathf.Max(1, Mathf.RoundToInt(len / 1.0f));
+                        if (len < 0.45f) ribs = 0;
+                        for (int k = 0; k < ribs; k++)
+                        {
+                            var m = a + along * (len * (k + 0.5f) / ribs);
+                            Plank(m - along * 0.085f, m + along * 0.085f, n, 0.0f, h - 0.22f, 0.12f);
+                            // the rib has sides too, so it reads as a timber from a raking view
+                            Plank(m - along * 0.085f + n * 0.12f, m - along * 0.085f, -along, 0.0f, h - 0.22f, 0.0f);
+                            Plank(m + along * 0.085f, m + along * 0.085f + n * 0.12f, along, 0.0f, h - 0.22f, 0.0f);
+                        }
+                        return;
+                    }
                     Plank(a, b, n, h - 0.2f, h, 0.04f);
                     Plank(a, b, n, 1.02f, 1.13f, 0.03f);
                     if (len > 0.9f || Hash.F(x * 7 + (int)(a.X * 3), y * 5 + (int)(a.Z * 3), _seed ^ 0xF4u) < 0.5f)

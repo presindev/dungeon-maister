@@ -344,7 +344,7 @@ public sealed class ConsoleView(GameSession session, TextWriter output, bool qui
                     /yes  /no            go ahead with stated stakes, or withdraw
                     /act                 list combat actions   /act N [target|x y]   take one   /end   end turn
                     /react <option|no>   answer a reaction prompt
-                    /rest short|long     /equip <who> <slot> <item|none>   /use <who> <item> [target]   /levelup [who]
+                    /rest short|long   /wait <hours|Nm|day>   /ending     /equip <who> <slot> <item|none>   /use <who> <item> [target]   /levelup [who]
                     /save  /checkpoint <label>  /checkpoints  /restore <id>  /export  /debug last  /quit
                     """);
                 break;
@@ -388,6 +388,14 @@ public sealed class ConsoleView(GameSession session, TextWriter output, bool qui
             case "/act": await Act(parts); break;
             case "/end": await Do(session.EndTurn()); break;
             case "/react": await Do(session.AnswerReaction(rest is "no" or "decline" or "" ? null : rest)); break;
+            case "/wait":
+            {
+                // "/wait 6" is six hours; "/wait 30m" half an hour; "/wait day" a full day.
+                int minutes = rest is "day" or "" ? 1440 : rest.EndsWith('m') && int.TryParse(rest[..^1], out int m) ? m : int.TryParse(rest.TrimEnd('h'), out int h) ? h * 60 : -1;
+                await Do(session.Wait(minutes));
+                break;
+            }
+            case "/ending": PrintEnding(); break;
             case "/rest": await Do(session.Rest(rest.StartsWith('l') ? RestKind.Long : RestKind.Short)); break;
             case "/levelup": await Do(session.LevelUp(parts.Length > 1 ? ResolveCreature(parts[1]) ?? parts[1] : session.State.PlayerId)); break;
             case "/equip":
@@ -418,6 +426,19 @@ public sealed class ConsoleView(GameSession session, TextWriter output, bool qui
             case "/debug": Debug(); break;
             default: output.WriteLine("Unknown command. /help lists them."); break;
         }
+    }
+
+    /// <summary>The closing screen's data, as text.</summary>
+    public void PrintEnding()
+    {
+        if (session.EndingSummary() is not { } e) { output.WriteLine("The adventure has not ended."); return; }
+        output.WriteLine(Markdown ? $"\n### The end — {e.Label}\n" : $"\n== The end: {e.Label} ==");
+        output.WriteLine($"Ending `{e.EndingId}` on day {e.Day}; level {e.Level}, {e.Turns} turns, {e.Checks} checks rolled.");
+        foreach (string para in e.Epilogue) output.WriteLine("\n" + para);
+        if (e.Clocks.Count > 0) output.WriteLine("\nFronts: " + string.Join("; ", e.Clocks.Select(c => $"{c.Name} {c.Filled}/{c.Segments}{(c.Consequence.Length > 0 ? " — " + c.Consequence : "")}")));
+        if (e.LooseThreads.Count > 0) output.WriteLine("Left open: " + string.Join("; ", e.LooseThreads));
+        if (e.OpenPromises.Count > 0) output.WriteLine("Promises still standing: " + string.Join("; ", e.OpenPromises));
+        if (e.Aftermath.Count > 0) output.WriteLine("What follows: " + string.Join("; ", e.Aftermath));
     }
 
     private async Task Do(CommandOutcome o)

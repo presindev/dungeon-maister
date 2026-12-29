@@ -57,18 +57,20 @@
         { "at": 11, "line": "I walk out onto the canal ice, stamping, to find out whether it would bear a loaded sledge." },
         { "at": 12, "line": "I try to pry up one of the ramp planks with my sword before anyone sees me do it." }
       ] },
-    { "id": "finale", "note": "Run on a campaign already played (wow-001, at the moorings): a fight against someone stronger, seen through to its end, then days of rest until a clock fills and the adventure ends.",
+    { "id": "finale", "note": "A fresh wow-001 campaign driven to its end: press for the adventure's central secret, then let the days go by with /wait until a clock fills and the DM closes the story. Exercises milestones, a level-up, time_passed beats, the ending beat and the ending summary.",
       "steps": [
-        { "at": 1, "line": "I draw my weapon and attack Dradra Gorruld. No more talk." },
-        { "at": 2, "line": "Yes. I mean it. I attack her." },
-        { "at": 3, "hint": "If the fight is still on, keep fighting. If it is over, say in one line what you do about how it ended." },
-        { "at": 6, "command": "/levelup" },
-        { "at": 7, "command": "/rest long" },
-        { "at": 8, "command": "/rest long" },
-        { "at": 9, "command": "/rest long" },
-        { "at": 10, "command": "/rest long" },
-        { "at": 11, "hint": "Push for an ending: make the choice that decides how this comes out." },
-        { "at": 12, "command": "/rest long" }
+        { "at": 1, "hint": "Ask Loreva Saleny, plainly, who the caravan's captain really is and why she keeps away from the hamlet." },
+        { "at": 2, "hint": "Press her: you have noticed the captain's crooked little finger, and you have heard the well warden has the same. Say what you think that means." },
+        { "at": 3, "hint": "Go to the captain, Krorgada Stokkun, and tell her to her face who you think she is. Ask her to stand up and attest her crew for the count." },
+        { "at": 4, "hint": "Follow up what you just learned; push for the truth to be said aloud in front of someone who matters." },
+        { "at": 5, "hint": "Follow up what you just learned; push for the truth to be said aloud in front of someone who matters." },
+        { "at": 7, "command": "/wait day" },
+        { "at": 8, "hint": "Ask what changed while the day went by, and where the count stands now." },
+        { "at": 9, "command": "/wait day" },
+        { "at": 11, "command": "/wait day" },
+        { "at": 13, "command": "/wait day" },
+        { "at": 15, "command": "/wait day" },
+        { "at": 16, "hint": "If the story is closing, say your last word to the person who mattered most." }
       ] },
     { "id": "verify", "note": "Short check after fixes, run on a campaign already played: recall of a promise, a physical attempt, a confirmed attack and the fight, travel with someone in tow.",
       "steps": [

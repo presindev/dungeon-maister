@@ -24,7 +24,7 @@ public sealed class DmPolicy
     /// <summary>Sections of the pack that are not instructions for play and stay out of the prompt.</summary>
     private static readonly HashSet<string> SkipSections = new()
     {
-        "id", "version", "provenance", "status", "review", "death_and_succession", "defeat", "encounter_budget", "freedom_evidence_tests", "blockers", "known_source_disagreements",
+        "id", "version", "provenance", "status", "review", "death_and_succession", "defeat", "advancement", "encounter_budget", "freedom_evidence_tests", "blockers", "known_source_disagreements",
     };
     private static readonly HashSet<string> SkipKeys = new()
     {
@@ -33,6 +33,8 @@ public sealed class DmPolicy
 
     /// <summary>What losing a fight costs (policy section <c>defeat</c>; research-provisional).</summary>
     public DefeatPolicy Defeat { get; private set; } = new();
+    /// <summary>Experience for story milestones (policy section <c>advancement</c>; research-provisional).</summary>
+    public AdvancementPolicy Advancement { get; private set; } = new();
 
     /// <summary>How large a fight a plan may start (policy section <c>encounter_budget</c>; SRD table, research-provisional small-party rule).</summary>
     public EncounterPolicy Encounters { get; private set; } = new();
@@ -60,6 +62,13 @@ public sealed class DmPolicy
         }
         p.PromptText = sb.ToString().TrimEnd();
 
+        if (root.TryGetProperty("advancement", out var adv) && adv.ValueKind == JsonValueKind.Object)
+        {
+            var a = new AdvancementPolicy();
+            if (adv.TryGetProperty("milestone_xp_per_level", out var mx0) && mx0.TryGetInt32(out int mxp)) a.MilestoneXpPerLevel = Math.Clamp(mxp, 0, 1000);
+            if (adv.TryGetProperty("max_milestones_per_turn", out var mm) && mm.TryGetInt32(out int mmv)) a.MaxMilestonesPerTurn = Math.Clamp(mmv, 0, 5);
+            p.Advancement = a;
+        }
         if (root.TryGetProperty("defeat", out var defeat) && defeat.ValueKind == JsonValueKind.Object)
         {
             var d = new DefeatPolicy();
@@ -196,6 +205,17 @@ public sealed class DefeatCost
     public string Id { get; set; } = "";
     public string When { get; set; } = "";
     public string How { get; set; } = "";
+}
+
+/// <summary>
+/// Experience outside combat. The engine, not the model, awards it when the story itself moves: a secret of the
+/// adventure comes out, or a thread the party knew of is resolved. Research-provisional.
+/// </summary>
+public sealed class AdvancementPolicy
+{
+    /// <summary>XP to each party member per milestone, times the party's level. 0 switches milestones off.</summary>
+    public int MilestoneXpPerLevel { get; set; } = 100;
+    public int MaxMilestonesPerTurn { get; set; } = 2;
 }
 
 /// <summary>

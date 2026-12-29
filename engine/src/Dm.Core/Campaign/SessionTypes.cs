@@ -28,6 +28,7 @@ public static class SessionEvents
     public const string ClockTicked = "clock.ticked";
     public const string FactionTurn = "faction.turn";
     public const string AdventureEnded = "adventure.ended";
+    public const string Milestone = "story.milestone";
     public const string Narration = "dm.narration";
     public const string Speech = "dm.speech";
     public const string StakesOffered = "dm.stakes_offered";

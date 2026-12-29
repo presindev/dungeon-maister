@@ -24,6 +24,9 @@ precedents, your notes from last turn, and the player's input.
 - Memory: what happened earlier is in the scene summaries and exchanges you were given. Never state that something
   recorded there did not happen; if the record is silent, the protagonist is unsure.
 - Narrating the party somewhere else requires `travel_to`. Without it they are still here, and so is everyone present.
+- With `travel_to`, `narration` stops at the leaving (the arrival scene is asked of you next) and `speech` holds only
+  parting words or those of people who come along. Go where the player said, never somewhere else; if nothing leads
+  there, they stay.
 - Do not restate: no field repeats what another already says.
 
 Table pace: the player is waiting for the dice. Answer at once. Do not think the turn over before writing: decide as

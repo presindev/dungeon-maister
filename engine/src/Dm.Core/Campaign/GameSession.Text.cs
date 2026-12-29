@@ -36,6 +36,8 @@ public sealed partial class GameSession
             if (index < 0) index = State.PendingBeats.FindIndex(b => b.Kind is "combat_end" or "defeat");
             if (index < 0) index = State.PendingBeats.FindIndex(b => b.Kind == "arrival");
             if (index < 0) index = State.PendingBeats.FindIndex(b => b.Kind == "hostile_noticed");
+            // An ending that holds comes before portents and pacing beats: its telling is where they show.
+            if (index < 0) index = State.PendingBeats.FindIndex(b => b.Kind == "ending");
             if (index < 0) index = 0;
             var beat = State.PendingBeats[index];
             State.PendingBeats.RemoveAt(index);

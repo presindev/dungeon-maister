@@ -353,7 +353,7 @@ public sealed partial class LevelBuilder
         var fxf = fireXf ?? Transform3D.Identity;
         if (!string.IsNullOrEmpty(art.Scene))
         {
-            visual = InstanceKit(art.Scene!, scale, art.Ground, art.Foliage, art.Tint);
+            visual = InstanceKit(art.Scene!, scale, art.Ground, art.Foliage, art.Tint ?? (art.Scene!.StartsWith("props/", StringComparison.Ordinal) && !art.Foliage ? _theme.Env.PropTint : null));
             if (visual != null) visual.Position += offset;
         }
         else if (!string.IsNullOrEmpty(art.Proc))

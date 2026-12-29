@@ -51,6 +51,7 @@ public sealed partial class TurnDirector
         public string Path = "";
         public long RollAtMs = -1;
         public long StakesShownMs = -1;
+        public long RouteAtMs = -1;
         public List<StageTiming> Stages = new();
         public List<string> OutcomeProblems = new();
     }
@@ -105,6 +106,45 @@ public sealed partial class TurnDirector
     }
 
     private HashSet<string>? _prefixWords;
+    private HashSet<int>? _prefixFigures;
+
+    /// <summary>
+    /// The player named a place of this adventure and the plan takes the party to a different one: the DM is steering.
+    /// Only a plain mismatch is refused; a place the player did not name is the DM's to judge.
+    /// </summary>
+    private void TravelProblems(TurnPlan plan, string? playerText, PlanProblems problems)
+    {
+        if (string.IsNullOrWhiteSpace(playerText)) return;
+        var travels = plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)).Where(e => e.Type == "travel_to").ToList();
+        if (travels.Count == 0) return;
+        var said = System.Text.RegularExpressions.Regex.Split(Dm.Core.Story.Text.TextNorm.Fold(playerText), @"[^\p{L}\p{Nd}]+").ToHashSet();
+        var named = new List<Dm.Core.Story.Bible.BibleLocation>();
+        foreach (var loc in Story.Bible.Locations)
+        {
+            if (loc.Id == State.CurrentLocationId) continue;
+            var words = System.Text.RegularExpressions.Regex.Split(Dm.Core.Story.Text.TextNorm.Fold(loc.Name), @"[^\p{L}\p{Nd}]+").Where(w => w.Length >= 4 && w is not ("great" or "gran" or "grande" or "old" or "viejo" or "vieja")).ToList();
+            if (words.Count > 0 && words.All(said.Contains)) named.Add(loc);
+        }
+        if (named.Count == 0) return;
+        foreach (var e in travels)
+        {
+            string? dest = EffectOps.ResolveExit(_g, e)?.ToLocationId;
+            if (dest is null || named.Any(l => l.Id == dest)) continue;
+            problems.Add("TRAVEL_ELSEWHERE", $"The player said where they are going ({string.Join(", ", named.Select(l => $"{l.Name} [{l.Id}]"))}) and this plan takes the party to {Story.Register.NameOf(dest)} [{dest}] instead. " +
+                "Go where the player said, or, if nothing here leads there or something stops them, stay and say so in the fiction. Do not take them somewhere else.");
+            return;
+        }
+    }
+
+    /// <summary>Every number the DM was shown this turn: the fixed prefix, the assembled context and the player's own words.</summary>
+    private HashSet<int> FiguresOnRecord(TurnPacket packet)
+    {
+        // The whole adventure is canon the DM may quote, whether or not this turn's context happened to carry the line.
+        _prefixFigures ??= Figures.OnRecord(StablePrefix().Append(Dm.Core.Common.Json.Serialize(Story.Bible)));
+        var set = Figures.OnRecord(new[] { packet.User });
+        set.UnionWith(_prefixFigures);
+        return set;
+    }
 
     private void Fail(Action<TurnUpdate> emit, TurnTrace trace, TurnInput input, string code, string message)
     {
@@ -346,6 +386,8 @@ public sealed partial class TurnDirector
                         plan.Branches().SelectMany(b => b.Branch.Speech.Select(l => l.Text ?? "").Append(b.Branch.Narration).Append(b.Branch.Consequence))
                             .Concat(plan.Speech.Select(l => l.Text ?? "")).Append(plan.Narration).Append(plan.LeadIn).Append(plan.Check?.Stakes ?? "").Append(plan.Question ?? ""));
                     problems = PlanValidator.Validate(_g, plan, packet.SuppliedIds, packet.Combat, dmInitiated, ordinaryWord: ordinary);
+                    if (_g.Options.CheckFigures && !packet.Combat) PlanValidator.FigureProblems(plan, FiguresOnRecord(packet), problems, FigureLedger());
+                    if (!packet.Combat) TravelProblems(plan, packet.PlayerText, problems);
                     if (packet.Combat) CombatCostProblems(plan, problems);
                     extraCheck?.Invoke(plan, problems);
                 }
@@ -546,6 +588,7 @@ public sealed partial class TurnDirector
             if (change.Kind == ProposalKinds.CloseThread) _g.Drama.Observe(Story, DramaSignal.Of(SignalKind.ThreadResolved, eventId: ev));
         }
         if (discovery) _g.Drama.Observe(Story, DramaSignal.Of(SignalKind.Discovery, eventId: ev));
+        AwardMilestones(applied.Applied);
 
         var newIds = applied.NewIds;
         var effects = plan.Effects.Concat(branch?.Effects ?? new List<DmEffect>()).ToList();
@@ -603,13 +646,15 @@ public sealed partial class TurnDirector
 
         if (plan.DmNotes.Length > 0) State.DmNotes = plan.DmNotes.Length > 1200 ? plan.DmNotes[..1200] : plan.DmNotes;
 
-        // An ending whose condition now holds is offered to the DM as its next beat; the DM closes the story, not a counter.
-        if (State.Ended is null)
+        // The telling that closed the story is its epilogue: kept with the ending for the closing screen.
+        if (State.Ended is { Epilogue.Count: 0 } ended)
         {
-            var endings = Story.SatisfiedEndings();
-            if (endings.Count > 0 && !State.PendingBeats.Any(b => b.Kind == "ending"))
-                State.PendingBeats.Add(new BeatTrigger { Kind = "ending", Detail = string.Join(", ", endings.Select(e => e.Id)), EntityIds = endings.Select(e => e.Id).ToList(), Revision = State.Revision });
+            foreach (string part in new[] { plan.Narration, branch?.Narration ?? "" })
+                if (part.Trim().Length > 0) ended.Epilogue.Add(part.Trim());
+            ended.Aftermath = Story.Bible.Endings.FirstOrDefault(e => e.Id == ended.EndingId)?.AftermathSeeds.ToList() ?? new();
         }
+        // An ending whose condition now holds is offered to the DM as its next beat; the DM closes the story, not a counter.
+        _g.CheckEndings();
 
         if (_g.Ctx.Encounter is { Over: false })
         {
@@ -617,6 +662,31 @@ public sealed partial class TurnDirector
             _g.AdvanceCombat();
         }
         _g.UpdatePerception();
+    }
+
+    /// <summary>
+    /// Experience for the story moving, given by the engine from the policy pack: a secret of the adventure revealed,
+    /// or a thread the party knew of resolved (the DM's own loose ends do not count). Not during a fight.
+    /// </summary>
+    private void AwardMilestones(IReadOnlyList<AppliedChange> applied)
+    {
+        var policy = Packs.Policy.Advancement;
+        if (policy.MilestoneXpPerLevel <= 0 || _g.Ctx.Encounter is { Over: false }) return;
+        var reasons = new List<string>();
+        foreach (var change in applied)
+        {
+            if (change.Kind == ProposalKinds.RevealSecret && Story.Trackers.Secret(change.Id) is not null)
+                reasons.Add(_g.Lang == "es" ? "un secreto sale a la luz" : "a secret comes to light");
+            else if (change.Kind == ProposalKinds.CloseThread && Story.Trackers.Threads.FirstOrDefault(t => t.Id == change.Id) is { IsLooseEnd: false, KnownToParty: true, Status: ThreadStatus.Resolved } thread)
+                reasons.Add((_g.Lang == "es" ? "resuelto: " : "resolved: ") + thread.Title);
+        }
+        foreach (string reason in reasons.Take(policy.MaxMilestonesPerTurn))
+        {
+            int xp = policy.MilestoneXpPerLevel * _g.PartyLevel;
+            foreach (var member in State.Party.Where(m => !m.Dead))
+                Progression.AwardXp(_g.Ctx, member, xp);
+            _g.Emit(new GameEvent(SessionEvents.Milestone, _g.Lang == "es" ? $"Hito: {reason}." : $"Milestone: {reason}.").With("xp", xp).With("reason", reason));
+        }
     }
 
     private GridPos FreeCellNearParty()
@@ -690,6 +760,8 @@ public sealed partial class TurnDirector
                 if (stems.Count == 0 || hits < Math.Min(3, Math.Max(2, (stems.Count + 1) / 3))) break;
                 clock.PortentsDelivered = segment;
                 Story.Drama.QueuedPortents.RemoveAll(q => q.ClockId == clock.Id && q.Segment <= segment);
+                // A portent shown is a debt like any other set-up: the table will want to hear what came of it.
+                _g.RecordPortentShown(text);
             }
     }
 
@@ -728,7 +800,7 @@ public sealed partial class TurnDirector
         {
             var validation = new
             {
-                outcome, repairs = trace.Repairs, path = trace.Path, roll_at_ms = trace.RollAtMs, stakes_shown_ms = trace.StakesShownMs, stages = trace.Stages.ToList(), outcome_problems = trace.OutcomeProblems, degraded = trace.Degraded, latency_ms = trace.Clock.ElapsedMilliseconds, first_text_ms = trace.FirstTextMs,
+                outcome, repairs = trace.Repairs, path = trace.Path, roll_at_ms = trace.RollAtMs, stakes_shown_ms = trace.StakesShownMs, route_at_ms = trace.RouteAtMs, stages = trace.Stages.ToList(), outcome_problems = trace.OutcomeProblems, degraded = trace.Degraded, latency_ms = trace.Clock.ElapsedMilliseconds, first_text_ms = trace.FirstTextMs,
                 rejections = trace.Rejections.Distinct().ToList(),
                 usage = new { input = trace.Usage.InputTokens, output = trace.Usage.OutputTokens, cache_read = trace.Usage.CacheReadTokens, cache_write = trace.Usage.CacheCreationTokens },
                 attempts = trace.Attempts.Select(a => new { ms = a.Ms, model = a.Model, problems = a.Problems }).ToList(),

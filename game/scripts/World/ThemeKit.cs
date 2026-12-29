@@ -50,6 +50,8 @@ public sealed class WallArt : SurfaceArt
     /// <summary>Thin walls only: dark timber posts, dado rail and top plate over the wall surface.</summary>
     public bool Timber { get; set; }
     public string? TimberTint { get; set; }
+    /// <summary>Thin walls only: "" (timber frame on plaster) or "hull" (a ship's side: ribs, a stringer and a beam shelf over planking).</summary>
+    public string Style { get; set; } = "";
 }
 
 public sealed class ObjectArt
@@ -164,6 +166,8 @@ public sealed class EnvArt
     public string FogColor { get; set; } = "#8fa0b8";
     public float FogDensity { get; set; } = 1f;
     public string Void { get; set; } = "#020305";
+    /// <summary>Multiplied into kit props that carry no tint of their own ("#rrggbb"): calms the kit's orange wood indoors.</summary>
+    public string? PropTint { get; set; }
     /// <summary>Extra exposure multiplier for this theme.</summary>
     public float Exposure { get; set; } = 1f;
 }
@@ -290,7 +294,24 @@ public sealed class ThemeKit
     {
         season ??= DefaultSeason;
         if (map.Ambience.Weather == "snow") season = "winter";
-        return For(map.Theme, map.Kind, season);
+        var kit = For(map.Theme, map.Kind, season);
+        // A timber interior that the story places below decks is drawn as a ship's hold. Presentation only.
+        if (kit.Id == "interior_tavern" && AboardShip(map.Id, map.Name, map.Description) && AllIds().Contains("ship_hold")) kit = Load("ship_hold", season);
+        return kit;
+    }
+
+    /// <summary>True when free text about a place puts it inside a vessel (a hold, a barge, below decks).</summary>
+    public static bool AboardShip(params string?[] texts)
+    {
+        string[] words = { " hold ", " barge", " ship", " hull", "below deck", " galley ", " cabin ", " bilge", " bodega", " barcaza", " barco" };
+        int hits = 0;
+        foreach (var t in texts)
+        {
+            if (string.IsNullOrEmpty(t)) continue;
+            string low = " " + t.ToLowerInvariant().Replace('_', ' ').Replace(':', ' ').Replace(',', ' ').Replace('.', ' ') + " ";
+            foreach (var w in words) if (low.Contains(w)) hits++;
+        }
+        return hits >= 2;
     }
 
     /// <summary>

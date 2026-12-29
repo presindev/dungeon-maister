@@ -1,0 +1,123 @@
+using System.Text.Json.Nodes;
+using Dm.Core.Campaign;
+using Dm.Core.Story.Memory;
+using static Dm.Core.Tests.Director.Harness;
+
+namespace Dm.Core.Tests.Director;
+
+/// <summary>Waiting, milestones and the way an adventure closes.</summary>
+public class EndingTests
+{
+    private const string Hero = "pc:mara_voss";
+
+    [Fact]
+    public async Task Waiting_turns_the_days_fills_the_clock_and_the_dm_closes_with_an_epilogue()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var clock = s.State.Story.Trackers.Clock("clk:kept")!;
+        Assert.False(clock.IsFull);
+        Assert.Null(s.EndingSummary());
+        Assert.False(s.Wait(5).Ok);
+        Assert.False(s.Wait(3000).Ok);
+        long before = s.State.WorldMinutes;
+        int hp = s.State.Player.Hp;
+        for (int day = 0; day < 8 && !clock.IsFull; day++) Assert.True(s.Wait(1440).Ok);
+        Assert.True(clock.IsFull);
+        Assert.Equal(hp, s.State.Player.Hp);
+        Assert.True(s.State.WorldMinutes >= before + 1440);
+        Assert.Contains(s.State.PendingBeats, b => b.Kind == "ending" && b.Detail.Contains("end:kept"));
+
+        var plan = PlanObject("The ice groans under the first loaded sledge, and nobody moves it.\n\nBy spring the drovers have learned every name in the hamlet.");
+        ((JsonArray)plan["effects"]!).Add(Effect("end_adventure", ("ending_id", "end:kept")));
+        h.Model.Enqueue(plan.ToJsonString());
+        var updates = await h.Beats();
+        Assert.Contains(h.Model.Requests, q => q.User.Contains("the epilogue"));
+        Assert.NotNull(s.State.Ended);
+        var summary = s.EndingSummary()!;
+        Assert.Equal("end:kept", summary.EndingId);
+        Assert.Contains(summary.Epilogue, p => p.Contains("first loaded sledge"));
+        Assert.NotEmpty(summary.Aftermath);
+        Assert.Contains(summary.Clocks, c => c.Id == "clk:kept" && c.Filled == c.Segments && c.Consequence.Length > 0);
+        Assert.DoesNotContain(summary.LooseThreads, t => s.State.Story.Trackers.Threads.Any(x => x.Title == t && (x.IsLooseEnd || !x.KnownToParty)));
+        // It survives a save and reload.
+        s.Save();
+        var again = h.Reopen();
+        Assert.Contains(again.EndingSummary()!.Epilogue, p => p.Contains("first loaded sledge"));
+        Assert.False(again.Wait(60).Ok);
+    }
+
+    [Fact]
+    public async Task A_resolved_thread_is_a_milestone_and_three_of_them_are_a_level()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        int xp0 = s.State.Player.Xp;
+        for (int i = 0; i < 3; i++)
+        {
+            var thread = new StoryThread { Id = $"thr:test_{i}", Title = $"Find the missing winch handle number {i}", Type = "quest", KnownToParty = true };
+            story.Trackers.Threads.Add(thread);
+            var plan = PlanObject("The handle turns up in the bilge, wrapped in a sock.", "auto_success", actor: Hero);
+            ((JsonArray)plan["proposals"]!).Add(new JsonObject { ["kind"] = "close_thread", ["thread_id"] = thread.Id, ["resolved"] = true, ["reason"] = "The handle was found." });
+            h.Model.Enqueue(plan.ToJsonString());
+            var r = Result(await h.Text("I search the bilge for the handle."));
+            Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+            Assert.Equal(ThreadStatus.Resolved, thread.Status);
+            Assert.Contains(r.Events, e => e.Type == SessionEvents.Milestone);
+        }
+        Assert.Equal(xp0 + 300, s.State.Player.Xp);
+        Assert.True(s.View().Party.First(m => m.IsPlayer).CanLevelUp);
+        Assert.True(s.LevelUp(Hero).Ok);
+        Assert.Equal(2, s.State.Player.Level);
+
+        // The DM's own loose ends are bookkeeping, not achievements.
+        var loose = new StoryThread { Id = "thr:loose", Title = "Something scratches behind the bunk curtain", Type = ThreadTypes.LooseEnd, KnownToParty = false };
+        story.Trackers.Threads.Add(loose);
+        int xp1 = s.State.Player.Xp;
+        var closing = PlanObject("It was the cat.", "auto_success", actor: Hero);
+        ((JsonArray)closing["proposals"]!).Add(new JsonObject { ["kind"] = "close_thread", ["thread_id"] = loose.Id, ["resolved"] = true, ["reason"] = "It was the cat." });
+        h.Model.Enqueue(closing.ToJsonString());
+        Assert.True(Result(await h.Text("I pull the curtain back.")).Ok);
+        Assert.Equal(xp1, s.State.Player.Xp);
+    }
+
+    [Fact]
+    public async Task The_dm_may_not_take_the_party_somewhere_other_than_the_place_the_player_named()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var exits = s.State.Map.Exits.Where(e => e.ToLocationId is not null).ToList();
+        var named = s.State.Story.Bible.Location(exits[0].ToLocationId!)!;
+        var other = exits.First(e => e.ToLocationId != named.Id);
+        var wrong = PlanObject("You set off along the ice.", "auto_success", actor: Hero);
+        ((JsonArray)wrong["effects"]!).Add(Effect("travel_to", ("location_id", other.ToLocationId)));
+        var right = PlanObject("You set off along the towpath.", "auto_success", actor: Hero);
+        ((JsonArray)right["effects"]!).Add(Effect("travel_to", ("location_id", named.Id)));
+        h.Model.Enqueue(wrong.ToJsonString());
+        h.Model.Enqueue(right.ToJsonString());
+        var r = Result(await h.Text($"I walk to {named.Name}."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Contains("TRAVEL_ELSEWHERE", r.Rejections);
+        Assert.Equal(named.Id, s.State.CurrentLocationId);
+    }
+
+    [Fact]
+    public async Task A_portent_once_shown_is_a_debt_on_the_dms_ledger()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var clock = story.Trackers.Clock("clk:kept")!;
+        Assert.True(s.Wait(1440).Ok);
+        s.State.PendingBeats.Clear();
+        var (segment, text) = clock.PendingPortents().First();
+        Assert.Equal(clock.PortentsDelivered + 1, segment);
+        h.Model.Enqueue(PlanObject(text, "none", "ask_dm", Hero).ToJsonString());
+        Assert.True(Result(await h.Text("I look about the moorings.")).Ok);
+        Assert.Equal(segment, clock.PortentsDelivered);
+        var debt = Assert.Single(story.Trackers.OpenLooseEnds());
+        Assert.False(debt.KnownToParty);
+        Assert.Contains(debt.Id, s.PreviewPrompt("I wait."));
+    }
+}

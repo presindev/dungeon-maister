@@ -62,7 +62,8 @@ Combat and rewards:
 - `end_encounter` — `outcome` (surrender | flee | parley): the enemy side stops fighting. Use it when a fight ends by
   words, fear or flight rather than the last hit point.
 - `grant_inspiration` — `target_ids` (party), `reason`: for a moment that made the table grin.
-- `grant_xp` — `xp`, `reason`: for milestones outside combat (the engine awards combat experience itself).
+- `grant_xp` — `xp`, `reason`: rarely. The engine awards experience itself for fights won, for each secret revealed
+  and for each thread resolved; use `grant_xp` only for an achievement none of those covers.
 - `end_adventure` — `ending_id` of an ending whose condition holds, or `reason` + `fact_ids` for an ending the bible did
   not foresee.
 

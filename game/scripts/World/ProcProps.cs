@@ -30,6 +30,7 @@ public static partial class ProcProps
         ["crops"] = Crops, ["platform"] = Platform, ["pile"] = SupplyPile, ["stones"] = SteppingStones, ["cave_mouth"] = CaveMouth,
         ["bed"] = Bed, ["wardrobe"] = Wardrobe, ["tub"] = Tub, ["torture"] = Torture, ["globe"] = Globe, ["beehive"] = Beehive,
         ["corpse"] = Corpse, ["cart"] = Cart, ["bench"] = Bench, ["stall"] = Stall,
+        ["none"] = _ => { }, ["stove"] = Stove, ["stanchion"] = Stanchion, ["ship_lantern"] = ShipLantern,
     };
 
     public static void Build(string name, PropBuilder b)
@@ -304,7 +305,20 @@ public static partial class ProcProps
         }
         s.Tint = Colors.White;
         b.M("coal").Cylinder(V(0, 0, 0), r - 0.14f, r - 0.14f, 0.3f, 12);
-        b.M("glass:#28556a").Disc(V(0, 0.34f, 0), r - 0.14f, 12, Vector3.Up);
+        bool frozen = b.Theme?.Winter == true && !b.Indoor;
+        if (frozen)
+        {
+            // Winter: the water is a pale lid of ice with a hole chopped for the bucket, and snow sits on the kerb.
+            b.M("tint:snow:#b9cfdc").Disc(V(0, 0.36f, 0), r - 0.14f, 12, Vector3.Up);
+            b.M("coal").Disc(V(0.12f, 0.365f, -0.08f), 0.2f, 8, Vector3.Up);
+            var sn = b.M("snow");
+            for (int k = 0; k < n; k += 1 + (int)(b.R(40 + k) * 2f))
+            {
+                float a = Mathf.Tau * (k + 0.5f) / n;
+                sn.Sphere(V(Mathf.Cos(a) * r, 0.8f, Mathf.Sin(a) * r), V(0.26f, 0.07f, 0.24f), 4, 8);
+            }
+        }
+        else b.M("glass:#28556a").Disc(V(0, 0.34f, 0), r - 0.14f, 12, Vector3.Up);
         foreach (int sg in new[] { -1, 1 }) w.Box(V(sg * 0.86f, 1.2f, 0), V(0.13f, 2.4f, 0.13f), 0.02f);
         w.Beam(V(-0.86f, 1.75f, 0), V(0.86f, 1.75f, 0), 0.06f, 0.06f, 8);
         w.Beam(V(0.86f, 1.75f, 0), V(1.08f, 1.75f, 0), 0.02f, 0.02f, 5); w.Beam(V(1.08f, 1.75f, 0), V(1.08f, 1.5f, 0), 0.02f, 0.02f, 5);
@@ -602,7 +616,7 @@ public static partial class ProcProps
     {
         // Head towards -Z. Arg: "bunk", "cot".
         var w = b.M("wood_dark"); var c = b.M(b.Is("cot") ? "canvas" : "cloth_blue"); var p = b.M("canvas");
-        float len = 1.95f, wid = b.Is("cot") ? 0.8f : 1.0f; int levels = b.Is("bunk") ? 2 : 1;
+        float len = 1.95f, wid = b.Is("cot") ? 0.8f : 1.0f; int levels = b.Is("bunk") || b.Is("berth") ? 2 : 1;
         for (int l = 0; l < levels; l++)
         {
             float y = 0.3f + l * 1.05f;
@@ -614,6 +628,24 @@ public static partial class ProcProps
         foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) w.Box(V(sx * (wid * 0.5f), ph * 0.5f, sz * len * 0.5f), V(0.09f, ph, 0.09f), 0.015f);
         w.Box(V(0, ph - 0.2f, -len * 0.5f), V(wid, 0.36f, 0.05f), 0.012f);
         if (!b.Is("cot")) w.Box(V(0, 0.42f, len * 0.5f), V(wid, 0.26f, 0.05f), 0.012f);
+        if (b.Is("berth"))
+        {
+            // A ship's berth: boxed in at head and foot, with a patched curtain half drawn along the open side.
+            foreach (int sz in new[] { -1, 1 }) w.Box(V(0, ph * 0.5f, sz * len * 0.5f), V(wid, ph, 0.05f), 0.012f);
+            foreach (int sx in new[] { -1, 1 }) w.Box(V(sx * wid * 0.5f, ph - 0.04f, 0), V(0.07f, 0.08f, len), 0.01f);   // top rails; open above so the bedding shows
+            int side = b.R(5) < 0.5f ? -1 : 1; float open = b.Range(0.25f, 0.6f, 6);
+            string[] cloths = { "cloth_red", "cloth_blue", "cloth_green", "canvas", "cloth_dark" };
+            var cu = b.M(cloths[(int)(b.R(7) * cloths.Length) % cloths.Length]);
+            float cl = len * (1f - open), z0 = -len * 0.5f + 0.04f;
+            for (int k = 0; k < 6; k++)
+            {
+                float z = z0 + cl * (k + 0.5f) / 6f;
+                cu.Tint = Sh(0.8f + 0.25f * b.R(20 + k));
+                cu.Box(V(side * (wid * 0.5f + 0.03f + (k % 2) * 0.025f), ph * 0.5f + 0.1f, z), V(0.03f, ph - 0.25f, cl / 6f + 0.02f), 0.01f);
+            }
+            cu.Tint = Colors.White;
+            b.M("iron_dark").Beam(V(side * (wid * 0.5f + 0.04f), ph - 0.03f, -len * 0.5f), V(side * (wid * 0.5f + 0.04f), ph - 0.03f, len * 0.5f), 0.012f, 0.012f, 4);
+        }
     }
 
     private static void Wardrobe(PropBuilder b)
@@ -1459,6 +1491,58 @@ public static partial class ProcProps
         // bellows
         b.M("leather").Sphere(V(w * 0.36f, 1.3f, -0.3f), V(0.3f, 0.16f, 0.4f), 5, 9); b.M("wood_dark").Box(V(w * 0.36f, 1.47f, -0.3f), V(0.5f, 0.04f, 0.7f), 0.01f);
         b.Fire(V(-w * 0.15f, 1.25f, -0.3f), 1.0f);
+    }
+
+    /// <summary>A cast-iron galley stove on a brick pad, back to the wall at -Z, with a flue going up.</summary>
+    private static void Stove(PropBuilder b)
+    {
+        var br = b.M("brick"); var i = b.M("iron_dark"); var ir = b.M("iron");
+        br.Box(V(0, 0.06f, -0.2f), V(1.7f, 0.12f, 1.5f), 0.02f);
+        b.M("iron").Box(V(0, 0.75f, -0.95f), V(1.5f, 1.3f, 0.04f), 0.01f);                   // heat shield on the bulkhead
+        foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) i.Box(V(sx * 0.48f, 0.22f, -0.3f + sz * 0.3f), V(0.08f, 0.2f, 0.08f));
+        i.Box(V(0, 0.72f, -0.3f), V(1.2f, 0.8f, 0.8f), 0.05f);                               // body
+        ir.Box(V(0, 1.14f, -0.3f), V(1.3f, 0.06f, 0.9f), 0.02f);                             // hob
+        ir.Box(V(0, 0.32f, -0.3f), V(1.26f, 0.05f, 0.86f), 0.015f);
+        foreach (int sx in new[] { -1, 1 }) ir.Cylinder(V(sx * 0.3f, 1.17f, -0.25f), 0.17f, 0.17f, 0.015f, 12);
+        i.Box(V(-0.22f, 0.72f, 0.11f), V(0.5f, 0.42f, 0.03f), 0.02f);                        // fire door
+        b.M("glow:#ff6a1c:3.2").Box(V(-0.22f, 0.7f, 0.125f), V(0.34f, 0.2f, 0.02f), 0.01f);  // grate glow
+        ir.Box(V(0.32f, 0.72f, 0.11f), V(0.36f, 0.42f, 0.03f), 0.02f);                       // oven door
+        i.Cylinder(V(0.34f, 1.14f, -0.52f), 0.11f, 0.11f, 1.9f, 10, false, false);           // flue
+        i.Cylinder(V(0.34f, 1.6f, -0.52f), 0.125f, 0.125f, 0.05f, 10);
+        var pot = b.M("iron");
+        pot.Cylinder(V(-0.3f, 1.18f, -0.25f), 0.17f, 0.2f, 0.2f, 10, false, false); b.M("coal").Disc(V(-0.3f, 1.33f, -0.25f), 0.18f, 10, Vector3.Up);
+        b.M("bark").Beam(V(0.62f, 0.2f, 0.35f), V(0.2f, 0.2f, 0.42f), 0.07f, 0.07f, 6); b.M("bark").Beam(V(0.6f, 0.2f, 0.2f), V(0.22f, 0.33f, 0.3f), 0.06f, 0.06f, 6);
+        b.Fire(V(-0.22f, 0.5f, 0.5f), 0.5f, "glow");
+    }
+
+    /// <summary>A timber post holding the deck above: square stanchion, knees to the beam, a rope coil on a peg.</summary>
+    private static void Stanchion(PropBuilder b)
+    {
+        var w = b.M("wood_dark"); float h = b.Theme?.Wall.Height ?? 2.8f;
+        w.Box(V(0, 0.09f, 0), V(0.5f, 0.18f, 0.5f), 0.03f);
+        w.Box(V(0, h * 0.5f, 0), V(0.3f, h, 0.3f), 0.03f);
+        w.Tint = Sh(0.85f); w.Box(V(0, h - 0.11f, 0), V(1.8f, 0.22f, 0.3f), 0.02f); w.Tint = Colors.White;        // a stub of deck beam
+        foreach (int sg in new[] { -1, 1 }) w.Beam(V(sg * 0.15f, h - 0.85f, 0), V(sg * 0.75f, h - 0.2f, 0), 0.07f, 0.07f, 4);
+        var i = b.M("iron_dark"); i.Box(V(0, 0.2f, 0), V(0.34f, 0.05f, 0.34f)); i.Box(V(0, h - 0.95f, 0), V(0.34f, 0.05f, 0.34f));
+        if (b.R(3) < 0.6f)
+        {
+            var r = b.M("canvas"); float y = 1.35f;
+            w.Beam(V(0, y + 0.12f, 0.15f), V(0, y + 0.16f, 0.3f), 0.02f, 0.02f, 5);
+            for (int k = 0; k < 4; k++) { r.Push(new Transform3D(new Basis(Vector3.Right, Mathf.Pi / 2), V(0, y - 0.03f, 0.19f + k * 0.022f))); r.Cylinder(V(0, 0, 0), 0.15f, 0.15f, 0.022f, 10, false, false); r.Pop(); }
+        }
+    }
+
+    /// <summary>A ship's lantern on a short chain from the deck head. Origin on the floor under it.</summary>
+    private static void ShipLantern(PropBuilder b)
+    {
+        float top = (b.Theme?.Wall.Height ?? 2.8f) + 0.1f, y = top - 0.75f;
+        var i = b.M("iron_dark");
+        i.Beam(V(0, top, 0), V(0, y + 0.36f, 0), 0.012f, 0.012f, 4, false);
+        i.Cylinder(V(0, y + 0.28f, 0), 0.15f, 0.04f, 0.09f, 6, false, true);
+        i.Cylinder(V(0, y - 0.04f, 0), 0.12f, 0.12f, 0.03f, 6, true, true);
+        for (int k = 0; k < 4; k++) { float a = Mathf.Tau * k / 4 + 0.4f; i.Beam(V(Mathf.Cos(a) * 0.11f, y - 0.02f, Mathf.Sin(a) * 0.11f), V(Mathf.Cos(a) * 0.11f, y + 0.28f, Mathf.Sin(a) * 0.11f), 0.01f, 0.01f, 4, false); }
+        b.M("glow:#ffb65c:2.8").Cylinder(V(0, y, 0), 0.085f, 0.085f, 0.26f, 6, false, false);
+        b.Fire(V(0, y + 0.1f, 0), 0.25f, "glow");
     }
 
     private static void Lever(PropBuilder b)

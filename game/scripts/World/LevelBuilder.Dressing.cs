@@ -155,10 +155,10 @@ public sealed partial class LevelBuilder
     {
         if (_map.Ambience.BaseLight == "dark") return;
         var lit = new List<Vector2>();
-        foreach (var o in _map.Objects) if (o.LightRadius > 0) lit.Add(new Vector2(o.Pos.X + 0.5f, o.Pos.Y + 0.5f));
+        foreach (var o in _map.Objects) if (o.LightRadius >= 15) lit.Add(new Vector2(o.Pos.X + 0.5f, o.Pos.Y + 0.5f));   // candles and oven mouths do not light a room
         float hang = _theme.Wall.Height;
         int placed = 0;
-        const int Pitch = 5;
+        const int Pitch = 4;
         foreach (var z in _map.Zones)
         {
             if (z.W < 4 || z.H < 4) continue;
@@ -166,15 +166,15 @@ public sealed partial class LevelBuilder
             for (int j = 0; j < nys; j++)
                 for (int i = 0; i < nxs; i++)
                 {
-                    if (placed >= 12) return;
+                    if (placed >= 16) return;
                     int cx = z.X + (int)((i + 0.5f) * z.W / nxs), cy = z.Y + (int)((j + 0.5f) * z.H / nys);
                     if (!In(cx, cy) || T(cx, cy).Kind != TileKind.Floor) continue;
                     var p = new Vector2(cx + 0.5f, cy + 0.5f);
-                    if (lit.Any(l => l.DistanceTo(p) < 3.2f)) continue;
+                    if (lit.Any(l => l.DistanceTo(p) < 2.6f)) continue;
                     lit.Add(p);
                     placed++;
                     uint hs = Hash.U(cx, cy, _seed ^ 0x1A27u);
-                    float drop = 2.75f + (Hash.F(hs) - 0.5f) * 0.2f;
+                    float drop = Mathf.Min(2.75f, hang - 0.35f) + (Hash.F(hs) - 0.5f) * 0.2f;
                     var mb = new MeshBuilder(); var glow = new MeshBuilder(); var wood = new MeshBuilder();
                     mb.Beam(new Vector3(0, hang + 0.6f, 0), new Vector3(0, drop + 0.42f, 0), 0.012f, 0.012f, 4, false);       // chain
                     mb.Cylinder(new Vector3(0, drop + 0.36f, 0), 0.19f, 0.05f, 0.1f, 6, false, true);                         // cap

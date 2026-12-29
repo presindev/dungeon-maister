@@ -25,6 +25,8 @@ public sealed class TurnPacket
     public HashSet<string> SuppliedIds { get; set; } = new();
     public ContextManifest Manifest { get; set; } = new();
     public bool Combat { get; set; }
+    /// <summary>What the player typed this turn (null for a beat).</summary>
+    public string? PlayerText { get; set; }
 }
 
 /// <summary>
@@ -198,6 +200,32 @@ public sealed partial class TurnDirector
     };
 
     /// <summary>Every story object the party knows of, with its holder on record; the newest first, at most fourteen.</summary>
+    private string? _figureLedger;
+
+    /// <summary>
+    /// The adventure's own counts, sentence by sentence, so nobody has to work one out: a model's arithmetic in a
+    /// character's mouth is where long sessions contradict themselves. Fixed for the campaign.
+    /// </summary>
+    private string FigureLedger()
+    {
+        if (_figureLedger is not null) return _figureLedger;
+        var bible = Story.Bible;
+        var lines = new List<string>();
+        void Take(string? text)
+        {
+            foreach (string s in Figures.Sentences(text))
+                if (lines.Count < 12 && !lines.Contains(s)) lines.Add(s);
+        }
+        foreach (var t in bible.Truths) Take(t.Text);
+        Take(bible.Premise.Stakes);
+        foreach (var f in bible.Factions) Take(f.OneLine);
+        if (lines.Count == 0) return _figureLedger = "";
+        var sb = new StringBuilder("# Figures on record\n");
+        foreach (string l in lines) sb.Append("- ").Append(l).Append('\n');
+        sb.Append("A count is stated only as written in this prompt; a total or difference not written here is said without a number.\n");
+        return _figureLedger = sb.ToString();
+    }
+
     private string StoryObjects(HashSet<string> supplied)
     {
         var sb = new StringBuilder();
@@ -333,6 +361,8 @@ public sealed partial class TurnDirector
         sb.Append("# Who is here\n").Append(WhoIsHere(supplied)).Append('\n');
         sb.Append("# Party (exact engine state)\n").Append(PartyState(supplied)).Append('\n');
         string objects = StoryObjects(supplied);
+        // Shown when the talk is about counting; otherwise it is only more to weigh (the check on stated figures runs regardless).
+        if (!combat && Figures.AsksForCount(playerText) && FigureLedger() is { Length: > 0 } figures) sb.Append(figures).Append('\n');
         if (objects.Length > 0) sb.Append("# Story objects on record (each exists once, where the record says; one cannot be found again or turn up elsewhere)\n").Append(objects).Append('\n');
         if (combat) sb.Append("# Combat\n").Append(CombatCard()).Append("\n\n");
         var (nuisance, deadly, _, _) = Packs.Policy.ImprovisedDamage(_g.PartyLevel);
@@ -394,6 +424,7 @@ public sealed partial class TurnDirector
         if (tail is { Length: > 0 }) sb.Append(tail.Trim()).Append('\n');
 
         packet.User = sb.ToString();
+        packet.PlayerText = playerText;
         packet.StablePrefix = lean ? LeanPrefix() : StablePrefix();
         // An id the prompt shows is an id the DM may cite: clue lines name their secret, portents their clock.
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(context.Render(), @"\b(sec|clue|clk|thr|prm):[a-z0-9_]+"))

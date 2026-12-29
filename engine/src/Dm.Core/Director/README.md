@@ -172,6 +172,27 @@ by a keyword intent guess, the rulings ledger, the last `dm_notes`, and the play
   `ITEM_DUPLICATE` is also raised for a story object named after gear someone present
   carries; `LOOSE_END_CAP` is a new refusal code. The prompt gains "Story objects on record", "What recent rolls
   settled" and, for the lean call, a rotating lead-in angle.
+- Third pass, all additive:
+  - `GameSession.Wait(minutes)` (10 minutes to a day; no recovery; days turn, factions move, clocks tick; after two
+    hours or more a `time_passed` DM beat is queued, so check `HasPendingBeats`). Text client: `/wait 6`, `/wait 30m`,
+    `/wait day`.
+  - `GameSession.EndingSummary()` → `EndingSummary` (ending id and label, day, `Epilogue` paragraphs as the DM told
+    them, `Aftermath` seeds from the bible, `LooseThreads` the party knew of, `OpenPromises`, `Clocks` as
+    `EndingClock`, level, turns, checks). `EndingInfo.Epilogue` and `.Aftermath` are saved with the campaign. The
+    closing screen should read this instead of the last journal lines. Text client: `/ending`.
+  - The ending beat now asks for an epilogue and comes before portent and pacing beats; an ending is also checked
+    after a rest and a wait, not only after a DM turn.
+  - Event `story.milestone` (`SessionEvents.Milestone`, fields `xp`, `reason`) followed by `xp.awarded`: the engine
+    gives experience when a secret is revealed or a thread the party knew of is resolved
+    (`DmPolicy.Advancement`, policy section `advancement`, research-provisional: 100 XP × party level each, at most
+    two a turn). `SceneView.Party[].CanLevelUp` then turns true as before.
+  - Path `leadin>ruling` (`TurnResult.Path`): the lean call's first field said "ruling" and the ruling call was
+    started at that moment, beside the lead-in (`SessionOptions.EarlyRoute`, on by default). `leadin+ruling` remains
+    only for a talk answer that was rejected.
+  - `SessionOptions.CheckFigures` (on by default), refusal codes `FIGURE_NOT_ON_RECORD` and `TRAVEL_ELSEWHERE`,
+    `Figures` (finds counts in English and Spanish prose), `TurnPacket.PlayerText`, and a "Figures on record" section
+    in every non-combat prompt.
+  - A portent the DM has shown becomes a loose end on its ledger (`GameSession.RecordPortentShown`, internal).
 - `DM_LLM_TRACE=<dir>` writes every Claude CLI call (system, stdin, schema, timed stream) for latency work.
 
 In combat the same loop runs with the `combat_turn` contract: free text becomes one improvised action with a cost

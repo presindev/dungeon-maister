@@ -97,7 +97,8 @@ public sealed partial class TurnDirector
     /// One lean call (talk or lead-in), streamed: narration deltas go to the client as they arrive. The answer is
     /// validated as a plan without effects or proposals. Never throws except for cancellation.
     /// </summary>
-    private async Task<LeanAnswer> RunLeanAsync(TurnPacket packet, string schema, string stage, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct)
+    private async Task<LeanAnswer> RunLeanAsync(TurnPacket packet, string schema, string stage, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct,
+        Action<string>? onRoute = null)
     {
         var answer = new LeanAnswer();
         long started = trace.Clock.ElapsedMilliseconds, first = -1;
@@ -116,6 +117,14 @@ public sealed partial class TurnDirector
                 if (chunk.TextDelta is { Length: > 0 } delta)
                 {
                     acc.Append(delta);
+                    // The route is the first field of the answer: the moment it reads "ruling" the caller can start the
+                    // ruling call, without waiting for the lead-in to be written.
+                    if (onRoute is not null && PartialJson.ReadStringField(acc.ToString(), "route") is "talk" or "ruling")
+                    {
+                        string routed = PartialJson.ReadStringField(acc.ToString(), "route")!;
+                        var call = onRoute; onRoute = null;
+                        call(routed);
+                    }
                     string? narration = PartialJson.ReadStringField(acc.ToString(), "narration");
                     if (narration is not null)
                     {
@@ -167,6 +176,7 @@ public sealed partial class TurnDirector
         lock (_stateLock)
             problems = PlanValidator.Validate(_g, probe, packet.SuppliedIds, combat: false, dmInitiated: answer.Route != "talk",
                 ordinaryWord: OrdinaryWords(new[] { packet.User }, answer.Speech.Select(l => l.Text ?? "").Append(answer.Narration)));
+        if (_g.Options.CheckFigures) PlanValidator.FigureProblems(probe, FiguresOnRecord(packet), problems, FigureLedger());
         if (answer.Route != "talk" && (answer.Narration.Length == 0 || answer.Narration.Length > 700)) problems.Add("LEADIN_SHAPE", "The lead-in must be one or two sentences.");
         answer.Problems.AddRange(problems.Messages);
         answer.Codes.AddRange(problems.Codes);
@@ -205,7 +215,38 @@ public sealed partial class TurnDirector
         }
 
         var leanPacket = BuildPacket("talk", text, addressee, null, lean: true);
-        var answer = await RunLeanAsync(leanPacket, TurnPlanSchema.Lean, "talk", emit, trace, ct).ConfigureAwait(false);
+        // The lean call names its route before it writes anything else. On "ruling" the ruling call starts at once,
+        // beside the lead-in still being written, so an attempt the keyword router missed does not wait for it.
+        Task<TurnPlan?>? early = null;
+        TurnPacket? earlyPacket = null;
+        GatedEmit? earlyGate = null;
+        void OnRoute(string route)
+        {
+            if (route != "ruling" || !_g.Options.ParallelLeadIn || !_g.Options.EarlyRoute) return;
+            trace.RouteAtMs = trace.Clock.ElapsedMilliseconds;
+            earlyPacket = BuildPacket("dm_turn", text, addressee, null, leadInElsewhere: true);
+            earlyGate = new GatedEmit(emit);
+            var (p, g) = (earlyPacket, earlyGate);
+            early = Task.Run(() => ObtainPlanAsync(p, g.Emit, trace, dmInitiated: false, ct, schema: schema, leadIn: LeadInPlaceholder), CancellationToken.None);
+        }
+        LeanAnswer answer;
+        try { answer = await RunLeanAsync(leanPacket, TurnPlanSchema.Lean, "talk", emit, trace, ct, OnRoute).ConfigureAwait(false); }
+        catch (OperationCanceledException)
+        {
+            if (early is not null) { try { await early.ConfigureAwait(false); } catch (Exception) { /* cancelled with us */ } }
+            throw;
+        }
+        if (early is not null && earlyPacket is not null && earlyGate is not null)
+        {
+            trace.Path = "leadin>ruling";
+            string leadIn = SettleLeadIn(answer, emit, trace);
+            trace.Rejections.AddRange(answer.Codes.Where(c => c is not "LEADIN_SHAPE"));
+            LogStage(leanPacket, trace, answer, "leadin");
+            earlyGate.Open();
+            var earlyPlan = await early.ConfigureAwait(false);
+            if (earlyPlan is not null) earlyPlan.LeadIn = leadIn;
+            return (earlyPacket, earlyPlan);
+        }
         if (answer.Ok && answer.Route == "talk")
         {
             trace.Path = "talk";

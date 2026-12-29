@@ -385,7 +385,7 @@ public static class Archetypes
                     Skin = r.Pick(C("8a9460"), C("7d8c5c"), C("949a66"), C("76885e")), Hair = "", Beard = false, Torso = r.Pick("Peasant", "Ranger"), Arms = "", Legs = "Peasant", Feet = "",
                     Hood = r.Chance(0.25f), Cloth = r.Pick(C("5a4a32"), C("4a3a2a"), C("6a3a2a")), Cloth2 = C("2f2a22"), Leather = C("3a2a1a"), Metal = C("6a6a60"), Grime = 0.6f,
                     Scale = r.Range(0.56f, 0.62f), Head = r.Range(1.5f, 1.62f), TorsoWidth = 1.12f, TorsoHeight = 1.0f, ArmLength = 1.14f, HandSize = 1.25f, LimbThickness = 1.1f,
-                    AddOns = "ears_goblin,nose_long", MainHand = r.Pick("dagger", "axe_small", "club", "sword2"), OffHand = r.Chance(0.4f) ? "shield_wooden" : "", EyeGlow = C("ffd040"), EyeGlowEnergy = 0.5f,
+                    AddOns = "head_goblin,bulk_goblin", MainHand = r.Pick("dagger", "axe_small", "club", "sword2"), OffHand = r.Chance(0.4f) ? "shield_wooden" : "", EyeGlow = C("ffd040"), EyeGlowEnergy = 0.5f,
                 };
             }
             case "kobold":
@@ -396,7 +396,7 @@ public static class Archetypes
                     Skin = r.Pick(C("a8552a"), C("9a4a2a"), C("b06a30"), C("8a3a2a")), Hair = "", Beard = false, Torso = "Peasant", Arms = "", Legs = "", Feet = "",
                     Cloth = C("6a5a3a"), Cloth2 = C("3a3020"), Leather = C("3a2a1a"), Grime = 0.5f,
                     Scale = r.Range(0.46f, 0.5f), Head = 1.45f, TorsoWidth = 1.0f, TorsoHeight = 1.05f, ArmLength = 1.05f, LimbThickness = 0.95f, HandSize = 1.2f,
-                    AddOns = "snout,tail,horns", MainHand = r.Pick("dagger", "spear_short"), EyeGlow = C("ffb020"), EyeGlowEnergy = 0.6f,
+                    AddOns = "head_kobold,tail", MainHand = r.Pick("dagger", "spear_short"), EyeGlow = C("ffb020"), EyeGlowEnergy = 0.6f,
                 };
             }
             case "hobgoblin":
@@ -407,7 +407,7 @@ public static class Archetypes
                     Skin = r.Pick(C("b5562a"), C("a84a30"), C("c0662a")), Hair = r.Pick("Buzzed", ""), HairColor = C("1b1512"), Beard = false,
                     Torso = "Ranger", Arms = "Ranger", Legs = "Ranger", Feet = "Ranger", Pauldrons = true, Bracers = true, Kneepads = true, Belts = true, ArmoredSlots = "torso,arms",
                     Cloth = C("5a1a1a"), Cloth2 = C("1f1f24"), Leather = C("2a1d16"), Metal = C("8a8e96"),
-                    Scale = r.Range(1.0f, 1.05f), Head = 1.08f, TorsoWidth = 1.12f, AddOns = "ears_long,tusks,helmet2", MainHand = "sword_big", OffHand = "shield_heater2",
+                    Scale = r.Range(1.0f, 1.05f), Head = 1.08f, TorsoWidth = 1.12f, AddOns = "head_hobgoblin", MainHand = "sword_big", OffHand = "shield_heater2",
                 };
             }
             case "bugbear":
@@ -418,7 +418,7 @@ public static class Archetypes
                     Skin = r.Pick(C("7a5a34"), C("6a4a2a"), C("8a6a3a")), Hair = "Long", HairColor = C("3a2a18"), Beard = true,
                     Torso = "Peasant", Arms = "", Legs = "Peasant", Feet = "", Cloth = C("4a3f30"), Cloth2 = C("2f2820"), Leather = C("2a1d12"), Grime = 0.7f,
                     Scale = r.Range(1.16f, 1.22f), Head = 1.12f, TorsoWidth = 1.22f, TorsoDepth = 1.2f, ArmLength = 1.14f, LimbThickness = 1.2f, HandSize = 1.2f,
-                    AddOns = "ears_goblin,tusks", MainHand = "morningstar", TwoHanded = false,
+                    AddOns = "head_bugbear,bulk_bugbear", MainHand = "morningstar", TwoHanded = false,
                 };
             }
             case "orc":
@@ -430,7 +430,7 @@ public static class Archetypes
                     Torso = r.Pick("Ranger", ""), Arms = "", Legs = "Ranger", Feet = "Ranger", Pauldrons = true, Bracers = true, Belts = true,
                     Cloth = C("4a3a2a"), Cloth2 = C("2a2420"), Leather = C("2f2118"), Metal = C("55585e"), Grime = 0.5f,
                     Scale = r.Range(1.06f, 1.12f), Head = 1.05f, TorsoWidth = 1.2f, TorsoDepth = 1.12f, LimbThickness = 1.18f, HandSize = 1.12f,
-                    AddOns = "tusks,ears_long", MainHand = "axe_double", TwoHanded = true,
+                    AddOns = "head_orc,bulk_orc", MainHand = "axe_double", TwoHanded = true,
                 };
             }
             case "ogre":
@@ -441,7 +441,7 @@ public static class Archetypes
                     Skin = r.Pick(C("a89a6a"), C("9a8a5a"), C("b0a070")), Hair = r.Pick("", "Buzzed"), HairColor = C("2a2018"), Beard = false,
                     Torso = "Peasant", Arms = "", Legs = "Peasant", Feet = "", Cloth = C("6a5a40"), Cloth2 = C("3a3024"), Leather = C("3a2a1a"), Grime = 0.75f,
                     Scale = r.Range(1.6f, 1.7f), Head = 0.92f, TorsoWidth = 1.3f, TorsoDepth = 1.45f, TorsoHeight = 1.04f, ArmLength = 1.08f, LimbThickness = 1.35f, HandSize = 1.25f,
-                    AddOns = "tusks,ears_long", MainHand = "club_big", TwoHanded = false,
+                    AddOns = "head_ogre,bulk_ogre", MainHand = "club_big", TwoHanded = false,
                 };
             }
             case "ghoul":

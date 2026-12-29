@@ -63,7 +63,8 @@ void fragment() {
 		float h = snow_noise(wpos_f * 2.6);
 		float big = snow_noise(wpos_f * 0.7 + 7.3);
 		sn = smoothstep(0.6, 0.9, abs(wnrm_f.y) * 0.75 + h * 0.3 + big * 0.25) * snow;
-		c = mix(c * mix(1.0, 0.7, snow), vec3(0.8, 0.85, 0.92), sn * 0.9);
+		vec3 snow_c = mix(vec3(0.36, 0.43, 0.58), vec3(0.62, 0.67, 0.76), smoothstep(0.25, 0.8, h * 0.45 + big * 0.55));   // blue hollows, lit pads
+		c = mix(c * mix(1.0, 0.7, snow), snow_c, sn * 0.9);   // kept well below white: lit crowns near the camera must not clip
 	}
 	ALBEDO = c;
 	ALPHA = t.a;

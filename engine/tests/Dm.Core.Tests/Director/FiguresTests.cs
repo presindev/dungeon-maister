@@ -35,6 +35,7 @@ public class FiguresTests
         var record = Figures.OnRecord(new[] { "The hamlet has 58, the barge families 31, the caravan 22: 111 together, 89 without the caravan." });
         Assert.Null(Figures.FirstOffRecord("Eighty-nine without us, and a hundred and eleven with.", record));
         Assert.Equal(78, Figures.FirstOffRecord("That leaves seventy-eight heads on the night.", record)!.Value);
+        Assert.DoesNotContain(78, Figures.OnRecord(new[] { "campfire [obj_78] at (78,14), 78 ft away" }));
         Assert.Equal(33, Figures.FirstOffRecord("Treinta y tres cabezas, ni una más.", record)!.Value);
     }
 

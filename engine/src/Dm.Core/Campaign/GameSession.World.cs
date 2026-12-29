@@ -228,6 +228,57 @@ public sealed partial class GameSession
     }
 
     /// <summary>
+    /// An adventure opens where its people are, not at the edge of the map with the townsfolk dragged out to it: the
+    /// party is moved beside somebody the opening names, by preference one who stands in the open, or failing that to
+    /// the square. Only over ground that can be walked from the way in, and never next to an enemy.
+    /// </summary>
+    private void StepIntoOpening(LocationMap map)
+    {
+        var leader = State.Leader;
+        var cameFrom = new Dictionary<GridPos, GridPos> { [leader.Pos] = leader.Pos };
+        var queue = new Queue<GridPos>(cameFrom.Keys);
+        while (queue.Count > 0)
+        {
+            var c = queue.Dequeue();
+            foreach (var d in GridPos.Orthogonal)
+                if (map.IsWalkable(c + d) && map.TileOrVoid(c + d).Kind != TileKind.DeepWater && cameFrom.TryAdd(c + d, c)) queue.Enqueue(c + d);
+        }
+        bool Roofed(GridPos p) => (map.TileOrVoid(p).Flags & TileFlags.Roofed) != 0;
+        bool Reachable(GridPos p) => cameFrom.ContainsKey(p) || GridPos.Orthogonal.Any(d => cameFrom.ContainsKey(p + d));
+        bool Quiet(GridPos p) => !State.Creatures.Values.Any(c => c.LocationId == map.Id && !c.Dead && c.Attitude == RulesAttitude.Hostile && c.Pos.DistanceFeet(p) <= 60);
+
+        var spots = Story.Bible.Opening.PresentNpcIds.Select(id => State.Creatures.GetValueOrDefault(id))
+            .Where(c => c is { Dead: false } && c.LocationId == map.Id && !IsPartyMember(c.Id)).Select(c => c!.Pos).ToList();
+        if (map.Ambience.Outdoors)
+        {
+            spots = spots.Where(p => !Roofed(p)).ToList();
+            spots.AddRange(map.Zones.Where(z => z.Kind is "well_square" or "market").Select(z => z.Center));
+        }
+        foreach (var spot in spots.Where(p => Reachable(p) && Quiet(p)))
+        {
+            if (leader.Pos.DistanceTo(spot) <= 4) return;   // already there
+            foreach (var m in State.Party) m.LocationId = "";
+            foreach (var m in State.Party)
+            {
+                m.Pos = FreeCellNear(map, spot, 8, p => cameFrom.ContainsKey(p) && p.DistanceTo(spot) >= 2 && Roofed(p) == Roofed(spot)) ?? m.Pos;
+                m.LocationId = map.Id;
+            }
+            // They walked in: what lies along the way is known to them, the way out included.
+            var arrived = leader.Pos;
+            for (var step = arrived; ; step = cameFrom[step])
+            {
+                leader.Pos = step;
+                TouchVisibility();
+                Dm.Core.World.Spatial.Sight.MarkExplored(map, VisibleCells());
+                if (cameFrom[step] == step) break;
+            }
+            leader.Pos = arrived;
+            TouchVisibility();
+            return;
+        }
+    }
+
+    /// <summary>
     /// Under a roof the way in is a doorstep behind a shut door. Arriving means coming in: an unlocked, untrapped door
     /// beside the exit is opened and the party stands just inside, where there is something to see. Null when the exit
     /// has no such door (outdoors, open passages, a door that is locked): the party then stands at the exit itself.
@@ -275,6 +326,7 @@ public sealed partial class GameSession
         if (viaExitId is not null && from.Length > 0 && State.Locations.TryGetValue(from, out var fromMap))
             arrivalExit = fromMap.Exits.FirstOrDefault(e => e.Id == viaExitId)?.ToExitId;
         PlaceParty(map, from.Length > 0 ? from : null, arrivalExit);
+        if (firstScene) StepIntoOpening(map);
         int dayBefore = WorldTime.Day(Ctx.WorldMinutes);
         if (minutes > 0)
         {

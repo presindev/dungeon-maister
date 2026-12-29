@@ -29,7 +29,7 @@ public static class Figures
 
     // A run of number words ("a hundred and eleven", "twenty-two", "cuarenta y un") or a run of digits.
     private static readonly Regex Run = new(
-        @"(?<![\p{L}\p{Nd}:])(?:(?<digits>\d{1,5})(?![\p{Nd}:]|[.,]\d)|(?<words>(?:(?:" + WordAlternation + @"|hundred)(?:[\s-]+(?:and\s+|y\s+)?)?)+))(?![\p{L}])",
+        @"(?<![\p{L}\p{Nd}:_])(?:(?<digits>\d{1,5})(?![\p{Nd}:]|[.,]\d)|(?<words>(?:(?:" + WordAlternation + @"|hundred)(?:[\s-]+(?:and\s+|y\s+)?)?)+))(?![\p{L}])",
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // Measures, ages and clock or calendar positions: ordinary speech, not a count of the adventure.
@@ -88,12 +88,15 @@ public static class Figures
     public static bool AsksForCount(string? playerText) =>
         !string.IsNullOrWhiteSpace(playerText) && (CountTalk.IsMatch(playerText) || Find(playerText).Any(f => f.Value >= 3));
 
+    // Bookkeeping of the prompt, not facts of the adventure: map cells and distances. (Ids such as obj_78 are not numbers at all.)
+    private static readonly Regex Bookkeeping = new(@"\(\d+\s*,\s*\d+\)|\b\d+\s*ft\b", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
     /// <summary>The numbers present in the given texts (everything the DM was shown counts as on record).</summary>
     public static HashSet<int> OnRecord(IEnumerable<string?> texts)
     {
         var set = new HashSet<int>();
         foreach (string? t in texts)
-            foreach (var f in Find(t)) set.Add(f.Value);
+            foreach (var f in Find(t is null ? null : Bookkeeping.Replace(t, " "))) set.Add(f.Value);
         return set;
     }
 

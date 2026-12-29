@@ -494,6 +494,11 @@ public sealed class DramaManager
         {
             note.BeatDue = "random_event";
             note.Note = "Open this scene through the required random event below. Make it fit canon; it must not resolve the party's problems for them.";
+            if (RipeSecret(s) is { } near)
+            {
+                var concerned = near.PointsTo.Where(id => Ids.Is(id, Ids.Npc) && s.Facts.LiveValue(id, Predicates.Status) != "dead").Select(id => $"{s.Register.NameOf(id)} [{id}]").ToList();
+                note.Note += $" The party is one step from a secret [{near.Id}]: {near.Text} Let the event come out of that matter{(concerned.Count > 0 ? $", or fall on someone concerned in it ({string.Join(", ", concerned)})" : "")}, so that it leads towards the truth instead of away from it. Do not tell the secret here, and bring in no stranger with a trouble of their own.";
+            }
         }
         else if (note.PendingPortents.Count > 0 && d.Phase != TensionPhase.Peak)
         {
@@ -574,6 +579,17 @@ public sealed class DramaManager
     /// <summary>Clues found after which a secret is ripe to come out, and the shorter wait for it: the party has earned it.</summary>
     public const int CluesForReveal = 2, RevealDueAfterTurns = 4;
 
+    private static bool Here(StoryState s, Bible.BibleClue c) => c.Anchors.Contains(s.Scene.LocationId) || c.Anchors.Any(s.Scene.Present.Contains);
+    private static int Found(StoryState s, string secret) => s.Trackers.Secret(secret)?.CluesPlanted.Count ?? 0;
+
+    /// <summary>The untold secret the party holds most clues to, if they hold enough and it can come within reach here.</summary>
+    private static Bible.BibleSecret? RipeSecret(StoryState s)
+    {
+        string? ripe = s.Bible.Clues.Where(c => s.Trackers.Secret(c.Reveals) is { Revealed: false } && (Here(s, c) || c.Floating)).Select(c => c.Reveals).Distinct()
+            .Where(id => Found(s, id) >= CluesForReveal).OrderByDescending(id => Found(s, id)).ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
+        return ripe is null ? null : s.Bible.Secrets.FirstOrDefault(x => x.Id == ripe);
+    }
+
     /// <summary>
     /// What the party should be able to find now. Measured without this: one to three clues in forty turns and hardly a
     /// secret, so adventures never turned. A secret the party has two clues to comes out; otherwise the next clue that
@@ -584,23 +600,19 @@ public sealed class DramaManager
         var d = s.Drama;
         int dry = d.Turn - d.LastDiscoveryTurn;
         if (dry < RevealDueAfterTurns || (d.ClueAskedTurn > 0 && d.Turn - d.ClueAskedTurn < ClueRestTurns)) return null;
-        bool Here(Bible.BibleClue c) => c.Anchors.Contains(s.Scene.LocationId) || c.Anchors.Any(s.Scene.Present.Contains);
-        int Found(string secret) => s.Trackers.Secret(secret)?.CluesPlanted.Count ?? 0;
         var open = s.Bible.Clues.Where(c => s.Trackers.Secret(c.Reveals) is { Revealed: false }).ToList();
-        var ripe = open.Where(c => Here(c) || c.Floating).Select(c => c.Reveals).Distinct().Where(id => Found(id) >= CluesForReveal)
-            .OrderByDescending(Found).ThenBy(id => id, StringComparer.Ordinal).FirstOrDefault();
-        if (ripe is not null && s.Bible.Secrets.FirstOrDefault(x => x.Id == ripe) is { } secret)
+        if (RipeSecret(s) is { } secret)
         {
             var knowers = secret.PointsTo.Where(id => Ids.Is(id, Ids.Npc) && s.Scene.Present.Contains(id)).Select(id => $"{s.Register.NameOf(id)} [{id}]").ToList();
             // Nobody here can tell it: say who could and where they are, so that a player may choose to go.
             var elsewhere = secret.PointsTo.Where(id => Ids.Is(id, Ids.Npc) && !s.Scene.Present.Contains(id) && s.Facts.LiveValue(id, Predicates.Status) != "dead")
                 .Select(id => (Id: id, At: s.Facts.LiveTruth(id, Predicates.LocatedAt)?.Object)).Where(x => x.At is not null)
                 .Select(x => $"{s.Register.NameOf(x.Id)} [{x.Id}] {(x.At == s.Scene.LocationId ? "close by, out of this scene, and free to walk in" : "at " + s.Register.NameOf(x.At!))}").ToList();
-            return (ripe, $"The party holds enough clues to learn this secret [{ripe}]: {secret.Text} How it comes out: {(secret.RevealConditions.Length > 0 ? secret.RevealConditions : "someone who knows admits it, or the evidence says it.")} Bring that within reach in this scene: the person who knows is shaken, the proof lies where the player can take it, someone lets half of it slip.{(knowers.Count > 0 ? $" Here and concerned in it: {string.Join(", ", knowers)}; have one of them speak up, even if the player is busy with somebody else." : elsewhere.Count > 0 ? $" Nobody here can tell it. Those who could: {string.Join(", ", elsewhere)}. Let someone here say in plain words, as their own remark, that one of them is the person to ask and where to find them (or, if close by, let them come over); what the player does with it is their choice." : "")} If the player's action reaches it, it comes out plainly, now, and is recorded with reveal_secret. They have earned it: a roll may decide what it costs, never whether it comes out, so if there is a check, reveal it on failure too, at a price. Do not recite it unasked.");
+            return (secret.Id, $"The party holds enough clues to learn this secret [{secret.Id}]: {secret.Text} How it comes out: {(secret.RevealConditions.Length > 0 ? secret.RevealConditions : "someone who knows admits it, or the evidence says it.")} Bring that within reach in this scene: the person who knows is shaken, the proof lies where the player can take it, someone lets half of it slip.{(knowers.Count > 0 ? $" Here and concerned in it: {string.Join(", ", knowers)}; have one of them speak up, even if the player is busy with somebody else." : elsewhere.Count > 0 ? $" Nobody here can tell it. Those who could: {string.Join(", ", elsewhere)}. Let someone here say in plain words, as their own remark, that one of them is the person to ask and where to find them (or, if close by, let them come over); what the player does with it is their choice." : "")} If the player's action reaches it, it comes out plainly, now, and is recorded with reveal_secret. They have earned it: a roll may decide what it costs, never whether it comes out, so if there is a check, reveal it on failure too, at a price. Do not recite it unasked.");
         }
         if (dry < ClueDueAfterTurns) return null;
-        var next = open.Where(c => !s.CluesUsed.Contains(c.Id) && (Here(c) || c.Floating))
-            .OrderByDescending(c => Found(c.Reveals)).ThenByDescending(Here).ThenByDescending(c => s.Trackers.Secret(c.Reveals)!.Importance).ThenBy(c => c.Id, StringComparer.Ordinal).FirstOrDefault();
+        var next = open.Where(c => !s.CluesUsed.Contains(c.Id) && (Here(s, c) || c.Floating))
+            .OrderByDescending(c => Found(s, c.Reveals)).ThenByDescending(c => Here(s, c)).ThenByDescending(c => s.Trackers.Secret(c.Reveals)!.Importance).ThenBy(c => c.Id, StringComparer.Ordinal).FirstOrDefault();
         return next is null ? null : (next.Id, $"The party has found nothing for a while. In answering what the player does, let them come across this clue: {next.Form} [{next.Id}] (points to [{next.Reveals}]). Show it, do not explain it, and record it with plant_clue. No new threats.");
     }
 

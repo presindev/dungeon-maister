@@ -1,3 +1,4 @@
+using Dm.Core.Story.Oracle;
 using Dm.Core.Story.Drama;
 using System.Text.Json.Nodes;
 using Dm.Core.Campaign;
@@ -102,6 +103,14 @@ public class EndingTests
         ask = drama.BuildNote(story).Note;
         Assert.Contains("Nobody here can tell it", ask);
         Assert.Contains("at " + story.Register.NameOf(other), ask);
+
+        // A random event drawn now comes out of that matter; without a secret this near, it is free.
+        story.Drama.PendingSeed = new RandomEventSeed { Focus = EventFocusIds.NpcAction, Spark = new SparkPair() };
+        var happening = drama.BuildNote(story);
+        Assert.Equal("random_event", happening.BeatDue);
+        Assert.Contains(secret.Text, happening.Note);
+        story.Trackers.RevealSecret(secret.Id, "ev:2");
+        Assert.DoesNotContain("one step from a secret", drama.BuildNote(story).Note);
     }
 
     [Fact]

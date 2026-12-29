@@ -275,6 +275,22 @@ public class SessionFlowTests
     }
 
     [Fact]
+    public async Task The_adventure_opens_among_its_people_and_the_way_in_is_remembered()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        foreach (string id in s.State.Story.Bible.Opening.PresentNpcIds)
+        {
+            var c = s.State.Creatures[id];
+            Assert.Equal(s.State.CurrentLocationId, c.LocationId);
+            Assert.True(c.Pos.DistanceTo(s.State.Leader.Pos) <= 8, $"{id} stands {c.Pos.DistanceTo(s.State.Leader.Pos)} cells away");
+            Assert.Contains(id, s.State.Story.Scene.Present);
+        }
+        var map = s.State.Map;
+        Assert.Contains(map.Spawns.Where(x => x.Tag == "party"), x => map.Explored[map.Index(x.Pos)]);
+    }
+
+    [Fact]
     public async Task Travel_generates_each_map_once_and_keeps_it()
     {
         using var h = await StartAsync();

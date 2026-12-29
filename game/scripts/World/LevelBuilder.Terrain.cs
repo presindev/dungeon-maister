@@ -661,23 +661,29 @@ public sealed partial class LevelBuilder
     private void BuildFogVolumes()
     {
         float fog = (float)_map.Ambience.Fog;
-        var fogColor = MaterialLibrary.ParseColor(_theme.Env.FogColor, new Color(0.6f, 0.65f, 0.72f));
+        var coldFog = MaterialLibrary.ParseColor(_theme.Env.FogColor, new Color(0.6f, 0.65f, 0.72f));
+        var steam = new Color(0.93f, 0.92f, 0.9f);
         var root = new Node3D { Name = "Fog" };
         _view.AddChild(root);
+        // A warm pool steams: white breath over the water of a bath hall, thicker than the mist of a cold cistern.
+        var bath = new bool[_map.Zones.Count];
+        for (int i = 0; i < bath.Length; i++) bath[i] = _map.Zones[i].Kind == "bath";
         const int B = 4;
         for (int by = 0; by < H; by += B)
             for (int bx = 0; bx < W; bx += B)
             {
-                int water = 0, obscured = 0, n = 0;
+                int water = 0, obscured = 0, n = 0, warm = 0;
                 for (int y = by; y < Math.Min(by + B, H); y++)
                     for (int x = bx; x < Math.Min(bx + B, W); x++)
                     {
                         n++;
-                        if (WaterLike(x, y)) water++;
+                        if (WaterLike(x, y)) { water++; if (T(x, y).Zone is >= 0 and var z && z < bath.Length && bath[z]) warm++; }
                         if ((T(x, y).Flags & (TileFlags.LightlyObscured | TileFlags.HeavilyObscured)) != 0 && K(x, y) != TileKind.Wall) obscured++;
                     }
                 float amount = Mathf.Max(water / (float)n * (0.35f + fog * 1.2f), obscured / (float)n * 1.3f);
+                if (warm > 0) amount = Mathf.Max(amount, 0.35f + 0.65f * warm / n);
                 if (amount < 0.12f) continue;
+                var fogColor = warm > 0 ? steam : coldFog;
                 var centre = new Vector3((bx + B * 0.5f) * S, 0, (by + B * 0.5f) * S);
                 float gy = _view.GroundHeight(centre.X, centre.Z);
                 float top = obscured > 0 ? (_map.Ambience.Outdoors ? 2.2f : 3.2f) : 1.5f;
@@ -690,7 +696,7 @@ public sealed partial class LevelBuilder
                         Position = new Vector3(centre.X, Mathf.Max(gy, _view.WaterLevel) + top * 0.35f, centre.Z), Material = fm,
                     });
                 }
-                if (amount > 0.3f && ((bx / B + by / B) % 2 == 0 || obscured > 0))
+                if (amount > 0.3f && ((bx / B + by / B) % 2 == 0 || obscured > 0 || warm > 0))
                 {
                     var mist = Fx.Mist(new Vector3(B * S * 0.5f, 0.25f, B * S * 0.5f), new Color(fogColor, 0.05f + 0.07f * Mathf.Clamp(amount, 0, 1)), _q, 5, R(bx, by, 991) * 10f);
                     mist.Position = new Vector3(centre.X, Mathf.Max(gy, _view.WaterLevel) + 0.9f, centre.Z);

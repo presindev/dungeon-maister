@@ -86,6 +86,10 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   an hour or when healed. Unit-tested and seen lying down from a save; not yet seen end to end in a live capture.
 - Combat colour lines get the resolved blows (`BeatTrigger.Facts`) and the last lines told; near-repeats are dropped. Spear throwers close in.
   Live two-guard fight with a companion played through (2 on 2, companion down, victory). Open: bodies placed on load all share one pose.
+- Bath halls: zone purpose `bath` in interiors, manors, temples, houses and ruins (sunken pools, tiles, rim, steam). A hall or room named like a
+  bath becomes one. Rendered in the level lab only, not yet played in.
+- Declared attacks: `AttackIntent` tells the DM up front to ask, or that the player already confirmed (live: 2.9 s to the question, 6.7 s to
+  the fight, one run each; it used to take about 20 s with a rejected first answer).
 - Landmarks (`MapDescriber.IsLandmark`: bridge, gate, well, altar…) are always named to the DM with their id, however far; other
   objects are still cut by distance. Before this the DM put the hero on a bridge the engine had not walked them to.
 - "A bridge over a gorge" in the story makes one on the map (`OutdoorTools.Gorge`, feature `chasm` outdoors). Bridges are

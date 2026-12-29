@@ -21,7 +21,7 @@ internal static class InteriorLayout
         bool round = ctx.Kind.Param("round") > 0 && attempt < 3;
         // The room a building exists for (common room, hall, dining room, shop floor) takes the lion's share of the
         // floor, so it has space for its hearth, its tables and the people in it.
-        double Share(ZoneRequest r) => r.Area * (r.Purpose.Key is "tavern_common_room" or "hall" or "dining_room" or "shop_floor" or "throne_room" ? 1.8 : 1.0);
+        double Share(ZoneRequest r) => r.Area * (r.Purpose.Key is "tavern_common_room" or "hall" or "dining_room" or "shop_floor" or "throne_room" or "bath" ? 1.8 : 1.0);
         double area = 0;
         foreach (var r in requests) area += Share(r);
         area *= factor;
@@ -357,15 +357,65 @@ internal static class InteriorLayout
             }
         }
 
+        foreach (var plan in plans)
+            if (plan.Request.Purpose.Shapes.Contains("pool")) SinkPool(ctx, plan);
         if (ctx.HasFeature("collapsed_section")) TerrainFeatures.Collapsed(ctx, wall);
         ctx.ConnectComponents(p => ctx.SetFloor(p, ctx.Kind.Floor, TileFlags.Roofed), p => ctx.SetWall(p, wall));
         ctx.RefreshZones();
     }
 
+    /// <summary>
+    /// A sunken basin in the middle of a room, with dry floor all the way round: the cells at least two steps from any
+    /// wall, trimmed to a rectangle so it reads as built. Waist-deep at the rim, deep in the middle when it is wide enough.
+    /// </summary>
+    private static void SinkPool(GenContext ctx, ZonePlan plan)
+    {
+        var room = new HashSet<GridPos>(plan.Cells);
+        bool Dry(GridPos c, int walk)
+        {
+            for (int dy = -walk; dy <= walk; dy++)
+                for (int dx = -walk; dx <= walk; dx++)
+                    if (!room.Contains(new GridPos(c.X + dx, c.Y + dy))) return false;
+            return true;
+        }
+        foreach (int walk in new[] { 2, 1 })
+        {
+            Rect? best = null;
+            foreach (var c in plan.Cells.OrderBy(c => c.Y).ThenBy(c => c.X))
+            {
+                int maxW = int.MaxValue;
+                for (int h = 1; Dry(new GridPos(c.X, c.Y + h - 1), walk); h++)
+                {
+                    int w = 0;
+                    while (w < maxW && Dry(new GridPos(c.X + w, c.Y + h - 1), walk)) w++;
+                    maxW = Math.Min(maxW, w);
+                    if (maxW >= 3 && h >= 3 && (best is not { } b || maxW * h > b.W * b.H)) best = new Rect(c.X, c.Y, maxW, h);
+                }
+            }
+            if (best is not { } pool) continue;
+            // A pool is built to a size people bathe in: a long hall gets two with a walkway between, never a lake.
+            const int MaxLong = 7, MaxShort = 5;
+            bool wide = pool.W >= pool.H;
+            int len = wide ? pool.W : pool.H, across = Math.Min(wide ? pool.H : pool.W, MaxShort);
+            int count = len >= 2 * 4 + 2 ? 2 : 1;
+            int each = Math.Min((len - 2 * (count - 1)) / count, MaxLong);
+            int used = each * count + 2 * (count - 1), start = (len - used) / 2, side = ((wide ? pool.H : pool.W) - across) / 2;
+            for (int n = 0; n < count; n++)
+            {
+                int a = start + n * (each + 2);
+                var basin = wide ? new Rect(pool.X + a, pool.Y + side, each, across) : new Rect(pool.X + side, pool.Y + a, across, each);
+                foreach (var c in basin.Cells())
+                    ctx.SetWater(c, deep: across >= 4 && basin.Grow(-1).Contains(c));
+            }
+            return;
+        }
+        ctx.Report.Warn($"The pool of '{plan.Request.Id}' did not fit its room.");
+    }
+
     /// <summary>0 = public room you may walk through, higher = more private.</summary>
     private static int Privacy(ZoneRequest r) => r.Purpose.Key switch
     {
-        "tavern_common_room" or "hall" or "entrance" or "shop_floor" or "corridor" or "room" or "house" or "dining_room" or "throne_room" => 0,
+        "tavern_common_room" or "hall" or "entrance" or "shop_floor" or "corridor" or "room" or "house" or "dining_room" or "throne_room" or "bath" => 0,
         "kitchen" or "storage" or "workshop" or "cellar" or "smithy" or "library" or "shrine" or "guard_post" or "barracks" or "stable" => 2,
         _ => 5,
     };

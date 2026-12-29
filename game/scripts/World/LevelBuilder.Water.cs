@@ -38,7 +38,9 @@ public sealed partial class LevelBuilder
                     }
             }
         if (b.IsEmpty) return;
-        var art = _theme.Water;
+        bool bath = Array.Exists(_bathZone, z => z);
+        var art = bath ? new WaterArt { Shallow = "#58c2b0", Deep = "#1f7f80", Clarity = 4.5f, FoamAmount = 0.05f, Wave = 0.45f, Flow = new[] { 0.03f, 0.02f }, Murk = 0.03f } : _theme.Water;
+        if (bath) BuildCoping();
         if (art.Frozen)
         {
             var ice = new ShaderMaterial { Shader = MaterialLibrary.Shader("ice") };
@@ -71,6 +73,42 @@ public sealed partial class LevelBuilder
         _view.WaterMaterial = mat;
         _view.WaterMesh = mi;
         _view.SetupReflection();
+    }
+
+    /// <summary>A rounded stone rim round every bath pool: it hides the bare cut of the floor and tells the eye that someone built this.</summary>
+    private void BuildCoping()
+    {
+        const float wide = 0.34f, high = 0.1f;
+        var boxes = new List<Transform3D>();
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                if (!InBath(x, y) || !WaterLike(x, y)) continue;
+                foreach (var o in GridPos.Orthogonal)
+                {
+                    if (WaterLike(x + o.X, y + o.Y) || !In(x + o.X, y + o.Y)) continue;
+                    var edge = new Vector3((x + 0.5f + o.X * 0.5f) * S, high * 0.5f - 0.03f, (y + 0.5f + o.Y * 0.5f) * S) + new Vector3(o.X, 0, o.Y) * (wide * 0.5f - 0.1f);
+                    float run = S + 0.02f;   // corners are closed by the neighbours below
+                    boxes.Add(new Transform3D(Basis.FromScale(o.X != 0 ? new Vector3(wide, high, run) : new Vector3(run, high, wide)), edge));
+                    // the outer corner, where two rims meet
+                    foreach (var q in GridPos.Orthogonal)
+                    {
+                        if (q.X * o.X + q.Y * o.Y != 0 || WaterLike(x + q.X, y + q.Y) || o.X == 0) continue;
+                        var corner = new Vector3((x + 0.5f + (o.X + q.X) * 0.5f) * S, high * 0.5f - 0.03f, (y + 0.5f + (o.Y + q.Y) * 0.5f) * S) + new Vector3(o.X + q.X, 0, o.Y + q.Y) * (wide * 0.5f - 0.1f);
+                        boxes.Add(new Transform3D(Basis.FromScale(new Vector3(wide, high + 0.02f, wide)), corner));
+                    }
+                }
+            }
+        if (boxes.Count == 0) return;
+        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = new BoxMesh { Size = Vector3.One }, InstanceCount = boxes.Count };
+        for (int i = 0; i < boxes.Count; i++) mm.SetInstanceTransform(i, boxes[i]);
+        var pbr = MaterialLibrary.Pbr("sandstone_tiles");
+        var stone = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.8f, 0.79f, 0.74f), AlbedoTexture = pbr.Albedo, NormalEnabled = true, NormalTexture = pbr.Normal, Roughness = 0.5f,
+            Uv1Triplanar = true, Uv1WorldTriplanar = true, Uv1Scale = Vector3.One * 0.45f,
+        };
+        _view.AddChild(new MultiMeshInstance3D { Name = "Coping", Multimesh = mm, MaterialOverride = stone });
     }
 
     // ------------------------------------------------------------------ bridges (Surface.Bridge tiles)

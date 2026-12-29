@@ -81,6 +81,7 @@ public sealed partial class LevelBuilder
         _view.HasWater = Array.Exists(_map.Tiles, t => t.Kind is TileKind.ShallowWater or TileKind.DeepWater);
         _view.WaterLevel = _theme.Family == "built" ? -0.24f : _theme.Water.Frozen ? -0.1f : -0.16f;
         _view.CausticStrength = (_theme.Water.Frozen ? 0f : 1f) * _theme.Water.Caustics * (_map.Ambience.Outdoors && _map.Ambience.TimeOfDay == "night" ? 0.35f : 1f);
+        _bathZone = _map.Zones.Select(z => z.Kind == "bath").ToArray();
         _waterMap = BuildWaterMap();
 
         switch (_theme.Family)
@@ -295,7 +296,7 @@ public sealed partial class LevelBuilder
                 if (ChasmLike(x, y)) continue;
                 float cy = _view.CellY[y * W + x];
                 bool bridge = t.Surface == Surface.Bridge;
-                string sname = bridge || WaterLike(x, y) ? ChannelSurface(x, y) : SurfaceName(t.Surface);
+                string sname = bridge || WaterLike(x, y) ? ChannelSurface(x, y) : InBath(x, y) ? "bath:floor" : SurfaceName(t.Surface);
                 if (hardBase != null && !bridge && !WaterLike(x, y) && SoftSurfaces.Contains(t.Surface)) sname = HardNear(x, y) ?? hardBase;
                 var b = B(sname);
                 float Ao(int gx, int gy)
@@ -413,11 +414,15 @@ public sealed partial class LevelBuilder
         Surface.Moss, Surface.Dirt, Surface.Mud, Surface.Sand, Surface.Gravel, Surface.Leaves, Surface.Ash, Surface.Grass, Surface.TallGrass, Surface.Snow,
     };
 
+    private bool[] _bathZone = Array.Empty<bool>();
+    private bool InBath(int x, int y) => In(x, y) && T(x, y).Zone is >= 0 and var z && z < _bathZone.Length && _bathZone[z];
+
     private string SurfaceName(Surface s) => s == Surface.None ? "default" : s.ToString();
 
     /// <summary>Surface used for the bed and sides of a water channel: the most common neighbouring dry floor.</summary>
     private string ChannelSurface(int x, int y)
     {
+        if (InBath(x, y)) return "bath:bed";
         for (int r = 1; r <= 4; r++)
             for (int dy = -r; dy <= r; dy++)
                 for (int dx = -r; dx <= r; dx++)

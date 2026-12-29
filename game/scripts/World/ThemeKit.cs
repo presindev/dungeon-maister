@@ -340,6 +340,9 @@ public sealed class ThemeKit
     /// <summary>Art for a surface name (a <c>Surface</c> enum name, "default", or "channel:&lt;Surface&gt;" for water beds).</summary>
     public SurfaceArt SurfaceFor(string surfaceName)
     {
+        // Bath halls: glazed green tiles under water, pale slabs round it, whatever the rest of the building is made of.
+        if (surfaceName == "bath:bed") return new SurfaceArt { A = "sandstone_tiles", Scale = 1.8f, Tint = "#7fd0c0" };
+        if (surfaceName == "bath:floor") return new SurfaceArt { A = "slab_tiles", Scale = 2.2f, Tint = "#b9c9bb" };
         if (surfaceName.StartsWith("channel:"))
         {
             if (Surfaces.TryGetValue("channel", out var c)) return c;

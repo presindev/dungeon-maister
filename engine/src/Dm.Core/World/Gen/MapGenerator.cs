@@ -11,6 +11,10 @@ namespace Dm.Core.World.Gen;
 /// </summary>
 public static class MapGenerator
 {
+    private static readonly System.Text.RegularExpressions.Regex BathWords = new(
+        @"\b(?:bath(?:s|ing|ers?| hall| house|house)?|hot (?:room|pool|spring)|plunge pool|caldarium|thermae|baños?|termas|bañistas?|sala caliente|piscina)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     public const int MaxAttempts = 6;
     /// <summary>Beyond this many zones the regular layouts are skipped in favour of the simple grid layout.</summary>
     public const int MaxZonesForRegularLayout = 24;
@@ -251,6 +255,9 @@ public static class MapGenerator
                 report.Drop("zone_kind", z.Kind ?? "", $"unknown zone purpose in zone '{z.Id}', using '{WorldCatalog.FallbackZonePurpose}'");
                 purpose = catalog.ZonePurposes[WorldCatalog.FallbackZonePurpose];
             }
+            // "The hot room" of a bath house asked for as a plain hall: the story will speak of its pool, so it gets one.
+            if (purpose.Key is "hall" or "room" && kind.ZonePurposes.Contains("bath") && BathWords.IsMatch(z.Name + " " + z.Description) && catalog.FindZonePurpose("bath") is { } bath)
+                purpose = bath;
             string id = string.IsNullOrWhiteSpace(z.Id) ? $"zone_{zn}" : z.Id.Trim();
             string unique = id;
             for (int k = 2; !zoneIds.Add(unique); k++) unique = $"{id}_{k}";

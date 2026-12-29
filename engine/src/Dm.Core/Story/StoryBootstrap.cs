@@ -83,7 +83,7 @@ public static class StoryBootstrap
             if (l.Epithet.Length > 0) s.Register.AddAlias(e.Id, l.Epithet, AliasKinds.Description, ev);
             string kind = l.Spec.Theme is { Length: > 0 } theme ? $"{l.Spec.Kind} ({theme})" : l.Spec.Kind;
             Fact(new FactDraft { Subject = l.Id, Predicate = Predicates.IsA, Value = kind, Visibility = start ? FactVisibility.Party : FactVisibility.DmOnly });
-            Fact(new FactDraft { Subject = l.Id, Predicate = Predicates.Describes, Value = l.Summary, Visibility = start ? FactVisibility.Party : FactVisibility.DmOnly });
+            Fact(new FactDraft { Subject = l.Id, Predicate = Predicates.Describes, Value = l.Summary, Visibility = FactVisibility.DmOnly });
         }
 
         foreach (var n in bible.Npcs)

@@ -58,11 +58,25 @@ public static partial class Adapters
     {
         if (!string.IsNullOrWhiteSpace(f.Text)) return Sentence(f.Text!.Trim().TrimStart('—', '–', '-', ' '));
         string obj = f.Object is { Length: > 0 } o ? story.Register.NameOf(o) : f.Value ?? "";
-        string phrase = story.Facts.Predicates.Find(f.Predicate)?.Phrase is { Length: > 0 } p ? p : f.Predicate.Replace('_', ' ');
+        string phrase = Loc.Language == "es" && EsPhrases.TryGetValue(f.Predicate, out var es) ? es : story.Facts.Predicates.Find(f.Predicate)?.Phrase is { Length: > 0 } p ? p : f.Predicate.Replace('_', ' ');
         string subject = pageId is not null && f.Subject != pageId && f.Subject.Length > 0 ? story.Register.NameOf(f.Subject) : "";
         if (subject == f.Subject && subject.Contains(':')) subject = "";   // an unnamed id is not something to print
         return Sentence($"{subject} {phrase} {obj}".Trim().TrimStart('—', '–', '-', ' '));
     }
+
+    static readonly Dictionary<string, string> EsPhrases = new()
+    {
+        ["is_a"] = "es", ["located_at"] = "está en", ["status"] = "está", ["holds_role"] = "trabaja de", ["member_of"] = "pertenece a", ["leads"] = "dirige", ["wants"] = "quiere:",
+        ["fears"] = "teme:", ["related_to"] = "tiene que ver con", ["owes"] = "debe", ["held_by"] = "está en manos de", ["owns_lore"] = "saber:", ["describes"] = "detalle:", ["did"] = "hizo:",
+        ["caused"] = "causó", ["witnessed"] = "presenció", ["states_that"] = "—",
+    };
+
+    static string PlaceKind(string kind) => Loc.Language != "es" ? kind : kind switch
+    {
+        "dungeon" => "mazmorra", "crypt" => "cripta", "temple" => "templo", "sewer" => "alcantarillas", "mine" => "mina", "cave" => "cueva", "forest" => "bosque", "swamp" => "pantano",
+        "road" => "camino", "camp" => "campamento", "village" => "pueblo", "interior" => "interior", "tavern" => "taberna", "house" => "casa", "shop" => "tienda", "manor" => "casona",
+        "tower" => "torre", "ruin" => "ruinas", _ => kind,
+    };
 
     static string JFactSource(Fact f)
     {
@@ -77,7 +91,7 @@ public static partial class Adapters
     static List<FactVm> JFacts(StoryState story, string id, int max = 12)
     {
         var list = new List<FactVm>();
-        foreach (var f in story.Facts.About(id, Viewer.Party).Where(f => f.IsLive).OrderByDescending(f => f.Importance).ThenByDescending(f => f.RecordedSeq))
+        foreach (var f in story.Facts.About(id, Viewer.Party).Where(f => f.IsLive && PlayerJournal.WorthWriting(f)).OrderByDescending(f => f.Importance).ThenByDescending(f => f.RecordedSeq))
         {
             string text = JFactText(story, f, id);
             if (text.Length == 0 || list.Any(x => x.Text == text)) continue;
@@ -134,7 +148,7 @@ public static partial class Adapters
             string faction = met && e.Sheet?.FactionId is { Length: > 0 } fid && reg.Get(fid) is { KnownToParty: true } fe ? fe.Name : "";
             string lastSeen = visible ? HereNow : e.LastSeenWorldMinutes is long m ? JWhen(m) : "";
             people.Add(new PersonVm(e.Id, e.Name, met ? PlayerJournal.Occupation(story, e.Id) : "", PortraitKey(e.Id), met, attitude, AttitudeWord(attitude), faction,
-                met ? (cv?.Look is { Length: > 0 } look ? look : e.OneLine) : "", JFacts(story, e.Id), "", lastSeen));
+                met ? PlayerJournal.Look(story, e.Id) : "", JFacts(story, e.Id), "", lastSeen));
         }
         // someone in view the register does not know (a spawned creature)
         foreach (var c in v.Creatures)
@@ -145,7 +159,7 @@ public static partial class Adapters
         {
             var e = reg.Get(p.Sheet.Id);
             people.Insert(0, new PersonVm(p.Sheet.Id, p.Sheet.Name, PlayerJournal.Occupation(story, p.Sheet.Id), PortraitKey(p.Sheet.Id), true, "party", Loc.Language == "es" ? "te acompaña" : "companion", "",
-                e?.OneLine ?? "", JFacts(story, p.Sheet.Id), "", Loc.Language == "es" ? "Contigo" : "With you"));
+                PlayerJournal.Look(story, p.Sheet.Id), JFacts(story, p.Sheet.Id), "", Loc.Language == "es" ? "Contigo" : "With you"));
         }
 
         // ── places ──
@@ -169,8 +183,8 @@ public static partial class Adapters
                     links.Add(new PlaceLinkVm(to, toName, x.Label));
                 }
             string name = map?.Name is { Length: > 0 } mn ? mn : e?.Name ?? id;
-            string summary = visited ? (map!.Description.Length > 0 ? map.Description : e?.OneLine ?? "") : e?.OneLine ?? "";
-            places.Add(new PlaceVm(id, name, map?.Kind ?? "", summary, visited, id == state.CurrentLocationId, links, JFacts(story, id, 8).Select(f => f.Text).ToList()));
+            string summary = visited ? map!.Description : "";   // the one-line of a place is the DM's note on it
+            places.Add(new PlaceVm(id, name, PlaceKind(map?.Kind ?? ""), summary, visited, id == state.CurrentLocationId, links, JFacts(story, id, 8).Select(f => f.Text).ToList()));
         }
 
         // ── clocks ──

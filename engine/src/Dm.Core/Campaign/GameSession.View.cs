@@ -112,7 +112,7 @@ public sealed partial class GameSession
         var entity = Story.Register.Get(c.Id);
         return new CreatureView
         {
-            Id = c.Id, Name = c.Name, Look = entity?.Sheet?.Appearance is { Length: > 0 } a ? a : entity?.OneLine ?? "",
+            Id = c.Id, Name = c.Name, Look = Dm.Core.Story.Memory.PlayerJournal.Look(Story, c.Id),
             Kind = c.Kind.ToString().ToLowerInvariant(), CreatureType = c.CreatureType, TemplateId = c.TemplateId, Size = c.Size, Pos = c.Pos,
             HpBand = HpBand(c), Conditions = Stats.ConditionIds(Packs.Rules, c), Attitude = c.Attitude.ToString().ToLowerInvariant(),
             InCombat = Ctx.Encounter?.Find(c.Id) is { Fled: false }, Appearance = new Dictionary<string, string>(c.Appearance),

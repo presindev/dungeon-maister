@@ -37,6 +37,25 @@ public static class PlayerJournal
         return role.Split(' ', ',', '/').Any(DramaticRoles.Contains) ? "" : role;
     }
 
+    /// <summary>
+    /// What anybody can see of somebody. The one-line description of the people in the adventure file is a note to
+    /// the DM ("means to open the sluice", "steals what he thinks is his") and is never shown.
+    /// </summary>
+    public static string Look(StoryState s, string id)
+    {
+        var e = s.Register.Get(id);
+        if (e?.Sheet?.Appearance is { Length: > 0 } seen) return seen;
+        return e is null || s.Bible.Npcs.Any(n => n.Id == id) ? "" : e.OneLine;
+    }
+
+    /// <summary>Facts worth a line in the journal: not what the page already says (that somebody lives, is here, does their job), nor the DM's description of a place.</summary>
+    public static bool WorthWriting(Fact f) => f.Predicate switch
+    {
+        Predicates.LocatedAt or Predicates.HoldsRole or Predicates.IsA or Predicates.Describes => false,
+        Predicates.Status => f.Value is not "alive",
+        _ => true,
+    };
+
     /// <summary>The finished scenes that have been told back, oldest first.</summary>
     public static List<JournalScene> Scenes(StoryState s) =>
         s.Summaries.Items.Where(x => x.PartyVisible && x.Level == SummaryLevel.Scene && x.Text.Length > 0).OrderBy(x => x.FromSeq).Select(x =>

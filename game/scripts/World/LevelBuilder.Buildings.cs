@@ -15,6 +15,8 @@ public sealed partial class LevelBuilder
 {
     private const float WallH = 3.12f;
     private static readonly Dictionary<string, StandardMaterial3D> KitMats = new();
+    /// <summary>Weathered clay, over a texture that is itself a saturated red: terracotta, brown, umber, greyed.</summary>
+    private static readonly Color[] RoofTints = { new(0.66f, 0.86f, 0.8f), new(0.52f, 0.92f, 0.88f), new(0.42f, 0.9f, 0.95f), new(0.5f, 1f, 1f), new(0.6f, 0.78f, 0.68f) };
 
     private static StandardMaterial3D KitMaterial(string tex, float uv, Color tint, float rough = 1f)
     {
@@ -309,7 +311,8 @@ public sealed partial class LevelBuilder
             OQuad(gable, P(u, -gHalf, gy0), P(u, gHalf, gy0), P(u, gHalf, eaveAtWall), P(u, -gHalf, eaveAtWall), n, default, default, default, default);
         }
         var roofMesh = new ArrayMesh();
-        Color tileTint = Hash.F(bs ^ 21) < 0.5f ? new Color(1f, 0.93f, 0.88f) : new Color(0.82f, 0.84f, 0.92f);
+        // The kit's tiles are one loud red. Old roofs are not: each house gets its own weathering of the clay.
+        Color tileTint = RoofTints[(int)(Hash.F(bs ^ 21) * RoofTints.Length) % RoofTints.Length];
         if (_theme.Building.Snow > 0.01f)
         {
             // snow lies on the slopes; a strip of tiles shows at the eaves where it has slid off

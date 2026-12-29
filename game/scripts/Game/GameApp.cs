@@ -374,10 +374,29 @@ public partial class GameApp : Node
         return flow;
     }
 
-    static readonly List<ForgeStageVm> ForgeStages = new()
+    static string EsOr(string en, string es) => Loc.Language == "es" ? es : en;
+    static List<ForgeStageVm> ForgeStages => new()
     {
-        new("oracle", "The oracle"), new("bible", "World bible"), new("validation", "Validation"), new("hero", "Protagonist"), new("opening", "Opening scene"),
+        new("oracle", EsOr("The oracle", "El oráculo")), new("bible", EsOr("World bible", "El mundo")), new("validation", EsOr("Validation", "Revisión")),
+        new("hero", EsOr("Protagonist", "Protagonista")), new("opening", EsOr("Opening scene", "Primera escena")),
     };
+
+    /// <summary>The forge reports in English; the quill writes in the player's language.</summary>
+    static string ForgeLine(string line)
+    {
+        if (Loc.Language != "es") return line;
+        foreach (var (en, es) in new[]
+        {
+            ("Forging the adventure", "Forjando la aventura (tarda unos minutos)…"), ("The dice chose", "Los dados han elegido los huesos de esta aventura."),
+            ("The Dungeon Master is writing", "El Dungeon Master está escribiendo la aventura…"), ("The draft holds together", "El borrador se sostiene."),
+            ("The draft has", "El borrador tiene cabos sueltos; se corrige."), ("Repaired with", "Corregido."), ("After ", "Quedan cosas por corregir."),
+            ("Naming the people", "Poniendo nombre a la gente y a los lugares."), ("The adventure is ready", "La aventura está lista."),
+            ("Building the protagonist", "Dando forma al protagonista…"), ("Building the first location", "Levantando el primer lugar…"),
+            ("The Dungeon Master sets the scene", "El Dungeon Master prepara la escena…"), ("Loading the adventure", "Abriendo la aventura…"),
+        })
+            if (line.StartsWith(en, StringComparison.Ordinal)) return es;
+        return line;
+    }
 
     static string StageOf(string line)
     {
@@ -394,19 +413,19 @@ public partial class GameApp : Node
         var cards = new List<ForgeCardVm>();
         try
         {
-            var hand = Packs.Tables.Draw(Rng.FromSeed(seed, RngStreams.Oracle), new Dm.Core.Story.Oracle.OracleHistory());
+            var hand = Packs.Tables.Draw(Rng.FromSeed(seed, RngStreams.Oracle), Dm.Core.Story.Oracle.OracleHistoryStore.Load(CampaignFactory.HistoryPathBeside(Store.DatabasePath)));   // the same record the forge reads: these are the cards it will play
             int n = 0;
-            foreach (var t in hand.Tones.Take(2)) cards.Add(new ForgeCardVm("tone" + n++, "tone", "Tone", t.Text, false, "tone"));
-            cards.Add(new ForgeCardVm("theme", "theme", "Theme", hand.Theme.Text, false, "theme"));
-            cards.Add(new ForgeCardVm("antagonist", "antagonist", "The antagonist", "", true));
-            cards.Add(new ForgeCardVm("opening", "opening", "Opening", hand.OpeningSituation.Text, false, "sun"));
-            cards.Add(new ForgeCardVm("twist", "twist", "The twist", "", true));
-            cards.Add(new ForgeCardVm("conflict", "conflict", "Conflict", hand.FactionConflict.Text, false));
+            foreach (var t in hand.Tones.Take(2)) cards.Add(new ForgeCardVm("tone" + n++, "tone", EsOr("Tone", "Tono"), t.Text, false, "tone"));
+            cards.Add(new ForgeCardVm("theme", "theme", EsOr("Theme", "Tema"), hand.Theme.Text, false, "theme"));
+            cards.Add(new ForgeCardVm("antagonist", "antagonist", EsOr("The antagonist", "El antagonista"), "", true));
+            cards.Add(new ForgeCardVm("opening", "opening", EsOr("Opening", "Comienzo"), hand.OpeningSituation.Text, false, "sun"));
+            cards.Add(new ForgeCardVm("twist", "twist", EsOr("The twist", "El giro"), "", true));
+            cards.Add(new ForgeCardVm("conflict", "conflict", EsOr("Conflict", "Conflicto"), hand.FactionConflict.Text, false));
             n = 0;
-            foreach (var s in hand.SparkWords.Take(2)) cards.Add(new ForgeCardVm("spark" + n++, "spark", "Spark", s.ToString() ?? "", false));
-            foreach (var h in hand.PartyHooks.Take(1)) cards.Add(new ForgeCardVm("hook", "hook", "Hook", h.Text, false));
-            cards.Add(new ForgeCardVm("secret", "secret", "A secret", "", true));
-            if (hand.LocationSet.Text.Length > 0) cards.Add(new ForgeCardVm("loc", "location", "Where it happens", hand.LocationSet.Text, false, "", "village"));
+            foreach (var s in hand.SparkWords.Take(2)) cards.Add(new ForgeCardVm("spark" + n++, "spark", EsOr("Spark", "Chispa"), s.ToString() ?? "", false));
+            foreach (var h in hand.PartyHooks.Take(1)) cards.Add(new ForgeCardVm("hook", "hook", EsOr("Hook", "Gancho"), h.Text, false));
+            cards.Add(new ForgeCardVm("secret", "secret", EsOr("A secret", "Un secreto"), "", true));
+            if (hand.LocationSet.Text.Length > 0) cards.Add(new ForgeCardVm("loc", "location", EsOr("Where it happens", "Dónde ocurre"), hand.LocationSet.Text, false, "", "village"));
         }
         catch (Exception e) { GD.Print("[game] oracle preview skipped: " + e.Message); }
         return cards;
@@ -444,13 +463,13 @@ public partial class GameApp : Node
         var task = Task.Run(() => CampaignFactory.CreateAsync(Packs, Store, Model, request, progress, SessionOptionsFor(), cts.Token));
         while (!task.IsCompleted)
         {
-            while (lines.TryDequeue(out var line)) { if (IsInstanceValid(screen)) { screen.AddProgressLine(line); screen.SetStage(StageOf(line)); } }
+            while (lines.TryDequeue(out var line)) { if (IsInstanceValid(screen)) { screen.AddProgressLine(ForgeLine(line)); screen.SetStage(StageOf(line)); } }
             if (IsInstanceValid(screen)) screen.SetElapsed((int)((Time.GetTicksMsec() - started) / 1000));
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
         alive = false;
         if (cancelled) { if (task.IsCompletedSuccessfully) task.Result.Session.Dispose(); return false; }
-        while (lines.TryDequeue(out var line)) screen.AddProgressLine(line);
+        while (lines.TryDequeue(out var line)) screen.AddProgressLine(ForgeLine(line));
         if (task.IsFaulted)
         {
             string msg = task.Exception?.GetBaseException().Message ?? "unknown error";
@@ -480,6 +499,12 @@ public partial class GameApp : Node
 
     async Task DealCards(ForgingScreen screen, List<ForgeCardVm> cards, Func<bool> alive)
     {
+        if (Loc.Language == "es" && Scripted == null && cards.Count > 0)
+        {
+            var open = cards.Where(c => c.Text.Length > 0).ToList();
+            var es = await Task.Run(() => Dm.Core.Director.CardTranslator.ToSpanishAsync(Model, open.Select(c => c.Text).ToList()));
+            cards = cards.Select(c => open.IndexOf(c) is >= 0 and var i ? c with { Text = es[i] } : c).ToList();
+        }
         foreach (var card in cards)
         {
             await ToSignal(GetTree().CreateTimer(1.1), SceneTreeTimer.SignalName.Timeout);

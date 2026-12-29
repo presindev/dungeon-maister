@@ -89,6 +89,7 @@ public partial class LevelView : Node3D
         public ShaderMaterial? InnerWall;
         public float Open;          // 0 closed … 1 roof hidden
         public bool TargetOpen;
+        public float Ghost;         // 0 solid … 1 see-through because somebody stands behind it
         public bool Applied, FacadeDirty;
     }
 
@@ -365,17 +366,35 @@ public partial class LevelView : Node3D
         foreach (var c in n.GetChildren()) CollectGeometry(c, into);
     }
 
+    /// <summary>People who must not be lost behind a roof, besides <see cref="Focus"/>: whoever stands near the party.</summary>
+    public readonly List<Vector3> Watched = new();
+
+    /// <summary>Does this house stand between the camera and the party or somebody near it?</summary>
+    private bool HidesSomebody(BuildingView b)
+    {
+        if (!OcclusionFade || Focus is not { } focus || GetViewport()?.GetCamera3D() is not { } cam) return false;
+        // from the wall tops to the ridge, with the overhang of the eaves
+        var box = new Aabb(new Vector3((b.Cells.Position.X - 0.4f) * Cell, focus.Y + 2.4f, (b.Cells.Position.Y - 0.4f) * Cell),
+            new Vector3((b.Cells.Size.X + 0.8f) * Cell, 3.4f, (b.Cells.Size.Y + 0.8f) * Cell));
+        var eye = cam.GlobalPosition;
+        if (box.IntersectsSegment(eye, focus + Vector3.Up)) return true;
+        foreach (var p in Watched)
+            if (box.IntersectsSegment(eye, p + Vector3.Up)) return true;
+        return false;
+    }
+
     private void UpdateBuildings(float delta)
     {
         foreach (var b in Buildings.Values)
         {
-            float target = b.TargetOpen ? 1f : 0f;
-            if (Mathf.IsEqualApprox(b.Open, target) && b.Applied) continue;
+            float target = b.TargetOpen ? 1f : 0f, ghost = !b.TargetOpen && HidesSomebody(b) ? 1f : 0f;
+            if (Mathf.IsEqualApprox(b.Open, target) && Mathf.IsEqualApprox(b.Ghost, ghost) && b.Applied) continue;
             b.Open = Mathf.MoveToward(b.Open, target, delta * 2.5f);
+            b.Ghost = Mathf.MoveToward(b.Ghost, ghost, delta * 3f);
             b.Applied = true;
             foreach (var g in b.Roof)
             {
-                g.Transparency = b.Open;
+                g.Transparency = Mathf.Max(b.Open, b.Ghost * 0.78f);
                 g.Visible = b.Open < 0.995f;
                 g.CastShadow = b.Open > 0.5f ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On;
             }

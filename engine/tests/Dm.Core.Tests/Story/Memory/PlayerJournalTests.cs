@@ -25,6 +25,12 @@ public class PlayerJournalTests
         Assert.Equal("keeper of the free well", PlayerJournal.Occupation(s, "npc:well"));
         Assert.Equal("ramp scrubber", PlayerJournal.Occupation(s, "npc:rope"));
         Assert.Equal("", PlayerJournal.Occupation(s, "npc:odd"));
+
+        // the DM's note on somebody is not their description
+        s.Register.Get("npc:well")!.OneLine = "vast in kindness, and she drowned the pilot";
+        Assert.Equal("", PlayerJournal.Look(s, "npc:well"));
+        s.Register.Get("npc:well")!.Sheet!.Appearance = "broad and floury";
+        Assert.Equal("broad and floury", PlayerJournal.Look(s, "npc:well"));
     }
 
     [Fact]

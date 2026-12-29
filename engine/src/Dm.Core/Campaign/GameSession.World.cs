@@ -102,7 +102,10 @@ public sealed partial class GameSession
                 var pos = FreeCellNear(map, sp.Pos) ?? sp.Pos;
                 var zone = sp.ZoneId is null ? null : map.Zones.FirstOrDefault(z => z.Id == sp.ZoneId);
                 bool hiddenZone = zone is not null && (zone.Tags.Contains("secret") || zone.Tags.Contains("hidden") || zone.Tags.Contains("behind_locked_door"));
-                SpawnFromStatBlock(who, map.Id, pos, name: null, role: null, attitude: null, announce: false, hiddenFromRegister: hiddenZone);
+                // A beast kept where a named person lives and works is theirs: a shepherd's dog, a carter's mule. It is no enemy until something makes it one.
+                bool kept = Packs.Rules.Monsters[who].Type.Equals("beast", StringComparison.OrdinalIgnoreCase)
+                    && map.Spawns.Any(o => o.ZoneId == sp.ZoneId && o.ZoneId is not null && o.ReservedFor?.StartsWith("npc:", StringComparison.Ordinal) == true);
+                SpawnFromStatBlock(who, map.Id, pos, name: null, role: null, attitude: kept ? RulesAttitude.Indifferent : null, announce: false, hiddenFromRegister: hiddenZone);
             }
         }
         // Bible NPCs whose home is here but who got no reserved point.

@@ -525,6 +525,9 @@ public partial class WorldScene : Node3D
         if (Leader is { } lead && Actors.TryGetValue(lead.Sheet.Id, out var la))
         {
             Level.Focus = la.GlobalPosition;
+            Level.Watched.Clear();
+            foreach (var (_, other) in Actors)
+                if (other != la && other.GlobalPosition.DistanceSquaredTo(la.GlobalPosition) < 15f * 15f) Level.Watched.Add(other.GlobalPosition);
             if (_partyLight != null) _partyLight.Position = la.GlobalPosition + new Vector3(0, 2.1f, 0);
             var cell = Level.WorldToCell(la.GlobalPosition);
             if (cell != _lastLeaderCell) { _lastLeaderCell = cell; Level.RevealInteriorAt(cell); }

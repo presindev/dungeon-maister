@@ -234,7 +234,7 @@ public sealed class EventPlayer(WorldScene world)
                     case RuleEvents.XpAwarded:
                         if (world.View.PlayerId == e.ActorId || world.View.Party.Count == 1)
                         {
-                            Hud.Toasts.Push(new ToastVm(ToastKind.Info, $"+{Int(e.Data, "amount")} XP", e.Text));
+                            Hud.Toasts.Push(new ToastVm(ToastKind.Info, $"+{Int(e.Data, "amount")} XP", Adapters.Notice(e.Text)));
                             if (Actor(e.ActorId) is { } a) Hud.Floating.Spawn(a.AimPoint + Vector3.Up * 0.6f, new FloatingTextVm(FloatingTextKind.Xp, Int(e.Data, "amount")));
                             Audio.PlaySfx("xp.gain");
                         }
@@ -246,7 +246,7 @@ public sealed class EventPlayer(WorldScene world)
                         if (Flag(e.Data, "has")) { Hud.Toasts.Push(new ToastVm(ToastKind.Inspiration, Loc.Language == "es" ? "Inspiración heroica" : "Heroic Inspiration", Str(e.Data, "reason"))); Audio.PlayStinger("quest"); }
                         break;
                     case RuleEvents.RestFinished:
-                        Hud.Toasts.Push(new ToastVm(ToastKind.Info, e.Text));
+                        Hud.Toasts.Push(new ToastVm(ToastKind.Info, Adapters.Notice(e.Text)));
                         break;
                     case SessionEvents.ObjectChanged:
                     {
@@ -264,13 +264,13 @@ public sealed class EventPlayer(WorldScene world)
                     {
                         string to = Str(e.Data, "to");
                         int qty = Int(e.Data, "qty", 1);
-                        if (world.IsParty(to)) { Hud.Toasts.Push(new ToastVm(ToastKind.Item, Str(e.Data, "name") + (qty > 1 ? $" ×{qty}" : ""), e.Text)); if (Actor(to) is { } taker) _ = taker.PlayAction(ActionKind.PickUp); }
-                        else Hud.Toasts.Push(new ToastVm(ToastKind.Info, e.Text));
+                        if (world.IsParty(to)) { Hud.Toasts.Push(new ToastVm(ToastKind.Item, Str(e.Data, "name") + (qty > 1 ? $" ×{qty}" : ""), Adapters.Notice(e.Text))); if (Actor(to) is { } taker) _ = taker.PlayAction(ActionKind.PickUp); }
+                        else Hud.Toasts.Push(new ToastVm(ToastKind.Info, Adapters.Notice(e.Text)));
                         Sfx(e);
                         break;
                     }
                     case SessionEvents.CoinsTransferred:
-                        Hud.Toasts.Push(new ToastVm(ToastKind.Item, e.Text));
+                        Hud.Toasts.Push(new ToastVm(ToastKind.Item, Adapters.Notice(e.Text)));
                         Sfx(e);
                         break;
                     case SessionEvents.AttitudeChanged:
@@ -282,7 +282,7 @@ public sealed class EventPlayer(WorldScene world)
                     }
                     case SessionEvents.CompanionJoined:
                     case SessionEvents.CompanionLeft:
-                        Hud.Toasts.Push(new ToastVm(ToastKind.Info, e.Text));
+                        Hud.Toasts.Push(new ToastVm(ToastKind.Info, Adapters.Notice(e.Text)));
                         Audio.PlayStinger("quest");
                         break;
                     case SessionEvents.TrapTriggered:
@@ -290,7 +290,7 @@ public sealed class EventPlayer(WorldScene world)
                         Sfx(e);
                         break;
                     case SessionEvents.TrapSpotted:
-                        Hud.Toasts.Push(new ToastVm(ToastKind.Info, e.Text));
+                        Hud.Toasts.Push(new ToastVm(ToastKind.Info, Adapters.Notice(e.Text)));
                         Audio.PlayStinger("discovery");
                         break;
                     case SessionEvents.CreatureSpawned:

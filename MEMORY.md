@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1531 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1598 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
@@ -37,5 +37,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Game: a live Spanish session in the client. Opportunity attacks are automatic for everyone
   (`EncounterSettings.AutoOpportunityAttacks`), so there is no prompt for them; offering the choice is open. Level-1
   lethality is bounded by the policy's `encounter_budget` (research-provisional).
-- DM: checks under 12 s (stream stakes early), patch-style bible repair, threads for unanswered set-ups, run the
-  remaining personas (forgetful, liar, wanderer, Spanish), reach an ending in a simulated session.
+- DM: endings are reached live, with an epilogue. The third judged session scored 3/3/3/4/3 (no gain over session A's
+  3/3/4/5/4). Open: checks take 10-14 s (ruling now starts early: `SpeculativeRuling`); a deadline and a thread that
+  drop out of the story; patch-style bible repair; Spanish, liar and forgetful sessions on the current code; no
+  level-up seen live.
+- DM pacing: older 40-turn sessions found 0-3 clues and hardly a secret. Clues now come due after 8 dry turns and earn
+  XP (`DramaManager.ClueDue`, `clue_xp_per_level`); see the live check in git history after 2026-12-29.

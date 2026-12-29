@@ -503,6 +503,11 @@
      "proc": "snow_patch",
      "mount": "water"
     },
+    "flowers": {
+     "variants": [],
+     "proc": "snow_patch",
+     "foliage": false
+    },
     "cart": {
      "proc": "sledge"
     },
@@ -595,7 +600,7 @@
        "nature/Pine_4",
        "nature/Pine_5"
       ],
-      "density": 0.032,
+      "density": 0.03,
       "scale_range": [
        1.0,
        1.6
@@ -603,7 +608,7 @@
       "where": "margin",
       "patchy": 0.1,
       "shadow": true,
-      "min_distance": 1.0,
+      "min_distance": 4.0,
       "tint": "#aebfb4"
      },
      {
@@ -613,7 +618,7 @@
        "nature/DeadTree_3",
        "nature/DeadTree_4"
       ],
-      "density": 0.022,
+      "density": 0.03,
       "scale_range": [
        0.9,
        1.4
@@ -626,31 +631,12 @@
      },
      {
       "scenes": [
-       "nature/Pine_1",
-       "nature/Pine_2",
-       "nature/Pine_3",
-       "nature/Pine_4",
-       "nature/Pine_5"
-      ],
-      "density": 0.02,
-      "scale_range": [
-       0.9,
-       1.3
-      ],
-      "where": "thicket",
-      "patchy": 0.1,
-      "shadow": true,
-      "min_distance": 0,
-      "tint": "#aebfb4"
-     },
-     {
-      "scenes": [
        "nature/DeadTree_1",
        "nature/DeadTree_2",
        "nature/DeadTree_3",
        "nature/DeadTree_4"
       ],
-      "density": 0.022,
+      "density": 0.04,
       "scale_range": [
        0.8,
        1.2

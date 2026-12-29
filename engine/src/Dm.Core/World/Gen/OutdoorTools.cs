@@ -238,6 +238,15 @@ internal static class OutdoorTools
             ref Tile t = ref ctx.Map.Tiles[i];
             if (t.Kind != TileKind.Floor || t.Zone >= 0 || ctx.PathCell[i] || ctx.Blocked[i]) continue;
             if (ctx.Keep[i] && edge > 0) continue;
+            // The thicket opens into a bay at every way in, so whoever arrives sees the place and not a hedge.
+            bool bay = false;
+            if (edge > 0)
+                foreach (var e in ctx.Map.Exits)
+                {
+                    foreach (var c in e.Cells) if (c.DistanceTo(p) <= 3 && Math.Abs(c.X - p.X) + Math.Abs(c.Y - p.Y) <= 5) { bay = true; break; }
+                    if (bay) break;
+                }
+            if (bay) continue;
             if (edge == 0 || edge < baseDepth + extra * ctx.Noise.At(p.X, p.Y, 5))
             {
                 t.Kind = TileKind.Wall;
@@ -256,11 +265,31 @@ internal static class OutdoorTools
         var rng = ctx.Rng;
         var species = ctx.Kind.Trees.Where(k => ctx.Catalog.FindObjectKind(k) != null).ToList();
         if (species.Count == 0) return;
+        // Trees and thickets keep clear of the places people use: two cells from any zone or spawn, one from a
+        // path, five from the arrival point. A crown over the camp hides the camp.
+        var clear = new bool[ctx.W * ctx.H];
+        void Clear(GridPos c, int r)
+        {
+            for (int dy = -r; dy <= r; dy++)
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    var q = new GridPos(c.X + dx, c.Y + dy);
+                    if (ctx.In(q)) clear[ctx.I(q)] = true;
+                }
+        }
+        for (int i = 0; i < ctx.Map.Tiles.Length; i++)
+        {
+            if (ctx.Map.Tiles[i].Kind != TileKind.Floor) continue;
+            if (ctx.Map.Tiles[i].Zone >= 0) Clear(ctx.P(i), 2);
+            else if (ctx.PathCell[i]) Clear(ctx.P(i), 1);
+        }
+        foreach (var sp in ctx.Map.Spawns) Clear(sp.Pos, 2);
+        if (ctx.Arrival is { } arrive) Clear(arrive, 5);
         for (int y = 1; y < ctx.H - 1; y++)
             for (int x = 1; x < ctx.W - 1; x++)
             {
                 var p = new GridPos(x, y);
-                if (!Open(ctx, p)) continue;
+                if (!Open(ctx, p) || clear[ctx.I(p)]) continue;
                 ref Tile t = ref ctx.T(p);
                 if (t.Surface is not (Surface.Grass or Surface.TallGrass or Surface.Leaves or Surface.Mud or Surface.Moss)) continue;
                 double d = ctx.Noise.At(x + 200, y + 90, 7);

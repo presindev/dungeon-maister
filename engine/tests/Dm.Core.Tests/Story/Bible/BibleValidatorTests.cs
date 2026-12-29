@@ -164,6 +164,21 @@ public class BibleValidatorTests
     }
 
     [Fact]
+    public void The_hands_own_element_keys_are_not_prose_for_the_ban_list()
+    {
+        // A drawn constraint is called "constraint:no_mysterious_stranger"; the bible has to echo that key in
+        // oracle_usage, and the ban-list must not reject the bible for it (a forge failed after 15 minutes on this).
+        var bible = Sample.Named();
+        var options = Sample.Options();
+        var before = BibleValidator.Validate(bible, Sample.StatBlocks, Sample.LocationKinds, options);
+        bible.OracleUsage.Add(new() { Element = "Elara the lighthouse keeper", Refs = bible.OracleUsage[0].Refs.ToList(), Note = "an engine key, echoed" });
+        var after = BibleValidator.Validate(bible, Sample.StatBlocks, Sample.LocationKinds, options);
+        Assert.Equal(before.Has("BANNED_TOKEN"), after.Has("BANNED_TOKEN"));
+        bible.OracleUsage[^1].Note = "Elara the lighthouse keeper watches from the Whispering Woods.";
+        Assert.True(BibleValidator.Validate(bible, Sample.StatBlocks, Sample.LocationKinds, options).Has("BANNED_TOKEN"));
+    }
+
+    [Fact]
     public void Draft_with_a_typed_name_is_rejected()
     {
         var draft = Sample.Draft();

@@ -266,7 +266,10 @@ public sealed partial class LevelBuilder
             mat.SetShaderParameter("normal_s", snow.Normal);
             mat.SetShaderParameter("orm_s", snow.Orm);
             mat.SetShaderParameter("scale_s", 1f / 5f);
-            mat.SetShaderParameter("snow_tint", new Color(0.8f, 0.83f, 0.88f));
+            mat.SetShaderParameter("snow_tint", new Color(0.74f, 0.76f, 0.8f));
+            _treadMap = BuildTreadMap();
+            mat.SetShaderParameter("tread_map", _treadMap);
+            mat.SetShaderParameter("tread_on", 1f);
             // trodden ground (paths, roads, yards) carries thinner, greyer, packed snow
             var cover = new float[4];
             for (int k = 0; k < 4; k++)
@@ -323,12 +326,37 @@ public sealed partial class LevelBuilder
 
     // ------------------------------------------------------------------ cosmetic scatter (MultiMesh)
 
+    private List<(Vector2 P, float R)>? _waysIn;
+
+    /// <summary>True within a few metres of an exit or a party spawn, and beside the path cells leading from them.</summary>
+    private bool NearWayIn(float x, float z)
+    {
+        if (_waysIn == null)
+        {
+            _waysIn = new List<(Vector2, float)>();
+            foreach (var e in _map.Exits) foreach (var c in e.Cells) _waysIn.Add((new Vector2((c.X + 0.5f) * S, (c.Y + 0.5f) * S), 5.5f * S));
+            foreach (var sp in _map.Spawns) if (sp.Tag == "party") _waysIn.Add((new Vector2((sp.Pos.X + 0.5f) * S, (sp.Pos.Y + 0.5f) * S), 4.5f * S));
+            // every walkable cell on the outer ring of the map is a corridor through the border: keep its sides open too
+            for (int y = 0; y < H; y++)
+                for (int x2 = 0; x2 < W; x2++)
+                {
+                    if (K(x2, y) != TileKind.Floor) continue;
+                    int edge = Math.Min(Math.Min(x2, W - 1 - x2), Math.Min(y, H - 1 - y));
+                    if (edge <= 4) _waysIn.Add((new Vector2((x2 + 0.5f) * S, (y + 0.5f) * S), 1.9f * S));
+                }
+        }
+        var p = new Vector2(x, z);
+        foreach (var (c, r) in _waysIn) if (c.DistanceSquaredTo(p) < r * r) return true;
+        return false;
+    }
+
     private sealed class ScatterBatch
     {
         public Mesh Mesh = null!;
         public readonly List<Transform3D> Xf = new();
         public bool Shadow;
         public float MinY;
+        public float Height;
     }
 
     private static readonly Dictionary<string, (Mesh Mesh, Aabb Box)> ScatterMeshCache = new();
@@ -395,7 +423,7 @@ public sealed partial class LevelBuilder
             foreach (var sc in art.Scenes)
             {
                 var m = ScatterMesh(sc, art.Foliage, art.Tint);
-                batches.Add(m == null ? null : new ScatterBatch { Mesh = m.Value.Mesh, Shadow = art.Shadow, MinY = m.Value.Box.Position.Y });
+                batches.Add(m == null ? null : new ScatterBatch { Mesh = m.Value.Mesh, Shadow = art.Shadow, MinY = m.Value.Box.Position.Y, Height = m.Value.Box.Size.Y });
             }
             float sp = 1f / Mathf.Sqrt(density);
             uint salt = (uint)(artIndex * 7717);
@@ -438,6 +466,7 @@ public sealed partial class LevelBuilder
                     if (b == null) continue;
                     float sc = Mathf.Lerp(art.ScaleRange[0], art.ScaleRange[1], R(gx, gz, salt + 4));
                     if (!marginLike) sc *= Mathf.Lerp(0.75f, 1.1f, Mathf.Clamp((patch - art.Patchy * 0.62f) * 4f, 0f, 1f));
+                    if (b.Height * sc > 2.5f && NearWayIn(px, pz)) continue;   // no trunks or crowns crowding an exit or the party's first step
                     var basis = new Basis(Vector3.Up, R(gx, gz, salt + 5) * Mathf.Tau).Scaled(Vector3.One * sc);
                     b.Xf.Add(new Transform3D(basis, new Vector3(px, gy - 0.03f, pz)));
                 }

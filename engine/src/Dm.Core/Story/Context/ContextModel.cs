@@ -51,7 +51,7 @@ public sealed class ContextBudgets
     public int MaxFullCards { get; set; } = 8;
     /// <summary>npc_reply only: facts the speaker knows about other things.</summary>
     public int NpcKnowledge { get; set; } = 800;
-    public int SceneStory { get; set; } = 700;
+    public int SceneStory { get; set; } = 900;
     public int RecentExchanges { get; set; } = 1500;
     public int MaxRecentExchanges { get; set; } = 12;
     public int SceneSummary { get; set; } = 300;

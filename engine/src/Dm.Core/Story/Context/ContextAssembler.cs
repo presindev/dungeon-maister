@@ -355,6 +355,9 @@ public static class ContextAssembler
         }
         if (viewer != Viewer.Dm || !contract.DueAndThreads) return sb.ToString().TrimEnd();
 
+        // What the party has promised, or been promised, is never out of mind: a player may ask about it at any time.
+        foreach (var p in s.Trackers.OpenPromises().Where(p => !p.IsDue(s.Scene.WorldMinutes) && (Ids.Is(p.By, Ids.Pc) || Ids.Is(p.To, Ids.Pc) || p.By == Ids.Party || p.To == Ids.Party)).TakeLast(6))
+            sb.Append("open promise — ").Append(cards.Name(p.By)).Append(" to ").Append(cards.Name(p.To)).Append(": ").Append(p.Terms).Append(" [").Append(p.Id).Append("]\n");
         foreach (var p in s.Trackers.DuePromises(s.Scene.WorldMinutes))
             sb.Append("DUE: promise ").Append(p.Id).Append(" — ").Append(cards.Name(p.By)).Append(" to ").Append(cards.Name(p.To)).Append(": ").Append(p.Terms).Append(" [").Append(p.Id).Append("]\n");
         foreach (var c in s.Trackers.Clocks)

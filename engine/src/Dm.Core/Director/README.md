@@ -137,6 +137,13 @@ by a keyword intent guess, the rulings ledger, the last `dm_notes`, and the play
   (milliseconds until the dice or the stakes; -1 when nothing was rolled) and `TurnResult.Stages`
   (`StageTiming` per model call: stage, model, start, duration, first text, tokens) are for HUD timing and logs.
 - `GameSession.PreviewPrompt(text)` returns the changing part of the prompt the DM would get now (diagnostics).
+- New DM beats arrive through `PendingDmBeatsAsync` like any other: `defeat` (after a lost fight the protagonist
+  survived; the party is at 1 hit point and hours have passed) and `after_rest` (after a long rest; switch off with
+  `SessionOptions.DmAfterRest`). After `Rest(RestKind.Long)` check `HasPendingBeats`.
+- `creature.sighted` events now also carry `reason: "came_along"` (an NPC travelled with the party: `travel_to` with
+  `target_ids`) or `"arrived"` (`move_creature` on someone who was elsewhere). `creature.left` may carry
+  `reason: "left_the_fallen"`. A talk turn emits `time.advanced` of one minute.
+- `DmPolicy.Defeat` (`DefeatPolicy`, `DefeatCost`) exposes the policy pack's defeat rule.
 - `DM_LLM_TRACE=<dir>` writes every Claude CLI call (system, stdin, schema, timed stream) for latency work.
 
 In combat the same loop runs with the `combat_turn` contract: free text becomes one improvised action with a cost
@@ -170,6 +177,18 @@ Names: the model never invents a proper noun. It writes `{new:x}` and the engine
 culture and substitutes it before validation.
 
 ## Measured in live play
+
+**Current numbers (2026-12-29, the split turn protocol; full tables in `docs/research/dm-latency.md`):**
+
+| Kind of turn | Complete | First text | To the dice or the stakes |
+|---|---|---|---|
+| Plain talk (path `talk`) | 4.5–5.6 s median over three long sessions | 2.7–3.6 s | — |
+| Attempt recognised by the router (`leadin\|ruling`) | 6.1–11.0 s median | 1.2–1.6 s | about the ruling call: 8–12 s |
+| Attempt found by the lean call (`leadin+ruling`) | 13.2–19.0 s median | 1.7–2.0 s | 14–23 s; 21–30 s when the ruling needs a repair |
+| Go-ahead on stakes with the telling pregenerated | 3.5–5.3 s | — | at once |
+| Scene opening / DM beat | 5–12 s | 1.5–7 s | — |
+
+The table below is the first measurement, with the single-call protocol, kept for comparison.
 
 Measured on 2026-12-28 with `dm script` on the wow-001 adventure (scripts in `evals/session/`, transcripts in
 `docs/showcase/session-*.md`), Claude Sonnet through the logged-in `claude` CLI at low effort, about 90 calls in all.
@@ -224,21 +243,27 @@ Clock portents from the director's note (the ramps being taken up plank by plank
 
 ### Known weaknesses
 
-- **Latency.** 12–25 s for a full turn and about 9 s to first text is slow for conversation. Options not yet tried:
-  a shorter stable prefix (the policy pack is most of it), asking for fewer outcome branches, and routing plain talk
-  with one NPC to a faster model. The `npc_minor` fast path and the `dm_fast` combat flavour line exist in code but no test or live turn has
-  exercised them yet (the tests switch them off; no live turn qualified).
+- **Latency of rulings.** Talk is conversational now, but a check still reaches the dice in 8–12 s at best and
+  17–30 s when the attempt is not recognised by the keyword router or the ruling needs a repair; the target was 12 s.
+  The time is the model's hidden reasoning on the ruling (it cannot be switched off on Sonnet 5.6). Answers to a DM
+  question and scene openings still use the single full call (first text 4–10 s).
+- **Fast paths barely exercised.** The `npc_minor` path needs a conversation with a named minor NPC who is not a bible
+  character; the `dm_fast` combat flavour line needs a fight longer than two actions. See `dm-latency.md` section 6
+  for what was and was not exercised live.
 - **Name detection is a heuristic.** An invented name that is also an ordinary word ("Rose", "Miller") would now pass.
   Names for animals and nicknames are refused, which costs a repair.
-- **Short live sessions only.** The longest live session was eight turns in two locations. Scene summaries, companion
-  joining, level-up, long rests, clocks filling, endings and checkpoint restore are covered by scripted tests or not at
-  all in live play; long-play coherence is unmeasured.
+- **Long play** was measured with simulated players (`dm simulate`, `dm audit`; `docs/research/dm-latency.md`
+  section 5): three 42–44 turn sessions. Context size stays flat and save/reload reproduces the prompt exactly, but a
+  model judge still scores coherence 3/5 and variety 2/5: threads opened as colour are dropped, motifs and voice tics
+  repeat, narrative items found in an earlier scene can be "found" again, and no session reached an ending.
 - **Combat prose is plain.** Routine blows come from templates, and spell attacks read the same as weapon attacks.
 - **Stakes sometimes name the mechanics** ("It's a medium Athletics check") although the client already shows the
   check label. The charter was tightened after the last run; not re-measured.
-- **Defeat is lenient.** If the party loses and the protagonist is not dead, they come round at 1 hit point and the
-  victors stand down; the DM narrates the cost but no rule enforces one.
+- **Defeat** follows the policy pack (`defeat`, research-provisional): victors with a use for the living spare the
+  fallen and the DM must exact one or two real costs (`DEFEAT_NO_COST` otherwise; the engine takes a clock tick or half
+  the purse if the model is away); beasts and the mindless leave the fallen to their death saving throws. Covered by
+  `DefeatTests`; no live session has lost a fight yet.
 - **Narrative items are story facts**, not rules inventory: a brass tally the DM hands over has no weight or
   mechanical use until an effect refers to it.
-- **Hero from free text** (`--hero`) maps to species, class and background by keywords and one `dm_fast` call; it was
-  tested offline with fixed ids only.
+- **Hero from free text** (`--hero`) worked live three times (halfling rogue, human fighter from one sentence each);
+  the background guess is rough ("audited customs ledgers" became `criminal`).

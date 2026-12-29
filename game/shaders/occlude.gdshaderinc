@@ -1,11 +1,11 @@
 // Shared by everything tall that can stand between the camera and the party (tree crowns, trunks, margin
-// forest): fragments inside a cone from the camera to the focus dissolve with a screen-door dither, so the
-// party is never hidden. LevelView feeds the three uniforms every frame (LevelBuilder.OccludeMaterials).
+// forest): fragments inside a cone from the camera to the focus are cut away, so the party is never hidden.
+// The cut is a clean circle on screen; only a rim a few pixels wide is dithered to soften the edge.
+// LevelView feeds the uniforms every frame (LevelBuilder.OccludeMaterials).
 uniform vec3 occ_cam = vec3(0.0, 50.0, 0.0);
 uniform vec3 occ_focus = vec3(0.0);
-uniform float occ_on = 0.0;        // 0 = never fade
-uniform float occ_radius = 0.17;   // cone slope: clear radius per metre from the camera
-uniform float occ_clear = 6.5;     // metres round the focus where anything overhead opens up
+uniform float occ_on = 0.0;        // 0 = never cut
+uniform float occ_radius = 0.2;    // cone slope: clear radius per metre from the camera
 
 float occ_fade(vec3 wp) {
 	if (occ_on < 0.001) return 0.0;
@@ -14,17 +14,15 @@ float occ_fade(vec3 wp) {
 	float len = length(ab);
 	vec3 dir = ab / max(len, 0.001);
 	float t = dot(wp - occ_cam, dir);
-	if (t <= 0.5) return 0.0;
+	if (t <= 0.5 || t > len + 4.0) return 0.0;
 	float d = length(wp - occ_cam - dir * t);
-	float r = occ_radius * t + 0.3;
-	float k = 1.0 - smoothstep(r * 0.62, r, d);
-	// only what is in front of the party, and only what rises above it
-	k *= clamp((len - 0.6 - t) / 1.6, 0.0, 1.0);
-	k *= smoothstep(occ_focus.y + 0.5, occ_focus.y + 1.5, wp.y);
-	// a crown right over the party opens up as a whole, so the people standing with it show too
-	float over = 1.0 - smoothstep(occ_clear * 0.6, occ_clear, length(wp.xz - occ_focus.xz));
-	over *= smoothstep(occ_focus.y + 1.9, occ_focus.y + 3.2, wp.y) * step(t, len);
-	return max(k, over) * occ_on;
+	float r = occ_radius * t;
+	float k = 1.0 - smoothstep(r * 0.965, r, d);
+	// only what rises above the party: the ground, grass and people's feet stay
+	k *= step(occ_focus.y + 1.7, wp.y);
+	// behind the party plane the cut closes quickly, so the tree the party stands against keeps its trunk
+	k *= 1.0 - smoothstep(len + 0.5, len + 4.0, t) * step(wp.y, occ_focus.y + 3.0);
+	return k * occ_on;
 }
 
 float occ_dither(vec2 frag) {

@@ -34,7 +34,7 @@ public static class Program
                     dm simulate <campaign> --persona P [--scenario S] [--turns N] [--reload-at T] [--out FILE.md] [--stats FILE.json] [--db FILE]
                               a model plays a persona against the real DM (personas: evals/sim/personas.json)
                     dm audit  <campaign> [--judge] [--out FILE.md] [--db FILE]   coherence audit of a played campaign
-                    dm forge  [--seed S] [--premise TEXT] [--lang en|es] [--out FILE]   generate an adventure bible only
+                    dm forge  [--seed S] [--premise TEXT] [--lang en|es] [--out FILE] [--replay DRAFT.json]   generate an adventure bible only
                     Saves live in var/campaigns.sqlite unless --db is given. The DM model is configured in dm/models.json.
                     """);
                 return 0;
@@ -87,7 +87,17 @@ public static class Program
     private static async Task<int> Forge(string root, string[] args)
     {
         var packs = LoadForgePacks(root);
-        var router = ModelRouter.CreateDefault(ModelRoutingConfig.Load(Path.Combine(root, "dm", "models.json")));
+        // DM_MODELS points at another routing file, as everywhere else. --replay FILE validates and names a draft
+        // that was already written (for instance one kept by DM_LLM_TRACE) without calling a model.
+        string routing = Environment.GetEnvironmentVariable("DM_MODELS") is { Length: > 0 } m ? m : Path.Combine(root, "dm", "models.json");
+        IChatModel router = ModelRouter.CreateDefault(ModelRoutingConfig.Load(routing));
+        if (Arg(args, "--replay", "") is { Length: > 0 } replay)
+        {
+            var scripted = new ScriptedModel { ValidateSchema = false };
+            string draft = File.ReadAllText(replay);
+            for (int i = 0; i < 3; i++) scripted.Enqueue(draft);
+            router = scripted;
+        }
         var forge = new AdventureForge(router, packs);
         var req = new ForgeRequest
         {

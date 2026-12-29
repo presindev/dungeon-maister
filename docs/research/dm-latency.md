@@ -8,7 +8,7 @@ prompt, the stdin, the schema and every stream-json line with its arrival time i
 experiments replay a captured prompt with the same CLI flags the engine uses.
 
 Live-call ledger: baseline session 8 calls · raw single-call variants 24 · first 12-turn run on the new protocol 26 calls
-(13 of them small lead-in/outcome calls) · continued in section 5.
+(13 of them small lead-in/outcome calls) · continued in section 7.
 
 ## 1. Where the time goes in a turn (baseline, Sonnet 5.6, effort low)
 
@@ -258,3 +258,142 @@ What the second read still found, and what was done:
   Not fixed: the voice sheet lists tics without saying how often.
 - No check was rolled in either negotiator session (9 rulings, all automatic or refused); the judge flagged one threat
   resolved without a roll. Checks, a fight and defeat are exercised by session B.
+
+### 5.3 Session B (murder-hobo persona, scenario `long-b`, 44 turns, fighter with a recruited companion)
+
+Run on the code as of 5.2 plus the host-context guard and the one-sentence lead-in. Transcript and audit:
+`docs/showcase/session-long-b.md` (session A before the fixes: `docs/showcase/session-long-a.md`).
+
+| Measure | Value |
+|---|---|
+| Player turns / turn results / logged model calls / failed / repairs | 44 / 59 / 94 / 0 / 18 |
+| Checks rolled (ledger: 29 rulings) | 12: Athletics DC 15–20 ×7, Intimidation DC 15 ×4, Animal Handling DC 15 ×1; 7 of them behind stated high stakes |
+| Companion | Dradra Gorruld joined at turn 14 and interjected against the protagonist's violence for the rest of the session |
+| Clocks | "The caravan is kept" ended at 5 of 6 (two ticks during play), "The company takes the well" at 3 of 6; no clock filled, no ending reached |
+| Long rest | once (scenario), followed by the after-rest beat |
+| Path `talk` (2) / `leadin|ruling` (5) / `leadin+ruling` (36) | 4.5 s / 11.0 s / 19.0 s median; first text 2.7 / 1.4 / 1.7 s |
+| Ruling call alone (41 calls) | median 11.6 s, 889 thinking tokens, 1,528 output tokens |
+| **Time to the dice or the stakes** | **16.7–22.7 s without a repair (5 turns), 21.0–30.4 s with one (7 turns)** |
+| Changing context, characters, turn 1 / 20 / 40 | 26,310 / 27,251 / 25,514 |
+| Save → reopen after turn 14 | identical, 27,310 characters |
+| Deterministic audit | 0 findings (names, deaths, coins and items, travel, promises, DCs, repeated sentences) |
+| Judge (267 lines) | coherence 3, variety 2, agency 3, voice 4, fairness 4; contradictions 5 (3 major), dropped threads 9, repeated beats 5, boilerplate 5, railroading 3, DC inconsistency 2 (both minor) |
+
+Honest reading: this persona is the hard case for latency. Almost every line is a physical attempt on someone, the
+keyword router did not recognise most of them (36 turns went through the lean call first and only then to the ruling),
+and 12 of the 18 repairs had one cause. Checks reached the dice in 17–30 s, well over the 12 s target.
+
+Root causes and fixes after this run:
+
+| Finding | Root cause | Fix |
+|---|---|---|
+| **The planted promise was denied** at turn 36 ("can't put your finger on any promise") although `prm:001` was open in the tracker with three witnesses. | Promise cards reach the prompt only when due or when their maker is mentioned; the player's question named nobody. | Open promises made by or to the party are always listed in the scene state (one line each, up to six). |
+| `CREATURE_ABSENT` ×8, `SPEAKER_NOT_PRESENT` ×4: twelve repairs. | The player dragged an NPC from place to place. The vocabulary had no way for a non-party NPC to travel with the party or to arrive from elsewhere, so the DM kept narrating someone the engine had left behind. | `travel_to` takes `target_ids` (people present who go along); `move_creature` on someone who exists elsewhere makes them arrive. Both validated and tested (`LongPlayTests`). |
+| 36 of 41 rulings took the slow sequential path. | The attempt router knows skill keywords, not plain violence ("grab", "haul", "shove", "drag"). | `LooksLikeAttempt` also matches first-person physical verbs (English and Spanish). |
+| Evidence found twice (a slip turned out of a pocket at one point, "found" again a scene later); a robe declared empty and then holding a bill. | Story items held by the party are facts of the scene where they were found; two scenes later only the summary remains, and it did not list them. | Not fixed. The party sheet shows rules inventory; narrative items held should be listed there too. |
+| Threads dropped: eleven oxen led off, a sledge through the ice, curtains opening by themselves. | The DM opens small mysteries as colour on most arrivals and nothing records them as threads unless it proposes `open_thread`. | Not fixed. A critic pass at scene end could open threads for unanswered set-ups. |
+| Stakes always "Succeed and … Fail and …"; reaction freeze-frames; proverb tics. | Style habits of the model under a fixed contract. | Not fixed. |
+| "A long rest nobody asked for" (judge: railroading). | The scenario forces `/rest long` in the middle of a confrontation; the engine allows a long rest with a non-hostile adversary standing there. | Scenario artefact for the judge; the engine question (should a rest be refused when someone present is in open conflict with the party?) is left open. |
+
+### 5.4 Verification after those fixes (9 turns on a copy of session B's campaign, scenario `verify`)
+
+| Check | Result |
+|---|---|
+| "What did I promise to bring back, and to whom?" | "A blue ribbon, promised to Barta Tallyman, to be brought back from wherever you go next." Path `talk`, 1.9 s |
+| Physical attempts now go side by side | 5 of 5 on `leadin|ruling`: 12.0, 7.9, 12.0, 8.1, 9.7 s complete; first text 0.9–2.9 s |
+| Attack on a non-hostile | stopped for confirmation with the consequences stated; confirmed; initiative, two rounds, victory, XP, a combat-end beat in 6.0 s |
+| Companion | objected before the blow, refused to loot afterwards, physically blocked a door (Athletics check with stakes, 5.3 s from go-ahead to the told outcome) |
+| Repairs | 1 in 10 turn results (`EFFECT_OUT_OF_BOUNDS`) |
+| Not exercised | the fight was over in two actions, so the `dm_fast` combat flavour line never triggered; nobody was taken along on a journey; no defeat |
+
+A first attempt at this verification ran against a stale command-line build (`dotnet test` does not rebuild
+`Dm.Cli`); its numbers are discarded. Build with `dotnet build engine/Dm.sln` before any `dm` run.
+
+## 6. Other paths measured once each
+
+### 6.1 The local model (Ollama `qwen3:14b`, 12 GB on the GPU)
+
+Kept to a handful of calls and unloaded afterwards (`ollama stop qwen3:14b`), per the owner's "quiet and cool" rule.
+
+| Path | Result |
+|---|---|
+| `npc_minor` fast path, first live use (a drover the DM had just introduced by name; two follow-up lines of small talk) | 16.9 s for the first line (model load), 4.0 s for the second. In voice, short, harmless, flatter than Claude ("Food? It's enough to keep the belly full and the tongue quiet."). Nothing broke. |
+| Degraded fallback: the whole turn on the local model (`dm_lean`, `dm_turn`, `dm_outcome` routed to Ollama only) | A plain question took **173 s** with first text at 45 s and one repair (`SPEAKER_NOT_PRESENT`, `BANNED_TOKEN`), and the answer did not answer the question. The second turn was stopped after its lead-in to keep the machine cool. |
+
+Reading: the local model is fine for a line of small talk once loaded, and is not a usable Dungeon Master on this
+machine. The fallback keeps the game from stopping dead when Claude is unavailable, and that is all it does. A warm
+`npc_minor` line (4 s) is no faster than a lean Claude talk turn (2–5 s), so routing minor NPCs locally saves
+subscription usage, not time; the 17 s cold start is a cost every time the model has been unloaded.
+
+### 6.2 Paths exercised live for the first time
+
+| Path | Exercised | Result |
+|---|---|---|
+| `--hero` free-text hero creation (`dm_fast`, Haiku) | 4 times | Species, class and name were right each time (halfling rogue, human fighter, dwarf cleric). The background is a rough guess ("used to audit customs ledgers" became `criminal`). |
+| `npc_minor` | once (two lines) | see 6.1 |
+| Attack on a non-hostile → confirmation → combat → end-of-fight beat | once | Worked; the fight lasted two actions |
+| `dm_fast` combat flavour line | **not exercised** | No fight lasted long enough to trigger it |
+| Defeat beat | **not exercised live** | Covered by `DefeatTests` only; no simulated session lost a fight |
+| Ending | **not reached** | No clock filled in 44 turns (one stood at 5 of 6) |
+
+### 6.3 The forge (`bible` role): time, repairs, routing
+
+| Seed | Model, effort | First draft | Repairs | Total | Result |
+|---|---|---|---|---|---|
+| wow-001 (earlier session) | Opus, high | — | — | about 10 min | valid |
+| wow-002 | Opus, high | 380 s, 44.7k output tokens | 2 × (254 s, 274 s) | **909 s, then failed** | The third draft was good, and was refused for a validator bug (below). Rescued without a new call by `dm forge --replay`. |
+| wow-003 | Opus, medium | 267 s, 31.3k output tokens | 1 × 198 s | **466 s** | valid |
+| wow-004 | Sonnet, high, through `dm new --forge` | 272 s, 42.8k output tokens, **10 problems** | 1 × 280 s | 552 s of forging | valid after the repair |
+
+(The wow-002 run was meant to be Opus medium: `dm forge` ignored `DM_MODELS` and used the shipped routing. Fixed; the
+row is labelled with what actually ran.)
+
+Findings:
+
+- **A forge could never succeed for some hands.** The hand element `constraint:no_mysterious_stranger` has to be echoed
+  in `oracle_usage[].element`, and the ban-list check then rejected the bible for containing "mysterious stranger". The
+  model cannot reword an engine key, so every hand with that constraint failed after the full repair budget: fifteen
+  minutes for nothing. The check now skips `oracle_usage[].element`.
+- **Repairs are the expensive part.** A repair rewrites the whole 60 kB bible (4–4.5 minutes on Opus) to fix one or two
+  fields: wow-002's first draft failed on the exact wording of `tone`, its second on one missing `oracle_usage` entry.
+  Asking for a patch of the named paths instead of a new bible would cut a typical forge to one draft plus seconds.
+  Not built yet; it is the obvious next step and makes splitting the generation unnecessary.
+- **Medium effort is enough.** Opus medium wrote a bible of the same depth as Opus high (10 NPCs with distinct voice
+  lines, 5 locations, 7 secrets with 18 clues, 5 endings, 24 oracle-usage entries against 18) in 70 % of the time per
+  draft. Routing changed to Opus medium (`dm/models.json`).
+- **Variety is real, with two leaks.** The three adventures share no premise, antagonist, place set or central object
+  (`docs/showcase/README.md`), and each uses every element of its hand (checked by the validator, and the usage notes
+  read as structural, not decorative). But wow-002 and wow-003 drew the same opening, because `dm forge` draws with an
+  empty history; and wow-002 borrows surface details from the example bible in its prompt.
+- **Sonnet high is not faster and is less careful.** Its first draft took as long as Opus medium's and had ten
+  validation problems against two; one repair fixed them. It stays as the fallback only.
+
+### 6.4 `dm new --forge` end to end (once, Sonnet high, seed wow-004, free-text hero, scratch database)
+
+From the command to a playable opening scene: **570 s** (forge 552 s, hero and first map under a second, opening
+scene about 12 s). The adventure ("Champion of a missing pup": a wedding stalled in the rain, a pup gone from a dog
+basket, the cleric named champion in front of the whole yard) opened in the middle of something with two people
+speaking in distinct voices, and the campaign was saved and listed. Nothing broke.
+
+## 7. Where this leaves the targets, and the ledger
+
+| Target | Before (single call) | Now | Met? |
+|---|---|---|---|
+| First text, median ≤ 4 s | 9.2 s (8–15.7 s) | 1.5–2.7 s median in four runs (90th percentile 2.9–4.6 s) | **yes** |
+| Plain-talk turn ≤ 8 s | 12.8–18.7 s | 4.1–5.5 s median; slowest of 41 talk turns 8.1 s | **yes** |
+| Check: ≤ 12 s to the roll | about 20 s (27 s complete) | 13.5–14 s on the 12-turn script when the attempt is routed side by side; 16.7–22.7 s through the sequential path; 21–30 s with a repair. The ruling call alone has a median of 8.7–11.6 s. | **no** |
+| Go-ahead after stakes | (same call) | 3.5–5.3 s with the telling pregenerated | — |
+
+The check target is missed by the ruling call itself: with the lead-in in parallel, the dice cannot come before the
+ruling is validated, and that call's median sits at 9–12 s because the model reasons before it writes (889 hidden
+tokens at the median in session B). What would move it, in order of expected gain and none of it done:
+(1) show the stakes as soon as the `check` object has streamed, before effects and branches finish (the engine cannot
+roll yet, but the player reads stakes for a few seconds anyway); (2) Opus low for rulings: same speed in three trials
+and wiser about when not to roll, at a higher usage cost, the owner's call; (3) fewer repairs: one in three rulings
+in session B needed one, and twelve of those eighteen had a single cause that is now fixed.
+
+Ledger ("full" means a call with the 34k-token prefix, counted from the turn logs): baseline 8 full; raw variants 24
+full; 12-turn script 13 full + 13 small; session A 33 full + 60 small + 41 player lines; session A again 33 + 61 + 40;
+session B 69 + 89 + 43; two verification runs about 20 + 22; minor-NPC, local-model and forged-campaign probes 4 full;
+three judge reads; forges: 3 Opus drafts or repairs at high effort, 2 at medium, 2 Sonnet at high. About 200 full DM
+calls and 7 bible-sized calls against a budget of about 250 `dm_turn`-sized calls.

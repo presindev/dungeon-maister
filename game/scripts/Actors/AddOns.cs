@@ -177,6 +177,49 @@ public static class AddOns
                 rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.15f, halfWidthBottom: 0.2f, yTop: 1.3f, yBottom: 0.58f, hemZ: 0.2f, lift: 0.004f, wrap: 0.5f),
                     CharMaterials.Flat(new Color("d8d2c0").Lerp(look.Cloth, 0.25f), 0.92f, 0f, 0.4f), "Apron");
                 break;
+            case "cloak":
+            {
+                // A heavy winter cloak: a long back sheet wrapping well round the sides, and a short front fall over the chest.
+                var wool = CharMaterials.Flat(look.Cloth2.Lerp(look.Cloth, 0.15f), 0.95f, 0f, 0.25f);
+                bool overRobe = look.HasAddOn("robe");
+                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: false, halfWidthTop: 0.215f, halfWidthBottom: 0.34f, yTop: 1.54f, yBottom: 0.3f, hemZ: overRobe ? 0.34f : 0.31f, lift: 0.03f, wrap: 0.95f), wool, "Cloak");
+                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.2f, halfWidthBottom: 0.25f, yTop: 1.5f, yBottom: 1.08f, hemZ: overRobe ? 0.27f : 0.235f, lift: 0.02f, wrap: 0.9f), wool, "CloakFront");
+                break;
+            }
+            case "fur_collar":
+            {
+                var fur = CharMaterials.Flat(Archetypes.FurTone(look), 0.98f, 0f, 1f);
+                var chest = Attach(sk, "spine_03", "FurCollar");
+                Prim(chest, new TorusMesh { InnerRadius = 0.07f, OuterRadius = 0.2f, Rings = 18, RingSegments = 8 }, fur, new Vector3(0, 0.165f, 0.005f), new Vector3(0, 1f, 0.12f), new Vector3(1.0f, 0.62f, 0.82f), "Collar");
+                break;
+            }
+            case "scarf":
+            {
+                var knit = CharMaterials.Flat(new Color[] { new("7a2a22"), new("2f4a5a"), new("6a5a2a"), new("3f5a3a"), new("5a3a5a") }[(int)(look.StableHash() % 5)], 0.95f, 0f, 0.8f);
+                var chest = Attach(sk, "spine_03", "Scarf");
+                Prim(chest, new TorusMesh { InnerRadius = 0.06f, OuterRadius = 0.135f, Rings = 16, RingSegments = 8 }, knit, new Vector3(0, 0.185f, 0.01f), new Vector3(0, 1f, 0.15f), new Vector3(1.0f, 0.75f, 0.9f), "Wrap");
+                Prim(chest, new BoxMesh { Size = new Vector3(0.06f, 0.2f, 0.02f) }, knit, new Vector3(0.055f, 0.07f, 0.243f), new Vector3(0.06f, 1f, 0.04f), Vector3.One, "Tail");
+                break;
+            }
+            case "fur_cap":
+            {
+                var fur = CharMaterials.Flat(Archetypes.FurTone(look).Darkened(0.1f), 0.98f, 0f, 1f);
+                var h = head();
+                Prim(h, new SphereMesh { Radius = 0.5f, Height = 0.5f, IsHemisphere = true, RadialSegments = 16, Rings = 6 }, fur, new Vector3(0, 0.135f, -0.012f), new Vector3(0, 1f, -0.1f), new Vector3(0.262f, 0.25f, 0.28f), "Cap");
+                Prim(h, new TorusMesh { InnerRadius = 0.105f, OuterRadius = 0.15f, Rings = 18, RingSegments = 8 }, fur, new Vector3(0, 0.14f, -0.012f), new Vector3(0, 1f, -0.1f), new Vector3(1f, 1.1f, 1.06f), "CapBrim");
+                break;
+            }
+            case "mittens":
+            {
+                var knit = CharMaterials.Flat(look.Leather.Lerp(look.Cloth2, 0.4f), 0.95f, 0f, 0.7f);
+                foreach (var hb in new[] { "hand_l", "hand_r" })
+                {
+                    if (sk.FindBone(hb) < 0) continue;
+                    var att = Attach(sk, hb, "Mitten_" + hb);
+                    Prim(att, new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 10, Rings = 5 }, knit, new Vector3(0, 0.06f, 0), Vector3.Up, new Vector3(0.1f, 0.17f, 0.085f), "Mitten");
+                }
+                break;
+            }
             case "cape":
                 rig.AddSkinned(SkinnedCloth.Sheet(sk, front: false, halfWidthTop: 0.19f, halfWidthBottom: 0.3f, yTop: 1.53f, yBottom: 0.42f, hemZ: 0.3f, lift: 0.022f, wrap: 0.6f), cloth, "Cape");
                 break;

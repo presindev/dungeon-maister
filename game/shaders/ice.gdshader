@@ -68,9 +68,9 @@ void fragment() {
 	float snow = clamp(smoothstep(0.15, 0.6, bank + (n1 - 0.5) * 0.4) + streak * snow_drift * (1.0 - deep * 0.5), 0.0, 1.0);
 	col = mix(col, snow_color * (0.92 + 0.1 * n3), snow);
 	ALBEDO = col;
-	ROUGHNESS = mix(mix(0.22, 0.1, deep) + cloudy * 0.25 + line * 0.3, 0.85, snow);
+	ROUGHNESS = mix(mix(0.5, 0.38, deep) + cloudy * 0.25 + line * 0.3, 0.85, snow);   // wind-scoured, not a mirror: a low sun must not blow out the canal
 	METALLIC = 0.0;
-	SPECULAR = mix(0.75, 0.3, snow);
+	SPECULAR = mix(0.4, 0.3, snow);
 	// light scattered inside the ice: a cold glow from below, strongest in clear ice
 	BACKLIGHT = vec3(0.08, 0.2, 0.26) * (1.0 - snow);
 	SSS_STRENGTH = 0.0;

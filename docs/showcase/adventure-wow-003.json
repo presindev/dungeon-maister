@@ -1,0 +1,2247 @@
+{
+  "bible_version": 1,
+  "campaign_id": "",
+  "adventure_id": "",
+  "oracle_hand_id": "",
+  "premise": {
+    "hook": "The party camped on the strangers' green outside Pennymarket, on common ground. They wake to find the boundary stones standing forty paces from where they stood at dusk, turf unbroken around them, and their camp now inside the pit-ground, where anything left at dawn bell is forfeit. The reeve has come to collect, and half the hamlet has come to stare, because the party's fighter has the face of Perkard Haystead, the luckiest hand in the quarry, buried eleven days ago.",
+    "central_question": "When two peoples have each been wronged and each been spared the blame, who gets to draw the line between them: the woman with the pen, the people who hold the posts, or the dead whose names were left out?",
+    "stakes": "In five days the river families come up to wash their dead. If Lielleva Laahtinmaa has four marks on her last sheet by then, the river will shift its bed overnight, fourteen barges will lie on mud, and some ninety people whose only lawful address is a tomb will belong nowhere. If the river families refuse to leave the pit at dawn instead, two communities that have not met in living memory will meet with hammers and boat-poles."
+  },
+  "tone": [
+    "gossipy: everything is known by someone and half of it is wrong; reputation is a currency",
+    "earnest: people mean what they say; sincerity is a strength the story respects"
+  ],
+  "theme": "luck, and who is said to deserve it",
+  "pillars": [
+    "The villain ruins people by finding them better jobs. Every post she has emptied was emptied with a kindness.",
+    "Both sides tell the truth about the worst night of their lives, and it was not the same night. Comparing the weather in two stories matters more than winning a fight.",
+    "The hive decides everything and cannot be bought. Someone has to ask for it sincerely, or steal it and live with the talk."
+  ],
+  "truths": [
+    {
+      "id": "tru:shifts",
+      "text": "The quarry has two peoples. From dawn bell to dusk bell it belongs to the The Worshipful Company of Scriveners, who cut stone. From dusk bell to dawn bell it belongs to the The Bell-Drivers of Mezesh, who load stone and tend their tombs. Half an hour is left empty at each bell so that they never meet. They trade gifts and complaints on a stone shelf at the half-carved shrine.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:hive",
+      "text": "The hive may be given or stolen but never sold. If anything is paid for it, coin or favour, then by the next dawn the bees are back with the seller and the payment is back with the buyer. Whoever holds it is hive-keeper, one of the four posts, and is said to have the luck of the place.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:posts",
+      "text": "Four posts keep the peace between the shifts: the peg reeve for the boundary stones, the bell-keeper for the hours, the landing master for the road, the ledges and the water's edge, and the hive-keeper for the homes of the living and the dead.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:one_bad_night",
+      "text": "Thirty-four years ago something terrible happened. The cutters say the river people sent up poisoned mead and five cutters died. The river people say the cutters drew up the ladder and six of theirs drowned in the lowest tomb. Each side calls the other's story an excuse.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:address",
+      "text": "A child born aboard a barge has no parish. By river law their home is where their dead lie, so the tombs are the only thing that gives the Bell-Drivers of Mezesh the right to moor, trade or marry on this river.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:lucky_death",
+      "text": "Perkard Haystead survived three rockfalls and a misfired charge, won at dice, and died eleven days ago in a fall from an ordinary ladder. The hive passed by gift, in a joking will, to Nannard Pennylock.",
+      "visibility": "public"
+    },
+    {
+      "id": "tru:map_limits",
+      "text": "A sheet drawn by Lielleva Laahtinmaa comes true at the dawn after it is marked, but only as far as its witnesses' posts reach. It cannot move people or alter the past. She must have walked the ground she draws. Burning a sheet afterwards undoes nothing. A holder who strikes out their own mark before dawn stops their part, and a new sheet with the right marks can redraw what an old one did.",
+      "visibility": "dm"
+    },
+    {
+      "id": "tru:builders",
+      "text": "Nothing here is ancient. The tombs were cut by the grandparents of today's barge families. The shrine was begun by the grandparents of both peoples, one half by day and one by night, and abandoned thirty-four years ago. Everyone has an opinion about whose half is crooked.",
+      "visibility": "public"
+    }
+  ],
+  "factions": [
+    {
+      "id": "fac:map_office",
+      "name": "The Slow Hive-Keepers",
+      "culture": "suovan",
+      "kind": "circle of appointees",
+      "one_line": "A surveyor and the three grateful people she has placed in the posts that matter.",
+      "goal": "get the fourth mark on the last sheet and draw the river away from the fleet before the washing of the dead",
+      "method": "finds each post-holder a better place elsewhere, then recommends a replacement who owes her everything",
+      "resources": [
+        "three of the four posts",
+        "the last map",
+        "thirty years of saved survey fees",
+        "letters of recommendation that always work",
+        "three hired toughs, engaged by the landing master"
+      ],
+      "attitude_to_party": "indifferent",
+      "leader_npc_id": "npc:mapmaker",
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:address",
+        "tru:lucky_death"
+      ],
+      "clock": {
+        "id": "clk:last_map",
+        "label": "The last map is marked",
+        "segments": 6,
+        "filled": 1,
+        "portents": [
+          "The boundary stones stand forty paces over, lichen whole and turf unbroken, and the strangers' green is pit-ground.",
+          "The dawn bell rings a quarter hour early. Only the old people remark on it.",
+          "The sled road is one bend shorter than yesterday, and the mooring posts at the landing stand in ankle-deep mud.",
+          "Three strangers with smoke-pots and a blanket come over the garden wall for the hive.",
+          "Barges ground at their moorings by night. In the tombs a clean sheet is pinned out with three marks and one space.",
+          "The fourth mark is made. At dawn the river lies a quarter mile east and fourteen barges lie on mud."
+        ],
+        "tick_on": [
+          "day_passes",
+          "party_fails_vs_faction",
+          "neglect"
+        ],
+        "reduce_on": [
+          "party_succeeds_vs_faction",
+          "party_exposes_faction",
+          "party_brokers_deal"
+        ],
+        "consequence_at_full": "The river moves, the tombs are mapped as quarry stone, and ninety people have no lawful home on any bank. The cutters lose their only way to ship stone, and Lielleva Laahtinmaa has everything she wanted and no use for it.",
+        "ending_id": "end:river_moved"
+      }
+    },
+    {
+      "id": "fac:fleet",
+      "name": "The Bell-Drivers of Mezesh",
+      "culture": "ysmai",
+      "kind": "fleet of barge families",
+      "one_line": "Fourteen barges and some ninety people born aboard them, who load stone by night and keep their dead in the rock.",
+      "goal": "wash their dead on the fifth night and keep the tombs that make them lawful",
+      "method": "patience, notes on the shelf, slow loading, and at last a refusal to leave when the dawn bell rings",
+      "resources": [
+        "fourteen barges and all the haulage on the river",
+        "sixty adults who know the pit in the dark",
+        "the hidden water stair",
+        "a long memory for weather"
+      ],
+      "attitude_to_party": "indifferent",
+      "leader_npc_id": "npc:fleet_speaker",
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:address",
+        "tru:lucky_death",
+        "tru:builders"
+      ],
+      "clock": {
+        "id": "clk:fleet_stays",
+        "label": "The river families stay past dawn",
+        "segments": 4,
+        "filled": 0,
+        "portents": [
+          "The shelf at the shrine is bare: no eels, no thread, only one note asking who moved the stones.",
+          "Forty blocks are left unloaded at the landing with boat-poles laid across them in a row.",
+          "At dawn bell, lamps still burn in the pit, and are put out one at a time, slowly, so that the hamlet can count them.",
+          "The bell rings and nobody leaves. Sixty people with boat-poles stand on the lower terrace as the cutters come down with hammers."
+        ],
+        "tick_on": [
+          "faction_turn",
+          "party_ignores_portent",
+          "neglect"
+        ],
+        "reduce_on": [
+          "party_brokers_deal",
+          "party_helps_faction"
+        ],
+        "consequence_at_full": "The two shifts meet for the first time in living memory, and it is a brawl on a wet ledge. Four are dead by noon, and the custom of the bells is finished.",
+        "ending_id": "end:standoff"
+      }
+    },
+    {
+      "id": "fac:cutters",
+      "name": "The Worshipful Company of Scriveners",
+      "culture": "pellish",
+      "kind": "quarry fellowship",
+      "one_line": "The day shift: thirty households who cut stone, bet on everything, and rank each other by luck.",
+      "goal": "keep the pit working and keep the luck of the place on their own side of the bell",
+      "method": "talk: whoever the hamlet calls lucky gets credit, work and forgiveness, and whoever it calls unlucky eats alone",
+      "resources": [
+        "blasting powder",
+        "the ladders and cranes",
+        "the stone-saw mill",
+        "gossip that crosses the hamlet in ten minutes"
+      ],
+      "attitude_to_party": "friendly",
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:lucky_death",
+        "tru:builders"
+      ]
+    }
+  ],
+  "npcs": [
+    {
+      "id": "npc:mapmaker",
+      "name": "Lielleva Laahtinmaa",
+      "short_name": "Lielleva",
+      "culture": "suovan",
+      "gender": "f",
+      "role": "antagonist",
+      "occupation": "licensed surveyor",
+      "one_line": "A surveyor whose sheets come true; considerate, thorough, and long since tired of the revenge she is about to finish.",
+      "faction_id": "fac:map_office",
+      "want": "finish the last map, so that the promise she made at her brother's grave is over and she can stop",
+      "method": "finds people better posts, fills the gaps with those who owe her, and asks each for one small mark as a witness",
+      "secret": "sec:tired_revenge",
+      "fear": "that the river people's ladder story is true, and that she has spent thirty-four years on half an account",
+      "appearance": "Fifty-six, long-boned, grey plait pinned out of the ink; walking boots resoled many times; a man's stonecutter's glove tucked in her belt.",
+      "voice": {
+        "register": "gentle, orderly, a little weary, like someone reading out a list",
+        "tics": [
+          "asks after your prospects before your business",
+          "describes feelings as distances"
+        ],
+        "never_says": [
+          "revenge",
+          "I enjoyed that"
+        ],
+        "sample": "You are wasted on this road. I know a house four days north that needs a steady guard. Shall I write tonight?"
+      },
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:address",
+        "tru:lucky_death",
+        "tru:map_limits",
+        "sec:true_maps",
+        "sec:placed_posts",
+        "sec:tired_revenge",
+        "sec:ledge_shift"
+      ],
+      "stat_block_ref": "noble",
+      "home_location_id": "loc:quarry",
+      "home_zone_id": "survey_hut",
+      "status": "alive",
+      "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:old_warden",
+      "name": "Nannard Pennylock",
+      "short_name": "Nannard",
+      "culture": "pellish",
+      "gender": "m",
+      "role": "patron",
+      "occupation": "retired ladder warden",
+      "one_line": "Seventy-eight, cross, unwilling hive-keeper; he wants the bees gone to someone fit and will not say why he is not.",
+      "faction_id": "fac:cutters",
+      "want": "give the hive to someone who deserves it before the washing of the dead, and have a stranger judge who that is",
+      "method": "asks outright, refuses every payment, and gets angry when anybody praises him",
+      "secret": "sec:ladder_hand",
+      "fear": "dying called lucky, with the five men who drank from his jar still called victims of someone else",
+      "appearance": "Small and bent, hands like roots, bee stings on both wrists; sits facing away from any ladder.",
+      "voice": {
+        "register": "short, grumbling, plain as gravel",
+        "tics": [
+          "counts rungs under his breath when he is thinking",
+          "corrects compliments as if they were sums"
+        ],
+        "never_says": [
+          "when I was young",
+          "you will understand one day"
+        ],
+        "sample": "I want these bees gone to somebody decent by washing night. Why is my affair. Mind the skep, it leans."
+      },
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:lucky_death",
+        "tru:builders",
+        "sec:ladder_hand",
+        "sec:two_nights"
+      ],
+      "stat_block_ref": "commoner",
+      "home_location_id": "loc:hamlet",
+      "home_zone_id": "bee_garden",
+      "status": "alive",
+      "attitude_to_party": "friendly"
+    },
+    {
+      "id": "npc:lucky",
+      "name": "Perkard Haystead",
+      "short_name": "Perkard",
+      "culture": "pellish",
+      "gender": "any",
+      "role": "victim",
+      "occupation": "quarry hand and dice player",
+      "one_line": "The luckiest hand in the quarry, eleven days buried, with the same face as the party's fighter.",
+      "faction_id": "fac:cutters",
+      "want": "in life: to have all eleven names cut in the shrine with the right two dates before anyone could object",
+      "method": "joked about everything serious and did the serious thing at dusk when nobody was looking",
+      "secret": "Survived the poisoned mead only by staying at the dice table to finish a losing streak, and never felt lucky again.",
+      "fear": "being asked in earnest how it felt to be spared",
+      "appearance": "In the carved likeness on the grave board: the fighter's own brow, nose and jaw, with a chipped tooth added by a friend.",
+      "voice": {
+        "register": "remembered only: breezy, teasing, quoted by everyone and differently each time",
+        "tics": [
+          "is quoted as betting on trivial things",
+          "is said to have thanked the dice when losing"
+        ],
+        "never_says": [
+          "I earned it",
+          "poor me"
+        ],
+        "sample": "They say I am lucky. Ask the five who were quicker to the jar how they would put it."
+      },
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "sec:two_nights"
+      ],
+      "stat_block_ref": "commoner",
+      "home_location_id": "loc:hamlet",
+      "home_zone_id": "grave_plot",
+      "status": "dead",
+      "attitude_to_party": "friendly"
+    },
+    {
+      "id": "npc:reeve",
+      "name": "Jossard Pennyby",
+      "short_name": "Jossard",
+      "culture": "pellish",
+      "gender": "m",
+      "role": "authority",
+      "occupation": "peg reeve",
+      "one_line": "The new peg reeve, seven weeks in post, enforcing a line he knows was somewhere else yesterday.",
+      "faction_id": "fac:map_office",
+      "want": "keep the first respectable post he has ever held",
+      "method": "reads the rule aloud, apologises, and carries it out exactly",
+      "secret": "He marked a sheet for Lielleva Laahtinmaa the evening before the stones moved, and has told himself it was a tidy copy of the old line.",
+      "fear": "going back to debt and being called bad luck again",
+      "appearance": "Thirty-five, scrubbed raw, a new coat with the fold lines still in it, a mallet he holds like a borrowed baby.",
+      "voice": {
+        "register": "stiff, sorry, rule-bound",
+        "tics": [
+          "quotes the forfeit rule by number",
+          "apologises to objects he confiscates"
+        ],
+        "never_says": [
+          "that is nonsense",
+          "I moved them"
+        ],
+        "sample": "Rule four, goods inside the stones at dawn bell. I am sorry about the kettle. It looks a good kettle."
+      },
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:lucky_death",
+        "sec:placed_posts"
+      ],
+      "stat_block_ref": "guard",
+      "home_location_id": "loc:hamlet",
+      "home_zone_id": "strangers_green",
+      "status": "alive",
+      "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:bell_keeper",
+      "name": "Huokia Nokisto",
+      "short_name": "Huokia",
+      "culture": "suovan",
+      "gender": "f",
+      "role": "witness",
+      "occupation": "bell-keeper",
+      "one_line": "A young bell-keeper with a sick child and a doctor paid for by the surveyor.",
+      "faction_id": "fac:map_office",
+      "want": "keep the doctor coming until her son can breathe through a night",
+      "method": "does what the note says, then lies awake adding up the minutes",
+      "secret": "She has been told to ring dawn earlier each day, stealing the river people's time, and keeps a private tally of every stolen minute.",
+      "fear": "that her son's recovery is being paid for by somebody else's child",
+      "appearance": "Twenty-six, hollow-eyed, wool stuffed in one ear, a sand-glass on a string round her neck.",
+      "voice": {
+        "register": "breathless, whispering, frank by accident",
+        "tics": [
+          "turns her sand-glass while others talk",
+          "tells you how long everything took"
+        ],
+        "never_says": [
+          "it does no harm",
+          "ask her yourself"
+        ],
+        "sample": "He slept two hours and ten minutes. I rang a quarter early. Those are different sums, aren't they? Please say they are."
+      },
+      "knows": [
+        "tru:shifts",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:lucky_death",
+        "sec:placed_posts"
+      ],
+      "stat_block_ref": "commoner",
+      "home_location_id": "loc:quarry",
+      "home_zone_id": "bell_stage",
+      "status": "alive",
+      "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:landing_master",
+      "name": "Kuuntari Kelvaalainen",
+      "short_name": "Kuuntari",
+      "culture": "suovan",
+      "gender": "m",
+      "role": "rival",
+      "occupation": "landing master",
+      "one_line": "The landing master, a failed carter who thinks he deserves the luck he has been lent.",
+      "faction_id": "fac:map_office",
+      "want": "become hive-keeper as well, so that people will call him lucky to his face",
+      "method": "overpays for loyalty, underpays for work, and hires others for anything that might sting",
+      "secret": "He engaged the three toughs to steal the hive on his own account; Lielleva Laahtinmaa asked him only to request it politely.",
+      "fear": "bees, and being laughed at for it",
+      "appearance": "Forty-four, heavy, good rings on dirty fingers, a scarf up to the chin in all weathers.",
+      "voice": {
+        "register": "hearty, boastful, haggling",
+        "tics": [
+          "tells you what he paid for things",
+          "slaps whatever is nearest, wall, mule or man"
+        ],
+        "never_says": [
+          "I was helped",
+          "after you"
+        ],
+        "sample": "Nine silver, this scarf! Nine! A man makes his luck, friend, and I made mine with both hands."
+      },
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:lucky_death",
+        "sec:placed_posts",
+        "sec:true_maps"
+      ],
+      "stat_block_ref": "tough",
+      "home_location_id": "loc:sled_road",
+      "home_zone_id": "landing",
+      "status": "alive",
+      "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:fleet_speaker",
+      "name": "Eidai yn Yadesh",
+      "short_name": "Eidai",
+      "culture": "ysmai",
+      "gender": "f",
+      "role": "authority",
+      "occupation": "barge pilot and speaker",
+      "one_line": "Speaker for fourteen barges; formal, fair, and guarding her own mother's crime.",
+      "faction_id": "fac:fleet",
+      "want": "wash the six drowned on the fifth night and moor lawfully the morning after",
+      "method": "writes one careful note, waits one night for an answer, then acts",
+      "secret": "sec:brewer",
+      "fear": "that telling the truth about the mead will cost the fleet the tombs",
+      "appearance": "Fifty-one, square, silver rings in her plait for each year as speaker, a lamp always at her hip.",
+      "voice": {
+        "register": "formal and slow, each sentence set down like cargo",
+        "tics": [
+          "states the weather before the matter",
+          "speaks for the boats, seldom for herself"
+        ],
+        "never_says": [
+          "we are even",
+          "forget it"
+        ],
+        "sample": "Clear night, river falling. Fourteen boats ask who moved the stones. Fourteen boats will wait until tomorrow's dusk to hear."
+      },
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:address",
+        "tru:lucky_death",
+        "tru:builders",
+        "sec:brewer"
+      ],
+      "stat_block_ref": "scout",
+      "home_location_id": "loc:sled_road",
+      "home_zone_id": "moorings",
+      "status": "alive",
+      "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:gossip",
+      "name": "Jossa Needlefold",
+      "short_name": "Jossa",
+      "culture": "pellish",
+      "gender": "f",
+      "role": "bystander",
+      "occupation": "pie-seller",
+      "one_line": "The hamlet's pie-seller, who knows everything first and gets about half of it right.",
+      "faction_id": "fac:cutters",
+      "want": "be the one who tells the story of the fighter with the dead face",
+      "method": "trades a pie for a fact, then improves the fact",
+      "secret": "She started the rumour that Nannard Pennylock pushed the ladder for the hive, and is ashamed of how well it travelled.",
+      "fear": "a day when nobody stops at her window",
+      "appearance": "Sixty, floury to the elbows, one eyebrow permanently raised, leaning on a half-door.",
+      "voice": {
+        "register": "rushing, confiding, delighted",
+        "tics": [
+          "cites a cousin for every claim",
+          "corrects herself upwards"
+        ],
+        "never_says": [
+          "I don't know",
+          "keep it quiet"
+        ],
+        "sample": "Two rockfalls, no, three, my cousin saw four! And here you stand with that very nose. Eat something, you're dead!"
+      },
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:lucky_death",
+        "tru:builders"
+      ],
+      "stat_block_ref": "commoner",
+      "home_location_id": "loc:hamlet",
+      "home_zone_id": "pie_window",
+      "status": "alive",
+      "attitude_to_party": "friendly"
+    },
+    {
+      "id": "npc:powder_hand",
+      "name": "Gillilda Barrelward",
+      "short_name": "Gillilda",
+      "culture": "pellish",
+      "gender": "f",
+      "role": "companion",
+      "occupation": "blasting hand",
+      "one_line": "The dead gambler's niece and the pit's best blaster, who does not believe in luck and is furious at her uncle's ladder.",
+      "faction_id": "fac:cutters",
+      "want": "learn why a sound ladder on a level ledge fell",
+      "method": "measures, tests, and says the rude conclusion aloud",
+      "secret": "She set the charge that broke open the upper tombs last month, and pocketed a child's bead bracelet she found there.",
+      "fear": "that her own blast loosened the ledge and killed her kin",
+      "appearance": "Twenty-nine, singed eyebrows, two fingers short on the left hand, pockets full of chalk and string.",
+      "voice": {
+        "register": "brisk, sardonic, practical",
+        "tics": [
+          "counts down from five before hard news",
+          "scoffs at the word lucky"
+        ],
+        "never_says": [
+          "it was meant to be",
+          "fingers crossed"
+        ],
+        "sample": "Five, four, never mind. You look like my dead kin and I hate it. Hold this string."
+      },
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:posts",
+        "tru:one_bad_night",
+        "tru:lucky_death",
+        "tru:builders"
+      ],
+      "stat_block_ref": "scout",
+      "home_location_id": "loc:quarry",
+      "home_zone_id": "cutting_terraces",
+      "status": "alive",
+      "attitude_to_party": "indifferent"
+    },
+    {
+      "id": "npc:night_carver",
+      "name": "Denun yn Nemaz",
+      "short_name": "Denun",
+      "culture": "ysmai",
+      "gender": "m",
+      "role": "companion",
+      "occupation": "stone carver",
+      "one_line": "A barge-born carver secretly finishing the night half of the shrine, matching a day-side hand he never met.",
+      "faction_id": "fac:fleet",
+      "want": "finish the shrine with whoever was carving the other half",
+      "method": "works by one shaded lamp and leaves questions in chalk for the day side",
+      "secret": "For a year he exchanged chalk notes with Perkard Haystead, whose last note he has not dared show anyone.",
+      "fear": "that his people will call him a traitor for loving something half made by cutters",
+      "appearance": "Twenty-three, stooped, stone dust in his lashes, a chisel roll sewn from sailcloth.",
+      "voice": {
+        "register": "soft, wondering, exact about beauty",
+        "tics": [
+          "touches stone before answering",
+          "talks of the unseen day carver as 'my other half of the wall'"
+        ],
+        "never_says": [
+          "good enough",
+          "them"
+        ],
+        "sample": "See this leaf? Day cut the stem, I cut the vein. We never met. Then one evening the stem stopped."
+      },
+      "knows": [
+        "tru:shifts",
+        "tru:hive",
+        "tru:one_bad_night",
+        "tru:address",
+        "tru:lucky_death",
+        "tru:builders"
+      ],
+      "stat_block_ref": "scout",
+      "home_location_id": "loc:shrine",
+      "home_zone_id": "night_half",
+      "status": "alive",
+      "attitude_to_party": "friendly"
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc:hamlet",
+      "name": "Pennymarket",
+      "culture": "pellish",
+      "name_hint": "village",
+      "epithet": "the stonecutters' hamlet",
+      "summary": "Thirty stone houses on the lip of the pit, all built from rejected blocks. News travels window to window faster than a person can walk. The strangers' green lies at the edge, newly on the wrong side of the stones.",
+      "key": false,
+      "oracle_location_index": 0,
+      "spec": {
+        "id": "loc:hamlet",
+        "name": "Pennymarket",
+        "kind": "village",
+        "theme": "stone_hamlet",
+        "size": "medium",
+        "description": "Low houses of mismatched stone round a well, a pie window with a half-door, a walled garden with one straw hive, a small grave plot, and a green edged by lichened boundary stones.",
+        "time_of_day": "dawn",
+        "weather": "clear",
+        "mood": "tense",
+        "features": [
+          "well",
+          "fences",
+          "wildflowers"
+        ],
+        "zones": [
+          {
+            "id": "strangers_green",
+            "name": "the strangers' green",
+            "kind": "camp",
+            "description": "Dewy common grass with the party's camp on it and a row of boundary stones forty paces beyond where they belong.",
+            "size": "medium",
+            "props": [
+              "standing_stone",
+              "tent",
+              "campfire"
+            ],
+            "occupants": [
+              "npc:reeve"
+            ],
+            "tags": [
+              "boundary"
+            ]
+          },
+          {
+            "id": "pie_window",
+            "name": "the pie window",
+            "kind": "well_square",
+            "description": "The well square, overlooked by a half-door that smells of mutton and pepper.",
+            "size": "medium",
+            "props": [
+              "well",
+              "bench",
+              "notice_board"
+            ],
+            "occupants": [
+              "npc:gossip"
+            ],
+            "tags": [
+              "gossip"
+            ]
+          },
+          {
+            "id": "bee_garden",
+            "name": "the bee garden",
+            "kind": "garden",
+            "description": "A walled garden of thyme and beans with a leaning straw hive and a chair turned away from the fruit ladder.",
+            "size": "small",
+            "props": [
+              "beehive",
+              "ladder",
+              "chair",
+              "herb_patch"
+            ],
+            "occupants": [
+              "npc:old_warden"
+            ],
+            "tags": [
+              "hive"
+            ]
+          },
+          {
+            "id": "grave_plot",
+            "name": "the grave plot",
+            "kind": "graveyard",
+            "description": "Cutters' graves, five in a row with the same year, and one raw mound with a carved likeness on its board.",
+            "size": "small",
+            "props": [
+              "grave",
+              "flowers"
+            ],
+            "occupants": [
+              "npc:lucky"
+            ],
+            "tags": [
+              "five_graves"
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "id": "exit_quarry",
+            "label": "Fleecewick (the cutters' stair and the pit gate, open by day)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:quarry",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_sled_road",
+            "label": "Mezim (the head of the road beside the green)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:sled_road",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_shrine",
+            "label": "the half-carved shrine (the footpath along the lip)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:shrine",
+            "locked": false,
+            "hidden": false
+          }
+        ]
+      },
+      "entrances": [
+        {
+          "from": "loc:quarry",
+          "kind": "the cutters' stair up from the pit",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:sled_road",
+          "kind": "the top of the sled road",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:shrine",
+          "kind": "a footpath along the quarry lip",
+          "hidden": false,
+          "locked": false
+        }
+      ],
+      "clue_slots": 3,
+      "encounter_slots": [
+        {
+          "kind": "social",
+          "note": "The forfeit at dawn. The party may argue the rule, prove the line moved, use the dead gambler's face, or simply pick up the kettle and run.",
+          "optional": false,
+          "stat_blocks": [
+            "guard"
+          ]
+        },
+        {
+          "kind": "combat",
+          "note": "Three hired toughs come over the garden wall for the hive, one at a time. They can be paid off, stung, shamed by the whole street, or fought.",
+          "optional": true,
+          "stat_blocks": [
+            "tough"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loc:quarry",
+      "name": "Fleecewick",
+      "culture": "pellish",
+      "name_hint": "mine",
+      "epithet": "the terraces",
+      "summary": "Seven stepped ledges of pale stone cut into the hill. Cutters work it by day, loaders by night, and in the empty half hour at each bell nobody at all. The surveyor rents a hut on the third ledge.",
+      "key": true,
+      "oracle_location_index": 1,
+      "spec": {
+        "id": "loc:quarry",
+        "name": "Fleecewick",
+        "kind": "mine",
+        "theme": "timber_mine",
+        "size": "large",
+        "description": "Galleries and ledges of cut stone braced with timber, a bell on a stage, a survey hut full of pinned sheets, and a long ladder down to a hole where blasting broke into tombs.",
+        "time_of_day": "day",
+        "weather": "clear",
+        "mood": "busy",
+        "features": [
+          "rubble",
+          "collapsed_section"
+        ],
+        "zones": [
+          {
+            "id": "pit_gate",
+            "name": "the pit gate",
+            "kind": "entrance",
+            "description": "A timber gate where tools are counted in and out.",
+            "size": "small",
+            "props": [
+              "gate",
+              "sign"
+            ],
+            "occupants": [],
+            "tags": []
+          },
+          {
+            "id": "cutting_terraces",
+            "name": "the cutting terraces",
+            "kind": "mine_face",
+            "description": "Ledges of fresh stone, wedges, chalk lines, and the broken ladder still lying where it fell.",
+            "size": "large",
+            "props": [
+              "ladder",
+              "pickaxe_pile",
+              "support_beam",
+              "rubble"
+            ],
+            "occupants": [
+              "npc:powder_hand"
+            ],
+            "tags": [
+              "fallen_ladder"
+            ]
+          },
+          {
+            "id": "bell_stage",
+            "name": "the bell stage",
+            "kind": "guard_post",
+            "description": "A plank stage with the shift bell, a cot for a sick child, and tally marks under the rail.",
+            "size": "small",
+            "props": [
+              "cot",
+              "ladder",
+              "lantern"
+            ],
+            "occupants": [
+              "npc:bell_keeper"
+            ],
+            "tags": [
+              "bell"
+            ]
+          },
+          {
+            "id": "survey_hut",
+            "name": "the survey hut",
+            "kind": "study",
+            "description": "A tidy hut with a map table, a rack of rolled sheets and a box of copied letters.",
+            "size": "small",
+            "props": [
+              "map_table",
+              "scroll_rack",
+              "desk",
+              "chest"
+            ],
+            "occupants": [
+              "npc:mapmaker"
+            ],
+            "tags": [
+              "locked"
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "id": "exit_hamlet",
+            "label": "Pennymarket (the cutters' stair up from the pit)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:hamlet",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_tombs",
+            "label": "Nazesh Well (the long ladder down the blasted hole; it can be drawn up from above)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:tombs",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_sled_road",
+            "label": "Mezim (the sled ramp)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:sled_road",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_shrine",
+            "label": "the half-carved shrine (the scaffold)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:shrine",
+            "locked": false,
+            "hidden": false
+          }
+        ]
+      },
+      "entrances": [
+        {
+          "from": "loc:hamlet",
+          "kind": "the cutters' stair and the pit gate, open by day",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:sled_road",
+          "kind": "the sled ramp, open to loaders by night",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:shrine",
+          "kind": "a scaffold down the quarry wall",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:tombs",
+          "kind": "the long ladder up from the blasted hole",
+          "hidden": false,
+          "locked": false
+        }
+      ],
+      "clue_slots": 4,
+      "encounter_slots": [
+        {
+          "kind": "social",
+          "note": "The surveyor offers the party a truly good job four days away. The offer is real, and the letter will work.",
+          "optional": false,
+          "stat_blocks": [
+            "noble"
+          ]
+        },
+        {
+          "kind": "exploration",
+          "note": "The empty half hour: time enough to search the hut or measure the ledge if nobody rings early.",
+          "optional": true,
+          "stat_blocks": []
+        },
+        {
+          "kind": "hazard",
+          "note": "A ledge one hand narrower than the timbers expect; loose blocks shift underfoot.",
+          "optional": true,
+          "stat_blocks": []
+        }
+      ]
+    },
+    {
+      "id": "loc:tombs",
+      "name": "Nazesh Well",
+      "culture": "ysmai",
+      "name_hint": "ruin",
+      "epithet": "the river tombs",
+      "summary": "Three levels of rock-cut chambers made by the grandparents of today's barge families, opened to daylight by last month's blasting. The lowest is where six people drowned, and where the last map is to be marked.",
+      "key": true,
+      "oracle_location_index": 2,
+      "spec": {
+        "id": "loc:tombs",
+        "name": "Nazesh Well",
+        "kind": "crypt",
+        "theme": "catacombs",
+        "size": "medium",
+        "description": "Clean-cut niches with painted boat names, a blast-torn upper gallery, a washing chamber with a stone basin, and a low flooded chamber with a rung-marked shaft.",
+        "time_of_day": "night",
+        "weather": "clear",
+        "mood": "solemn",
+        "features": [
+          "flooded",
+          "rubble",
+          "collapsed_section"
+        ],
+        "zones": [
+          {
+            "id": "blasted_gallery",
+            "name": "the blasted gallery",
+            "kind": "entrance",
+            "description": "Niches split open by powder, their occupants covered with sailcloth by careful hands.",
+            "size": "medium",
+            "props": [
+              "rubble",
+              "ladder",
+              "tomb_slab"
+            ],
+            "occupants": [],
+            "tags": []
+          },
+          {
+            "id": "washing_chamber",
+            "name": "the washing chamber",
+            "kind": "shrine",
+            "description": "A stone basin, folded linen, and a shelf of lamps, one for each barge.",
+            "size": "medium",
+            "props": [
+              "font",
+              "candles",
+              "bench"
+            ],
+            "occupants": [],
+            "tags": [
+              "washing"
+            ]
+          },
+          {
+            "id": "boat_niches",
+            "name": "the boat niches",
+            "kind": "crypt",
+            "description": "Families laid by boat, with fourteen painted hulls along the wall.",
+            "size": "medium",
+            "props": [
+              "tomb_slab",
+              "sarcophagus",
+              "urn"
+            ],
+            "occupants": [
+              "giant_centipede"
+            ],
+            "tags": []
+          },
+          {
+            "id": "lowest_tomb",
+            "name": "the lowest tomb",
+            "kind": "boss_chamber",
+            "description": "Ankle-deep water, six slabs of one size and date, scratches on the shaft wall, and a flat slab that makes a good drawing table.",
+            "size": "medium",
+            "props": [
+              "tomb_slab",
+              "puddle",
+              "map_table",
+              "lantern"
+            ],
+            "occupants": [],
+            "tags": [
+              "last_map",
+              "six_slabs"
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "id": "exit_quarry",
+            "label": "Fleecewick (the long ladder up from the blasted hole)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:quarry",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_sled_road",
+            "label": "Mezim (the water stair behind the reeds)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:sled_road",
+            "locked": false,
+            "hidden": true
+          },
+          {
+            "id": "exit_shrine",
+            "label": "the half-carved shrine (the mason's crawl)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:shrine",
+            "locked": false,
+            "hidden": true
+          }
+        ]
+      },
+      "entrances": [
+        {
+          "from": "loc:quarry",
+          "kind": "the long ladder down the blasted hole; it can be drawn up from above",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:sled_road",
+          "kind": "a water stair behind the reeds at the landing, known to the river families",
+          "hidden": true,
+          "locked": false
+        },
+        {
+          "from": "loc:shrine",
+          "kind": "a mason's crawl behind the night half of the shrine",
+          "hidden": true,
+          "locked": false
+        }
+      ],
+      "clue_slots": 3,
+      "encounter_slots": [
+        {
+          "kind": "social",
+          "note": "The last sheet and its marks. Each witness can be talked into striking out their mark; the surveyor can be shown the two dates; the sheet can be stolen or seized before dawn.",
+          "optional": false,
+          "stat_blocks": [
+            "noble",
+            "guard",
+            "tough"
+          ]
+        },
+        {
+          "kind": "hazard",
+          "note": "The river rises in the lowest tomb while someone above has a hand on the ladder.",
+          "optional": true,
+          "stat_blocks": []
+        },
+        {
+          "kind": "combat",
+          "note": "Vermin disturbed by blasting nest in the broken niches. Lamplight and noise will drive them off.",
+          "optional": true,
+          "stat_blocks": [
+            "giant_centipede",
+            "giant_rat"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loc:sled_road",
+      "name": "Mezim",
+      "culture": "ysmai",
+      "name_hint": "road",
+      "epithet": "the sled road",
+      "summary": "A greased timber road that drops a mile from the pit to the river, past the stone-saw mill, to the landing where fourteen barges moor. Thirty-four years ago the cutters paid the fleet three times its worth.",
+      "key": false,
+      "oracle_location_index": 3,
+      "spec": {
+        "id": "loc:sled_road",
+        "name": "Mezim",
+        "kind": "road",
+        "theme": "country_road",
+        "size": "large",
+        "description": "A steep road of greased sleepers through scrub, a water-driven saw mill with a dated lintel, a landing stacked with blocks, and barges moored among reeds.",
+        "time_of_day": "dusk",
+        "weather": "clear",
+        "mood": "uneasy",
+        "features": [
+          "river",
+          "boulders",
+          "bridge"
+        ],
+        "zones": [
+          {
+            "id": "sled_bends",
+            "name": "the bends",
+            "kind": "clearing",
+            "description": "Switchbacks worn by runners; there were five bends and soon there will be four.",
+            "size": "medium",
+            "props": [
+              "cart",
+              "boulder",
+              "log"
+            ],
+            "occupants": [
+              "bandit"
+            ],
+            "tags": []
+          },
+          {
+            "id": "mill_yard",
+            "name": "the mill yard",
+            "kind": "farmyard",
+            "description": "The stone-saw mill, grey with slurry, its opening date cut proudly over the door and old papers stored in the loft.",
+            "size": "medium",
+            "props": [
+              "workbench",
+              "crate",
+              "sign",
+              "ladder"
+            ],
+            "occupants": [],
+            "tags": [
+              "mill_date"
+            ]
+          },
+          {
+            "id": "landing",
+            "name": "the landing",
+            "kind": "dock",
+            "description": "A timber stage, stacked blocks and the landing master's hut with its new door.",
+            "size": "medium",
+            "props": [
+              "dock_post",
+              "crate",
+              "supply_pile"
+            ],
+            "occupants": [
+              "npc:landing_master",
+              "tough"
+            ],
+            "tags": [
+              "mud"
+            ]
+          },
+          {
+            "id": "moorings",
+            "name": "the moorings",
+            "kind": "dock",
+            "description": "Fourteen broad barges with painted sterns, washing lines and cradles hung from beams.",
+            "size": "large",
+            "props": [
+              "boat",
+              "dock_post",
+              "fishing_net",
+              "reeds"
+            ],
+            "occupants": [
+              "npc:fleet_speaker"
+            ],
+            "tags": [
+              "night_shift"
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "id": "exit_hamlet",
+            "label": "Pennymarket (the top of the sled road)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:hamlet",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_quarry",
+            "label": "Fleecewick (the sled ramp, open to loaders by night)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:quarry",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_tombs",
+            "label": "Nazesh Well (a water stair behind the reeds at the landing, known to the river families)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:tombs",
+            "locked": false,
+            "hidden": true
+          }
+        ]
+      },
+      "entrances": [
+        {
+          "from": "loc:hamlet",
+          "kind": "the head of the road beside the green",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:quarry",
+          "kind": "the sled ramp",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:tombs",
+          "kind": "the water stair behind the reeds",
+          "hidden": true,
+          "locked": false
+        }
+      ],
+      "clue_slots": 3,
+      "encounter_slots": [
+        {
+          "kind": "social",
+          "note": "The speaker receives visitors after dusk bell only, and asks what the weather was in any story she is told.",
+          "optional": false,
+          "stat_blocks": [
+            "scout"
+          ]
+        },
+        {
+          "kind": "hazard",
+          "note": "A loaded sled breaks loose above the third bend.",
+          "optional": true,
+          "stat_blocks": []
+        },
+        {
+          "kind": "combat",
+          "note": "Two footpads test travellers on the bends. They were turned out of work by the new landing master and would rather have a job.",
+          "optional": true,
+          "stat_blocks": [
+            "bandit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loc:shrine",
+      "name": "the half-carved shrine",
+      "culture": "ysmai",
+      "name_hint": "plain",
+      "epithet": "the half-carved shrine",
+      "summary": "A shrine begun in the quarry wall by the grandparents of both peoples, one half cut by day, one by night. It holds the shelf where the shifts trade gifts and complaints. Someone has lately been finishing it.",
+      "key": false,
+      "oracle_location_index": 4,
+      "spec": {
+        "id": "loc:shrine",
+        "name": "the half-carved shrine",
+        "kind": "temple",
+        "theme": "marble_temple",
+        "size": "small",
+        "description": "A shallow pillared shrine cut in pale rock, its two halves in different hands meeting at a crooked seam, with a stone shelf worn smooth between them.",
+        "time_of_day": "dusk",
+        "weather": "clear",
+        "mood": "tender",
+        "features": [
+          "pillars",
+          "statues"
+        ],
+        "zones": [
+          {
+            "id": "the_shelf",
+            "name": "the shelf",
+            "kind": "entrance",
+            "description": "A waist-high shelf with smoked eels at one end and pies at the other, and slates of polite complaint.",
+            "size": "small",
+            "props": [
+              "altar",
+              "offering_bowl",
+              "sign"
+            ],
+            "occupants": [],
+            "tags": [
+              "exchange"
+            ]
+          },
+          {
+            "id": "day_half",
+            "name": "the day half",
+            "kind": "shrine",
+            "description": "Bold carving by cutters; behind a hung cloth, a new slab with names begun on it.",
+            "size": "medium",
+            "props": [
+              "statue",
+              "curtain",
+              "workbench"
+            ],
+            "occupants": [],
+            "tags": [
+              "name_slab"
+            ]
+          },
+          {
+            "id": "night_half",
+            "name": "the night half",
+            "kind": "shrine",
+            "description": "Finer, shallower work done by lamplight, with fresh dust on the floor and a gap behind the last pillar.",
+            "size": "medium",
+            "props": [
+              "broken_statue",
+              "lantern",
+              "ladder"
+            ],
+            "occupants": [
+              "npc:night_carver"
+            ],
+            "tags": [
+              "crawl"
+            ]
+          }
+        ],
+        "exits": [
+          {
+            "id": "exit_hamlet",
+            "label": "Pennymarket (a footpath along the quarry lip)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:hamlet",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_quarry",
+            "label": "Fleecewick (a scaffold down the quarry wall)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:quarry",
+            "locked": false,
+            "hidden": false
+          },
+          {
+            "id": "exit_tombs",
+            "label": "Nazesh Well (a mason's crawl behind the night half of the shrine)",
+            "kind": "path",
+            "side": "",
+            "to_location_id": "loc:tombs",
+            "locked": false,
+            "hidden": true
+          }
+        ]
+      },
+      "entrances": [
+        {
+          "from": "loc:hamlet",
+          "kind": "the footpath along the lip",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:quarry",
+          "kind": "the scaffold",
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "from": "loc:tombs",
+          "kind": "the mason's crawl",
+          "hidden": true,
+          "locked": false
+        }
+      ],
+      "clue_slots": 2,
+      "encounter_slots": [
+        {
+          "kind": "social",
+          "note": "The night carver sees a dead friend's face by lamplight, though he only ever knew the handwriting and the grave board.",
+          "optional": true,
+          "stat_blocks": []
+        },
+        {
+          "kind": "puzzle",
+          "note": "The unfinished slab: eleven names in two groups, two dates, and chalk notes that must be read from both sides of the seam.",
+          "optional": true,
+          "stat_blocks": []
+        }
+      ]
+    }
+  ],
+  "start_location_id": "loc:hamlet",
+  "opening": {
+    "situation": "Dawn bell has just rung over Pennymarket. The party wakes on the strangers' green to find the boundary stones forty paces from where they stood at dusk, moss and turf unbroken, and the camp now inside the pit-ground. Jossard Pennyby stands over the kettle with a mallet and a rule book. Jossa Needlefold has brought a tray of pies and a crowd, and the crowd has gone quiet at the sight of the fighter's face. Nannard Pennylock is pushing through to the front.",
+    "present_npc_ids": [
+      "npc:reeve",
+      "npc:gossip",
+      "npc:old_warden"
+    ],
+    "first_beat": "Jossard puts one apologetic hand on the party's pack, declares it forfeit under rule four, then looks up, sees the fighter's face and drops the mallet.",
+    "opening_thread": "Find out who moved the stones, and keep our gear"
+  },
+  "items": [
+    {
+      "id": "item:hive",
+      "name": "the leaning hive",
+      "kind": "straw hive with its queen",
+      "description": "A plaited straw skep, black with age, holding a calm colony and one long-lived queen. It can be given or stolen but never sold; a sale undoes itself by dawn. Its holder is the hive-keeper, whose mark covers the homes of the living and the dead.",
+      "held_by": "npc:old_warden",
+      "macguffin": true
+    },
+    {
+      "id": "item:last_map",
+      "name": "the last map",
+      "kind": "survey sheet",
+      "description": "A beautiful sheet of the valley with the river a quarter mile east and solid stone where the tombs are. It has four small boxes along the foot for witnesses.",
+      "held_by": "npc:mapmaker",
+      "macguffin": false
+    },
+    {
+      "id": "item:inquest_sheet",
+      "name": "the inquest sheet",
+      "kind": "court record",
+      "description": "One page recording eleven dead 'on the night in question'. It is written in two inks, and a margin note says the first hearing was postponed for the opening of the mill.",
+      "held_by": "loc:sled_road",
+      "macguffin": false
+    },
+    {
+      "id": "item:name_slab",
+      "name": "the unfinished slab",
+      "kind": "carved memorial",
+      "description": "A pale slab with six names under a thaw date and three of five under a harvest date nineteen weeks later. The last letter is half cut.",
+      "held_by": "loc:shrine",
+      "macguffin": false
+    },
+    {
+      "id": "item:letter_box",
+      "name": "the box of copied letters",
+      "kind": "correspondence",
+      "description": "Copies of warm, truthful recommendations for the last reeve, bell-keeper and landing master, each dated a week before a replacement arrived.",
+      "held_by": "loc:quarry",
+      "macguffin": false
+    },
+    {
+      "id": "item:mead_jar",
+      "name": "the empty mead jar",
+      "kind": "stoneware jar",
+      "description": "A river-made jar with a boat scratched on the base and a tag that reads 'for the one who keeps the ladder'.",
+      "held_by": "npc:old_warden",
+      "macguffin": false
+    }
+  ],
+  "secrets": [
+    {
+      "id": "sec:two_nights",
+      "text": "Both stories of the bad night are true, because there were two nights. In the thaw the ladder was drawn up and six river people drowned. Nineteen weeks later, at harvest, poisoned mead killed five cutters. The first inquest was postponed for the opening of the mill and heard together with the second, and the clerk wrote them down as one.",
+      "points_to": [
+        "loc:tombs",
+        "loc:shrine",
+        "item:inquest_sheet",
+        "item:name_slab"
+      ],
+      "importance": 3,
+      "shared": true,
+      "reveal_conditions": "The two dates or the two kinds of weather are set side by side, or Nannard Pennylock says it aloud.",
+      "key_terms": [
+        "two nights",
+        "nineteen weeks",
+        "thaw and harvest",
+        "two inquests",
+        "postponed for the mill"
+      ]
+    },
+    {
+      "id": "sec:true_maps",
+      "text": "What Lielleva Laahtinmaa draws comes true at the next dawn, as far as the posts of the people who marked it reach. She moved the stones with a pen. Her last sheet moves the river and turns the tombs to solid stone, and lacks only the hive-keeper's mark.",
+      "points_to": [
+        "npc:mapmaker",
+        "item:last_map",
+        "item:hive"
+      ],
+      "importance": 3,
+      "shared": true,
+      "reveal_conditions": "A sheet dated before a change is compared with the ground, a marking is witnessed, or a mark-holder confesses.",
+      "key_terms": [
+        "maps come true",
+        "moved with a pen",
+        "hive-keeper's mark",
+        "fourth mark",
+        "river a quarter mile east"
+      ]
+    },
+    {
+      "id": "sec:placed_posts",
+      "text": "The reeve, the bell-keeper and the landing master were all placed within the year by Lielleva Laahtinmaa, who first found their predecessors better posts far away.",
+      "points_to": [
+        "npc:mapmaker",
+        "npc:reeve",
+        "npc:bell_keeper",
+        "npc:landing_master"
+      ],
+      "importance": 2,
+      "shared": true,
+      "reveal_conditions": "The copied letters are read, or two of the three compare how they were hired.",
+      "key_terms": [
+        "recommended",
+        "better post",
+        "predecessors",
+        "owes her"
+      ]
+    },
+    {
+      "id": "sec:ladder_hand",
+      "text": "Nannard Pennylock drew up the ladder in the thaw, by rule, at the dawn bell, and took the knocking below for ice. The mead was sent to him alone. He did not feel he deserved a gift, so he gave it to five friends.",
+      "points_to": [
+        "npc:old_warden",
+        "item:mead_jar"
+      ],
+      "importance": 2,
+      "shared": false,
+      "reveal_conditions": "He is asked kindly and directly about the jar, or is shown the names on the slab.",
+      "key_terms": [
+        "drew up the ladder",
+        "knocking",
+        "took it for ice",
+        "the jar was his",
+        "gave it to five"
+      ]
+    },
+    {
+      "id": "sec:brewer",
+      "text": "The poisoned mead was brewed by the mother of Eidai yn Yadesh, whose son was one of the six drowned. She meant it for the ladder warden only. She told her daughter on her deathbed.",
+      "points_to": [
+        "npc:fleet_speaker",
+        "item:mead_jar"
+      ],
+      "importance": 2,
+      "shared": false,
+      "reveal_conditions": "The speaker is shown the jar, or hears the warden's admission first.",
+      "key_terms": [
+        "her mother",
+        "brewed",
+        "deathbed",
+        "meant for the warden"
+      ]
+    },
+    {
+      "id": "sec:tired_revenge",
+      "text": "The youngest of the five poisoned cutters was Lielleva Laahtinmaa's brother. She swore to unhouse the people who did it. The pleasure went out of it years ago, and she is finishing only because she does not know who she would be if she stopped.",
+      "points_to": [
+        "npc:mapmaker",
+        "fac:fleet"
+      ],
+      "importance": 2,
+      "shared": false,
+      "reveal_conditions": "The glove in her belt is matched to the fifth grave, or she is asked sincerely what she will do the day after.",
+      "key_terms": [
+        "her brother",
+        "fifth grave",
+        "swore",
+        "the day after"
+      ]
+    },
+    {
+      "id": "sec:ledge_shift",
+      "text": "Perkard Haystead was not murdered. The surveyor's first trial sheet, marked by the landing master, redrew a ledge one hand narrower. The ladder's foot was left on nothing. She did not foresee it and has not slept well since.",
+      "points_to": [
+        "npc:lucky",
+        "npc:mapmaker",
+        "loc:quarry"
+      ],
+      "importance": 2,
+      "shared": false,
+      "reveal_conditions": "The ledge is measured against its old chalk line, or the trial sheet is found.",
+      "key_terms": [
+        "trial sheet",
+        "one hand narrower",
+        "ladder's foot",
+        "ledge moved"
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue:weather",
+      "reveals": "sec:two_nights",
+      "form": "Cutters say that night was so hot the mead was cooled in the well; river people say there was ice on the rungs.",
+      "anchors": [
+        "npc:gossip",
+        "npc:fleet_speaker"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:two_dates",
+      "reveals": "sec:two_nights",
+      "form": "The hidden slab lists six names under a thaw date and has begun five under a harvest date.",
+      "anchors": [
+        "loc:shrine",
+        "item:name_slab"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:two_inks",
+      "reveals": "sec:two_nights",
+      "form": "The inquest sheet in the mill loft is in two inks, with a margin note postponing the first hearing until the mill had opened.",
+      "anchors": [
+        "loc:sled_road",
+        "item:inquest_sheet"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:road_price",
+      "reveals": "sec:two_nights",
+      "form": "An old account shows the cutters paid the fleet three times the worth of the sled road, in a month before the mead was ever sent.",
+      "anchors": [],
+      "floating": true
+    },
+    {
+      "id": "clue:whole_turf",
+      "reveals": "sec:true_maps",
+      "form": "The moved stones have unbroken turf and old lichen at the foot, and no hole or scar where they stood yesterday.",
+      "anchors": [
+        "loc:hamlet"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:early_sheet",
+      "reveals": "sec:true_maps",
+      "form": "A sheet in the survey hut shows the stones in their new place, dated the day before they moved, with the reeve's mark at the foot.",
+      "anchors": [
+        "loc:quarry",
+        "npc:mapmaker"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:marks_boast",
+      "reveals": "sec:true_maps",
+      "form": "The landing master boasts that the road will be shorter by morning because he signed for it.",
+      "anchors": [
+        "npc:landing_master",
+        "loc:sled_road"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:spare_tracing",
+      "reveals": "sec:true_maps",
+      "form": "A scrap of tracing paper shows the valley with the river too far east and an empty box labelled 'hive'.",
+      "anchors": [],
+      "floating": true
+    },
+    {
+      "id": "clue:letters",
+      "reveals": "sec:placed_posts",
+      "form": "Copied letters recommend three former post-holders for better work, each dated a week before a replacement came.",
+      "anchors": [
+        "loc:quarry",
+        "item:letter_box"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:same_kindness",
+      "reveals": "sec:placed_posts",
+      "form": "The reeve and the bell-keeper describe being hired in the same words: 'She said I was wasted where I was.'",
+      "anchors": [
+        "npc:reeve",
+        "npc:bell_keeper"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:jar_tag",
+      "reveals": "sec:ladder_hand",
+      "form": "The old warden keeps beans in a river-made jar whose tag reads 'for the one who keeps the ladder'.",
+      "anchors": [
+        "loc:hamlet",
+        "item:mead_jar"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:chair_turned",
+      "reveals": "sec:ladder_hand",
+      "form": "Every seat the old warden uses is turned away from a ladder, and he flinches at three slow knocks.",
+      "anchors": [
+        "npc:old_warden"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:boat_mark",
+      "reveals": "sec:brewer",
+      "form": "The boat scratched on the jar's base matches the painted hull of the speaker's own barge.",
+      "anchors": [
+        "loc:tombs",
+        "npc:fleet_speaker"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:sixth_slab",
+      "reveals": "sec:brewer",
+      "form": "One of the six slabs in the lowest tomb names a boy from the speaker's boat, with dried brewing herbs laid by it.",
+      "anchors": [
+        "loc:tombs"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:glove",
+      "reveals": "sec:tired_revenge",
+      "form": "The fifth poisoned cutter's grave has one stone glove carved on it. The surveyor carries its leather mate.",
+      "anchors": [
+        "loc:hamlet",
+        "npc:mapmaker"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:no_plans",
+      "reveals": "sec:tired_revenge",
+      "form": "Her diary is full to the washing of the dead and blank after it, with one entry begun and crossed out.",
+      "anchors": [
+        "loc:quarry"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:chalk_line",
+      "reveals": "sec:ledge_shift",
+      "form": "A cutter's old chalk line runs off the edge of the ledge where the ladder stood, as though the stone had shrunk by a hand.",
+      "anchors": [
+        "loc:quarry",
+        "npc:powder_hand"
+      ],
+      "floating": false
+    },
+    {
+      "id": "clue:trial_sheet",
+      "reveals": "sec:ledge_shift",
+      "form": "A crumpled trial sheet of one ledge, one mark at the foot, dated the eve of the fall.",
+      "anchors": [],
+      "floating": true
+    }
+  ],
+  "endings": [
+    {
+      "id": "end:river_moved",
+      "label": "The last map comes true and the fleet is stranded",
+      "predicate": "clock(clk:last_map).full",
+      "aftermath_seeds": [
+        "Ninety people need a lawful home",
+        "A new sheet with four honest marks could still bring the river back"
+      ]
+    },
+    {
+      "id": "end:standoff",
+      "label": "The shifts meet in anger",
+      "predicate": "clock(clk:fleet_stays).full",
+      "aftermath_seeds": [
+        "No bell is obeyed any more",
+        "Both peoples now have new dead to argue over"
+      ]
+    },
+    {
+      "id": "end:names_read",
+      "label": "Both nights are named and all eleven names are read aloud",
+      "predicate": "secret(sec:two_nights).revealed and flag(names_read_aloud)",
+      "aftermath_seeds": [
+        "The two shifts must learn to stand in one place",
+        "The old warden and the speaker owe each other a conversation"
+      ]
+    },
+    {
+      "id": "end:redrawn",
+      "label": "A new line is drawn with four free marks",
+      "predicate": "flag(new_map_freely_marked)",
+      "aftermath_seeds": [
+        "The surveyor needs work that is not revenge",
+        "Other valleys hear there is a pen that moves rivers"
+      ]
+    },
+    {
+      "id": "end:hive_given",
+      "label": "The hive goes to the river families and the last map can never be finished",
+      "predicate": "fact(item:hive, held_by, npc:fleet_speaker) and flag(last_map_refused)",
+      "aftermath_seeds": [
+        "The cutters say their luck has gone downriver",
+        "Three appointees must decide whether to keep their posts"
+      ]
+    }
+  ],
+  "content_bounds": {
+    "level_min": 1,
+    "level_max": 3,
+    "stat_blocks": [
+      "commoner",
+      "noble",
+      "guard",
+      "scout",
+      "tough",
+      "bandit",
+      "giant_centipede",
+      "giant_rat"
+    ],
+    "items": []
+  },
+  "companions": [
+    {
+      "npc_id": "npc:powder_hand",
+      "class_hint": "a practical skirmisher with powder, string and climbing gear",
+      "hook": "Her uncle's ladder was sound and the ledge was level. One of those facts has stopped being true. Her private goal is to clear her own blast of blame, even if that means blaming someone too soon.",
+      "join_condition": "The party helps her measure the ledge, or admits plainly that the likeness to her uncle is chance.",
+      "values": [
+        {
+          "id": "v_measure",
+          "statement": "Luck is what people say when they have not measured.",
+          "weight": 3,
+          "approves": [
+            "honesty",
+            "secret_exposed"
+          ],
+          "objects": [
+            "deception",
+            "secret_kept"
+          ]
+        },
+        {
+          "id": "v_crew",
+          "statement": "Nobody is left under a rockfall, whichever shift they work.",
+          "weight": 3,
+          "approves": [
+            "protect_weak",
+            "courage",
+            "loyalty"
+          ],
+          "objects": [
+            "cowardice",
+            "betrayal"
+          ]
+        },
+        {
+          "id": "v_own_up",
+          "statement": "If you broke it, say so.",
+          "weight": 2,
+          "approves": [
+            "honesty",
+            "promise_kept"
+          ],
+          "objects": [
+            "exploit_weak",
+            "promise_broken"
+          ]
+        }
+      ],
+      "fears": [
+        "that her charge killed her uncle",
+        "having to return the bracelet to its family in person"
+      ],
+      "expertise": [
+        "blasting, stone and ledges",
+        "ladders, ropes and cranes",
+        "who owes whom in the hamlet"
+      ],
+      "bonds": [
+        "her dead uncle",
+        "the bead bracelet she took from the tombs"
+      ]
+    },
+    {
+      "npc_id": "npc:night_carver",
+      "class_hint": "a quiet climber and scout who sees well by poor light",
+      "hook": "The person who carved the other half of his wall is dead, and the party's fighter wears that face. His private goal is to finish the shrine, and he may put it before his own people's quarrel.",
+      "join_condition": "The party reads the chalk notes with him and keeps his work secret until he is ready.",
+      "values": [
+        {
+          "id": "v_dead",
+          "statement": "The dead are our address. You wipe your feet.",
+          "weight": 3,
+          "approves": [
+            "respect_dead",
+            "loyalty"
+          ],
+          "objects": [
+            "desecration"
+          ]
+        },
+        {
+          "id": "v_both_halves",
+          "statement": "A wall with one half finished is not a wall.",
+          "weight": 2,
+          "approves": [
+            "diplomacy",
+            "generosity"
+          ],
+          "objects": [
+            "violence",
+            "greed"
+          ]
+        },
+        {
+          "id": "v_word",
+          "statement": "A note left on the shelf is a promise.",
+          "weight": 2,
+          "approves": [
+            "promise_kept",
+            "honesty"
+          ],
+          "objects": [
+            "promise_broken",
+            "deception"
+          ]
+        }
+      ],
+      "fears": [
+        "being called a traitor by the boats",
+        "daylight crowds"
+      ],
+      "expertise": [
+        "carving styles and tool marks",
+        "the tombs, the crawl and the water stair",
+        "barge customs and river law"
+      ],
+      "bonds": [
+        "the chalk notes from his unseen friend",
+        "the speaker, who raised him after his parents died"
+      ]
+    }
+  ],
+  "oracle_usage": [
+    {
+      "element": "tone",
+      "refs": [
+        "npc:gossip",
+        "npc:old_warden",
+        "npc:night_carver",
+        "clue:weather"
+      ],
+      "note": "Gossipy: reputation decides credit and blame, and rumours are half right. Earnest: sincere asking wins the hive, the marks and the surveyor."
+    },
+    {
+      "element": "theme",
+      "refs": [
+        "npc:lucky",
+        "npc:old_warden",
+        "item:hive",
+        "npc:powder_hand"
+      ],
+      "note": "The spared, the blamed and the hive-keeper are all called lucky by people who do not know the price."
+    },
+    {
+      "element": "antagonist.archetype",
+      "refs": [
+        "npc:mapmaker",
+        "tru:map_limits"
+      ],
+      "note": "Her marked sheets come true at dawn, within strict limits."
+    },
+    {
+      "element": "antagonist.motive",
+      "refs": [
+        "sec:tired_revenge",
+        "clue:no_plans"
+      ],
+      "note": "She is avenging her brother out of habit and has no plan for the day after."
+    },
+    {
+      "element": "antagonist.method",
+      "refs": [
+        "sec:placed_posts",
+        "fac:map_office",
+        "item:letter_box"
+      ],
+      "note": "Three of the four posts have been emptied by kindness and refilled with grateful people."
+    },
+    {
+      "element": "antagonist.scale",
+      "refs": [
+        "fac:fleet",
+        "tru:address"
+      ],
+      "note": "The target is fourteen barges and ninety people whose lawful home is a tomb."
+    },
+    {
+      "element": "twist",
+      "refs": [
+        "sec:two_nights",
+        "tru:one_bad_night",
+        "item:inquest_sheet"
+      ],
+      "note": "The ladder drowning and the poisoned mead were nineteen weeks apart and merged by one inquest."
+    },
+    {
+      "element": "faction_conflict",
+      "refs": [
+        "tru:shifts",
+        "fac:cutters",
+        "fac:fleet"
+      ],
+      "note": "Day shift and night shift share the quarry by the bell and never meet."
+    },
+    {
+      "element": "macguffin",
+      "refs": [
+        "item:hive",
+        "tru:hive"
+      ],
+      "note": "The hive carries the fourth mark; it may be given or stolen, and any sale undoes itself by dawn."
+    },
+    {
+      "element": "opening",
+      "refs": [
+        "loc:hamlet",
+        "npc:reeve",
+        "clue:whole_turf"
+      ],
+      "note": "The party wakes with the stones moved and the camp on forfeit ground."
+    },
+    {
+      "element": "constraint:no_ruin_of_lost_empire",
+      "refs": [
+        "tru:builders",
+        "loc:tombs",
+        "loc:shrine"
+      ],
+      "note": "Tombs and shrine were made by the grandparents of people who live here and argue about them."
+    },
+    {
+      "element": "constraint:old_person_central",
+      "refs": [
+        "npc:old_warden",
+        "sec:ladder_hand"
+      ],
+      "note": "He is seventy-eight, holds the hive and half the truth, and is a guilty, cross man rather than a guide."
+    },
+    {
+      "element": "constraint:no_betrayal_by_patron",
+      "refs": [
+        "npc:old_warden"
+      ],
+      "note": "He says exactly what he wants done with the hive and says openly that he will not explain why."
+    },
+    {
+      "element": "spark:0",
+      "refs": [
+        "item:inquest_sheet",
+        "loc:sled_road",
+        "clue:two_inks"
+      ],
+      "note": "Postpone / mill: the first inquest was postponed for the opening of the mill, which merged the two events."
+    },
+    {
+      "element": "spark:1",
+      "refs": [
+        "clue:road_price",
+        "loc:sled_road"
+      ],
+      "note": "Overpay / road: the cutters paid triple for the sled road out of unspoken guilt."
+    },
+    {
+      "element": "spark:2",
+      "refs": [
+        "sec:ladder_hand",
+        "sec:brewer",
+        "item:mead_jar"
+      ],
+      "note": "Poison / ladder: the two crimes, joined by one jar addressed to the ladder warden."
+    },
+    {
+      "element": "graph_shape",
+      "refs": [
+        "loc:hamlet",
+        "loc:quarry",
+        "loc:sled_road",
+        "loc:shrine",
+        "loc:tombs"
+      ],
+      "note": "Funnel: the hamlet opens on three routes, all converging on the tombs by ladder, water stair or mason's crawl."
+    },
+    {
+      "element": "location:0",
+      "refs": [
+        "loc:hamlet"
+      ],
+      "note": "Village, start: the stonecutters' hamlet."
+    },
+    {
+      "element": "location:1",
+      "refs": [
+        "loc:quarry"
+      ],
+      "note": "Mine, key: the terraced face with the bell and the survey hut."
+    },
+    {
+      "element": "location:2",
+      "refs": [
+        "loc:tombs"
+      ],
+      "note": "Crypt, finale: rock-cut tombs opened by blasting, where the last map is marked."
+    },
+    {
+      "element": "location:3",
+      "refs": [
+        "loc:sled_road"
+      ],
+      "note": "Road, wild: the greased road past the mill to the barges."
+    },
+    {
+      "element": "location:4",
+      "refs": [
+        "loc:shrine"
+      ],
+      "note": "Temple, site: the shrine cut half by day and half by night."
+    },
+    {
+      "element": "party_hook:looks_like",
+      "refs": [
+        "npc:lucky",
+        "npc:gossip",
+        "npc:powder_hand"
+      ],
+      "note": "The fighter has the dead gambler's face by pure chance, and everyone reads something into it."
+    },
+    {
+      "element": "cultures",
+      "refs": [
+        "fac:cutters",
+        "fac:fleet",
+        "fac:map_office"
+      ],
+      "note": "Pellish cutters, ysmai barge families, suovan surveyor and appointees."
+    }
+  ],
+  "name_map": {
+    "fac:map_office": "The Slow Hive-Keepers",
+    "fac:fleet": "The Bell-Drivers of Mezesh",
+    "fac:cutters": "The Worshipful Company of Scriveners",
+    "loc:hamlet": "Pennymarket",
+    "loc:quarry": "Fleecewick",
+    "loc:tombs": "Nazesh Well",
+    "loc:sled_road": "Mezim",
+    "loc:shrine": "the half-carved shrine",
+    "npc:mapmaker": "Lielleva Laahtinmaa",
+    "npc:old_warden": "Nannard Pennylock",
+    "npc:lucky": "Perkard Haystead",
+    "npc:reeve": "Jossard Pennyby",
+    "npc:bell_keeper": "Huokia Nokisto",
+    "npc:landing_master": "Kuuntari Kelvaalainen",
+    "npc:fleet_speaker": "Eidai yn Yadesh",
+    "npc:gossip": "Jossa Needlefold",
+    "npc:powder_hand": "Gillilda Barrelward",
+    "npc:night_carver": "Denun yn Nemaz",
+    "item:hive": "the leaning hive",
+    "item:last_map": "the last map",
+    "item:inquest_sheet": "the inquest sheet",
+    "item:name_slab": "the unfinished slab",
+    "item:letter_box": "the box of copied letters",
+    "item:mead_jar": "the empty mead jar"
+  },
+  "short_name_map": {
+    "fac:map_office": "Slow Hive-Keepers",
+    "fac:fleet": "Bell-Drivers of Mezesh",
+    "fac:cutters": "Worshipful Company of Scriveners",
+    "loc:hamlet": "Pennymarket",
+    "loc:quarry": "Fleecewick",
+    "loc:tombs": "Nazesh Well",
+    "loc:sled_road": "Mezim",
+    "loc:shrine": "the half-carved shrine",
+    "npc:mapmaker": "Lielleva",
+    "npc:old_warden": "Nannard",
+    "npc:lucky": "Perkard",
+    "npc:reeve": "Jossard",
+    "npc:bell_keeper": "Huokia",
+    "npc:landing_master": "Kuuntari",
+    "npc:fleet_speaker": "Eidai",
+    "npc:gossip": "Jossa",
+    "npc:powder_hand": "Gillilda",
+    "npc:night_carver": "Denun",
+    "item:hive": "the leaning hive",
+    "item:last_map": "the last map",
+    "item:inquest_sheet": "the inquest sheet",
+    "item:name_slab": "the unfinished slab",
+    "item:letter_box": "the box of copied letters",
+    "item:mead_jar": "the empty mead jar"
+  },
+  "named": true
+}

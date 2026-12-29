@@ -481,6 +481,11 @@
      "proc": "snow_patch",
      "mount": "water"
     },
+    "flowers": {
+     "variants": [],
+     "proc": "snow_patch",
+     "foliage": false
+    },
     "cart": {
      "proc": "sledge"
     },

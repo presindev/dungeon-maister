@@ -371,7 +371,10 @@ public static class BibleValidator
                 if (!Known(token)) Err("NAME_TOKEN_UNKNOWN", path, $"Token '{{{token}}}' names nothing in the bible. Use the id of an existing NPC, location, faction or item.");
                 else if (options.Stage == BibleStage.Named) Err("NAME_TOKEN_UNRESOLVED", path, $"Token '{{{token}}}' was not replaced by the naming pass.");
             }
-            if (options.BanList is not null && !path.StartsWith("name_map", StringComparison.Ordinal) && !path.StartsWith("short_name_map", StringComparison.Ordinal))
+            // `oracle_usage[n].element` echoes the engine's own key for a hand element ("constraint:no_mysterious_stranger"):
+            // it is not prose and the model cannot reword it.
+            bool handKey = path.StartsWith("oracle_usage[", StringComparison.Ordinal) && path.EndsWith("].element", StringComparison.Ordinal);
+            if (options.BanList is not null && !handKey && !path.StartsWith("name_map", StringComparison.Ordinal) && !path.StartsWith("short_name_map", StringComparison.Ordinal))
                 foreach (var v in options.BanList.FindViolations(text))
                     Err("BANNED_TOKEN", path, $"'{v.Token}' is on the ban-list ({v.Category}). Rewrite without it; refer to people and places only by their {{id}} tokens.");
         }

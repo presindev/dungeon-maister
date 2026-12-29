@@ -32,6 +32,8 @@ People and creatures:
   `attitude`, `where`, `one_line`, `name`. With a `role` and no `name`, a person gets a minted name: write `{new:something}`
   in prose. Without a role they stay anonymous ("the wolf", "a guard").
 - `move_creature` — `target_ids`, `where`. `where: "leave"` takes them out of the scene. Never moves the protagonist.
+  Someone who exists but is elsewhere (their card says where) arrives here with `move_creature` and a `where` other
+  than `leave`; until then they cannot speak, be touched or be affected.
   Someone listed under "Who is here" as NOT SEEN cannot speak or be described until they arrive: bring them with
   `where: "near:<party member id>"` in the same plan, and then they may speak in it.
 - `set_attitude` — `target_ids`, `attitude` (hostile | indifferent | friendly). One step at a time unless it is the
@@ -46,6 +48,8 @@ Place:
   lit | unlit | broken | hidden | revealed), optional new `description`.
 - `add_object` — `object_kind` (catalog kinds only), optional `where`, `name` (plain), `description`.
 - `travel_to` — `location_id` or `exit_id` (must be a way out of the current map), optional `minutes`.
+  `target_ids`: people present who go with the party (led, escorting, dragged). Anyone not listed and not of the
+  party stays behind and is not in the next scene.
 - `advance_time` — `minutes` (use the plan's `time_minutes` for the time the action itself takes).
 - `rest` — `rest_kind` (short | long).
 

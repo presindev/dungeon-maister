@@ -280,8 +280,22 @@ public class SessionFlowTests
         Assert.True(s.UseExit(back.Id).Ok);
         Assert.Equal("loc:moorings", s.State.CurrentLocationId);
         Assert.Equal(2, s.State.Locations.Count);
-        Assert.Equal(moorings, Json.Serialize(s.State.Locations["loc:moorings"]));
-        Assert.Equal(hamlet, Json.Serialize(s.State.Locations["loc:hamlet"]));
+        // The generated map is the same one. Only the fog of war may have lifted further: coming back in by another
+        // way shows cells the party had not seen, and nothing explored is ever forgotten.
+        Assert.Equal(Generated(moorings), Generated(Json.Serialize(s.State.Locations["loc:moorings"])));
+        Assert.Equal(Generated(hamlet), Generated(Json.Serialize(s.State.Locations["loc:hamlet"])));
+        var before = Json.Deserialize<Dm.Core.World.LocationMap>(moorings).Explored;
+        var after = s.State.Locations["loc:moorings"].Explored;
+        Assert.Equal(before.Length, after.Length);
+        for (int i = 0; i < before.Length; i++) Assert.True(!before[i] || after[i], $"cell {i} was explored and is no longer");
+    }
+
+    /// <summary>A serialised location without its fog-of-war bitmap.</summary>
+    private static string Generated(string locationJson)
+    {
+        var node = JsonNode.Parse(locationJson)!.AsObject();
+        Assert.True(node.Remove("explored"));
+        return node.ToJsonString();
     }
 
     private static string AmbushPlan()

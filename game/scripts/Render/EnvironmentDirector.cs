@@ -193,7 +193,7 @@ public partial class EnvironmentDirector : Node3D
             env.AdjustmentSaturation *= 0.9f;
             env.FogHeight = 1.6f; env.FogHeightDensity = Mathf.Max(env.FogHeightDensity, 0.035f);
             env.FogLightColor = env.FogLightColor.Lerp(new Color(0.78f, 0.84f, 0.92f), 0.5f);
-            env.AmbientLightEnergy *= 1.12f;
+            env.TonemapExposure *= 0.8f;   // snow fills the frame: keep the whites below clipping
         }
         ApplyWeather(winter && weather is "overcast" or "fog" or "clear" ? "flurry" : weather, q);
     }

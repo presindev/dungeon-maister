@@ -37,9 +37,10 @@
       { "provider": "ollama", "model": "qwen3:14b", "timeout_s": 60 }
     ],
 
-    // Campaign bible and other one-off generation; latency does not matter.
+    // Campaign bible. Measured 2026-12-29 (docs/research/dm-latency.md, 6.3): Opus medium writes a draft of the same
+    // depth as Opus high in 267 s instead of 380 s; a repair rewrites the whole bible (about 200 s more).
     "bible": [
-      { "provider": "claude", "model": "opus", "effort": "high", "timeout_s": 600 },
+      { "provider": "claude", "model": "opus", "effort": "medium", "timeout_s": 600 },
       { "provider": "claude", "model": "sonnet", "effort": "high", "timeout_s": 600 }
     ],
 

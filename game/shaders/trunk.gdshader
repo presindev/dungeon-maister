@@ -5,7 +5,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 tint : source_color = vec3(1.0);
+uniform vec3 tint = vec3(1.0);
 uniform float use_vertex_color = 0.0;
 uniform float normal_scale = 0.0;
 uniform float roughness = 0.9;

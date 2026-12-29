@@ -166,6 +166,35 @@ public partial class LevelView : Node3D
         return false;
     }
 
+    /// <summary>
+    /// A camera yaw (degrees, the CameraRig convention: the camera sits at (sin, cos) of it from
+    /// the pivot, in grid x/y) that looks from <paramref name="at"/> into the place: toward the zones, objects and
+    /// spawn points within about 16 cells, weighted by nearness. At a map edge this turns the lens inward, so an
+    /// arrival shows the village or camp instead of the forest beyond the map. Crowns in the way are no reason to
+    /// look elsewhere any more: they dissolve (see <see cref="OcclusionFade"/>). Snapped to 5 degrees.
+    /// </summary>
+    public float SuggestCameraYaw(GridPos at, float fallback = 35f)
+    {
+        var from = new Vector2(at.X + 0.5f, at.Y + 0.5f);
+        var sum = Vector2.Zero; float weight = 0;
+        void Pull(Vector2 p, float w)
+        {
+            var d = p - from; float len = d.Length();
+            if (len < 1.5f || len > 18f) return;
+            w *= 1f / (4f + len);
+            sum += d / len * w; weight += w;
+        }
+        foreach (var z in Map.Zones) Pull(new Vector2(z.X + z.W * 0.5f, z.Y + z.H * 0.5f), 6f + Mathf.Sqrt(z.W * z.H));
+        foreach (var o in Map.Objects)
+            if (!o.Flag("hidden") && !o.Kind.StartsWith("tree", StringComparison.Ordinal) && o.Kind is not ("bush" or "rock" or "boulder" or "stump" or "log" or "reeds" or "lily_pads"))
+                Pull(new Vector2(o.Pos.X + 0.5f, o.Pos.Y + 0.5f), o.LightRadius > 0 ? 2f : 1f);
+        Pull(new Vector2(Map.Width * 0.5f, Map.Height * 0.5f), 3f);
+        if (weight <= 0 || sum.Length() < 0.05f * weight) return fallback;
+        var look = sum.Normalized();
+        float yaw = Mathf.RadToDeg(Mathf.Atan2(-look.X, -look.Y));
+        return Mathf.Round(yaw / 5f) * 5f;
+    }
+
     internal LevelBuilder? Builder;
 
     /// <summary>Number of object lights the level owns.</summary>

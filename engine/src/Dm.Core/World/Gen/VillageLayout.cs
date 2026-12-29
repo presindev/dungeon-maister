@@ -123,6 +123,21 @@ internal static class VillageLayout
 
         // ---------------------------------------------------------------- plots
         int[] roadDist = RoadDistance(ctx);
+        // A cottage or two by each way in, so that whoever arrives sees the village and not an empty field.
+        var gate = new Dictionary<ZoneRequest, GridPos>();
+        if (ctx.Catalog.FindZonePurpose("house") is { } cottage)
+        {
+            int gn = 1;
+            foreach (var (_, inner) in starts.Take(3))
+                for (int k = 0; k < 2 && gate.Count < 4; k++)
+                {
+                    string id = $"gate_cottage_{gn++}";
+                    if (ctx.Requests.Exists(r => r.Id == id) || ctx.Spec.Zones.Exists(z => z.Id == id)) continue;
+                    var req = new ZoneRequest { Id = id, Name = "Cottage", Description = cottage.Description, Purpose = cottage, Filler = true, W = 3 + (k ^ gn) % 2, H = 3 };
+                    ctx.Requests.Add(req);
+                    gate[req] = inner;
+                }
+        }
         var order = new List<ZoneRequest>();
         order.AddRange(ctx.Requests.Where(r => !plans.ContainsKey(r) && !r.Filler).OrderByDescending(r => r.Area));
         order.AddRange(ctx.Requests.Where(r => !plans.ContainsKey(r) && r.Filler));
@@ -141,6 +156,7 @@ internal static class VillageLayout
                 site = OutdoorTools.PickSite(ctx, ow, oh, taken, building ? 2 : 2, 3, r =>
                 {
                     double s = -Nearest(roadDist, ctx, r) * 2.0;
+                    if (gate.TryGetValue(req, out var g)) return s - r.Center.ManhattanTo(g) * 1.5 + rng.NextDouble();
                     s += (edgeLover ? 0.25 : -0.25) * r.Center.ManhattanTo(hub);
                     return s + rng.NextDouble() * 3;
                 }, r =>
@@ -153,6 +169,7 @@ internal static class VillageLayout
                         if (t.Kind != TileKind.Floor || t.Zone >= 0 || ctx.PathCell[i] || ctx.Keep[i]) return false;
                     }
                     int d = Nearest(roadDist, ctx, r);
+                    if (gate.TryGetValue(req, out var g) && (r.Center.DistanceTo(g) < 4 || r.Center.DistanceTo(g) > 11)) return false;
                     return d <= maxRoad;
                 });
                 if (site != null) break;

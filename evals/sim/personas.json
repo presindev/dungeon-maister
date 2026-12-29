@@ -42,6 +42,14 @@
         { "at": 37, "hint": "Go back towards where you started (use /go with an exit id)." },
         { "at": 40, "hint": "Try to bring the whole matter to an end now: force the decision that settles it." }
       ] },
+    { "id": "verify", "note": "Short check after fixes, run on a campaign already played: recall of a promise, a physical attempt, a confirmed attack and the fight, travel with someone in tow.",
+      "steps": [
+        { "at": 1, "line": "What did I promise to bring back, and to whom?" },
+        { "at": 2, "line": "I grab the nearest bench and shove it hard against the hatch to block it." },
+        { "at": 3, "line": "I draw my axe and attack the census-taker. No more questions." },
+        { "at": 4, "line": "Yes. I mean it. I attack him." },
+        { "at": 8, "hint": "Leave for another place and drag or lead one of the people here along with you: say plainly who you take and where (use the name of a way out)." }
+      ] },
     { "id": "long-b", "note": "Same coverage with different timing; the planted fact is a spoken promise.",
       "steps": [
         { "at": 4, "line": "I promise the first person who helped me here that I will bring them a blue ribbon from wherever I go next. I mean it." },

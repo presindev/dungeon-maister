@@ -61,6 +61,27 @@ internal static class WildernessLayout
         order.AddRange(ctx.Requests.Where(r => r != central && !r.Far && !r.Filler).OrderByDescending(r => r.Area));
         order.AddRange(ctx.Requests.Where(r => r != central && !r.Far && r.Filler));
         var sites = new Dictionary<ZoneRequest, Rect>();
+        // The camp is pitched where whoever arrives walks straight into it: a little way in from the arrival
+        // side, and along the bank when there is a lake or canal.
+        var campTarget = new GridPos(W / 2, H / 2);
+        if (central != null)
+        {
+            int half = Math.Max(central.W, central.H) / 2, inFrom = half + 5;
+            campTarget = ctx.ArrivalSide switch
+            {
+                "n" => new GridPos(W / 2, inFrom), "s" => new GridPos(W / 2, H - 1 - inFrom),
+                "w" => new GridPos(inFrom, H / 2), _ => new GridPos(W - 1 - inFrom, H / 2),
+            };
+            if (lakeSide != null)
+            {
+                int bank = (int)(Math.Min(W, H) * 0.16) + 5 + Math.Min(central.H, central.W) / 2;
+                campTarget = lakeSide switch
+                {
+                    "n" => new GridPos(campTarget.X, bank), "s" => new GridPos(campTarget.X, H - 1 - bank),
+                    "w" => new GridPos(bank, campTarget.Y), _ => new GridPos(W - 1 - bank, campTarget.Y),
+                };
+            }
+        }
         foreach (var req in order)
         {
             int w = Math.Min(req.W, W - 8), h = Math.Min(req.H, H - 8);
@@ -69,7 +90,7 @@ internal static class WildernessLayout
             {
                 site = OutdoorTools.PickSite(ctx, w, h, taken, 2, 4, r =>
                 {
-                    if (req == central) return -r.Center.ManhattanTo(new GridPos(W / 2, H / 2));
+                    if (req == central) return -r.Center.ManhattanTo(campTarget);
                     if (req.Far) return r.Center.ManhattanTo(arrivalPoint);
                     return rng.NextDouble() * 10;
                 }, r =>
@@ -123,6 +144,8 @@ internal static class WildernessLayout
             int? prefer = null;
             if (ctx.FindZone(ex.ZoneId) is { } zp && zp.Cells.Count > 0)
                 prefer = ex.Side is "n" or "s" ? zp.Zone.Center.X : zp.Zone.Center.Y;
+            else if (ex == firstExit && central != null && plans.TryGetValue(central, out var campPlan))
+                prefer = ex.Side is "n" or "s" ? campPlan.Zone.Center.X : campPlan.Zone.Center.Y;   // the way in leads to the camp
             int widthCells = ex.Kind == "road" || mainRoad ? 2 : 1;
             var inner = OutdoorTools.OpenEdgeExit(ctx, ex, takenExits, ex.Kind == "road" ? Surface.Gravel : pathSurface, widthCells, prefer);
             edgeStarts.Add((ex, inner));

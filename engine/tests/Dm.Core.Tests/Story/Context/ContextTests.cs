@@ -137,7 +137,9 @@ public class ContextSelectionTests
         Assert.Equal(CardForm.Full, p.Manifest.Card(w.DuePromise)!.Form);
         Assert.Contains("DUE: promise " + w.DuePromise, p.Section(Layers.SceneStory));
         Assert.False(p.Manifest.Loaded(w.KeptPromise));
-        Assert.False(p.Manifest.Loaded(w.LaterPromise));                       // not due, nobody mentioned its maker
+        // Not due and nobody mentioned its maker: no card. An open promise made by or to the party is still named in one
+        // line of the scene state, because the player may ask about it at any time (long-play finding).
+        Assert.Null(p.Manifest.Card(w.LaterPromise));
     }
 
     [Fact]

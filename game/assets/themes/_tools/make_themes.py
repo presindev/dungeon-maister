@@ -211,7 +211,7 @@ WINTER_TREES = {
     "tree_swamp": {"variants": [{"scene": "nature/DeadTree_5", "scale": 0.7}, {"scene": "nature/DeadTree_1", "scale": 0.7}, {"scene": "nature/DeadTree_4", "scale": 0.65}], "random_rot": "any", "scale_range": [0.85, 1.1], "tint": "#6f6a62"},
     "tree_pine": {"variants": [{"scene": "nature/Pine_1"}, {"scene": "nature/Pine_2"}, {"scene": "nature/Pine_3"}, {"scene": "nature/Pine_4"}, {"scene": "nature/Pine_5"}], "foliage": True, "random_rot": "any", "scale_range": [0.95, 1.3], "tint": "#aebfb4", "jitter": 0.3},
     "bush": {"scene": "nature/Bush_Common", "tint": "#6b6a4a", "foliage": True, "random_rot": "any", "scale_range": [0.5, 0.8]},
-    "boat": {"proc": "barge", "mount": "water"}, "lily_pads": {"proc": "snow_patch", "mount": "water"},
+    "boat": {"proc": "barge", "mount": "water"}, "lily_pads": {"proc": "snow_patch", "mount": "water"}, "flowers": {"variants": [], "proc": "snow_patch", "foliage": False},
     "cart": {"proc": "sledge"}, "wagon": {"proc": "sledge", "arg": "big"}, "supply_pile": {"proc": "sledge", "arg": "loaded"},
     "tent": {"proc": "tent", "arg": "snow"}, "pavilion": {"proc": "tent", "arg": "pavilion_snow"},
 }
@@ -223,7 +223,7 @@ T["wild_forest"]["seasons"] = {"winter": {
     "water": ICE, "env": WINTER_ENV, "objects": WINTER_TREES,
     "terrain": {"snow": 1.0, "scatter": [
         DEADGRASS(0.55, ("Grass", "TallGrass")), DEADGRASS(1.2, ("TallGrass",)), PEBBLES(0.05, PATHS),
-        SNOWPINES(0.032, 1.0), BARE(0.022, 1.0), SNOWPINES(0.02, 0, (0.9, 1.3), "thicket"), BARE(0.022, 0, (0.8, 1.2), "thicket"), ROCKS(0.012),
+        SNOWPINES(0.03, 4.0), BARE(0.03, 1.0), BARE(0.04, 0, (0.8, 1.2), "thicket"), ROCKS(0.012),
     ]},
 }}
 T["timber_village"]["seasons"] = {"winter": {

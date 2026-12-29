@@ -73,7 +73,10 @@ public sealed partial class LevelBuilder
         if (TrunkCache.TryGetValue(key, out var m)) return m;
         m = new ShaderMaterial { Shader = MaterialLibrary.Shader("trunk") };
         if (src.AlbedoTexture != null) m.SetShaderParameter("albedo_tex", src.AlbedoTexture);
-        m.SetShaderParameter("tint", (tint ?? Colors.White) * src.AlbedoColor);
+        // frost greys the bark: without the lift, bare winter trees read as black silhouettes against the snow
+        var bark = (tint ?? Colors.White) * src.AlbedoColor;
+        if (FoliageSnow > 0.01f) bark = new Color(bark.R * 1.9f + 0.03f, bark.G * 1.9f + 0.03f, bark.B * 2.0f + 0.04f);
+        m.SetShaderParameter("tint", new Vector3(bark.R, bark.G, bark.B));
         m.SetShaderParameter("use_vertex_color", src.VertexColorUseAsAlbedo ? 1f : 0f);
         m.SetShaderParameter("roughness", src.Roughness);
         if (src.NormalEnabled && src.NormalTexture != null) { m.SetShaderParameter("normal_tex", src.NormalTexture); m.SetShaderParameter("normal_scale", src.NormalScale); }
@@ -89,7 +92,7 @@ public sealed partial class LevelBuilder
         ulong key = src.GetInstanceId() ^ ((ulong)(swayScale * 1000) << 40) ^ ((ulong)(tint?.ToRgba32() ?? 0) << 8) ^ ((ulong)(FoliageSnow * 100) << 52);
         if (FoliageCache.TryGetValue(key, out var m)) return m;
         m = new ShaderMaterial { Shader = MaterialLibrary.Shader("foliage") };
-        m.SetShaderParameter("snow", FoliageSnow * (strength < 0.13f ? 0.12f : 1f));
+        m.SetShaderParameter("snow", FoliageSnow * (strength < 0.13f || (src.ResourceName ?? "").Contains("rass", StringComparison.OrdinalIgnoreCase) ? 0.1f : 1f));
         OccludeMaterials.Add(m);
         m.SetShaderParameter("albedo_tex", src.AlbedoTexture);
         m.SetShaderParameter("tint", (tint ?? Colors.White) * src.AlbedoColor);

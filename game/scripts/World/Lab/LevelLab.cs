@@ -138,6 +138,8 @@ public partial class LevelLab : Node3D
             {
                 GD.Print(MapAscii.Render(bmap, null, true, false, true));
                 foreach (var z in bmap.Zones) GD.Print($"zone {z.Kind} {z.X},{z.Y} {z.W}x{z.H}");
+                foreach (var sp in bmap.Spawns) GD.Print($"spawn {sp.Tag} at {sp.Pos.X},{sp.Pos.Y}");
+                foreach (var e in bmap.Exits) GD.Print($"exit {e.Kind} {e.Id} at {string.Join(" ", e.Cells.Select(c => c.X + "," + c.Y))}");
                 foreach (var o in bmap.Objects) GD.Print($"object {o.Kind} at {o.Pos.X},{o.Pos.Y} {o.W}x{o.H} rot {o.Rot}");
             }
             return bmap;

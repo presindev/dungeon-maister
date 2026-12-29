@@ -63,4 +63,39 @@ public class LongPlayTests
         Assert.Contains("count went ahead", string.Join(" ", told.Narration));
         Assert.False(s.HasPendingBeats);
     }
+
+    [Fact]
+    public async Task Someone_can_travel_with_the_party_and_someone_elsewhere_can_arrive()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var here = s.State.Creatures.Values.First(c => c.LocationId == s.State.CurrentLocationId && !s.State.PartyIds.Contains(c.Id) && !c.Dead && c.Id.StartsWith("npc:") && s.State.Story.Register.Contains(c.Id));
+        var staysBehind = s.State.Creatures.Values.First(c => c.LocationId == s.State.CurrentLocationId && !s.State.PartyIds.Contains(c.Id) && c.Id != here.Id && c.Id.StartsWith("npc:") && s.State.Story.Register.Contains(c.Id));
+
+        var go = PlanObject("You take the towpath south, and they come with you.", "none");
+        ((System.Text.Json.Nodes.JsonArray)go["effects"]!).Add(Effect("travel_to", ("exit_id", "exit_hamlet"), ("target_ids", Ids(here.Id))));
+        h.Model.Enqueue(go.ToJsonString());
+        var went = Result(await h.Text("I walk to the hamlet and bring them along."));
+        Assert.True(went.Ok, went.Error + string.Join(" ", went.Rejections));
+        Assert.Equal("loc:hamlet", s.State.CurrentLocationId);
+        Assert.Equal("loc:hamlet", here.LocationId);
+        Assert.Contains(here.Id, s.State.Story.Scene.Present);
+        Assert.True(here.Pos.DistanceTo(s.State.Leader.Pos) <= 8);
+        Assert.NotEqual("loc:hamlet", staysBehind.LocationId);
+        h.Model.Enqueue(Plan("Peat smoke and a barking dog."));
+        await h.Beats();
+
+        // The one left behind walks in later: until the plan brings them, touching them is refused.
+        var touch = PlanObject("They flinch.", "none");
+        ((System.Text.Json.Nodes.JsonArray)touch["effects"]!).Add(Effect("condition", ("target_ids", Ids(staysBehind.Id)), ("condition", "prone")));
+        var arrive = PlanObject("A figure comes down the path from the moorings, out of breath.", "none");
+        ((System.Text.Json.Nodes.JsonArray)arrive["effects"]!).Add(Effect("move_creature", ("target_ids", Ids(staysBehind.Id)), ("where", "near:" + s.State.PlayerId)));
+        h.Model.Enqueue(touch.ToJsonString());
+        h.Model.Enqueue(arrive.ToJsonString());
+        var came = Result(await h.Text("I wait by the path."));
+        Assert.True(came.Ok, came.Error + string.Join(" ", came.Rejections));
+        Assert.Contains("CREATURE_ABSENT", came.Rejections);
+        Assert.Equal("loc:hamlet", staysBehind.LocationId);
+        Assert.Contains(staysBehind.Id, s.State.Story.Scene.Present);
+    }
 }

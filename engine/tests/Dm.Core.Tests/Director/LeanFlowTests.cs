@@ -214,6 +214,9 @@ public class LeanFlowTests
 
     [Theory]
     [InlineData("I climb the wall.", true)]
+    [InlineData("I grab him by the collar and haul him off the bench.", true)]
+    [InlineData("Lo agarro del cuello y lo arrastro fuera.", true)]
+    [InlineData("Good morning. Who pushed the price up?", false)]
     [InlineData("Could I climb that wall?", false)]
     [InlineData("What do I know about the count?", false)]
     [InlineData("Who is in charge here?", false)]

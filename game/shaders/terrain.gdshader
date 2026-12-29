@@ -56,6 +56,9 @@ uniform vec4 snow_cover = vec4(1.0);
 uniform vec3 snow_tint : source_color = vec3(0.9, 0.93, 0.98);
 uniform float snow_thin = 0.35;
 uniform float sparkle = 0.4;
+uniform sampler2D tread_map : filter_linear, repeat_disable;   // R: 0 untouched … 1 worn to the ground (paths, ruts, camp rings)
+uniform float tread_on = 0.0;
+uniform vec3 winter_ground : source_color = vec3(0.27, 0.235, 0.19);
 uniform vec4 melt[8];
 uniform int melt_count = 0;
 
@@ -147,7 +150,14 @@ void fragment() {
 	if (snow > 0.001) {
 		float cover = min(dot(w, snow_cover), 1.0);
 		float sn = n2 * 0.55 + n3 * 0.45;
-		float base = snow * (0.5 + 0.5 * cover) - snow_thin * smoothstep(0.55, 0.85, n1 * 0.6 + n2 * 0.4) * (1.5 - cover);
+		// what people, oxen and sledges have done to it
+		float tread = tread_on > 0.5 ? texture(tread_map, muv).r : 0.0;
+		float fine = texture(noise_tex, uv * 0.83 + 0.31).g;
+		float pock = texture(noise_tex, uv * 0.61 + 0.47).r * 0.6 + texture(noise_tex, uv * 1.37).a * 0.4;
+		tread = clamp(tread * (0.75 + 0.6 * n3) + (fine - 0.5) * 0.3 * smoothstep(0.05, 0.3, tread), 0.0, 1.0);
+		cover *= 1.0 - 0.35 * smoothstep(0.25, 0.8, tread);
+		float base = snow * (0.5 + 0.5 * cover) - snow_thin * smoothstep(0.5, 0.8, n1 * 0.6 + n2 * 0.4) * (1.5 - cover);
+		base -= smoothstep(0.7, 1.0, tread + (pock - 0.5) * 0.3) * 0.4;
 		for (int i = 0; i < melt_count; i++) {
 			float d = length(wpos.xz - melt[i].xy) / max(melt[i].z, 0.1) + (n3 - 0.5) * 0.35;
 			melted = max(melted, 1.0 - smoothstep(0.45, 1.0, d));
@@ -155,21 +165,31 @@ void fragment() {
 		base -= melted * 1.6;
 		float slope = smoothstep(0.6, 0.84, wnormal.y + (n3 - 0.5) * 0.14);
 		snow_amt = smoothstep(0.34, 0.6, base + (sn - 0.5) * 0.5 + (0.5 - orm.b) * 0.45) * slope;
-		float trodden = clamp(1.0 - cover, 0.0, 1.0);
+		float trodden = clamp(max(1.0 - cover, tread), 0.0, 1.0);
 		vec2 suv = uv * scale_s;
-		// wind-shaped drifts: broad crests catch the light, hollows sit a cold blue-grey
-		float drift = texture(noise_tex, wpos.xz * 0.013 + 0.21).g * 0.65 + texture(noise_tex, vec2(wpos.x * 0.05 + wpos.z * 0.02, wpos.z * 0.021)).r * 0.35;
-		vec3 salb = texture(albedo_s, suv).rgb * snow_tint * mix(vec3(0.78, 0.84, 0.94), vec3(1.04, 1.03, 1.0), smoothstep(0.3, 0.7, drift));
-		salb = mix(salb, salb * vec3(0.72, 0.7, 0.68), trodden * (0.5 + 0.5 * n3));
+		// the ground under the snow is dead and frozen: brown stalks, grey earth
+		float lum = dot(albedo, vec3(0.3, 0.55, 0.15));
+		albedo = mix(albedo, winter_ground * (0.55 + lum * 2.2), 0.75 * snow);
+		// wind-shaped drifts: broad crests catch the light warm, hollows sit a cold blue-grey
+		float drift = texture(noise_tex, wpos.xz * 0.013 + 0.21).g * 0.6 + texture(noise_tex, vec2(wpos.x * 0.05 + wpos.z * 0.02, wpos.z * 0.021)).r * 0.4;
+		float ripple = texture(noise_tex, vec2(wpos.x * 0.23 + wpos.z * 0.09, wpos.z * 0.06)).b;
+		float crest = smoothstep(0.28, 0.72, drift + (ripple - 0.5) * 0.22);
+		vec3 salb = texture(albedo_s, suv).rgb * snow_tint * mix(vec3(0.66, 0.75, 0.92), vec3(1.05, 1.02, 0.96), crest);
+		// packed snow is grey and dull; footprints and hoof marks pock the soft edges of the trodden places
+		salb = mix(salb, snow_tint * vec3(0.6, 0.62, 0.67) * (0.85 + 0.3 * fine), smoothstep(0.12, 0.6, trodden));
+		float prints = smoothstep(0.56, 0.66, pock) * smoothstep(0.05, 0.25, tread) * (1.0 - smoothstep(0.5, 0.85, tread));
+		salb *= 1.0 - 0.22 * prints;
 		vec3 sorm = texture(orm_s, suv).rgb;
-		albedo = mix(albedo * mix(1.0, 0.8, snow), salb, snow_amt);
-		nrm = mix(nrm, mix(texture(normal_s, suv).rgb, vec3(0.5, 0.5, 1.0), 0.35), snow_amt);
-		orm = mix(orm, vec3(mix(sorm.r, 1.0, 0.6), mix(0.62, 0.8, sorm.g), sorm.b), snow_amt);
+		albedo = mix(albedo, salb, snow_amt);
+		nrm = mix(nrm, mix(texture(normal_s, suv).rgb, vec3(0.5, 0.5, 1.0), 0.35 - 0.2 * crest), snow_amt);
+		orm = mix(orm, vec3(mix(sorm.r, 1.0, 0.6) * (1.0 - 0.35 * prints), mix(0.62, 0.8, sorm.g), sorm.b), snow_amt);
 		rough = orm.g;
 		wet *= 1.0 - snow_amt;
 		float sp = texture(noise_tex, uv * 1.7 + VIEW.xy * 0.21).a * texture(noise_tex, uv * 4.3 - VIEW.xy * 0.37).r;
-		glint = smoothstep(0.5, 0.62, sp) * snow_amt * (1.0 - trodden);
+		glint = smoothstep(0.5, 0.62, sp) * snow_amt * (1.0 - trodden) * crest;
 		rough = mix(rough, 0.12, glint * 0.8);
+		// thawed and refrozen mud where the wear is heaviest
+		wet = max(wet, (1.0 - snow_amt) * smoothstep(0.7, 1.0, tread) * 0.5);
 	}
 	float wetness = 0.0;
 	if (wet > 0.001) {
@@ -194,7 +214,7 @@ void fragment() {
 	if (snow_amt > 0.001) {
 		// light bleeding through the snow pack: shadowed sides of drifts pick up a cold blue
 		BACKLIGHT = vec3(0.1, 0.17, 0.3) * snow_amt * shade;
-		EMISSION = vec3(0.8, 0.9, 1.0) * glint * sparkle * shade;
+		EMISSION = vec3(0.8, 0.9, 1.0) * glint * sparkle * 0.6 * shade;
 	}
 
 	if (caustics > 0.001 && wmap > 0.02) {

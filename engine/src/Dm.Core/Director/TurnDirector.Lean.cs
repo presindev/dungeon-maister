@@ -234,10 +234,18 @@ public sealed partial class TurnDirector
     /// The keyword router's guess that this text is an attempt needing a ruling (so the lead-in and the ruling can
     /// start side by side). A wrong guess costs nothing but a slower answer: the ruling call can still answer talk.
     /// </summary>
+    /// <summary>Verbs of laying hands on the world: plainly an attempt even when no rule card matches.</summary>
+    private static readonly System.Text.RegularExpressions.Regex PhysicalVerbs = new(
+        @"(?<![\p{L}])(grab|seiz|shov|push|pull|drag|haul|shak|kick|punch|hit |strik|throw|hurl|break|smash|forc|pry |pries|prise|lift|wrestl|tackl|pin |snatch|yank|tie |bind|attack|stab|slash|swing|draw my|" +
+        @"agarr|empuj|arrastr|sacud|golpe|pate|romp|fuerz|forz|levant|lanzo|lanzar|atar |ato |atac|desenvain|tiro de|apuñal)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     public static bool LooksLikeAttempt(string text)
     {
         var intents = IntentGuess.Guess(text);
-        if (intents.Count == 0 || intents.All(AskingIntents.Contains)) return false;
+        // English verbs count only in the first person ("Who pushed the price up?" is a question about someone else).
+        bool physical = PhysicalVerbs.IsMatch(text) && (System.Text.RegularExpressions.Regex.IsMatch(text, @"(?<![\p{L}])(I|I'll|I'm|we)(?![\p{L}])") || !System.Text.RegularExpressions.Regex.IsMatch(text, @"(?<![\p{L}])(the|and|who|what)(?![\p{L}])", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+        if (!physical && (intents.Count == 0 || intents.All(AskingIntents.Contains))) return false;
         string t = text.Trim();
         // A bare question ("could I climb that?", "what if I bribed him?") is not an attempt.
         if (t.EndsWith('?') && !t.Contains('.') && !t.Contains('"')) return false;

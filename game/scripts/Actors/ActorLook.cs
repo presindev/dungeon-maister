@@ -212,7 +212,54 @@ public static class Archetypes
     }
 
     /// <summary>Deterministic look for an archetype. Unknown archetypes fall back to a commoner.</summary>
+    /// <summary>
+    /// Whether looks made by <see cref="FromSeed"/> are dressed for the cold. Null (default) follows the level
+    /// season (<c>ThemeKit.DefaultSeason</c>, which the game sets from the adventure); set true/false to force it.
+    /// </summary>
+    public static bool? Winter { get; set; }
+
+    static readonly Color[] WoolTones = { C("4a4238"), C("5a4a3a"), C("3e4650"), C("584038"), C("46503e"), C("6a5a48"), C("3a3a44") };
+    static readonly Color[] FurTones = { C("8a7a66"), C("6e5a44"), C("b0a595"), C("54463a"), C("9c8c70") };
+
+    /// <summary>
+    /// The same person dressed for winter: sleeves, no bare midriff, a heavy cloak with a fur collar or a scarf, hood
+    /// up or a fur cap, breath showing. Deterministic from the seed. Undead, shades and constructs are left as they are.
+    /// </summary>
+    public static ActorLook Winterise(ActorLook l, ulong seed)
+    {
+        if (l.Variant != LookVariant.Normal || l.Archetype is "zombie" or "ghoul" or "shadow" or "animated_armor") return l;
+        var r = new LookRng(Mix(seed, "winter:" + l.Archetype));
+        var adds = l.AddOns.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        adds.Remove("straw_hat"); adds.Remove("apron"); adds.Remove("cape");
+        bool robed = adds.Contains("robe");
+        bool helmeted = adds.Any(a => a.StartsWith("helmet", StringComparison.Ordinal) || a is "wizard_hat" or "crown");
+        bool monster = Hostiles.Contains(l.Archetype) && l.Archetype is not ("bandit" or "cultist");
+        adds.Add("cloak");
+        adds.Add(r.Chance(monster ? 0.8f : 0.55f) ? "fur_collar" : "scarf");
+        bool hood = l.Hood || (!helmeted && !monster && r.Chance(0.4f));
+        if (!hood && !helmeted && !monster && r.Chance(0.6f)) adds.Add("fur_cap");
+        if (!l.IsArmored("arms") && !monster) adds.Add("mittens");
+        return l with
+        {
+            Torso = l.Torso == "" ? "Peasant" : l.Torso, Arms = l.Arms == "" ? (l.Torso == "Ranger" ? "Ranger" : "Peasant") : l.Arms,
+            Legs = l.Legs == "" ? "Peasant" : l.Legs, Feet = l.Feet == "" ? "Peasant" : l.Feet,
+            BareMidriff = false, Hood = hood, Breath = true, Bracers = true,   // wrapped forearms under the rolled peasant sleeve
+            Cloth2 = robed ? l.Cloth2 : r.Pick(WoolTones), Leather = l.Leather,
+            AddOns = string.Join(",", adds.Distinct()),
+        };
+    }
+
+    public static Color FurTone(ActorLook l) => FurTones[(int)((uint)l.StableHash() % (uint)FurTones.Length)];
+
     public static ActorLook FromSeed(ulong seed, string archetype)
+    {
+        var look = FromSeedPlain(seed, archetype);
+        bool winter = Winter ?? DmGame.World.ThemeKit.DefaultSeason == "winter";
+        return winter ? Winterise(look, seed) : look;
+    }
+
+    /// <summary>The archetype's look without seasonal dress.</summary>
+    public static ActorLook FromSeedPlain(ulong seed, string archetype)
     {
         archetype = archetype.ToLowerInvariant();
         var r = new LookRng(Mix(seed, archetype));

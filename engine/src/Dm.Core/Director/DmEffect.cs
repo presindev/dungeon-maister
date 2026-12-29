@@ -239,7 +239,19 @@ public static class EffectOps
                 }
                 case "move_creature":
                 {
-                    var moved = Targets(mustBeSeen: false);
+                    // Someone who exists but is elsewhere may arrive here (anything but "leave"); everyone else must be present.
+                    var moved = new List<Creature>();
+                    if (e.TargetIds.Count == 0) P("EFFECT_FIELD_MISSING", "target_ids is required.");
+                    foreach (var id in e.TargetIds)
+                    {
+                        if (e.Where != "leave" && id is not null && !IsNew(id) && state.Creatures.TryGetValue(id, out var away) && away.LocationId != state.CurrentLocationId)
+                        {
+                            if (away.Dead) P("CREATURE_DEAD", $"{away.Name} [{id}] is dead and cannot arrive.");
+                            else if (g.IsPartyMember(id)) P("EFFECT_OUT_OF_BOUNDS", "Party members travel with the party.");
+                            else moved.Add(away);
+                        }
+                        else if (Present(id, "target", false) is { } here) moved.Add(here);
+                    }
                     if (string.IsNullOrEmpty(e.Where)) { P("EFFECT_FIELD_MISSING", "where is required: near:<id> | zone:<id> | exit:<id> | out_of_sight | leave."); break; }
                     if (WhereProblem(g, e.Where!, scope) is { } wp) P("WHERE_INVALID", wp);
                     if (e.Where == "leave" && moved.Any(m => g.IsPartyMember(m.Id))) P("EFFECT_OUT_OF_BOUNDS", "Party members do not leave by move_creature; use companion_leave or travel_to.");
@@ -333,6 +345,9 @@ public static class EffectOps
                     var exit = ResolveExit(g, e);
                     if (exit is null) P("EXIT_UNKNOWN", $"No way from here leads to '{e.LocationId ?? e.ExitId}'. Exits here: {string.Join(", ", state.Map.Exits.Select(x => $"{x.Id} → {x.ToLocationId}"))}.");
                     else if (exit.ToLocationId is null || state.Story.Bible.Location(exit.ToLocationId) is null) P("LOCATION_UNKNOWN", $"Exit {exit.Id} leads nowhere playable.");
+                    // target_ids: people present who go along with the party (led, dragged, escorting).
+                    foreach (var id in e.TargetIds)
+                        if (!g.IsPartyMember(id) && Present(id, "target", false) is { Dead: true } corpse) P("CREATURE_DEAD", $"{corpse.Name} [{id}] is dead; carry the body as an item of the story instead.");
                     break;
                 }
                 case "rest":
@@ -565,6 +580,18 @@ public static class EffectOps
                     break;
                 }
                 case "move_creature":
+                    if (e.Where != "leave")
+                        foreach (var away in e.TargetIds.Select(Find).Where(c => c is not null && !c.Dead && c.LocationId != state.CurrentLocationId && !g.IsPartyMember(c.Id)).Select(c => c!).ToList())
+                        {
+                            // Arriving from elsewhere: now here, placed by the same rule as any move.
+                            away.LocationId = state.CurrentLocationId;
+                            if (state.Story.Register.Contains(away.Id))
+                            {
+                                Dm.Core.Story.Memory.CanonWriter.SetState(state.Story, away.Id, Dm.Core.Story.Memory.Predicates.LocatedAt, state.CurrentLocationId, null, g.NewEventId());
+                                state.Story.EnterScene(away.Id, g.NewEventId());
+                            }
+                            g.Emit(new GameEvent(SessionEvents.CreatureSighted, $"{away.Name} arrives.", away.Id).With("pos", away.Pos).With("reason", e.Reason ?? "arrived"));
+                        }
                     foreach (var t in Targets(e))
                     {
                         if (e.Where == "leave")
@@ -640,7 +667,12 @@ public static class EffectOps
                 case "travel_to":
                 {
                     var exit = ResolveExit(g, e);
-                    if (exit?.ToLocationId is { } dest) g.TravelTo(dest, exit.Id, e.Minutes is > 0 ? e.Minutes.Value : GameSession.DefaultTravelMinutes);
+                    var along = e.TargetIds.Select(Find).Where(c => c is not null && !c.Dead && c.LocationId == state.CurrentLocationId && !g.IsPartyMember(c.Id)).Select(c => c!).ToList();
+                    if (exit?.ToLocationId is { } dest)
+                    {
+                        g.TravelTo(dest, exit.Id, e.Minutes is > 0 ? e.Minutes.Value : GameSession.DefaultTravelMinutes);
+                        foreach (var c in along) g.BringAlong(c);
+                    }
                     ctx = g.Ctx;
                     break;
                 }

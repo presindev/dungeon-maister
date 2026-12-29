@@ -277,7 +277,10 @@ public partial class WorldScene : Node3D
     void SnapCamera()
     {
         if (Level == null || Leader is not { } lead) return;
-        Rig.Snap(Level.CellToWorld(lead.Sheet.Pos), BestYaw(lead.Sheet.Pos), 0.4f);
+        // Outdoors, face the place (zones, objects) rather than the map edge, and start wide enough to see it.
+        bool outdoors = View.Ambience.Outdoors;
+        float yaw = outdoors ? Level.SuggestCameraYaw(lead.Sheet.Pos, BestYaw(lead.Sheet.Pos)) : BestYaw(lead.Sheet.Pos);
+        Rig.Snap(Level.CellToWorld(lead.Sheet.Pos), yaw, outdoors ? 0.62f : 0.45f);
         if (Actors.TryGetValue(lead.Sheet.Id, out var a)) Rig.FollowTarget = a;
         Rig.Recenter();
         Level.Focus = Level.CellToWorld(lead.Sheet.Pos);

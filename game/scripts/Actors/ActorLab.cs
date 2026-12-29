@@ -24,6 +24,7 @@ public partial class ActorLab : Node3D
         _out = OS.GetEnvironment("DM_OUT");
         if (_out == "") _out = ProjectSettings.GlobalizePath("res://").PathJoin("../docs/gallery");
         DirAccess.MakeDirRecursiveAbsolute(_out);
+        if (OS.GetEnvironment("DM_WINTER") != "") Archetypes.Winter = OS.GetEnvironment("DM_WINTER") == "1";   // winter dress on or off
         BuildSet();
         _ = Run();
     }

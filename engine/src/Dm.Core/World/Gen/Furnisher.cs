@@ -34,6 +34,18 @@ internal static class Furnisher
                && (ctx.Layers[i] & GenContext.LayerGround) == 0 && !ctx.SpawnAt(p);
     }
 
+    private static bool InTheOpen(GenContext ctx, GridPos p)
+    {
+        for (int dy = -2; dy <= 2; dy++)
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                var q = new GridPos(p.X + dx, p.Y + dy);
+                if (!ctx.In(q)) return false;
+                if (ctx.KindAt(q) is TileKind.Wall or TileKind.Void) return false;
+            }
+        return true;
+    }
+
     private static void PartySpawns(GenContext ctx)
     {
         var exitCells = new HashSet<GridPos>();
@@ -70,6 +82,8 @@ internal static class Furnisher
                 if (chosen.Contains(p) || !FreeStanding(ctx, p)) continue;
                 if (pass < 2 && exitCells.Contains(p)) continue;
                 if (pass == 0 && wantZone && (ctx.T(p).Zone < 0 || orderCells.IndexOf(p) > 60)) continue;
+                // Outdoors the party steps clear of the gap in the border thicket, so its first look takes in the place.
+                if (pass == 0 && ctx.Outdoors && (!InTheOpen(ctx, p) || p.DistanceTo(start) > 7)) continue;
                 if (pass == 0 && chosen.Count > 0 && p.DistanceTo(chosen[0]) > 3) continue;
                 chosen.Add(p);
             }

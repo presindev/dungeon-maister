@@ -280,6 +280,22 @@ public sealed partial class GameSession
         }
     }
 
+    /// <summary>Someone who is not of the party came along on the journey just made (led, dragged, escorting): they are here now, beside the party.</summary>
+    internal void BringAlong(Creature c)
+    {
+        if (c.Dead || IsPartyMember(c.Id)) return;
+        c.LocationId = State.CurrentLocationId;
+        c.Pos = FreeCellNear(State.Map, State.Leader.Pos, 8) ?? State.Leader.Pos;
+        string ev = NewEventIdSafe();
+        if (Story.Register.Contains(c.Id))
+        {
+            CanonWriter.SetState(Story, c.Id, Predicates.LocatedAt, State.CurrentLocationId, null, ev);
+            Story.EnterScene(c.Id, ev);
+        }
+        Emit(new GameEvent(SessionEvents.CreatureSighted, $"{c.Name} comes along.", c.Id).With("pos", c.Pos).With("reason", "came_along"));
+        TouchVisibility();
+    }
+
     /// <summary>Runs the off-screen faction turn once for each day that began since <paramref name="dayBefore"/>.</summary>
     internal void DayBoundary(int dayBefore)
     {

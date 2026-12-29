@@ -24,7 +24,7 @@ public sealed class DmEffect
         "damage", "heal", "temp_hp", "condition", "remove_condition", "buff", "forced_move",
         "give_item", "take_item", "transfer_coins", "spawn_creature", "move_creature", "set_object_state", "add_object",
         "set_attitude", "start_encounter", "end_encounter", "companion_join", "companion_leave", "grant_inspiration", "grant_xp",
-        "walk_to", "travel_to", "rest", "advance_time", "end_adventure",
+        "walk_to", "travel_to", "rest", "advance_time", "end_adventure", "cast_spell", "use_feature",
     };
 
     public string Type { get; set; } = "";
@@ -68,6 +68,9 @@ public sealed class DmEffect
     public string? LocationId { get; set; }
     public string? ExitId { get; set; }
     public string? RestKind { get; set; }
+    public string? SpellId { get; set; }
+    public bool? Ritual { get; set; }
+    public string? FeatureId { get; set; }
     public int? Minutes { get; set; }
     public string? EndingId { get; set; }
     public string? Reason { get; set; }
@@ -362,6 +365,10 @@ public static class EffectOps
                     if (inCombat) P("IN_COMBAT", "The party cannot rest during a fight.");
                     if (e.RestKind is not ("short" or "long")) P("EFFECT_FIELD_INVALID", "rest_kind must be short or long.");
                     break;
+                case "cast_spell":
+                case "use_feature":
+                    ValidatePower(g, e, scope, P, Present);
+                    break;
                 case "advance_time":
                     if (inCombat) P("IN_COMBAT", "Time is counted in rounds during a fight.");
                     if (e.Minutes is not (>= 1 and <= 720)) P("EFFECT_OUT_OF_BOUNDS", "minutes must be between 1 and 720.");
@@ -392,6 +399,43 @@ public static class EffectOps
         }
         return problems;
     }
+
+    /// <summary>A hero's spell or feature outside a fight: known, paid for, and aimed at something it can work on.</summary>
+    private static void ValidatePower(GameSession g, DmEffect e, EffectScope scope, Action<string, string> P, Func<string?, string, bool, Creature?> present)
+    {
+        var rules = g.Packs.Rules;
+        if (g.State.InCombat) { P("IN_COMBAT", "In a fight spells and features are used on each creature's own turn, not by effects."); return; }
+        string casterId = string.IsNullOrEmpty(e.SourceId) ? scope.ActorId : e.SourceId!;
+        if (!g.IsPartyMember(casterId)) { P("CASTER_NOT_PARTY", $"source_id '{casterId}' is not in the party. Magic of other people is told with ordinary effects."); return; }
+        var caster = g.State.Creatures[casterId];
+        if (e.Type == "use_feature")
+        {
+            var power = g.PowersOf(casterId).Where(p => p.Kind == "feature").ToList();
+            if (power.Find(p => p.Id == e.FeatureId) is not { } chosen)
+                P("FEATURE_UNKNOWN", $"{caster.Name} has no feature '{e.FeatureId}' to use outside a fight. {(power.Count > 0 ? "Usable: " + string.Join(", ", power.Select(p => p.Id)) + "." : "")}");
+            else if (chosen.Problem is not null) P("FEATURE_SPENT", chosen.Problem);
+            else foreach (var id in e.TargetIds) if (present(id, "target", true) is { Dead: true } gone) P("TARGET_DEAD", $"{gone.Name} is dead.");
+            return;
+        }
+        if (string.IsNullOrEmpty(e.SpellId) || !rules.Spells.TryGetValue(e.SpellId!, out var spell))
+        { P("SPELL_UNKNOWN", $"spell_id '{e.SpellId}' is not a spell of these rules. {caster.Name} can cast: {string.Join(", ", Stats.CastableSpells(caster).Distinct())}."); return; }
+        if (e.TargetIds.Any(id => scope.NewIds.Contains(id))) { P("CREATURE_UNKNOWN", "A spell cannot be cast on somebody who only appears in this same answer."); return; }
+        foreach (var id in e.TargetIds) if (present(id, "target", true) is null) return;
+        bool forced = spell.Targeting.Filter == "enemy" || spell.Targeting.Kind is "area" or "point" || spell.Effects.Any(x => x.Save is not null);
+        if (forced && e.TargetIds.Count > 0)
+        {
+            P("SPELL_ON_SOMEONE", spell.Effects.Any(x => x.Type == EffectType.Damage)
+                ? $"{spell.Name} hurts people: that is an attack. Start the encounter, and the spell is cast on {caster.Name}'s turn. (With no target_ids it is cast at a thing: a rope, a door, a web.)"
+                : $"What {spell.Name} does to someone unwilling is uncertain: leave target_ids empty here and call a check with the caster's spellcasting ability; give its on_success the condition or change it brings.");
+            return;
+        }
+        var problems = Spellcasting.Validate(g.Ctx, g.CastRequestFor(caster, spell.Id, e.TargetIds, e.Ritual == true, Narrative(spell, e)), out _);
+        if (problems.Count > 0) P("SPELL_ILLEGAL", string.Join(" ", problems));
+    }
+
+    /// <summary>Cast at the world rather than on somebody: paid and seen, with what follows left to the plan's other effects.</summary>
+    private static bool Narrative(SpellDef spell, DmEffect e) =>
+        e.TargetIds.Count == 0 && spell.Targeting.Kind != "none" && !(spell.Targeting.Kind == "self" && spell.Effects.All(x => x.Type != EffectType.Teleport));
 
     private static void ValidateItemMove(GameSession g, DmEffect e, EffectScope scope, Action<string, string> P, Func<string?, string, bool, Creature?> present)
     {
@@ -615,6 +659,14 @@ public static class EffectOps
                     EffectExecutor.Apply(ctx, ectx, new[] { new Effect { Type = EffectType.Modify, Duration = duration, Modifiers = new() { new Modifier { Stat = stat, Value = e.Value, Label = label } } } }, Targets(e));
                     break;
                 }
+                case "cast_spell":
+                    // Validated before the roll; should the slot be gone by now, the refusal is only logged by the missing event.
+                    if (source is not null && rules.Spells.TryGetValue(e.SpellId ?? "", out var sp))
+                        g.CastCore(source, sp.Id, e.TargetIds.Select(Real).ToList(), e.Ritual == true, Narrative(sp, e));
+                    break;
+                case "use_feature":
+                    if (source is not null) g.UseFeatureCore(source, e.FeatureId ?? "", e.TargetIds.Count > 0 ? Real(e.TargetIds[0]) : null);
+                    break;
                 case "forced_move":
                     foreach (var t in Targets(e))
                         EffectExecutor.ForcedMove(ctx, t, source?.Pos ?? t.Pos, e.Feet ?? 5, e.Direction == "toward");

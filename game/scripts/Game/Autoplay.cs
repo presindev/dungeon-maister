@@ -192,7 +192,7 @@ public partial class Autoplay : Node
                 switch (parts.Length > 1 ? parts[1] : "none")
                 {
                     case "journal": w.OpenJournal(parts.Length > 2 && Enum.TryParse<JournalTab>(parts[2], true, out var tab) ? tab : JournalTab.Story, parts.Length > 3 ? parts[3] : ""); break;
-                    case "sheet": w.OpenSheet(w.View.PlayerId); break;
+                    case "sheet": w.OpenSheet(w.View.PlayerId); if (parts.Length > 2 && w.Hud.Panel is DmGame.UI.CharacterSheetPanel sheet) sheet.ShowTab(parts[2], parts.Skip(3)); break;
                     case "inventory": w.OpenInventory(w.View.PlayerId); break;
                     case "map": w.OpenMap(); break;
                     case "pause": w.OpenPause(); break;
@@ -366,6 +366,7 @@ public partial class Autoplay : Node
             case "use": await World.ScriptInventory("use", parts[1], ""); break;
             case "give": await World.ScriptInventory("give", parts[1], parts.Length > 2 ? parts[2] : ""); break;
             case "pass": await Idle(); await World.DoWait(int.Parse(parts[1])); break;
+            case "power": await Idle(); await World.UsePower(parts.Length > 4 ? parts[4] : World.View.PlayerId, parts[1] == "spell", parts[2], parts.Length > 3 && parts[3] != "-" ? parts[3] == "me" ? World.View.PlayerId : parts[3] : "", false); break;
             case "rest": await Idle(); await World.DoRest(parts.Length > 1 && parts[1] == "long"); break;
             case "restore_first": await World.ScriptRestoreFirst(); break;
             case "items": foreach (var m in World.View.Party) GD.Print($"[auto]   {m.Sheet.Id} hp {m.Sheet.Hp}/{m.Sheet.MaxHp} xp {m.Sheet.Xp} lvl {m.Sheet.Level} items: {string.Join(", ", m.Sheet.Inventory.Select(i => i.ItemId + "x" + i.Qty))} equipped: main {m.Sheet.Equipped.MainHand} off {m.Sheet.Equipped.OffHand} armor {m.Sheet.Equipped.Armor} shield {m.Sheet.Equipped.Shield}"); break;

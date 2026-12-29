@@ -197,7 +197,7 @@ public static class TurnPlanSchema
     private static JsonObject Effect() => Obj(new JsonObject
     {
         ["type"] = Str("Engine effect type.", DmEffect.Types),
-        ["target_ids"] = Arr(Str(), "Creatures affected (damage, heal, condition, forced_move, buff, set_attitude, grant_inspiration, grant_xp, move_creature)."),
+        ["target_ids"] = Arr(Str(), "Creatures affected (damage, heal, condition, forced_move, buff, set_attitude, grant_inspiration, grant_xp, move_creature, cast_spell, use_feature)."),
         ["source_id"] = Str("Creature causing it, if any."),
         ["dice"] = Str("Dice such as 1d6 or 2d10 (damage, heal, temp_hp)."),
         ["damage_type"] = Str(),
@@ -237,6 +237,9 @@ public static class TurnPlanSchema
         ["location_id"] = Str(),
         ["exit_id"] = Str(),
         ["rest_kind"] = Str("short | long"),
+        ["spell_id"] = Str("cast_spell: rulepack spell id."),
+        ["ritual"] = Bool("cast_spell: as a ritual (ten minutes, no slot)."),
+        ["feature_id"] = Str("use_feature: the feature's id."),
         ["minutes"] = Int(),
         ["ending_id"] = Str(),
         ["reason"] = Str(),

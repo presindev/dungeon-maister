@@ -226,7 +226,7 @@ campaign language (`CombatNarrator`), with no model call.
 ### Effects the DM can ask for (closed list)
 
 `damage`, `heal`, `temp_hp`, `condition`, `remove_condition`, `buff`, `forced_move`, `give_item`, `take_item`,
-`transfer_coins`, `spawn_creature`, `move_creature`, `set_object_state`, `add_object`, `set_attitude`,
+`cast_spell`, `use_feature` (a hero's magic outside a fight: `EffectOps.ValidatePower`, `GameSession.Magic.cs`), `transfer_coins`, `spawn_creature`, `move_creature`, `set_object_state`, `add_object`, `set_attitude`,
 `start_encounter`, `end_encounter`, `companion_join`, `companion_leave`, `grant_inspiration`, `grant_xp`, `travel_to`,
 `rest`, `advance_time`, `end_adventure`. Each is bounded (improvised damage by party level, attitude one step at a
 time, stat blocks from the adventure's list and within a challenge limit) and must name things that exist, are

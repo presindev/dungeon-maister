@@ -21,6 +21,10 @@ public sealed class CastRequest
     public bool Ritual { get; set; }
     /// <summary>Granted by an ability or item: no slot is spent and the spell need not be prepared (set by the engine, e.g. monster spell actions).</summary>
     public bool Free { get; set; }
+    /// <summary>Out of combat: whoever is not an enemy lets the caster come close, so range and line of sight to them do not matter.</summary>
+    public bool Gathered { get; set; }
+    /// <summary>Cast at something the engine does not model (a rope, a mood, a far window): it is paid for and seen, and has no mechanical effect.</summary>
+    public bool Narrative { get; set; }
 }
 
 public sealed class CastPlan
@@ -133,22 +137,11 @@ public static class Spellcasting
         // A costly Material component that the spell consumes is paid for in coin (see README, Deviations).
         if (ConsumedMaterialCp(spell) is long cp && cp > 0 && !req.Free && c.Kind != CreatureKind.Monster && c.CoinsCp < cp)
             p.Add($"{spell.Name} consumes a component worth {spell.MaterialCostGp:0} GP, which {c.Name} cannot afford.");
-        if (p.Count > 0) return p;
+        if (p.Count > 0 || req.Narrative) return p;
 
         var tg = spell.Targeting;
         int range = spell.Touch ? 5 : spell.RangeFt;
         // Spare the Dying's Cantrip Upgrade doubles its range at levels 5, 11 and 17 (SRD 5.2.1 p.163).
-        // Spells that only work on certain kinds of creature (Hold Person: Humanoids) fizzle on the others.
-        var affected = plan.Targets;
-        if (tg.CreatureTypes is { Count: > 0 } types)
-        {
-            affected = new List<Creature>();
-            foreach (var t in plan.Targets)
-            {
-                if (types.Any(t.IsType)) { affected.Add(t); continue; }
-                ctx.Emit(new GameEvent(RuleEvents.EffectResisted, $"{spell.Name} has no effect on {t.Name}.", c.Id, t.Id).With("key", spell.Id).With("reason", "wrong_type"));
-            }
-        }
         if (spell.Handler == "spare_the_dying") range *= c.Level >= 17 ? 8 : c.Level >= 11 ? 4 : c.Level >= 5 ? 2 : 1;
         switch (tg.Kind)
         {
@@ -189,8 +182,9 @@ public static class Spellcasting
                     else if (t.Dead) p.Add($"{t.Name} is dead.");
                     if (tg.Filter == "other" && t.Id == c.Id) p.Add($"{spell.Name} cannot target yourself.");
                     if (tg.Filter == "ally" && t.Id != c.Id && Combat.Sides.AreEnemies(ctx, c, t)) p.Add($"{t.Name} is not willing.");
-                    if (c.Pos.DistanceFeet(t.Pos) > range && t.Id != c.Id) p.Add($"{t.Name} is out of range ({range} ft).");
-                    else if (t.Id != c.Id && !ctx.Field.HasLineOfSight(c.Pos, t.Pos)) p.Add($"No clear path to {t.Name}.");
+                    bool atHand = t.Id == c.Id || req.Gathered && !Combat.Sides.AreEnemies(ctx, c, t);
+                    if (!atHand && c.Pos.DistanceFeet(t.Pos) > range) p.Add($"{t.Name} is out of range ({range} ft).");
+                    else if (!atHand && !ctx.Field.HasLineOfSight(c.Pos, t.Pos)) p.Add($"No clear path to {t.Name}.");
                     else plan.Targets.Add(t);
                 }
                 break;
@@ -279,6 +273,7 @@ public static class Spellcasting
 
         // Casting a spell with a Verbal component ends hiding (SRD 5.2.1 Rules Glossary, Hide).
         if (spell.Verbal) Lifecycle.RemoveByKey(ctx, c, "hidden", "cast_spell");
+        if (req.Narrative) return problems;
         if (spell.AfterHit is not null) ectx.Crit = ctx.Encounter?.Turn.LastHitCrit ?? false;
         // A mark moved to a new quarry keeps the time it had left.
         int? timeLeft = c.Effects.Find(e => e.Key == spell.Id && e.Movable)?.RoundsLeft;

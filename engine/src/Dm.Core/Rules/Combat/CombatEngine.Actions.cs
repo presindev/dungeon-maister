@@ -516,7 +516,22 @@ public static partial class CombatEngine
         return null;
     }
 
-    private static string? DoFeature(RulesContext ctx, Encounter enc, Creature actor, CombatCommand cmd)
+    /// <summary>What a creature's features can do when nobody is fighting: heal, cure, sense.</summary>
+    public static IEnumerable<(FeatureDef Feature, FeatureAction Action)> RestfulFeatures(RulesContext ctx, Creature actor) =>
+        actor.Features.Where(ctx.Rules.Features.ContainsKey).Select(f => ctx.Rules.Features[f]).SelectMany(f => f.Actions.Select(a => (f, a)))
+            .Where(x => x.a.Handler is "lay_on_hands" or "second_wind" or "divine_spark" or "preserve_life" or "divine_sense" || x.a.Id == "lay_on_hands_cure");
+
+    /// <summary>Uses a feature outside combat. The party is taken to gather round, so reach does not matter. Returns the reason if it cannot be used.</summary>
+    public static string? UseOutsideCombat(RulesContext ctx, Creature actor, string actionId, string? targetId = null, string? option = null)
+    {
+        if (ctx.Encounter is { Over: false }) return "Not during combat.";
+        if (!Stats.CanAct(ctx.Rules, actor)) return $"{actor.Name} cannot act.";
+        if (RestfulFeatures(ctx, actor).FirstOrDefault(x => x.Action.Id == actionId) is not { Feature: { } feature }) return $"{actor.Name} has no use for that outside a fight.";
+        if (actionId == "divine_spark") option = "heal";
+        return DoFeature(ctx, new Encounter(), actor, new CombatCommand { Type = CommandType.UseFeature, ActorId = actor.Id, FeatureId = feature.Id, ActionId = actionId, TargetId = targetId, Option = option }, gathered: true);
+    }
+
+    private static string? DoFeature(RulesContext ctx, Encounter enc, Creature actor, CombatCommand cmd, bool gathered = false)
     {
         var rules = ctx.Rules;
         var turn = enc.Turn;
@@ -550,8 +565,8 @@ public static partial class CombatEngine
             {
                 var t = ctx.Find(cmd.TargetId ?? (fa.Target == "ally" ? actor.Id : null));
                 if (t is null || t.Dead) return "Choose a target.";
-                if (actor.Pos.DistanceFeet(t.Pos) > Math.Max(5, fa.RangeFt)) return $"{t.Name} is out of range.";
-                if (t.Id != actor.Id && !ctx.Field.HasLineOfSight(actor.Pos, t.Pos)) return $"No clear path to {t.Name}.";
+                if (!gathered && actor.Pos.DistanceFeet(t.Pos) > Math.Max(5, fa.RangeFt)) return $"{t.Name} is out of range.";
+                if (!gathered && t.Id != actor.Id && !ctx.Field.HasLineOfSight(actor.Pos, t.Pos)) return $"No clear path to {t.Name}.";
                 if (fa.Target == "enemy" && !Sides.AreEnemies(ctx, actor, t)) return $"{t.Name} is not an enemy.";
                 if (fa.Target == "ally" && Sides.AreEnemies(ctx, actor, t)) return $"{t.Name} is not an ally.";
                 targets.Add(t);

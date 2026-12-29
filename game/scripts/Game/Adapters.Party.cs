@@ -157,9 +157,9 @@ public static partial class Adapters
             Math.Max(0, c.Hp), c.MaxHp, c.TempHp,
             ac, acSource, m.Speed, Stats.InitiativeBonus(rules, c), c.ProficiencyBonus, m.PassivePerception,
             "d" + c.HitDie, hitDice?.Current ?? 0, hitDice?.Max ?? 0,
-            abilities, skills, AttackVms(rules, c), FeatureVms(rules, c), ResourceVms(rules, c), ConditionVms(rules, c),
+            abilities, skills, AttackVms(rules, c), FeatureVms(rules, c, m.Powers), ResourceVms(rules, c), ConditionVms(rules, c),
             ProficiencyLines(rules, c, m, background),
-            SpellcastingOf(rules, c, cls),
+            SpellcastingOf(rules, c, cls, m.Powers),
             c.HeroicInspiration, c.Exhaustion, ConcentrationName(rules, c), m.CanLevelUp);
     }
 
@@ -220,7 +220,10 @@ public static partial class Adapters
         return list;
     }
 
-    static List<FeatureVm> FeatureVms(Rulepack rules, Creature c)
+    static PowerVm PowerVmOf(PartyPower p) => new(p.Id, p.Name, p.Kind == "spell", p.Mode,
+        p.Targets.Select(t => new PowerTargetVm(t.Id, t.Name, t.Problem ?? "")).ToList(), p.Problem ?? "", p.Ritual);
+
+    static List<FeatureVm> FeatureVms(Rulepack rules, Creature c, List<PartyPower>? powers = null)
     {
         var list = new List<FeatureVm>();
         foreach (var fid in c.Features)
@@ -231,7 +234,8 @@ public static partial class Adapters
                 name = $"{f.Name}: {chosen.Name}";
             int max = 0, left = 0; string recharge = "";
             if (f.Resource is { } spec && c.Resources.TryGetValue(spec.Id, out var pool)) { max = pool.Max; left = pool.Current; recharge = RechargeWord(pool.Recharge); }
-            list.Add(new FeatureVm(fid, name, FeatureSource(rules, c, f), f.Description, max, left, recharge, Cite(f), FeatureIcon(f)));
+            list.Add(new FeatureVm(fid, name, FeatureSource(rules, c, f), f.Description, max, left, recharge, Cite(f), FeatureIcon(f),
+                powers?.Where(p => p.Kind == "feature" && p.FeatureId == fid).Select(PowerVmOf).ToList()));
         }
         return list;
     }
@@ -304,11 +308,11 @@ public static partial class Adapters
             SpellDuration(s), text, Cite(s), s.Concentration, s.Ritual, always);
     }
 
-    static SpellcastingVm? SpellcastingOf(Rulepack rules, Creature c, ClassDef? cls)
+    static SpellcastingVm? SpellcastingOf(Rulepack rules, Creature c, ClassDef? cls, List<PartyPower>? powers = null)
     {
         var ids = c.Cantrips.Concat(c.AlwaysPrepared).Concat(c.PreparedSpells).Distinct().ToList();
         if (ids.Count == 0 && c.SpellcastingAbility is null && cls?.Spellcasting is null) return null;
-        var spells = ids.Where(rules.Spells.ContainsKey).Select(id => SpellVmOf(rules.Spells[id], c.AlwaysPrepared.Contains(id)))
+        var spells = ids.Where(rules.Spells.ContainsKey).Select(id => SpellVmOf(rules.Spells[id], c.AlwaysPrepared.Contains(id)) with { Power = powers?.Find(p => p.Kind == "spell" && p.Id == id) is { } power ? PowerVmOf(power) : null })
             .OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.Ordinal).ToList();
         var slots = new List<SpellSlotsVm>();
         for (int lvl = 1; lvl <= 9; lvl++)

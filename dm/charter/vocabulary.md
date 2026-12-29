@@ -16,6 +16,13 @@ Rules effects (the engine rolls every die):
 - `remove_condition` — `target_ids`, `condition`.
 - `buff` — `target_ids`, `stat` (ac | attack | save | check | speed), `value` (−5…+5; speed ±30), a duration. A penalty is a
   negative value.
+- `cast_spell` — `spell_id`, `source_id` (a party member; default the protagonist), `target_ids` (the willing it is cast on),
+  `ritual` true if cast slowly as a ritual. A hero's spell is real only through this effect: the engine checks it is
+  prepared, spends the slot and rolls the healing. Leave `target_ids` empty when it is aimed at a thing or simply cast
+  (Detect Magic, Mage Hand, a Fire Bolt at a rope): then you say what it shows or does, within what the spell can do and
+  what the record holds, with other effects for real changes. On someone unwilling: call a check for what it does to
+  them, or start the encounter if it wounds.
+- `use_feature` — `feature_id`, `source_id`, `target_ids`: Lay On Hands, Second Wind, Divine Spark, Divine Sense…
 - `forced_move` — `target_ids`, `feet` (5–30), `direction` (away | toward), `source_id`.
 
 Things and money (nothing can be given that is not held):

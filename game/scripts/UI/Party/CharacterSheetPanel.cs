@@ -18,6 +18,8 @@ public partial class CharacterSheetPanel : CharacterWindow
     public event Action? Closed;
     /// <summary>A spell row was activated (open the spell card / rules inspector).</summary>
     public event Action<string>? SpellInspected;
+    /// <summary>A spell or feature is used now: the power, the chosen target id ("" = everyone, or nobody in particular), as a ritual.</summary>
+    public event Action<PowerVm, string, bool>? PowerUsed;
     /// <summary>A citation was clicked: the argument is the citation text, e.g. "SRD 5.2.1 p. 48".</summary>
     public event Action<string>? RuleRequested;
     public event Action<string>? InventoryRequested;
@@ -38,6 +40,13 @@ public partial class CharacterSheetPanel : CharacterWindow
     protected override void OnClosed() => Closed?.Invoke();
 
     /// <summary>Expand a feature's description (by feature id) the next time the features tab is drawn.</summary>
+    /// <summary>Opens a tab with some rows unfolded (feature ids; "spell:" + id for spells).</summary>
+    public void ShowTab(string tab, IEnumerable<string> unfolded)
+    {
+        foreach (var id in unfolded) _expanded.Add(id);
+        _tab = tab; _tabs.Select(tab); FillTab();
+    }
+
     public void ExpandFeature(string id) { _expanded.Add(id); if (_vm != null && _tab == "features") FillTab(); }
 
     /// <summary>"actions", "features", "spells" or "traits".</summary>
@@ -368,6 +377,7 @@ public partial class CharacterSheetPanel : CharacterWindow
                     var inner = UiKit.VBox(4);
                     var text = UiKit.Rich(f.Description, 15, UiTheme.TextDim);
                     inner.AddChild(text);
+                    foreach (var power in f.Powers ?? Array.Empty<PowerVm>()) inner.AddChild(PowerRow(power, (f.Powers?.Count ?? 0) > 1));
                     var foot = UiKit.HBox(UiTheme.S2);
                     if (f.Recharge != "") foot.AddChild(UiKit.Label(Loc.T("party.recharge", f.Recharge), TextStyle.Tiny, UiTheme.TextFaint));
                     foot.AddChild(UiKit.Spacer());
@@ -430,11 +440,59 @@ public partial class CharacterSheetPanel : CharacterWindow
                 time.HorizontalAlignment = HorizontalAlignment.Right;
                 time.SizeFlagsVertical = SizeFlags.ShrinkCenter;
                 tr.AddChild(time);
-                b.Pressed += () => SpellInspected?.Invoke(s.Id);
+                bool open = s.Power != null && _expanded.Contains("spell:" + s.Id);
+                if (s.Power != null) tr.AddChild(UiKit.Icon(open ? "chevron_up" : "chevron_down", 12, UiTheme.TextFaint));
+                b.Pressed += () =>
+                {
+                    SpellInspected?.Invoke(s.Id);
+                    if (s.Power == null) return;
+                    if (!_expanded.Remove("spell:" + s.Id)) _expanded.Add("spell:" + s.Id);
+                    FillTab();
+                };
                 UiKit.Tip(b, SpellTip(s));
                 _tabBody.AddChild(b);
+                if (open) _tabBody.AddChild(UiKit.Margin(PowerRow(s.Power!), 34, 0, 6, 8));
             }
         }
+    }
+
+    /// <summary>The buttons that use a spell or feature now: one per companion it can help, or a single one.</summary>
+    Control PowerRow(PowerVm p, bool named = false)
+    {
+        var box = UiKit.VBox(4);
+        if (named) box.AddChild(UiKit.Label(p.Name, TextStyle.Small, UiTheme.TextDim));
+        var row = new HFlowContainer();
+        row.AddThemeConstantOverride("h_separation", 6);
+        row.AddThemeConstantOverride("v_separation", 6);
+        box.AddChild(row);
+
+        void Add(string text, string target, bool ritual, string problem, string icon = "")
+        {
+            var b = UiKit.Button(text, ButtonStyle.Normal, icon, () => PowerUsed?.Invoke(p, target, ritual));
+            b.AddThemeFontSizeOverride("font_size", 13);
+            b.Disabled = problem != "";
+            if (problem != "") { b.MouseDefaultCursorShape = CursorShape.Arrow; UiKit.Tip(b, new Tip(problem, "")); }
+            row.AddChild(b);
+        }
+
+        switch (p.Mode)
+        {
+            case "each":
+                foreach (var t in p.Targets) Add(t.Name, t.Id, false, p.Problem != "" ? p.Problem : t.Problem);
+                break;
+            case "all":
+                Add(Loc.T("party.power.all"), "", false, p.Problem != "" ? p.Problem : p.Targets.All(t => t.Problem != "") ? p.Targets.FirstOrDefault()?.Problem ?? "" : "");
+                break;
+            case "self":
+                Add(Loc.T(p.IsSpell ? "party.power.cast" : "party.power.use"), p.Targets.FirstOrDefault()?.Id ?? "", false, p.Problem != "" ? p.Problem : p.Targets.FirstOrDefault()?.Problem ?? "");
+                break;
+            default:
+                Add(Loc.T("party.power.tell"), "", false, p.Problem);
+                break;
+        }
+        if (p.Ritual) Add(Loc.T("party.power.ritual"), p.Mode == "each" ? p.Targets.FirstOrDefault()?.Id ?? "" : "", true, "");
+        if (p.Problem != "") box.AddChild(UiKit.Label(p.Problem, TextStyle.Tiny, UiTheme.TextFaint, true));
+        return box;
     }
 
     static Control MiniTag(string letter, Color c)

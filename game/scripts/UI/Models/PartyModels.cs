@@ -49,13 +49,22 @@ public sealed record AttackVm(
 /// <param name="Recharge">"Short Rest", "Long Rest" or "".</param>
 public sealed record FeatureVm(
     string Id, string Name, string Source, string Description,
-    int UsesMax = 0, int UsesLeft = 0, string Recharge = "", string Citation = "", string Icon = "feature");
+    int UsesMax = 0, int UsesLeft = 0, string Recharge = "", string Citation = "", string Icon = "feature",
+    IReadOnlyList<PowerVm>? Powers = null);
+
+/// <summary>What using a spell or feature now, outside a fight, comes to.</summary>
+/// <param name="Mode">"each" (one of the targets), "all", "self", or "tell" (say to the DM what it is for).</param>
+/// <param name="Problem">Why it cannot be used now, or "".</param>
+public sealed record PowerVm(string Id, string Name, bool IsSpell, string Mode, IReadOnlyList<PowerTargetVm> Targets, string Problem = "", bool Ritual = false);
+
+public sealed record PowerTargetVm(string Id, string Name, string Problem = "");
 
 /// <param name="School">SRD school id (also the icon id): "evocation"…</param>
 /// <param name="Level">0 = cantrip.</param>
 public sealed record SpellVm(
     string Id, string Name, int Level, string School, string CastingTime, string Range, string Components, string Duration,
-    string RulesText, string Citation = "", bool Concentration = false, bool Ritual = false, bool AlwaysPrepared = false);
+    string RulesText, string Citation = "", bool Concentration = false, bool Ritual = false, bool AlwaysPrepared = false,
+    PowerVm? Power = null);
 
 public sealed record SpellSlotsVm(int Level, int Max, int Left);
 

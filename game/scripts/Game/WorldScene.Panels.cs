@@ -82,8 +82,26 @@ public partial class WorldScene
             sheet.InventoryRequested += OpenInventory;
             sheet.LevelUpRequested += OpenLevelUp;
             sheet.RuleRequested += rule => OpenJournal(JournalTab.Rules, rule);
+            string owner = m.Sheet.Id;
+            sheet.PowerUsed += (power, target, ritual) => _ = UsePower(owner, power.IsSpell, power.Id, target, ritual);
         }
         catch (Exception e) { GD.PushError("[game] sheet: " + e); }
+    }
+
+    /// <summary>Casts a spell or uses a feature from the sheet. What is a matter for the story goes to the composer, to be said to the DM.</summary>
+    public async Task UsePower(string owner, bool spell, string id, string target, bool ritual)
+    {
+        string[]? targets = target.Length > 0 ? new[] { target } : null;
+        var o = await Command(s => spell ? s.CastSpell(owner, id, targets, ritual) : s.UseFeature(owner, id, target.Length > 0 ? target : null), false);
+        if (o is not { Ok: true }) return;
+        if (o.Escalate is { Length: > 0 } text)
+        {
+            if (Hud.Panel is CharacterSheetPanel) Hud.ClosePanel();
+            Hud.Composer.SetAddressee("dm");
+            Hud.Composer.FocusInput(text);
+            return;
+        }
+        if (Hud.Panel is CharacterSheetPanel panel && Member(owner) is { } m) panel.SetModel(Adapters.Sheet(Packs, m));
     }
 
     public void OpenInventory(string id)

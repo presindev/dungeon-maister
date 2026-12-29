@@ -1155,10 +1155,15 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
     are missing. Sacred Weapon applies to any melee weapon in hand and always deals the weapon's own damage type. Divine
     Sense reveals Celestials, Fiends and Undead within 60 feet at the moment of use; it does not sense places.
 
+37. **Magic outside combat**: the party is taken to gather round, so range and sight to willing creatures are not checked,
+    and casting an ordinary spell takes no counted time. A spell aimed at a thing is paid for and told, without mechanics.
+    What Sleep or Hold Person does to someone unwilling outside a fight is an ability check by the caster, not the
+    target's saving throw; a spell that wounds starts an encounter instead.
+
 ### Engine conventions that are not rules
 
-37. One grid cell is 5 feet; diagonal steps cost 5 feet; a creature occupies one cell.
-38. Initiative ties are broken by Dexterity score, then by creature id (the SRD lets the DM or players decide).
-39. Area damage is rolled once and applied to every target; saves are rolled in creature-id order. This fixes
+38. One grid cell is 5 feet; diagonal steps cost 5 feet; a creature occupies one cell.
+39. Initiative ties are broken by Dexterity score, then by creature id (the SRD lets the DM or players decide).
+40. Area damage is rolled once and applied to every target; saves are rolled in creature-id order. This fixes
     the dice order so that a seed always replays identically.
-40. An encounter stops as a `stalemate` after `EncounterSettings.MaxRounds` (default 200) rounds.
+41. An encounter stops as a `stalemate` after `EncounterSettings.MaxRounds` (default 200) rounds.

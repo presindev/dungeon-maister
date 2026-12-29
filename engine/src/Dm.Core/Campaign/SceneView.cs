@@ -122,6 +122,8 @@ public sealed class PartyMemberView
     public List<string> Conditions { get; set; } = new();
     /// <summary>Story items this character carries (letters, keys, ledgers): not rules equipment.</summary>
     public List<NarrativeItemView> StoryItems { get; set; } = new();
+    /// <summary>Spells and features usable now, outside combat (empty during a fight).</summary>
+    public List<PartyPower> Powers { get; set; } = new();
 }
 
 public sealed class InitiativeEntry

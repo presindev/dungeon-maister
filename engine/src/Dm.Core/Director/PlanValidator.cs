@@ -295,6 +295,12 @@ public static class PlanValidator
                     }
         }
 
+        // A spell the hero really casts is paid for: telling it without the effect would make magic free.
+        if (!dmInitiated && !combat && playerText is not null && plan.Resolution is "auto_success" or "check" && (kinds.Count == 0 || anyAttempt)
+            && !plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)).Any(e => e.Type is "cast_spell" or "start_encounter")
+            && g.CastDeclared(playerText) is { } cast)
+            problems.Add("SPELL_NOT_CAST", $"The player casts {cast.Name}: add the effect {{\"type\":\"cast_spell\",\"spell_id\":\"{cast.Id}\"}} to the top-level effects so that it is paid for and seen (target_ids for the willing it is cast on; none when it is aimed at a thing). If it is not cast after all, say why with resolution impossible or none.");
+
         // ---- turning on someone who is not an enemy needs the player's eyes open ----------------------------
         if (!dmInitiated && !combat && state.Pending.Question is null && plan.Check?.Risk != "high" && !AttackIntent.Confirmed(playerText))
         {

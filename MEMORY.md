@@ -76,7 +76,10 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Trades: rooms `mill`, `hammer_mill`, `dye_house` and yards `kiln_yard`, `salt_works`, with turning waterwheels and millstones, vats, kilns,
   charcoal clamps and salt pans (`ProcProps.Trades.cs`). A workshop named "the corn mill" becomes a mill (`MapGenerator`).
 - Seasons: the oracle draws one (player's wish and the drawn places first), `AdventureBible.Season` -> `CampaignMeta.Season` -> the DM's table line
-  and the client (`ThemeKit.DefaultSeason`): orange autumn, flowery spring, snowy winter. Older saves guess from text. Not yet forged live.
+  and the client (`ThemeKit.DefaultSeason`): orange autumn, flowery spring, snowy winter. Older saves guess from text. Forged live once (autumn).
+- Seven classes, levels 1–5: barbarian, ranger and paladin added (`MartialClassTests`; deviations 32–36 in the rulepack README).
+- Magic between fights (`GameSession.Magic.cs`): the sheet's spell and feature rows unfold into buttons; story spells go to the composer. The DM
+  casts through the `cast_spell` / `use_feature` effects; the prompt says which named spells are castable, and a spell told but not paid is sent back.
 - A tree whose foot is close to the camera is cut whole (`occ_tree` in `occlude.gdshaderinc`), so branches no longer crowd the picture.
 - People look as described: `PersonTraits` (engine) reads age, build, hair and dress out of the public description, the client
   draws them (`AsDescribed`), and nobody changes face by joining the party.

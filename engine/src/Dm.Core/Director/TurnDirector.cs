@@ -272,6 +272,8 @@ public sealed partial class TurnDirector
             if (m.Dead) sb.Append(" · DEAD"); else if (m.Hp <= 0) sb.Append(" · DOWN (dying)"); else if (m.KnockedOut) sb.Append(" · KNOCKED OUT (unconscious, not dying; wakes within the hour or when healed)");
             if (conds.Count > 0) sb.Append($" · {string.Join(", ", conds)}");
             if (m.HeroicInspiration) sb.Append(" · has Heroic Inspiration");
+            var magic = m.Effects.Where(e => e.Label.Length > 0 && e.Condition is null && rules.Spells.ContainsKey(e.Key)).Select(e => e.Label + (e.RoundsLeft is int left ? $" ({Math.Max(1, left / 10)} min left)" : "")).Distinct().ToList();
+            if (magic.Count > 0) sb.Append($" · under: {string.Join(", ", magic)}");
             sb.Append('\n');
             sb.Append($"  abilities: STR {m.Abilities.Str} DEX {m.Abilities.Dex} CON {m.Abilities.Con} INT {m.Abilities.Int} WIS {m.Abilities.Wis} CHA {m.Abilities.Cha}");
             if (m.SkillProficiencies.Count > 0) sb.Append($" · proficient: {string.Join(", ", m.SkillProficiencies)}");
@@ -435,6 +437,7 @@ public sealed partial class TurnDirector
                 sb.Append("(engine: if this is an attack, the player has already confirmed it knowing the cost; do not ask again, start the encounter)\n");
             else if (!combat && State.Pending.Question is null && AttackIntent.Declared(playerText))
                 sb.Append("(engine: if whoever they attack is not hostile yet, this turn is ask_player with no effects: the instant before the blow, then the cost and whether they go through with it)\n");
+            if (!combat) sb.Append(_g.PowerNotesFor(playerText));
             if (combat) sb.Append($"(this is {State.Creatures[_g.ActorToCommand() ?? State.PlayerId].Name}'s turn in combat)\n");
         }
         if (beatInstruction is not null)

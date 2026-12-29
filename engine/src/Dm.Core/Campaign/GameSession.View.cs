@@ -133,6 +133,7 @@ public sealed partial class GameSession
 
     private PartyMemberView MemberView(Creature m) => new()
     {
+        Powers = PowersOf(m.Id),
         Sheet = m, ArmorClass = Stats.ArmorClass(Packs.Rules, m), Speed = Stats.Speed(Packs.Rules, m), PassivePerception = Stats.PassivePerception(Packs.Rules, m),
         CanLevelUp = Progression.CanLevelUp(Packs.Rules, m), IsLeader = State.Leader.Id == m.Id, IsPlayer = m.Id == State.PlayerId,
         Conditions = Stats.ConditionIds(Packs.Rules, m), StoryItems = StoryItemsOf(m.Id), Body = m.Id == State.PlayerId ? new() : BodyOf(m, Dm.Core.Story.Memory.PlayerJournal.Look(Story, m.Id)),

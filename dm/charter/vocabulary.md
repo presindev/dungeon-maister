@@ -19,7 +19,7 @@ Rules effects (the engine rolls every die):
 - `forced_move` — `target_ids`, `feet` (5–30), `direction` (away | toward), `source_id`.
 
 Things and money (nothing can be given that is not held):
-- `give_item` — `to_id`, and either `item_id` (a rulepack item or an `item:` story id) with `from_id` (the creature that
+- `give_item` — `to_id` (a creature here, or `"scene"` for a story object left lying in this place), and either `item_id` (a rulepack item or an `item:` story id) with `from_id` (the creature that
   carries it, a container object, or the location id for something lying there), or `item_name` + `one_line` for a **new
   story object** (a letter, a token, a key to a particular door). `qty` optional. Cheap mundane rulepack items may be found
   without `from_id`.

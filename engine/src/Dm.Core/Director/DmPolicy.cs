@@ -24,7 +24,7 @@ public sealed class DmPolicy
     /// <summary>Sections of the pack that are not instructions for play and stay out of the prompt.</summary>
     private static readonly HashSet<string> SkipSections = new()
     {
-        "id", "version", "provenance", "status", "review", "death_and_succession", "defeat", "freedom_evidence_tests", "blockers", "known_source_disagreements",
+        "id", "version", "provenance", "status", "review", "death_and_succession", "defeat", "encounter_budget", "freedom_evidence_tests", "blockers", "known_source_disagreements",
     };
     private static readonly HashSet<string> SkipKeys = new()
     {
@@ -33,6 +33,9 @@ public sealed class DmPolicy
 
     /// <summary>What losing a fight costs (policy section <c>defeat</c>; research-provisional).</summary>
     public DefeatPolicy Defeat { get; private set; } = new();
+
+    /// <summary>How large a fight a plan may start (policy section <c>encounter_budget</c>; SRD table, research-provisional small-party rule).</summary>
+    public EncounterPolicy Encounters { get; private set; } = new();
 
     public static DmPolicy Empty() => new() { PromptText = "" };
 
@@ -75,6 +78,21 @@ public sealed class DmPolicy
                         How = c.TryGetProperty("how", out var ch) ? ch.GetString() ?? "" : "",
                     });
             p.Defeat = d;
+        }
+
+        if (root.TryGetProperty("encounter_budget", out var eb) && eb.ValueKind == JsonValueKind.Object)
+        {
+            var enc = new EncounterPolicy();
+            enc.Enabled = true;
+            if (eb.TryGetProperty("ceiling", out var ceil)) enc.Ceiling = ceil.GetString() ?? "high";
+            if (eb.TryGetProperty("small_party", out var small) && small.ValueKind == JsonValueKind.Object)
+            {
+                if (small.TryGetProperty("max_characters", out var mc) && mc.TryGetInt32(out int mcv)) enc.SmallPartyMaxCharacters = mcv;
+                if (small.TryGetProperty("max_level", out var ml) && ml.TryGetInt32(out int mlv)) enc.SmallPartyMaxLevel = mlv;
+                if (small.TryGetProperty("ceiling", out var sc)) enc.SmallPartyCeiling = sc.GetString() ?? "low";
+                if (small.TryGetProperty("max_hostiles_per_character", out var mh) && mh.TryGetInt32(out int mhv)) enc.SmallPartyMaxHostilesPerCharacter = mhv;
+            }
+            p.Encounters = enc;
         }
 
         if (root.TryGetProperty("adjudication", out var adj) && adj.TryGetProperty("dc_ladder", out var ladder) && ladder.ValueKind == JsonValueKind.Array)
@@ -193,4 +211,32 @@ public sealed class DefeatPolicy
     public int MinCosts { get; set; } = 1;
     public int MaxCosts { get; set; } = 2;
     public List<DefeatCost> Costs { get; set; } = new();
+}
+
+/// <summary>
+/// The encounter budget of the policy pack: the rulepack's SRD 5.2.1 p.202 XP per character (tables.json,
+/// <c>encounter_xp_budgets</c>), with the pack's ceiling and its research-provisional lower ceiling for one or two
+/// low-level characters. A pack without the section sets no limit.
+/// </summary>
+public sealed class EncounterPolicy
+{
+    public bool Enabled { get; set; }
+    public string Ceiling { get; set; } = "high";
+    public int SmallPartyMaxCharacters { get; set; }
+    public int SmallPartyMaxLevel { get; set; }
+    public string SmallPartyCeiling { get; set; } = "low";
+    public int SmallPartyMaxHostilesPerCharacter { get; set; }
+
+    /// <summary>The most XP of hostile creatures a plan may bring against this party, the difficulty word that is, and the most hostiles (0 = no cap). Null when there is no limit.</summary>
+    public (int Xp, string Difficulty, int MaxHostiles)? BudgetFor(IReadOnlyList<Dm.Core.Rules.Data.EncounterBudget> table, int partyLevel, int characters)
+    {
+        if (!Enabled || table.Count == 0 || characters <= 0) return null;
+        int level = Math.Clamp(partyLevel, table.Min(r => r.Level), table.Max(r => r.Level));
+        var row = table.FirstOrDefault(r => r.Level == level);
+        if (row is null) return null;
+        bool small = SmallPartyMaxCharacters > 0 && characters <= SmallPartyMaxCharacters && partyLevel <= SmallPartyMaxLevel;
+        string ceiling = small ? SmallPartyCeiling : Ceiling;
+        int per = ceiling switch { "low" => row.Low, "moderate" => row.Moderate, _ => row.High };
+        return (per * characters, ceiling, small && SmallPartyMaxHostilesPerCharacter > 0 ? SmallPartyMaxHostilesPerCharacter * characters : 0);
+    }
 }

@@ -69,6 +69,10 @@ and, when `Ok`, has already been saved.
 - `Thinking` — show a waiting state.
 - `NarrationDelta` — streamed text to append as it is written. `NarrationReset` — discard the streamed draft (the plan was repaired). `Narration` — a final, validated paragraph; it replaces the draft of the same paragraph.
 - `Speech` — `SpeakerId`, `SpeakerName`, `Text`.
+- `StakesDraft` — the stakes of a check as the DM is still writing the rest of the ruling: `Check` and `Text`, as in
+  `StakesOffered`. Show the stakes card now, not yet confirmable and with no dice. It is replaced by the
+  `StakesOffered` or `CheckRolling` that follows (the text may differ after a repair) and withdrawn by
+  `NarrationReset`, `Failed`, or a `Completed` with no roll. Typically 2–3 s before the roll.
 - `StakesOffered` — `Check` (label, difficulty word, advantage, and the DC only if the setting allows) and `Text` (the stakes). The turn ends here with `Result.AwaitingStakes`.
 - `CheckRolling` — a low-risk check is about to roll: animate dice. `RollResult` — `Roll` (natural die, other die, modifiers, total, band).
 - `Events` — engine events to animate; each `GameEvent` is self-contained.
@@ -101,6 +105,8 @@ Outside combat a turn is up to three small model calls instead of one large one 
    player reads the lead-in while the ruling is thought through (path `leadin|ruling`); otherwise they run in sequence
    (path `leadin+ruling`). The ruling fixes the stakes, the skill, the DC and, for every outcome branch, a one-line
    binding **`consequence`** with its effects and proposals. It does not write the outcomes' prose (lazy branches).
+   The schema puts the decision first (`resolution`, then the check's actor, ability, DC, risk and `stakes`), and the
+   stakes are passed to the client as a `StakesDraft` the moment they have streamed (`SessionOptions.EarlyStakes`).
 3. **Validation before anything is applied** (`PlanValidator`, `EffectOps.Validate`, Story `CanonValidator`), on every
    path through the plan. Problems go back to the model as precise repair instructions, at most twice. If it still
    fails, the player is told the DM lost the thread, nothing changes and the draft is kept.
@@ -136,6 +142,8 @@ by a keyword intent guess, the rulings ledger, the last `dm_notes`, and the play
 - `TurnResult.Path` ("talk", "leadin+ruling", "leadin|ruling", "full", "npc_minor"), `TurnResult.RollAtMs`
   (milliseconds until the dice or the stakes; -1 when nothing was rolled) and `TurnResult.Stages`
   (`StageTiming` per model call: stage, model, start, duration, first text, tokens) are for HUD timing and logs.
+- `TurnUpdateKind.StakesDraft` (above) and `TurnResult.StakesShownMs` (milliseconds until the stakes were first
+  shown, draft or final; -1 without a check). A client that ignores the draft loses nothing but those seconds.
 - `GameSession.PreviewPrompt(text)` returns the changing part of the prompt the DM would get now (diagnostics).
 - New DM beats arrive through `PendingDmBeatsAsync` like any other: `defeat` (after a lost fight the protagonist
   survived; the party is at 1 hit point and hours have passed) and `after_rest` (after a long rest; switch off with
@@ -144,6 +152,26 @@ by a keyword intent guess, the rulings ledger, the last `dm_notes`, and the play
   `target_ids`) or `"arrived"` (`move_creature` on someone who was elsewhere). `creature.left` may carry
   `reason: "left_the_fallen"`. A talk turn emits `time.advanced` of one minute.
 - `DmPolicy.Defeat` (`DefeatPolicy`, `DefeatCost`) exposes the policy pack's defeat rule.
+- Story objects may lie in a place: `item.transferred` can carry `to` = the location id (text "… lies here."), and
+  `give_item` accepts `to_id: "scene"`. `ITEM_DUPLICATE` is now also raised when a new story object reads as one
+  already on record (the same thing found twice).
+- Threads have a sixth type, `loose_end` (`ThreadTypes`, `StoryThread.IsLooseEnd`, `OpenedTurn`, `LastTouchedTurn`,
+  `Trackers.OpenLooseEnds()`): set-ups the DM opened and owes a payoff. `DirectorNote.LooseEnds`, `.Texture`,
+  `.TextureHint` and the beat `pay_off` are new. A quest log should not list `loose_end` threads: they are the DM's
+  bookkeeping, not the player's goals.
+- The forge: `ForgeRequest.PatchRepairs`, `ForgeResult.DraftTime/RepairTime/PatchRepairs`,
+  `ForgePacks.AbstractExample`, `BiblePatch`/`BibleEdit`, `ForgeExample.Abstract`, `OracleHistoryStore`,
+  `OracleHistory.Excludes/OpeningExclusion`, `NewCampaignRequest.OracleHistoryPath`,
+  `CampaignFactory.HistoryPathBeside`, `CampaignStore.DatabasePath`. A forged campaign now keeps
+  `oracle-history.json` beside the campaign database without the client doing anything.
+- Second pass, all additive: `TurnUpdateKind.StakesDraft` (last in the enum; carries `Check` and `Text` before the
+  plan is validated: show it as "the DM is weighing this", never as a confirmed check), `TurnResult.StakesShownMs`,
+  `SessionOptions.EarlyStakes` and `.LedgerFromSummaries` (both on by default), `TurnPlan.LooseEnd`/`.Settled`
+  (required `loose_end` and optional `settled` in every non-combat schema), `GameSession.RecordOpenPoints`,
+  `Trackers.SameMatter`, `Cards.TicNow`, `RulingRecord.Consequence` (saved with the campaign; empty in older saves).
+  `ITEM_DUPLICATE` is also raised for a story object named after gear someone present
+  carries; `LOOSE_END_CAP` is a new refusal code. The prompt gains "Story objects on record", "What recent rolls
+  settled" and, for the lean call, a rotating lead-in angle.
 - `DM_LLM_TRACE=<dir>` writes every Claude CLI call (system, stdin, schema, timed stream) for latency work.
 
 In combat the same loop runs with the `combat_turn` contract: free text becomes one improvised action with a cost
@@ -183,8 +211,8 @@ culture and substitutes it before validation.
 | Kind of turn | Complete | First text | To the dice or the stakes |
 |---|---|---|---|
 | Plain talk (path `talk`) | 4.5–5.6 s median over three long sessions | 2.7–3.6 s | — |
-| Attempt recognised by the router (`leadin\|ruling`) | 6.1–11.0 s median | 1.2–1.6 s | about the ruling call: 8–12 s |
-| Attempt found by the lean call (`leadin+ruling`) | 13.2–19.0 s median | 1.7–2.0 s | 14–23 s; 21–30 s when the ruling needs a repair |
+| Attempt recognised by the router (`leadin\|ruling`) | 6.1–11.0 s median | 1.2–1.6 s | 9.8 s median on a script of twelve attempts (8 of 11 under 12 s); stakes on screen at 6.8 s (`StakesDraft`) |
+| Attempt found by the lean call (`leadin+ruling`) | 10.2–14.2 s median | 1.5–3.8 s | 13–14 s; over 20 s when the ruling needs a repair |
 | Go-ahead on stakes with the telling pregenerated | 3.5–5.3 s | — | at once |
 | Scene opening / DM beat | 5–12 s | 1.5–7 s | — |
 
@@ -243,22 +271,35 @@ Clock portents from the director's note (the ramps being taken up plank by plank
 
 ### Known weaknesses
 
-- **Latency of rulings.** Talk is conversational now, but a check still reaches the dice in 8–12 s at best and
-  17–30 s when the attempt is not recognised by the keyword router or the ruling needs a repair; the target was 12 s.
-  The time is the model's hidden reasoning on the ruling (it cannot be switched off on Sonnet 5.6). Answers to a DM
-  question and scene openings still use the single full call (first text 4–10 s).
-- **Fast paths barely exercised.** The `npc_minor` path needs a conversation with a named minor NPC who is not a bible
-  character; the `dm_fast` combat flavour line needs a fight longer than two actions. See `dm-latency.md` section 6
-  for what was and was not exercised live.
+- **Latency of rulings.** A check the keyword router recognises reaches the dice in about 10 s (stakes readable at
+  7 s); one the router misses goes through the lean call first and takes 13–14 s, and a repair adds a whole call.
+  The ruling call's median fell from 10–12 s to 7–8 s when the task stopped asking the model to run a checklist
+  first. Opus low was measured against Sonnet low on identical prompts and was slower; routing stays on Sonnet.
+- **Fast paths barely exercised.** The `dm_fast` combat flavour line ran live once (1.5 s), after a bug that kept its
+  first-blood trigger from ever firing was fixed. The `npc_minor` path needs a conversation with a named minor NPC who
+  is not a bible character. The ending beat has never run live.
 - **Name detection is a heuristic.** An invented name that is also an ordinary word ("Rose", "Miller") would now pass.
   Names for animals and nicknames are refused, which costs a repair.
 - **Long play** was measured with simulated players (`dm simulate`, `dm audit`; `docs/research/dm-latency.md`
-  section 5): three 42–44 turn sessions. Context size stays flat and save/reload reproduces the prompt exactly, but a
-  model judge still scores coherence 3/5 and variety 2/5: threads opened as colour are dropped, motifs and voice tics
-  repeat, narrative items found in an earlier scene can be "found" again, and no session reached an ending.
+  sections 5 and 9): five sessions of 31–44 turns with two personas. Context size stays flat and save/reload
+  reproduces the prompt exactly. A model judge scores coherence 2–3 of 5 and variety 2–3 of 5, and the second pass
+  did not move those scores beyond what two sessions can show (one up, one down). Its fixes for what the last judges
+  named (lead-ins that all freeze a hand, a roll's consequence forgotten a few turns on, set-ups never recorded) have
+  tests but no judge read yet. Known and not fixed: clock portents are shown and then left; speech can be shown after
+  the arrival narration of the same plan; an NPC can do the adventure's arithmetic wrongly; four of the six personas
+  have never been played; no session reached an ending.
 - **Combat prose is plain.** Routine blows come from templates, and spell attacks read the same as weapon attacks.
 - **Stakes sometimes name the mechanics** ("It's a medium Athletics check") although the client already shows the
   check label. The charter was tightened after the last run; not re-measured.
+- **Encounter budget** (rulepack `encounter_xp_budgets`, SRD 5.2.1 p.202; ceilings from the policy pack's
+  `encounter_budget`, whose small-party rule is research-provisional): `start_encounter` is rejected with `ENCOUNTER_OVER_BUDGET` when the hostiles' XP exceeds the party's budget
+  (High × characters; Low and at most two hostiles per character for one or two characters at levels 1-2). The
+  budget and the XP of each allowed stat block are in the "# Table" block of every non-combat prompt
+  (`DmPolicy.Encounters`, `EffectOps.EncounterBudgetProblem`, `EncounterBudgetTests`). Not yet seen in live play.
+- A reaction offered to a player-controlled creature during an enemy's turn now waits for `AnswerReaction`
+  (`TacticalAi.TakeTurn` used to answer it itself, so Shield was cast for the player). `PlayerReactionTests`.
+- Client queries added: `PreviewAttack` (own to-hit and damage, never the target's AC), `DeleteCheckpoint`,
+  `CheckpointPlaces`, `EndTale` (after a death outside combat), `HeroSpec.PreparedSpells`.
 - **Defeat** follows the policy pack (`defeat`, research-provisional): victors with a use for the living spare the
   fallen and the DM must exact one or two real costs (`DEFEAT_NO_COST` otherwise; the engine takes a clock tick or half
   the purse if the model is away); beasts and the mindless leave the fallen to their death saving throws. Covered by

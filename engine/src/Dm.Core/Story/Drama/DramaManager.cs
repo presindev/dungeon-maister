@@ -471,6 +471,8 @@ public sealed class DramaManager
         note.DuePromises = s.Trackers.DuePromises(s.Scene.WorldMinutes).Select(p => p.Id).ToList();
         note.EndingsSatisfied = s.SatisfiedEndings().Select(e => e.Id).ToList();
 
+        note.LooseEnds = s.Trackers.OpenLooseEnds().Select(t => new LooseEndNote { Id = t.Id, Title = t.Title, AgeTurns = Math.Max(0, d.Turn - t.LastTouchedTurn) }).ToList();
+
         note.Allow = d.Phase switch
         {
             TensionPhase.BuildUp => new NoteAllowances { NewThreat = true, Interrupt = "hard", FloatingClue = true },
@@ -500,6 +502,12 @@ public sealed class DramaManager
             note.BeatDue = "promise_due";
             note.Note = "A promise has come due. Someone keeps it, breaks it, or asks after it — now.";
         }
+        else if (d.Phase != TensionPhase.Peak && PayOffDue(note))
+        {
+            var due = note.LooseEnds[0];
+            note.BeatDue = "pay_off";
+            note.Note = $"A loose end is owed: {due.Title} [{due.Id}]. Bring it back now — let it turn out to matter, or lay it to rest in plain sight — and record it with advance_thread or close_thread. Open nothing new.";
+        }
         else
         {
             switch (d.Phase)
@@ -528,6 +536,32 @@ public sealed class DramaManager
                     break;
             }
         }
+        if (note.BeatDue is "raise_stakes" or "breather" or "surface_clue" or "quiet_beat")
+        {
+            var options = Textures.Where(t => t.Allowed(note.Allow, d.Phase)).ToList();
+            // Two turns per texture; the scene count shifts the cycle so every scene does not start alike.
+            var pick = options[(d.Turn / 2 + d.ScenesPlayed * 2) % options.Count];
+            note.Texture = pick.Id;
+            note.TextureHint = pick.Hint;
+        }
         return note;
     }
+
+    /// <summary>A loose end is due when three or more are open, or the oldest has waited this long.</summary>
+    public const int LooseEndDueAfterTurns = 7;
+
+    private static bool PayOffDue(DirectorNote note) =>
+        note.LooseEnds.Count > 0 && (note.LooseEnds.Count >= 3 || note.LooseEnds[0].AgeTurns >= LooseEndDueAfterTurns);
+
+    private sealed record TextureKind(string Id, string Hint, Func<NoteAllowances, TensionPhase, bool> Allowed);
+
+    private static readonly TextureKind[] Textures =
+    {
+        new("reveal", "something already in play shows a new side: a fact comes out, a motive, a connection the party can use.", (_, _) => true),
+        new("complication", "what the party is doing meets a snag that comes from someone's goal, not from bad luck.", (_, p) => p != TensionPhase.Fade),
+        new("character", "a quiet human moment: someone here shows who they are, in a gesture or one unguarded line, with nothing at stake.", (_, _) => true),
+        new("humour", "let something be funny in the fiction: a deadpan remark, a small indignity, a misunderstanding. One touch, not a routine.", (_, _) => true),
+        new("danger", "let a real risk come close enough to be felt, without springing it.", (a, _) => a.NewThreat),
+        new("choice", "put two things the protagonist wants at odds, and let the scene wait on which they take. Do not list options.", (_, p) => p != TensionPhase.Fade),
+    };
 }

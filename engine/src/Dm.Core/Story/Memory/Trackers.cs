@@ -29,6 +29,15 @@ public sealed class TrackerNote
 }
 
 /// <summary>A quest, open question, threat, mystery or debt the story must not forget.</summary>
+/// <summary>Thread types. <see cref="LooseEnd"/> is the set-up ledger: colour that raised a question.</summary>
+public static class ThreadTypes
+{
+    public const string Quest = "quest", Thread = "thread", Threat = "threat", Mystery = "mystery", Debt = "debt", LooseEnd = "loose_end";
+    public static readonly string[] All = { Quest, Thread, Threat, Mystery, Debt, LooseEnd };
+    /// <summary>More open loose ends than this and a new one is not recorded: pay one off first.</summary>
+    public const int MaxOpenLooseEnds = 4;
+}
+
 public sealed class StoryThread
 {
     public string Id { get; set; } = "";
@@ -49,6 +58,12 @@ public sealed class StoryThread
     public Deadline? Deadline { get; set; }
     public string? CloseReason { get; set; }
     public List<TrackerNote> History { get; set; } = new();
+    /// <summary>The drama turn on which the thread was opened (0 for threads from the bible).</summary>
+    public int OpenedTurn { get; set; }
+    /// <summary>The drama turn on which the thread was last advanced, or opened.</summary>
+    public int LastTouchedTurn { get; set; }
+    /// <summary>A set-up: something the DM introduced unexplained, owed a payoff or an explicit close.</summary>
+    [JsonIgnore] public bool IsLooseEnd => Type == ThreadTypes.LooseEnd;
     [JsonIgnore] public bool IsOpen => Status is ThreadStatus.Open or ThreadStatus.Advanced or ThreadStatus.Dormant;
 }
 
@@ -188,6 +203,22 @@ public sealed class Trackers
     public int NextPromise { get; set; } = 1;
 
     public StoryThread? Thread(string? id) => Threads.FirstOrDefault(t => t.Id == id);
+    /// <summary>
+    /// True when two short descriptions share enough distinctive words to be the same matter told twice: at least
+    /// three shared words (or all of the shorter one) and a third of the shorter one.
+    /// </summary>
+    public static bool SameMatter(string a, string b)
+    {
+        var x = Dm.Core.Story.Context.ContextAssembler.RecallStems(a);
+        var y = Dm.Core.Story.Context.ContextAssembler.RecallStems(b);
+        int min = Math.Min(x.Count, y.Count);
+        if (min == 0) return false;
+        int shared = x.Count(y.Contains);
+        return shared >= Math.Min(3, min) && shared * 3 >= min;
+    }
+
+    /// <summary>Open set-ups, oldest first.</summary>
+    public List<StoryThread> OpenLooseEnds() => Threads.Where(t => t.IsOpen && t.IsLooseEnd).OrderBy(t => t.OpenedTurn).ThenBy(t => t.Id, StringComparer.Ordinal).ToList();
     public Promise? Promise(string? id) => Promises.FirstOrDefault(p => p.Id == id);
     public SecretTrack? Secret(string? id) => Secrets.FirstOrDefault(s => s.Id == id);
     public StoryClock? Clock(string? id) => Clocks.FirstOrDefault(c => c.Id == id);

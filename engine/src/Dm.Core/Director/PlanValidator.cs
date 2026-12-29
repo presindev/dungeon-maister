@@ -342,11 +342,15 @@ public static class PlanValidator
         var topNew = NewIdsOf(plan.Proposals, plan.Effects);
         var topScope = new EffectScope { ActorId = actor, Path = "effects" };
         foreach (var id in topNew) topScope.NewIds.Add(id);
+        var newBlocks = plan.Effects.Concat(plan.Branches().SelectMany(x => x.Item2.Effects)).Where(e => e.Type == "spawn_creature" && e.NewId is not null && e.StatBlock is not null)
+            .GroupBy(e => e.NewId!).ToDictionary(x => x.Key, x => x.First().StatBlock!);
+        foreach (var kv in newBlocks) topScope.NewStatBlocks[kv.Key] = kv.Value;
         foreach (var m in EffectOps.Validate(g, plan.Effects, topScope)) problems.Messages.Add(m);
         foreach (var (name, branch) in plan.Branches())
         {
             var scope = new EffectScope { ActorId = actor, Path = $"check.{name}.effects", InBranch = true };
             foreach (var id in topNew.Concat(NewIdsOf(branch.Proposals, branch.Effects))) scope.NewIds.Add(id);
+            foreach (var kv in newBlocks) scope.NewStatBlocks[kv.Key] = kv.Value;
             foreach (var m in EffectOps.Validate(g, branch.Effects, scope)) problems.Messages.Add(m);
         }
         foreach (var m in problems.Messages)

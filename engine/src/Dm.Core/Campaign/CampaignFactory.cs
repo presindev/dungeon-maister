@@ -22,6 +22,8 @@ public sealed class HeroSpec
     public string? Species { get; set; }
     public string? Class { get; set; }
     public string? Background { get; set; }
+    /// <summary>Optional: the spells prepared at creation (a complete list for the class and level); the class defaults otherwise.</summary>
+    public List<string>? PreparedSpells { get; set; }
     /// <summary>"A tired dwarf priest who used to be a soldier": mapped to species/class/background by a small model call (keywords if it fails).</summary>
     public string? FreeText { get; set; }
 }
@@ -42,6 +44,11 @@ public sealed class NewCampaignRequest
     public string? CampaignId { get; set; }
     /// <summary>Ask the DM for the opening narration before returning (otherwise it waits as a pending beat).</summary>
     public bool NarrateOpening { get; set; } = true;
+    /// <summary>
+    /// Where the history of forged hands is kept, so a new adventure does not draw what recent ones drew. Null:
+    /// <c>oracle-history.json</c> beside the campaign database. Only a forged adventure reads or writes it.
+    /// </summary>
+    public string? OracleHistoryPath { get; set; }
 }
 
 public sealed class NewCampaign
@@ -58,6 +65,14 @@ public static class CampaignFactory
 {
     public const int StartWorldMinutes = 8 * 60;
 
+    /// <summary>The default history file of forged hands: beside the campaign database (none for an in-memory store).</summary>
+    public static string? HistoryPathBeside(string databasePath)
+    {
+        if (string.IsNullOrEmpty(databasePath) || databasePath.StartsWith(':') || databasePath.Contains("mode=memory", StringComparison.OrdinalIgnoreCase)) return null;
+        string? dir = Path.GetDirectoryName(Path.GetFullPath(databasePath));
+        return string.IsNullOrEmpty(dir) ? null : Path.Combine(dir, "oracle-history.json");
+    }
+
     public static async Task<NewCampaign> CreateAsync(GamePacks packs, CampaignStore store, IChatModel model, NewCampaignRequest request,
         IProgress<string>? progress = null, SessionOptions? options = null, CancellationToken ct = default)
     {
@@ -73,12 +88,15 @@ public static class CampaignFactory
         {
             progress?.Report("Forging the adventure (this takes several minutes)…");
             var forge = new AdventureForge(model, packs.ForgePacks());
+            string? historyPath = request.OracleHistoryPath ?? HistoryPathBeside(store.DatabasePath);
+            var history = OracleHistoryStore.Load(historyPath);
             var forged = await forge.ForgeAsync(new ForgeRequest
             {
                 CampaignSeed = seed, PlayerPremise = request.Premise, Language = request.Language,
                 PartyLines = { HeroLine(request.Hero) },
-            }, new OracleHistory(), names, s => progress?.Report(s), ct).ConfigureAwait(false);
+            }, history, names, s => progress?.Report(s), ct).ConfigureAwait(false);
             if (!forged.Ok || forged.Bible is null) throw new InvalidOperationException("The adventure could not be forged: " + (forged.Error ?? "unknown error"));
+            OracleHistoryStore.Record(historyPath, history, forged.Hand);
             bible = forged.Bible;
             hand = forged.Hand;
             names = forged.Names;
@@ -264,6 +282,7 @@ public static class CampaignFactory
         {
             Name = name, Species = species ?? "human", Class = cls ?? "fighter",
             Background = background ?? (rules.Backgrounds.ContainsKey("soldier") ? "soldier" : rules.Backgrounds.Keys.OrderBy(k => k).FirstOrDefault()),
+            PreparedSpells = hero.PreparedSpells is { Count: > 0 } ? hero.PreparedSpells.ToList() : null,
         };
         var probe = Json.Clone(spec);
         probe.Id = "pc:probe";

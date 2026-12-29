@@ -1,0 +1,124 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Dm.Core.Campaign;
+using Dm.Core.Common;
+using Dm.Core.Director;
+using Dm.Core.Llm;
+using Dm.Core.Story.Bible;
+using Dm.Core.Story.Oracle;
+using Dm.Core.Tests.Story;
+
+namespace Dm.Core.Tests.Director;
+
+/// <summary>The forge: repairs as edits, an example that cannot be echoed, openings that do not repeat.</summary>
+public class ForgeTests
+{
+    private static readonly GamePacks Packs = GamePacks.Load(TestPaths.RepoRoot);
+    private static string Draft => File.ReadAllText(Path.Combine(TestPaths.FixturesDir, "forge-draft-wow-002.json"));
+
+    private static BibleEdit Edit(string op, string path, string? valueJson = null) =>
+        new() { Op = op, Path = path, Value = valueJson is null ? null : JsonDocument.Parse(valueJson).RootElement.Clone() };
+
+    [Fact]
+    public void Pointer_edits_replace_add_and_remove_and_report_what_cannot_be_applied()
+    {
+        var doc = JsonNode.Parse("""{"npcs":[{"id":"npc:a","voice":{"tics":["hums"]}},{"id":"npc:b"}],"tone":["dry"]}""")!;
+        var problems = BiblePatch.Apply(doc, new[]
+        {
+            Edit("replace", "/npcs/0/voice/tics", """["taps the table","hums"]"""),
+            Edit("add", "/npcs/1/voice", """{"tics":[]}"""),
+            Edit("add", "/npcs/1/voice/tics/-", "\"whistles\""),
+            Edit("add", "/tone/0", "\"warm\""),
+            Edit("remove", "/npcs/0/id"),
+            Edit("replace", "/npcs/7/id", "\"npc:z\""),
+            Edit("replace", "/npcs/1/nothing", "1"),
+            Edit("replace", "", "{}"),
+        });
+        Assert.Equal("""{"npcs":[{"voice":{"tics":["taps the table","hums"]}},{"id":"npc:b","voice":{"tics":["whistles"]}}],"tone":["warm","dry"]}""", doc.ToJsonString());
+        Assert.Equal(3, problems.Count);
+        Assert.Contains("edit 6", problems[0]);
+        Assert.Contains("use add", problems[1]);
+        Assert.Contains("whole draft", problems[2]);
+    }
+
+    [Fact]
+    public async Task A_draft_with_a_problem_is_repaired_by_edits_and_the_bible_is_not_written_again()
+    {
+        var model = new ScriptedModel { ValidateSchema = false };
+        model.Enqueue(Draft);
+        model.Enqueue("""{"edits":[{"op":"replace","path":"/oracle_usage/12/element","value":"constraint:no_mysterious_stranger"}]}""");
+        var forge = new AdventureForge(model, Packs.ForgePacks());
+        var result = await forge.ForgeAsync(new ForgeRequest { CampaignSeed = "wow-002", PartyLines = { "A level 1 human fighter" } }, new OracleHistory());
+        Assert.True(result.Ok, result.Error);
+        Assert.Equal(1, result.Repairs);
+        Assert.Equal(1, result.PatchRepairs);
+        Assert.Equal(2, model.Requests.Count);
+        var repair = model.Requests[1];
+        Assert.Equal("bible_repair", repair.Role);
+        Assert.Contains("ORACLE_ELEMENT_UNUSED", repair.User);
+        Assert.Contains("# Your draft", repair.User);
+        Assert.Equal(model.Requests[0].StablePrefix, repair.StablePrefix);
+        Assert.NotNull(result.Bible);
+        Assert.True(result.Bible!.Named);
+    }
+
+    [Fact]
+    public async Task Edits_that_do_not_fix_the_draft_are_sent_back_and_the_forge_fails_after_the_last_round()
+    {
+        var model = new ScriptedModel { ValidateSchema = false };
+        model.Enqueue(Draft);
+        model.Enqueue("""{"edits":[{"op":"replace","path":"/oracle_usage/99/element","value":"x"}]}""");
+        model.Enqueue("""{"edits":[]}""");
+        var forge = new AdventureForge(model, Packs.ForgePacks());
+        var result = await forge.ForgeAsync(new ForgeRequest { CampaignSeed = "wow-002", PartyLines = { "A level 1 human fighter" } }, new OracleHistory());
+        Assert.False(result.Ok);
+        Assert.Equal(2, result.PatchRepairs);
+        Assert.Contains("nothing exists at /oracle_usage/99", model.Requests[2].User);
+        Assert.Contains("No edits were returned", result.Error);
+    }
+
+    [Fact]
+    public void The_example_shown_to_the_forge_keeps_its_shape_and_none_of_its_story()
+    {
+        string example = Packs.ForgePacks().ExampleBibleJson;
+        string skeleton = ForgeExample.Abstract(example);
+        var full = JsonNode.Parse(example, null, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!;
+        var shape = JsonNode.Parse(skeleton)!;
+        foreach (string list in new[] { "npcs", "locations", "secrets", "clues", "endings", "factions", "items" })
+            Assert.Equal(full[list]!.AsArray().Count, shape[list]!.AsArray().Count);
+        foreach (string word in new[] { "auction", "sluice", "tide", "pilot", "marsh", "chain", "quay", "eel", "salt", "keeper", "strongbox", "committee" })
+            Assert.DoesNotContain(word, skeleton, StringComparison.OrdinalIgnoreCase);
+        // Syntax survives with neutral ids; references stay consistent.
+        string predicate = shape["endings"]![0]!["predicate"]!.GetValue<string>();
+        Assert.Matches(@"^(secret|clock|flag)\(", predicate);
+        var npcIds = shape["npcs"]!.AsArray().Select(n => n!["id"]!.GetValue<string>()).ToList();
+        Assert.Equal(npcIds.Count, npcIds.Distinct().Count());
+        Assert.All(shape["opening"]!["present_npc_ids"]!.AsArray(), id => Assert.Contains(id!.GetValue<string>(), npcIds));
+        Assert.Contains("words of your own", skeleton);
+        Assert.True(skeleton.Length < example.Length * 0.8);
+    }
+
+    [Fact]
+    public void A_new_hand_never_takes_the_opening_of_a_recent_adventure_and_the_history_survives_a_restart()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "dm-oracle-history-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            var tables = Packs.Tables;
+            var first = tables.Draw(Rng.FromSeed("wow-002", RngStreams.Oracle), new OracleHistory());
+            // Without history another seed can draw the same opening (wow-003 did).
+            var history = OracleHistoryStore.Load(path);
+            Assert.Empty(history.Campaigns);
+            OracleHistoryStore.Record(path, history, first);
+            for (int i = 0; i < 200; i++)
+            {
+                var reloaded = OracleHistoryStore.Load(path);
+                Assert.Single(reloaded.Campaigns);
+                var next = tables.Draw(Rng.FromSeed("seed-" + i, RngStreams.Oracle), reloaded);
+                Assert.NotEqual(first.OpeningSituation.Id, next.OpeningSituation.Id);
+            }
+            Assert.Equal(first.OpeningSituation.Id, tables.Draw(Rng.FromSeed("wow-003", RngStreams.Oracle), new OracleHistory()).OpeningSituation.Id);
+        }
+        finally { File.Delete(path); }
+    }
+}

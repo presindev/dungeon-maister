@@ -181,6 +181,22 @@ public sealed class OracleHistory
         if (Campaigns.Count > Cap) Campaigns.RemoveRange(0, Campaigns.Count - Cap);
     }
 
+    /// <summary>The newest campaigns whose opening situation a new hand may not draw again.</summary>
+    public int OpeningExclusion { get; set; } = 4;
+
+    /// <summary>
+    /// True for a row a new hand must not draw while other rows remain: the opening situation of one of the last
+    /// <see cref="OpeningExclusion"/> campaigns. Two adventures in a row never start from the same situation.
+    /// </summary>
+    public bool Excludes(string table, string rowId)
+    {
+        if (table != OracleTableNames.OpeningSituations) return false;
+        string key = $"{table}/{rowId}";
+        for (int age = 0; age < Math.Min(OpeningExclusion, Campaigns.Count); age++)
+            if (Campaigns[Campaigns.Count - 1 - age].Rows.Contains(key)) return true;
+        return false;
+    }
+
     /// <summary>Multiplier in (0, 1] for a row: 1 when unused in the window, about 0.05 when used last campaign.</summary>
     public double WeightFactor(string table, string rowId)
     {
@@ -196,5 +212,33 @@ public sealed class OracleHistory
             if (f < factor) factor = f;
         }
         return factor;
+    }
+}
+
+/// <summary>
+/// Keeps <see cref="OracleHistory"/> in a small JSON file outside any campaign save, so a new adventure is drawn
+/// against what this machine's recent adventures already used. A missing or unreadable file is an empty history.
+/// </summary>
+public static class OracleHistoryStore
+{
+    public static OracleHistory Load(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !File.Exists(path)) return new OracleHistory();
+        try { return System.Text.Json.JsonSerializer.Deserialize<OracleHistory>(File.ReadAllText(path), Dm.Core.Common.Json.Options) ?? new OracleHistory(); }
+        catch (Exception e) when (e is System.Text.Json.JsonException or IOException or UnauthorizedAccessException) { return new OracleHistory(); }
+    }
+
+    /// <summary>Records the hand and writes the file. Never throws: history is a help, not a dependency.</summary>
+    public static void Record(string? path, OracleHistory history, OracleHand hand)
+    {
+        history.Record(hand);
+        if (string.IsNullOrEmpty(path)) return;
+        try
+        {
+            string? dir = Path.GetDirectoryName(Path.GetFullPath(path));
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(history, Dm.Core.Common.Json.Indented));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 }

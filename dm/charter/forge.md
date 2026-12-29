@@ -27,8 +27,13 @@ Hard rules:
 9. Avoid the habits of machine-written fantasy: no prophecy, no chosen one, no amnesia, no ancient evil awakening,
    no mysterious hooded stranger in a tavern, no glowing runes as the answer. Small, specific, human stakes.
 10. Write in the campaign language given. Be concrete: numbers, materials, smells, debts, distances.
+11. Props come from this place and its trade, not from your habits. You reach for the same homely things in every
+    adventure (a pie, a ladle of broth, a cushion, a slate, a ledger, people being counted). Before a prop goes in,
+    ask whether it would sit in any village; if it would, replace it with one that only this hand's place, trade and
+    central object could produce.
 
-The example bible shows FORMAT AND DEPTH ONLY. Your adventure must share nothing with it: not its premise, not its
-structure, not its kinds of people.
+The shape you are shown is STRUCTURE AND DEPTH ONLY: every `<…>` stands for words of your own and every id is a
+placeholder. Invent your own ids, zones, flags and kinds of people; the only text copied exactly is what the hand
+requires (the tone list).
 
 Return one JSON object matching the schema. No commentary.

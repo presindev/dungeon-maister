@@ -166,6 +166,50 @@ public sealed partial class TurnDirector
         return sb.Length == 0 ? "Nobody but the party.\n" : sb.ToString();
     }
 
+    /// <summary>The consequences of the last few checks, so a refusal won on a failed roll is not forgotten three turns later.</summary>
+    private string StandingConsequences()
+    {
+        var sb = new StringBuilder();
+        foreach (var r in State.Rulings.Where(r => r.Resolution == "check" && r.Consequence.Length > 0).TakeLast(4))
+            sb.Append($"- {WorldTime.Format(r.WorldMinutes)}, {r.Outcome.Replace('_', ' ')}: {r.Consequence}\n");
+        return sb.ToString();
+    }
+
+    /// <summary>Angles for a lead-in, taken in turn, so the first line of a turn is not always someone's hand stopping.</summary>
+    private static readonly string[] LeadInAngles =
+    {
+        "the thing the protagonist reaches for or acts on: its weight, cold, give or resistance",
+        "the place itself: light, weather, or a sound from elsewhere in the scene that has nothing to do with the person addressed",
+        "the protagonist's own body in the act: footing, breath, grip, what their gear does",
+        "someone present who is not being addressed, going on with their own business",
+        "what the person addressed is in the middle of doing, and goes on doing",
+        "the space between the protagonist and what they go for, and what stands in it",
+    };
+
+    /// <summary>Ways of saying the stakes, taken in turn so every check does not read "Succeed and… Fail and…".</summary>
+    private static readonly string[] StakesForms =
+    {
+        "one sentence that names what could be lost first, then what there is to gain.",
+        "as what is about to be decided, seen from where the protagonist stands: one sentence, concrete, both ways it can go.",
+        "a plain either/or about the world (\"Either the hasp gives, or the whole yard hears it\").",
+        "two short sentences: what a clean result buys; what a miss costs.",
+        "from the other side: what the person or thing opposed will do if this works, and what they will do if it does not.",
+        "one sentence that starts with \"If\" and tells the bad turn, then a second that tells the good one.",
+    };
+
+    /// <summary>Every story object the party knows of, with its holder on record; the newest first, at most fourteen.</summary>
+    private string StoryObjects(HashSet<string> supplied)
+    {
+        var sb = new StringBuilder();
+        foreach (var e in Story.Register.OfKind(EntityKinds.Item).Where(e => e.KnownToParty).Reverse().Take(14))
+        {
+            string holder = Story.Facts.LiveValue(e.Id, Predicates.HeldBy) ?? "";
+            supplied.Add(e.Id);
+            sb.Append($"- {e.Name} [{e.Id}] — {(holder.Length == 0 ? "holder not on record" : holder == State.CurrentLocationId ? "lying here" : $"with {Story.Register.NameOf(holder)} [{holder}]")}\n");
+        }
+        return sb.ToString();
+    }
+
     private string PartyState(HashSet<string> supplied)
     {
         var rules = Packs.Rules;
@@ -288,9 +332,19 @@ public sealed partial class TurnDirector
         sb.Append("# Scene: what the party perceives\n").Append(SceneCard()).Append("\n\n");
         sb.Append("# Who is here\n").Append(WhoIsHere(supplied)).Append('\n');
         sb.Append("# Party (exact engine state)\n").Append(PartyState(supplied)).Append('\n');
+        string objects = StoryObjects(supplied);
+        if (objects.Length > 0) sb.Append("# Story objects on record (each exists once, where the record says; one cannot be found again or turn up elsewhere)\n").Append(objects).Append('\n');
         if (combat) sb.Append("# Combat\n").Append(CombatCard()).Append("\n\n");
         var (nuisance, deadly, _, _) = Packs.Policy.ImprovisedDamage(_g.PartyLevel);
         sb.Append($"# Table\nTime: {WorldTime.Format(State.WorldMinutes)}. Party level {_g.PartyLevel}: improvised damage is {nuisance} for a setback, at most {deadly} for something deadly.\n");
+        if (!combat && Packs.Policy.Encounters.BudgetFor(Packs.Rules.Tables.EncounterXpBudgets, _g.PartyLevel, EffectOps.FightingCharacters(_g)) is { } fight)
+        {
+            var costs = EffectOps.AllowedStatBlocks(_g).Where(b => Packs.Rules.Monsters.ContainsKey(b)).Select(b => (Id: b, Xp: Packs.Rules.Monsters[b].Xp)).OrderBy(x => x.Xp).ThenBy(x => x.Id, StringComparer.Ordinal);
+            sb.Append($"Encounter budget: a fight you start may bring at most {fight.Xp} XP of hostiles against this party ({fight.Difficulty} difficulty)")
+              .Append(fight.MaxHostiles > 0 ? $", and at most {fight.MaxHostiles} hostiles at once" : "")
+              .Append(". XP by stat block: ").AppendJoin(", ", costs.Select(x => $"{x.Id} {x.Xp}"))
+              .Append(". A larger danger is one to avoid, bargain with, or face later with help.\n");
+        }
         sb.Append($"Language: {(_g.Lang == "es" ? "Spanish (write all narration, speech, stakes and questions in Spanish)" : "English")}. If the player writes in another language, answer in the player's language.\n\n");
 
         var intents = playerText is null ? new List<string>() : IntentGuess.Guess(playerText);
@@ -307,6 +361,8 @@ public sealed partial class TurnDirector
             }
             catch (Exception) { /* rule cards are help, not a dependency */ }
         }
+        string settled = StandingConsequences();
+        if (settled.Length > 0) sb.Append("# What recent rolls settled (it stands until something in play changes it; nobody acts as if it had gone the other way)\n").Append(settled).Append('\n');
         string precedents = playerText is null || lean ? "" : Precedents(intents, playerText);
         if (precedents.Length > 0) sb.Append("# Precedents at this table (stay consistent with them)\n").Append(precedents).Append('\n');
         if (State.DmNotes.Length > 0) sb.Append("# Your private notes from last turn\n").Append(State.DmNotes.Trim()).Append("\n\n");
@@ -324,10 +380,17 @@ public sealed partial class TurnDirector
         if (beatInstruction is not null)
             sb.Append("=== THIS BEAT (the player has not typed anything; you speak first) ===\n").Append(beatInstruction.Trim()).Append('\n');
         if (leadIn is { Length: > 0 })
-            sb.Append("=== LEAD-IN (already told to the player this turn; it stands: continue from it, never repeat or contradict it) ===\n").Append(leadIn.Trim()).Append('\n');
+            sb.Append("=== LEAD-IN (already told to the player this turn; it stands: continue from it, never repeat or contradict it, and do not add a second pause, look or gesture before the answer) ===\n").Append(leadIn.Trim()).Append('\n');
         else if (leadInElsewhere)
             sb.Append("=== LEAD-IN ===\nAnother narrator is, at this moment, telling the player the lead-in: the protagonist beginning this attempt and what they perceive in that instant, " +
-                      "with no reaction, reply or result. Do not write that part. Your `narration` holds only what follows it: the result for auto_success or impossible, the answer for none; for a check leave it empty.\n");
+                      "with no reaction, reply or result. Do not write that part. Your `narration` holds only what follows it: the result for auto_success or impossible, the answer for none; for a check leave it empty. " +
+                      "That moment before the answer is already told: do not open with another pause, look, gesture or breath by anyone. Begin with the answer or the result itself.\n");
+        if (playerText is not null && !lean && task is "dm_turn" or "combat_turn")
+            sb.Append("=== IF YOU CALL A CHECK ===\nThis time, word `stakes` like this: ").Append(StakesForms[Story.Drama.Turn % StakesForms.Length])
+              .Append(" Never open it with \"Succeed and\" or \"Fail and\", and do not use the words success or failure.\n");
+        if (lean && playerText is not null)
+            sb.Append("=== IF YOU WRITE A LEAD-IN ===\nThis time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
+              .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer.\n");
         if (tail is { Length: > 0 }) sb.Append(tail.Trim()).Append('\n');
 
         packet.User = sb.ToString();
@@ -344,6 +407,9 @@ public sealed partial class TurnDirector
     private const string SummarySchema = """{"type":"object","properties":{"summary":{"type":"string"},"open_points":{"type":"array","items":{"type":"string"}}},"required":["summary"],"additionalProperties":false}""";
 
     /// <summary>Summarises a closed scene with the <c>summary</c> role. Never throws; an empty text means "no summary".</summary>
+    /// <summary>Things a scene's summary named as left hanging, by scene id, until the summary is applied.</summary>
+    internal readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<string>> SummaryOpenPoints = new();
+
     internal async Task<(string SceneId, long From, long To, string Text)> SummariseAsync(string sceneId, long fromSeq, long toSeq, string transcript)
     {
         try
@@ -358,6 +424,8 @@ public sealed partial class TurnDirector
             if (!JsonExtractor.TryExtractObject(response.Text, out var el) && response.Structured is null) return (sceneId, fromSeq, toSeq, "");
             var root = response.Structured ?? el;
             string text = root.TryGetProperty("summary", out var s) ? s.GetString() ?? "" : "";
+            if (root.TryGetProperty("open_points", out var op) && op.ValueKind == System.Text.Json.JsonValueKind.Array)
+                SummaryOpenPoints[sceneId] = op.EnumerateArray().Where(x => x.ValueKind == System.Text.Json.JsonValueKind.String).Select(x => (x.GetString() ?? "").Trim()).Where(x => x.Length > 0).Take(3).ToList();
             // A summary is recall help only; it must not carry numbers or names the story does not know. Checked when applied.
             return (sceneId, fromSeq, toSeq, text);
         }

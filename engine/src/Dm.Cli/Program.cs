@@ -106,8 +106,13 @@ public static class Program
             Language = Arg(args, "--lang", "en"),
             PartyLines = { Arg(args, "--party", "A level 1 human fighter, a former caravan guard looking for honest work") },
         };
-        var result = await forge.ForgeAsync(req, new OracleHistory(), null, s => Console.Error.WriteLine("· " + s));
-        Console.Error.WriteLine($"ok={result.Ok} repairs={result.Repairs} fallback={result.FromFallback} elapsed={result.Elapsed.TotalSeconds:0}s");
+        // --history FILE: hands of earlier forges (read, and written when this forge succeeds), so openings do not repeat.
+        string historyPath = Arg(args, "--history", "");
+        var history = OracleHistoryStore.Load(historyPath);
+        if (args.Contains("--full-repairs")) req.PatchRepairs = false;
+        var result = await forge.ForgeAsync(req, history, null, s => Console.Error.WriteLine("· " + s));
+        if (result.Ok) OracleHistoryStore.Record(historyPath, history, result.Hand);
+        Console.Error.WriteLine($"ok={result.Ok} repairs={result.Repairs} (as edits: {result.PatchRepairs}) fallback={result.FromFallback} elapsed={result.Elapsed.TotalSeconds:0}s draft={result.DraftTime.TotalSeconds:0}s repair={result.RepairTime.TotalSeconds:0}s");
         if (result.Error is not null) Console.Error.WriteLine("error: " + result.Error);
         Console.Error.WriteLine("--- hand ---\n" + result.Hand.RenderForPrompt());
         if (result.Bible is not null)

@@ -383,6 +383,7 @@ speaking in distinct voices, and the campaign was saved and listed. Nothing brok
 | Plain-talk turn ≤ 8 s | 12.8–18.7 s | 4.1–5.5 s median; slowest of 41 talk turns 8.1 s | **yes** |
 | Check: ≤ 12 s to the roll | about 20 s (27 s complete) | 13.5–14 s on the 12-turn script when the attempt is routed side by side; 16.7–22.7 s through the sequential path; 21–30 s with a repair. The ruling call alone has a median of 8.7–11.6 s. | **no** |
 | Go-ahead after stakes | (same call) | 3.5–5.3 s with the telling pregenerated | — |
+| *Second pass (section 8)*: check ≤ 12 s to the roll | 13.9 s median on the twelve-attempt script, 2 of 9 under 12 s | **9.8 s median, 8 of 11 under 12 s** on the same script (stakes on screen at 6.8 s); in free play the sequential path still takes 13–14 s (session B again: 13.5 s median of 4) | **mostly** |
 
 The check target is missed by the ruling call itself: with the lead-in in parallel, the dice cannot come before the
 ruling is validated, and that call's median sits at 9–12 s because the model reasons before it writes (889 hidden
@@ -397,3 +398,252 @@ full; 12-turn script 13 full + 13 small; session A 33 full + 60 small + 41 playe
 session B 69 + 89 + 43; two verification runs about 20 + 22; minor-NPC, local-model and forged-campaign probes 4 full;
 three judge reads; forges: 3 Opus drafts or repairs at high effort, 2 at medium, 2 Sonnet at high. About 200 full DM
 calls and 7 bible-sized calls against a budget of about 250 `dm_turn`-sized calls.
+
+Second pass (budget about 200 DM-sized calls and 3 forges): two runs of the twelve-attempt script (31 rulings, 24
+lean calls), 20 replayed rulings (Opus against Sonnet, checklist against none), session A again (20 rulings, 37 lean,
+5 openings), session B again (28 rulings, 42 lean, 3 openings; then 13 turns lost to the usage limit), the driven
+fight twice (10 rulings, 4 lean, 1 fast), two judge reads, one bible draft and one bible repair. About 110 ruling-sized
+calls, 110 small ones and one forge.
+
+## 8. Second pass: the check under 12 seconds (2026-12-29)
+
+Scenario `rolls` (`evals/sim/personas.json`): twelve typed attempts whose outcome is uncertain, on a fresh wow-001
+campaign, so that most turns end at the dice. Numbers are from the turn log (`roll_at_ms`, `stakes_shown_ms`, stage
+timings) and from the timed streams kept by `DM_LLM_TRACE`.
+
+### 8.1 Before: where a check's time went
+
+First run, with the protocol of section 3 plus the stakes draft of 8.2 (Sonnet low for every stage):
+
+| | n | median | range |
+|---|---|---|---|
+| Ruling call, first output token (the hidden reasoning before it) | 16 | 6.9 s | 4.5–10.2 s |
+| Ruling call, stakes sentence complete in the stream | 10 | 9.8 s | 7.7–12.3 s |
+| Ruling call, complete (checks only) | 10 | 12.4 s | 10.0–14.6 s |
+| Turn: stakes first on screen | 9 | 10.4 s | 7.8–16.3 s |
+| Turn: the roll | 9 | 13.9 s | 10.1–18.5 s (2 of 9 under 12 s) |
+
+Nine of twelve attempts rolled (one was impossible, two succeeded without a roll). Five of the nine went side by
+side with the lead-in (10.1–14.4 s to the roll); four went one after the other (16.8–18.5 s) because the keyword
+router did not see a lie, a threat, a plea or a careful walk as an attempt. One ruling was repaired (a second call
+of 4.7 s: a repair call reasons for one second, not seven).
+
+### 8.2 What changed
+
+1. **The decision comes first in the ruling.** The lazy schema now starts with `resolution` and `check`, and inside
+   the check `actor_id, ability, skill, dc, advantage, risk, stakes` come before the reasons and the branches.
+2. **The stakes are shown while the consequences are still being written.** As soon as the stakes sentence has
+   streamed (with a party member, an ability and a difficulty on the ladder in front of it), the engine emits
+   `TurnUpdateKind.StakesDraft` with a `CheckInfo`. It is a draft: nothing is rolled on it, the validated
+   `StakesOffered`/`CheckRolling` replaces it, a `NarrationReset` withdraws it. In the run above it came 2.1–2.9 s
+   before the roll (7 s before, on the repaired turn). `TurnResult.StakesShownMs` records it.
+3. **The ruling is told to decide as it writes.** The six-point "check before you answer" list at the end of
+   `dm/tasks/dm_turn.md` was an invitation to reason through every point before the first token. Replaced by: "Answer
+   at once. Do not think the turn over before writing: decide as you write, in the order of the schema… The engine
+   checks ids, holders and names afterwards and will ask again if something is off." Eight of the same prompts
+   replayed with only that paragraph changed (same model, same effort, same schema):
+
+   | Sonnet low, same 8 prompts | first output | stakes complete | call complete (checks) | output tokens |
+   |---|---|---|---|---|
+   | with the checklist | 6.9 s median | 9.8 s | 12.4 s (max 14.6 s) | 1462 |
+   | decide as you write | 4.6 s | 6.8 s | 8.6 s (max 11.6 s) | 1069 |
+
+   Same abilities and nearly the same difficulties (one DC 15 became 20 for the lie to an official; one impossible
+   action became a question to the player). The validators are unchanged, so what the checklist guarded is still
+   guarded; the cost to watch is the repair rate (8.4).
+4. **The router sees more attempts.** Trying ("I try to", "intento"), working on someone (lying, bluffing,
+   convincing, talking someone into, threatening, staring down, haggling), and moving with risk (climb, jump, sneak,
+   creep) now start the ruling beside the lead-in, in the first person only; questions about the same verbs do not
+   ("Is he lying to me?").
+
+### 8.3 Opus low against Sonnet low for the ruling (12 prompts each, identical prompts and schema)
+
+| | first output | stakes complete | call complete, all | call complete, checks | under 12 s (checks) |
+|---|---|---|---|---|---|
+| Sonnet low (16 calls, 10 checks) | 6.9 s | 9.8 s | 11.5 s | 12.4 s | 3 of 10 |
+| Opus low (12 calls, 8 checks) | 7.0 s | 10.3 s | 12.6 s | 14.1 s | 0 of 8 |
+
+Opus reasons as long and writes more slowly. Its rulings differ in judgement, not in kind: it refused the letter that
+the protagonist does not carry (Sonnet let it be hidden in a boot), let the washing-line post be climbed without a
+roll, and asked for a roll on the frosted deck where Sonnet gave the jump for free; its difficulties moved both ways
+(DC 20 for lying to the official, DC 10 to borrow the lamp). **Routing stays Sonnet low**: Opus is not faster, and the
+one thing it did better (noticing an object that is not there) is now a rule the engine enforces (section 9, story
+objects on record).
+
+### 8.4 After: the same twelve attempts again
+
+| | first run (8.1) | after 8.2 |
+|---|---|---|
+| Attempts routed side by side with the lead-in | 8 of 12 (5 of the 9 that rolled) | 11 of 12 |
+| Checks rolled | 9 | 11 |
+| Ruling call, first output token | 6.9 s median | 3.9 s |
+| Ruling call complete (checks) | 12.4 s median, max 14.6 s | 8.4 s median, max 12.9 s |
+| **Stakes first on screen** | 10.4 s median | **6.8 s** (3.3–10.2 s) |
+| **The roll (or the stakes pause)** | 13.9 s median, 2 of 9 under 12 s | **9.8 s median, 8 of 11 under 12 s** (5.8–20.9 s) |
+| Whole turn (all twelve) | 8.3–20.9 s, median 13.6 s | 5.8–15.2 s and one of 22.7 s, median 11.9 s |
+| Rulings repaired | 1 of 12 | 2 of 13 |
+
+The three checks over 12 s: one on the sequential path (12.2 s: "I stare down the loudest drover" did not match the
+router's pattern; fixed), one that reasoned for 7.6 s anyway (12.9 s), and one repair (20.9 s). Several rulings now
+report **no hidden reasoning at all** (`thinking_tokens: 0`, complete in 5.7–6.8 s); the slow ones still think for
+about 700 tokens. The two repairs: `NAME_NOT_MINTED` for a story object called "Loreva's lamp" (a false positive:
+the name in it is a known character; fixed, with a test) and a real `SECRET_LEAK` (a consequence stated a DM-only
+truth about the ice). Neither is something the removed checklist asked about.
+
+The wording of stakes changed in the same run, because each ruling is now told how to word them (section 9): of
+eleven stakes none uses "Succeed and… Fail and…" (in 8.1 four of ten used those words and all ten the same shape,
+"Do it and… Slip and…"); they now read "Either Grag Vorkad shuts his
+book on this barge for the morning, or he hears a tale about the river office and starts counting it more closely",
+"A clean climb puts the whole row of barges under your eye. A slip brings you down among the stiff laundry".
+
+**Target:** met at the median and for eight checks in eleven; not met at the tail. What is left is the repair
+(a second call of 4.6–8 s), the occasional ruling that reasons at length, and attempts the router does not see.
+
+## 9. Second pass: the causes the judges named (variety 2/5, coherence 3/5)
+
+Each cause got a mechanism in the engine, not only a sentence in the prompt (tests: `Director/VarietyTests.cs`).
+
+| Cause named by the judge (section 5) | Mechanism | Where |
+|---|---|---|
+| Things shown as colour raise a question and are never mentioned again (the sledge through the ice, the bunk curtains that open by themselves) | **A set-up ledger.** A set-up is a thread of type `loose_end`. The DM records one when it shows something unexplained (`open_thread` in a ruling; the field `loose_end` in a talk answer) and closes it when it is paid off or laid to rest (`close_thread`; `settled` in a talk answer). The director's note lists the open ones with their age in turns on every call. At three open, or when the oldest has waited seven turns, the beat due becomes `pay_off` ("bring it back now — let it turn out to matter, or lay it to rest in plain sight… Open nothing new"). No more than four are ever open: a fifth is not recorded. | `ThreadTypes`, `Trackers.OpenLooseEnds`, `DramaManager.BuildNote`, `TurnDirector.AddLedger`, `CanonWriter` |
+| An object found in one scene is "found" again later (the hay-sale slip) | **Objects on record.** Every story object the party knows of is listed in every prompt with its holder ("lying here", "with Dollock [npc:…]"). A story object can now be left in the scene (`give_item` with `to_id: "scene"`), so something dropped is on record where it fell. A new object whose name reads as one already on record is refused (`ITEM_DUPLICATE`, with the holder named in the repair instruction). The charter says what must be recorded. | `TurnDirector.StoryObjects`, `EffectOps.SameStoryItem`, `dm/charter/dm-core.md` |
+| A voice tic on nearly every line | **Tics are rationed by the engine.** A character's card carries one tic on one turn in three, a different one each time ("habit (may show once this turn, lightly)"); on the other turns the card says "no verbal habit or mannerism this turn" and does not name them, so the model cannot reach for them. The brief card used to carry the first tic on every turn. | `CardRenderer.TicNow` |
+| Stakes always "Succeed and… Fail and…" | **Six ways of saying the stakes, taken in turn**, named in the last lines of each ruling prompt ("a plain either/or about the world", "from the other side: what the person opposed will do if this works…"), and the formula is ruled out by name. | `TurnDirector.StakesForms` |
+| Scenes all feel alike | **Texture rotation.** When the beat due leaves room (raise the stakes, breather, quiet beat, surface a clue), the director's note asks for one texture for this stretch — reveal, complication, character, humour, danger, choice — and moves on every two turns; danger only where a new threat is allowed, complication and choice not while tension fades. | `DramaManager.Textures` |
+| Lead-ins tell the player's words back | Prompt rewritten in the first pass; now counted by the audit (a lead-in whose content words are mostly the player's). | `dm audit`, "Style numbers" |
+| The same gesture as the reaction shot (a crooked little finger, four times) | Prompt only: "Do not reuse the gesture, image or turn of phrase a character showed in RECENT EXCHANGES". | `dm/tasks/talk.md` |
+
+`dm audit` prints these as **style numbers** (not findings): stakes worded with the formula, time to the roll, echoed
+lead-ins, set-ups recorded / closed / still open, story objects and holders.
+
+### 9.1 The same two sessions again (same personas, scenarios, bible and hero names; new campaigns)
+
+| | Session A, negotiator (5.2) | A again | Session B, murder-hobo (5.3) | B again |
+|---|---|---|---|---|
+| Turns played | 40 | 40 | 44 | 31 (turns 32–44 failed: the subscription's five-hour limit was reached) |
+| Judge: coherence / variety / agency / voice / fairness | 3 / 2 / 3 / 4 / 3 | **3 / 3 / 4 / 5 / 4** | 3 / 2 / 3 / 4 / 4 | **2 / 2 / 3 / 4 / 3** |
+| Repairs | 4 | 7 | 18 | 3 |
+| Ruling call, median (hidden reasoning tokens, median) | 10.1 s (674) | 7.0 s (314) | 11.6 s (889) | 8.1 s (443) |
+| Talk turn, median / first text | 5.5 s / 3.6 s | 6.1 s / 4.0 s | — | 6.4 s / 4.6 s (3 turns) |
+| Checks: time to the roll or the stakes | — | no checks in 40 turns | 16.7–22.7 s | 13.5 s median of 4 (stakes shown 10.3 s), 1 under 12 s |
+| Stakes worded with the formula | most | — | most | 0 of 4 |
+| Set-ups recorded / closed / open at the end | not tracked | 0 (run before the field was made mandatory) | not tracked | 7 / 4 / 3 |
+| Context after a save and reload | identical | identical | identical | identical |
+
+**One session went up a point on three scores; the other went down a point on two. The second pass did not move the
+judge's coherence and variety scores in a way two sessions can show.** What the judges said, checked against the
+transcripts:
+
+- *Session A again.* Voices "excellent" (5). Majors: the lead drover speaks a line as the party goes down into the
+  hold and is then said not to be there (true: her line is shown after the arrival narration of the same plan); an
+  NPC gives the shortfall as twenty-two where the adventure's numbers make it eleven (true, the model's arithmetic);
+  the ramps being taken up plank by plank are never returned to (true: that is a clock portent, shown and left);
+  "consecutive DM paragraphs narrate the same pause or gesture twice before the NPC answers" (true: the lead-in and
+  the ruling each wrote a beat-before-the-answer). The planted fact: the count of notches was recalled correctly
+  thirty turns later, the reason was not, because the scene summary had kept "carved three notches" and dropped "to
+  find the spot again"; the DM said the protagonist could not recall why, which is the rule working on a lossy
+  summary. No set-up was recorded: in that run the talk schema's `loose_end` was optional and the model never filled it.
+- *Session B again.* Majors: eleven oxen are led away and are later all present (true); a drover who refused all help
+  after a failed roll helps freely a few turns later (true: the consequence of a roll was nowhere in the prompt once
+  the exchange scrolled out); "almost every player turn first gets a one-line freeze-frame of the same shape (a hand,
+  finger or pencil stops or tightens), followed by a second message that often restates it" (true, twenty turns
+  listed: this is the lead-in call, whose own task text suggested "the listener's hands or face before they
+  answer"); one captain's crooked little finger as the reaction five times (true: an appearance detail on her card);
+  an eight-hour rest "he never asked for" (the scenario's scripted `/rest long`, not the DM). The ledger worked as
+  built: the DM opened three loose ends itself (why heads turn at the family name; new halters waiting for the oxen;
+  a pie left for the captain) and closed each within 2–14 turns with a real answer; four more came from the scene
+  summaries' open points, one of them closed and one advanced. The judge's remaining dropped thread, the ramp planks,
+  is again a portent.
+
+### 9.2 Fixed after reading those two (tests added; not yet seen by a judge)
+
+- `loose_end` is now a **required** field of every non-combat answer (empty when there is none), and what a scene
+  summary lists under `open_points` becomes a loose end if no thread or promise already covers it (`Trackers.SameMatter`).
+- **What a roll settled stays in the prompt**: the consequence of each check's outcome is stored with the ruling
+  (`RulingRecord.Consequence`) and the last four are shown as "What recent rolls settled (it stands until something
+  in play changes it…)".
+- **Lead-ins take an angle from the engine**, six in rotation (the thing acted on; the place; the protagonist's own
+  body; someone not addressed; what the addressee goes on doing; the space between), and the freeze-frame is ruled out
+  by name; a ruling that follows a lead-in may not open with another pause or gesture.
+- Appearance details are for first meetings (prompt); a place seen before is told by what has changed (prompt).
+- The summary keeps the reason the protagonist gave for an act, and exact counts (prompt).
+- A story object may be named after a known character ("Loreva's lamp" cost a repair); the audit no longer flags
+  "Past Loreva" as an unknown name; the simulated player is told its character's name and the host account's name is
+  scrubbed from its lines (it had introduced itself with the machine user's first name once in each of two sessions).
+
+Not fixed: portents shown and then left (the drama manager marks a portent delivered and nothing obliges the DM to
+come back to what it showed); speech shown after the arrival narration of the same plan; numbers an NPC derives
+wrongly from the adventure's own figures; the DM steering the party to a different place than the player named.
+
+### 9.3 A session driven to a fight and a defeat (scenario `finale`, on a copy of session B's campaign, 13 turns)
+
+- **The fight.** The protagonist (level 1 fighter, prone from an earlier failure) attacks the lead drover, a cleric.
+  The DM first asks whether he means it, naming what it would cost (4.6 s); on "yes" it starts the encounter with one
+  line from each of the three people present (12.7 s; one repair, `ATTITUDE_STEP`: friendly to hostile in one move
+  is refused and the DM has to say it in two). Five rounds follow without a model call: five javelin misses against
+  two Guiding Bolts and three Sacred Flames, and the fighter drops in round five. No level-up: a level 1 character
+  does not reach level 2 from one lost fight, and `/levelup` was never offered.
+- **The defeat beat** (12.1 s, first text 6.9 s) is the best passage of the pass: he wakes three hours later, she sits
+  on a bucket with his greatsword across her knees ("I patched you no further than breathing, turnip, because a dead
+  man can't pay"), the census-taker reads out his entry of the assault. The sword changes hands as an engine event.
+  A Persuasion check at disadvantage to get it back fails; the refusal holds in the next turn, with the new
+  "what recent rolls settled" lines in the prompt.
+- **Bugs this found, both fixed with tests.** (1) The `dm_fast` combat flavour line was never requested: its
+  first-blood trigger read a field the damage event does not have (`total` for `amount`), so in every fight so far
+  only a death could trigger it. After the fix the same fight asked the fast model once: 1.5 s, "Breath smokes white
+  over the frozen barges as the steel rings out on the rutted towpath, and somewhere behind the sledges an ox
+  bellows and stamps against its traces." (2) After the failed check the DM recorded "Brannoc's greatsword" as a new
+  story object held by the drover, while the rulepack greatsword was already in her inventory: one sword, two
+  records. `give_item` now refuses a story object named after gear that someone present carries and tells the DM the
+  ids to move instead.
+- **Not reached:** a filled clock and an ending. The scenario's repeated `/rest long` was refused by the rules (a
+  second long rest needs 16 hours awake), so no day passed. Driving a clock needs travel or `/wait` in the scenario;
+  the ending beat has still never run live.
+
+### 9.4 Not run in this pass
+
+The forgetful, liar, wanderer and Spanish personas at 25+ turns; a judge read after the fixes of 9.2; an ending; a
+level-up in play. The subscription's five-hour limit was reached during session B, and the remaining budget went to
+the judge read of that session and the driven fight.
+
+## 10. The forge, second pass: repairs as edits, openings that do not repeat, an example that cannot be echoed
+
+What changed (`AdventureForge`, `BiblePatch`, `ForgeExample`, `OracleHistoryStore`; tests in `Director/ForgeTests.cs`):
+
+- **A repair is a handful of pointer edits.** The first draft is validated as before. If it has problems, the model
+  (role `bible_repair`: Opus low, then Sonnet medium) is shown its draft and the problem list and returns
+  `{"edits":[{"op":"replace|add|remove","path":"/npcs/2/voice/tics","value":…}]}`: JSON Pointer paths, applied in
+  order to the draft the engine already holds, then the whole bible is validated again. Edits that cannot be applied
+  (no such path, an index past the end) go back as problems in the next round; `ForgeRequest.MaxRepairs` rounds at
+  most, `ForgeRequest.PatchRepairs = false` (or `dm forge --full-repairs`) gives the old rewrite.
+- **History of hands.** `OracleHistoryStore` keeps `OracleHistory` in `oracle-history.json` beside the campaign
+  database (`NewCampaignRequest.OracleHistoryPath` overrides; `dm forge --history FILE`). A forged campaign reads it
+  before the draw and records its hand after. The opening situation of the last four adventures is excluded outright
+  from the draw (other rows stay down-weighted as before). Bundled and replayed bibles do not touch it.
+- **The example is a skeleton.** The model is shown the shape of the example bible, not its text: every prose string
+  becomes `<hook: about 75 words of your own, naming people and places only by tokens like {loc:l1}>`, ids become
+  `npc:n1`, zone ids and flags become `zone_3`, `flag(flag_1)`; enumerated values, counts and ending-predicate syntax
+  stay. The forge's system prompt shrinks from 56.8 KB to 46.5 KB.
+
+Measured once (seed wow-003 again, the hand of wow-002 in the history file, Opus medium draft):
+
+| | first pass (6.3) | now |
+|---|---|---|
+| Draft | 267 s, 2 problems | 262 s, 2 problems |
+| Repair | 198 s (whole bible rewritten, Opus medium) | **1.6 s** (one edit, 124 output tokens, Opus low) |
+| Forge complete | 466 s | **264 s** |
+| Opening | the same as wow-002 (empty history) | a different one ("the party is paid to return a parcel…") |
+| Depth | 10 NPCs, 7 secrets, 18 clues, 5 endings, 60 KB | 9 NPCs, 6 secrets, 17 clues, 5 endings, 24 usage notes, 78 KB |
+
+The two problems of this draft were of my own making: the first skeleton replaced the example's tone list with
+"a word or two of your own", and the model obeyed, while the validator wants the hand's tone copied exactly. The
+skeleton now says so; with that, this draft would have needed no repair. One repair is one data point: a draft with
+ten problems (Sonnet's, 6.3) may need a second round.
+
+Echoes: none of the example's own vocabulary appears in the new bible (auction, sluice, tide, pilot, marsh, quay,
+eel: 0 occurrences as words). **One habit is the model's, not the example's:** a pie. It is in all four forged bibles
+(wow-001 once, wow-002 seven times, the first wow-003 five, this one eight: a heckler who brings a cushion and a pie
+to every hearing), and the example never had one. The forge charter now names the habit (rule 11: props come from
+this place and its trade); not re-measured. The sturdier fix is to record each adventure's props in the history and
+show the next forge what is used up, as the oracle rows already are; that needs a way to tell a prop from an
+ordinary word and is not built.

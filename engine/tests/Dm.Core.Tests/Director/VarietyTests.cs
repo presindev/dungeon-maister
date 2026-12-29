@@ -1,0 +1,225 @@
+using System.Text.Json.Nodes;
+using Dm.Core.Campaign;
+using Dm.Core.Story.Drama;
+using Dm.Core.Story.Memory;
+using static Dm.Core.Tests.Director.Harness;
+
+namespace Dm.Core.Tests.Director;
+
+/// <summary>
+/// What the judges of long sessions named (docs/research/dm-latency.md, section 9): set-ups opened and dropped, objects
+/// found twice, a verbal tic on every line, one stakes formula, scenes that all feel alike.
+/// </summary>
+public class VarietyTests
+{
+    private const string Hero = "pc:mara_voss";
+    private static Task<Harness> StartLeanAsync() => StartAsync(configure: h => { h.Options.LeanTalk = true; h.Options.LazyOutcomes = true; h.Options.ParallelLeadIn = false; });
+
+    private static string Talk(string narration, string? looseEnd = null, params string[] settled)
+    {
+        var o = new JsonObject { ["route"] = "talk", ["narration"] = narration, ["speech"] = new JsonArray() };
+        o["loose_end"] = looseEnd ?? "";
+        if (settled.Length > 0) o["settled"] = new JsonArray(settled.Select(x => (JsonNode)x!).ToArray());
+        return o.ToJsonString();
+    }
+
+    [Fact]
+    public async Task A_set_up_is_recorded_shown_as_owed_comes_due_and_is_closed_by_its_payoff()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        h.Model.Enqueue(Talk("Somewhere under the deck a bunk curtain slides open by itself.", "the bunk curtains that open by themselves"));
+        Assert.True(Result(await h.Text("What can I hear?")).Ok);
+        var end = Assert.Single(story.Trackers.OpenLooseEnds());
+        Assert.Equal(ThreadTypes.LooseEnd, end.Type);
+        Assert.Contains("loose ends you opened", s.PreviewPrompt("I wait."));
+        Assert.Contains(end.Id, s.PreviewPrompt("I wait."));
+
+        // Left alone it becomes the beat that is due.
+        for (int i = 0; i < DramaManager.LooseEndDueAfterTurns; i++)
+        {
+            h.Model.Enqueue(Talk("The ice ticks as it settles."));
+            Assert.True(Result(await h.Text("I listen a while longer.")).Ok);
+        }
+        var note = s.Packs.Drama.BuildNote(story);
+        if (note.PendingPortents.Count == 0 && note.DuePromises.Count == 0 && note.RandomEvent is null && note.EndingsSatisfied.Count == 0 && note.Phase != TensionPhase.Peak)
+            Assert.Equal("pay_off", note.BeatDue);
+        Assert.Equal(end.Id, note.LooseEnds[0].Id);
+        Assert.True(note.LooseEnds[0].AgeTurns >= DramaManager.LooseEndDueAfterTurns);
+
+        h.Model.Enqueue(Talk("A cat drops out of the bunk and stalks off: it was the cat at the curtains all along.", null, end.Id));
+        Assert.True(Result(await h.Text("I look under the deck.")).Ok);
+        Assert.Empty(story.Trackers.OpenLooseEnds());
+        Assert.Equal(ThreadStatus.Resolved, story.Trackers.Thread(end.Id)!.Status);
+        Assert.DoesNotContain("loose ends you opened", s.PreviewPrompt("I wait."));
+    }
+
+    [Fact]
+    public async Task A_ruling_names_its_loose_end_and_a_scene_summary_adds_what_nobody_tracked()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var plan = PlanObject("The cook takes your boots, says the soles want seeing to, and carries them off.", "none", actor: Hero);
+        plan["loose_end"] = "the boots the cook took away to mend";
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("I hand her my boots."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        var boots = Assert.Single(story.Trackers.OpenLooseEnds());
+        Assert.Equal("the boots the cook took away to mend", boots.Title);
+        Assert.False(boots.KnownToParty);
+
+        // The summary's open points: one already tracked (same thing, other words), one new, one more than a scene may add.
+        s.RecordOpenPoints(new[] { "The cook still has the boots she took to mend.", "A sledge went through the ice and nobody raised it again.", "Who lit the green lamp at the lock?", "The unpaid ferryman." });
+        var open = story.Trackers.OpenLooseEnds();
+        Assert.Equal(3, open.Count);
+        Assert.Contains(open, t => t.Title.StartsWith("A sledge went through the ice"));
+        Assert.Contains(open, t => t.Title.StartsWith("Who lit the green lamp"));
+
+        Assert.True(Trackers.SameMatter("What is kept at the old lock and roofless pump house at Hay Bridge, and is it the hidden fodder?",
+            "Whose hidden hay lies at the Hay Bridge lock is unknown, and nobody has checked it"));
+        Assert.False(Trackers.SameMatter("the boots the cook took away to mend", "Who lit the green lamp at the lock?"));
+
+        // Settled by a later ruling.
+        var pay = PlanObject("She drops the boots at your feet, resoled.", "none", actor: Hero);
+        pay["settled"] = new JsonArray(boots.Id);
+        h.Model.Enqueue(pay.ToJsonString());
+        Assert.True(Result(await h.Text("I ask after my boots.")).Ok);
+        Assert.Equal(ThreadStatus.Resolved, story.Trackers.Thread(boots.Id)!.Status);
+    }
+
+    [Fact]
+    public async Task No_more_than_the_cap_of_loose_ends_is_ever_open()
+    {
+        using var h = await StartLeanAsync();
+        var story = h.Session.State.Story;
+        string[] things = { "a whistle with no whistler", "the man who watches from the lock", "wet footprints on dry boards", "a bell that rings under the ice", "the dog that will not cross the ramp", "smoke without a fire" };
+        foreach (string thing in things)
+        {
+            h.Model.Enqueue(Talk("You notice " + thing + ".", thing));
+            Assert.True(Result(await h.Text("What else is odd here?")).Ok);
+        }
+        Assert.Equal(ThreadTypes.MaxOpenLooseEnds, story.Trackers.OpenLooseEnds().Count);
+    }
+
+    [Fact]
+    public async Task A_story_object_on_record_cannot_be_found_a_second_time_and_may_lie_in_the_scene()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var plan = PlanObject("A creased slip of paper falls out of the coat and lies on the ice.", "auto_success", actor: Hero);
+        ((JsonArray)plan["effects"]!).Add(Effect("give_item", ("to_id", "scene"), ("item_name", "the hay-sale slip"), ("one_line", "a creased receipt for a hay sale")));
+        h.Model.Enqueue(plan.ToJsonString());
+        var first = Result(await h.Text("I shake out the coat."));
+        Assert.True(first.Ok, first.Error + string.Join(" ", first.Rejections));
+        var slip = s.State.Story.Register.OfKind(EntityKinds.Item).Single(e => e.Name == "the hay-sale slip");
+        Assert.Equal(s.State.CurrentLocationId, s.State.Story.Facts.LiveValue(slip.Id, Predicates.HeldBy));
+        string prompt = s.PreviewPrompt("I search the coat again.");
+        Assert.Contains("Story objects on record", prompt);
+        Assert.Contains($"the hay-sale slip [{slip.Id}] — lying here", prompt);
+
+        // Found again under a slightly different name: refused, and the repair picks it up from where it lies.
+        var again = PlanObject("In a seam pocket you find a creased hay sale slip.", "auto_success", actor: Hero);
+        ((JsonArray)again["effects"]!).Add(Effect("give_item", ("to_id", Hero), ("item_name", "a creased hay sale slip"), ("one_line", "a receipt for hay")));
+        h.Model.Enqueue(again.ToJsonString());
+        var pick = PlanObject("You pick the slip up off the ice.", "auto_success", actor: Hero);
+        ((JsonArray)pick["effects"]!).Add(Effect("give_item", ("to_id", Hero), ("item_id", slip.Id), ("from_id", "scene")));
+        h.Model.Enqueue(pick.ToJsonString());
+        var second = Result(await h.Text("I search the coat again."));
+        Assert.True(second.Ok, second.Error + string.Join(" ", second.Rejections));
+        Assert.Contains("ITEM_DUPLICATE", second.Rejections);
+        Assert.Single(s.State.Story.Register.OfKind(EntityKinds.Item), e => e.Name.Contains("slip"));
+        Assert.Equal(Hero, s.State.Story.Facts.LiveValue(slip.Id, Predicates.HeldBy));
+    }
+
+    [Fact]
+    public async Task A_new_story_object_may_be_named_after_someone_the_story_knows()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        string owner = s.State.Creatures["npc:barge_mother"].Name.Split(' ')[0];
+        var plan = PlanObject("She hands you the lamp.", "auto_success", actor: Hero);
+        ((JsonArray)plan["effects"]!).Add(Effect("give_item", ("to_id", Hero), ("item_name", owner + "'s lamp"), ("one_line", "a tin storm lamp lent for the night")));
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("I ask to borrow her lamp."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Empty(r.Rejections);
+        Assert.Contains(s.View().Party[0].StoryItems, i => i.Name == owner + "'s lamp");
+    }
+
+    [Fact]
+    public async Task What_a_roll_settled_stays_in_front_of_the_dm()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        s.State.Rulings.Add(new RulingRecord { Id = 1, Resolution = "check", Outcome = "failure", Consequence = "The drover refuses any name or help until the protagonist makes it right." });
+        string prompt = s.PreviewPrompt("I ask her who took the oxen.");
+        Assert.Contains("What recent rolls settled", prompt);
+        Assert.Contains("refuses any name or help", prompt);
+    }
+
+    [Fact]
+    public async Task Gear_someone_carries_cannot_come_back_as_a_new_story_object()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var hero = s.State.Player;
+        var stack = hero.Inventory.First(i => s.Packs.Rules.Items.TryGetValue(i.ItemId, out var it) && it.Name.Length >= 4);
+        string gear = s.Packs.Rules.Items[stack.ItemId].Name.ToLowerInvariant();
+        var plan = PlanObject("She takes it off you.", "auto_success", actor: Hero);
+        ((JsonArray)plan["effects"]!).Add(Effect("give_item", ("to_id", "npc:barge_mother"), ("item_name", "the hero's " + gear), ("one_line", "taken as surety")));
+        h.Model.Enqueue(plan.ToJsonString());
+        var fixedPlan = PlanObject("She takes it off you.", "auto_success", actor: Hero);
+        ((JsonArray)fixedPlan["effects"]!).Add(Effect("give_item", ("to_id", "npc:barge_mother"), ("item_id", stack.ItemId), ("from_id", Hero)));
+        h.Model.Enqueue(fixedPlan.ToJsonString());
+        var r = Result(await h.Text("I hand it over."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Contains("ITEM_DUPLICATE", r.Rejections);
+        Assert.DoesNotContain(s.State.Story.Register.OfKind(EntityKinds.Item), e => e.Name.Contains(gear));
+    }
+
+    [Fact]
+    public async Task A_verbal_tic_reaches_the_prompt_on_one_turn_in_three()
+    {
+        using var h = await StartAsync();
+        var story = h.Session.State.Story;
+        var npc = story.Register.OfKind(EntityKinds.Npc).First(e => e.Sheet is { } sh && sh.Voice.Tics.Count > 0);
+        var cards = new CardRenderer(story);
+        int shown = 0;
+        var seen = new HashSet<string>();
+        int start = story.Drama.Turn;
+        for (int t = 0; t < 12; t++)
+        {
+            story.Drama.Turn = start + t;
+            if (cards.TicNow(npc.Id, npc.Sheet!.Voice.Tics) is { } tic) { shown++; seen.Add(tic); }
+        }
+        story.Drama.Turn = start;
+        Assert.Equal(4, shown);
+        Assert.Equal(Math.Min(4, npc.Sheet!.Voice.Tics.Count), seen.Count);
+    }
+
+    [Fact]
+    public async Task The_director_rotates_texture_and_the_wording_of_stakes()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var textures = new HashSet<string>();
+        var forms = new HashSet<string>();
+        int start = story.Drama.Turn;
+        for (int t = 0; t < 12; t++)
+        {
+            story.Drama.Turn = start + t;
+            var note = s.Packs.Drama.BuildNote(story);
+            if (note.Texture.Length > 0) { textures.Add(note.Texture); Assert.Contains("texture for this stretch: " + note.Texture, note.Render()); }
+            string prompt = s.PreviewPrompt("I try the hatch.");
+            int at = prompt.IndexOf("word `stakes` like this: ", StringComparison.Ordinal);
+            Assert.True(at > 0);
+            forms.Add(prompt[at..(at + 60)]);
+        }
+        story.Drama.Turn = start;
+        Assert.True(textures.Count >= 4, string.Join(",", textures));
+        Assert.Equal(6, forms.Count);
+    }
+}

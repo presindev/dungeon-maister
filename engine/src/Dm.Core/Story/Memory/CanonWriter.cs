@@ -142,7 +142,14 @@ public static class CanonWriter
                 }
                 case ProposalKinds.OpenThread:
                 {
+                    if (p.ThreadType == ThreadTypes.LooseEnd && s.Trackers.OpenLooseEnds().Count >= ThreadTypes.MaxOpenLooseEnds)
+                    {
+                        Refuse(i, "LOOSE_END_CAP", "Enough loose ends are open; pay one off or close it before recording another.");
+                        break;
+                    }
                     var t = s.Trackers.OpenThread(p.Title!, p.ThreadType ?? "thread", ev, scene, now);
+                    t.OpenedTurn = t.LastTouchedTurn = s.Drama.Turn;
+                    if (t.IsLooseEnd) t.KnownToParty = false;   // the DM's bookkeeping, not a goal the party holds
                     t.Stakes = p.Stakes ?? "";
                     t.Linked = (p.Linked ?? new List<string>()).Select(Map).ToList();
                     t.Objectives = (p.Objectives ?? new List<string>()).Select(o => new Objective { Text = o }).ToList();
@@ -154,7 +161,7 @@ public static class CanonWriter
                     break;
                 }
                 case ProposalKinds.AdvanceThread:
-                    if (s.Trackers.AdvanceThread(p.ThreadId!, p.Reason!, ev, scene, now, p.ObjectiveDone)) Done(i, p.Kind, p.ThreadId!);
+                    if (s.Trackers.AdvanceThread(p.ThreadId!, p.Reason!, ev, scene, now, p.ObjectiveDone)) { s.Trackers.Thread(p.ThreadId)!.LastTouchedTurn = s.Drama.Turn; Done(i, p.Kind, p.ThreadId!); }
                     else Refuse(i, "THREAD_NOT_OPEN", $"Thread '{p.ThreadId}' could not be advanced.");
                     break;
                 case ProposalKinds.CloseThread:

@@ -15,7 +15,7 @@ public class LeanFlowTests
 
     private static string Lean(string route, string narration, params (string Speaker, string Text)[] speech) => new JsonObject
     {
-        ["route"] = route, ["narration"] = narration,
+        ["route"] = route, ["narration"] = narration, ["loose_end"] = "",
         ["speech"] = new JsonArray(speech.Select(l => (JsonNode)new JsonObject { ["speaker_id"] = l.Speaker, ["text"] = l.Text }).ToArray()),
     }.ToJsonString();
 
@@ -36,6 +36,23 @@ public class LeanFlowTests
     }
 
     private static string Outcome(string narration) => new JsonObject { ["narration"] = narration, ["speech"] = new JsonArray() }.ToJsonString();
+
+    [Fact]
+    public async Task The_stakes_are_shown_as_a_draft_before_the_plan_is_validated_and_rolled()
+    {
+        using var h = await StartLeanAsync();
+        h.Model.Enqueue(Lean("ruling", "The runner is frozen to the ice."));
+        h.Model.Enqueue(LazyCheck("pc:mara_voss", 10, "low"));
+        h.Model.Enqueue(Outcome("It moves a hand's breadth."));
+        var updates = await h.Text("I heave at the sledge.");
+        int draft = updates.FindIndex(u => u.Kind == TurnUpdateKind.StakesDraft);
+        int rolling = updates.FindIndex(u => u.Kind == TurnUpdateKind.CheckRolling);
+        Assert.True(draft >= 0 && rolling > draft, "a stakes draft precedes the roll");
+        Assert.Equal(updates[rolling].Check!.Stakes, updates[draft].Text);
+        Assert.Equal(updates[rolling].Check!.Label, updates[draft].Check!.Label);
+        var result = Result(updates);
+        Assert.True(result.StakesShownMs >= 0 && result.StakesShownMs <= result.RollAtMs);
+    }
 
     [Fact]
     public async Task Plain_talk_is_answered_by_the_lean_call_alone()
@@ -221,6 +238,13 @@ public class LeanFlowTests
     [InlineData("What do I know about the count?", false)]
     [InlineData("Who is in charge here?", false)]
     [InlineData("I tell him a lie about the audit. \"Hand it over?\"", true)]
+    [InlineData("I tell the census-taker, lying, that the river office has already counted this barge.", true)]
+    [InlineData("I stare the loudest drover down and tell them to get off the ramp.", true)]
+    [InlineData("I try to talk the barge mother into lending me her lamp.", true)]
+    [InlineData("Intento convencer a la madre de la barcaza de que me preste su farol.", true)]
+    [InlineData("Is the census-taker lying to me?", false)]
+    [InlineData("Why did she jump when I came in?", false)]
+    [InlineData("What would it take to convince her?", false)]
     public void The_keyword_router_only_calls_attempts_attempts(string text, bool attempt) =>
         Assert.Equal(attempt, Dm.Core.Director.TurnDirector.LooksLikeAttempt(text));
 }

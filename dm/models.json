@@ -45,6 +45,12 @@
     ],
 
     // Minor NPC barks and short replies: local first (first word in ~0.3 s, whole bark in ~1 s when loaded).
+    // Repairs of a bible draft are a handful of pointer edits, not a rewrite: little to write, judgement needed.
+    "bible_repair": [
+      { "provider": "claude", "model": "opus", "effort": "low", "timeout_s": 360 },
+      { "provider": "claude", "model": "sonnet", "effort": "medium", "timeout_s": 360 }
+    ],
+
     "npc_minor": [
       { "provider": "ollama", "model": "qwen3:14b", "max_output_tokens": 80, "temperature": 0.8, "timeout_s": 20 },
       { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "timeout_s": 20 }

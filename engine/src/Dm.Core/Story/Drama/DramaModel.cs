@@ -176,12 +176,19 @@ public sealed class NoteAllowances
 }
 
 /// <summary>The drama manager's whole output to the prompt: what kind of beat is due. Guidance, never dice or outcomes.</summary>
+public sealed class LooseEndNote
+{
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public int AgeTurns { get; set; }
+}
+
 public sealed class DirectorNote
 {
     public TensionPhase Phase { get; set; }
     public int Tension { get; set; }
     public int TurnsInPhase { get; set; }
-    /// <summary>quiet_beat | raise_stakes | deliver_portent | return_to_thread | climax | breather | surface_clue | random_event</summary>
+    /// <summary>quiet_beat | raise_stakes | deliver_portent | return_to_thread | pay_off | climax | breather | surface_clue | random_event</summary>
     public string BeatDue { get; set; } = "";
     public string Note { get; set; } = "";
     public NoteAllowances Allow { get; set; } = new();
@@ -195,6 +202,14 @@ public sealed class DirectorNote
     public int ScenesPlayed { get; set; }
     public int[] TargetScenes { get; set; } = { 6, 10 };
     public List<string> EndingsSatisfied { get; set; } = new();
+    /// <summary>Open set-ups (loose ends), oldest first: id, title and age in turns.</summary>
+    public List<LooseEndNote> LooseEnds { get; set; } = new();
+    /// <summary>
+    /// The texture the engine asks of this stretch of play, rotated so scenes do not all feel alike:
+    /// reveal | complication | character | humour | danger | choice. Empty when the beat leaves no room for it.
+    /// </summary>
+    public string Texture { get; set; } = "";
+    public string TextureHint { get; set; } = "";
 
     public string Render()
     {
@@ -205,6 +220,12 @@ public sealed class DirectorNote
         foreach (var p in PendingPortents) sb.Append("show this portent now if perceivable here: ").Append(p.Text).Append(" [").Append(p.ClockId).Append("]\n");
         if (Foreshadow is not null) sb.Append("foreshadow (not yet happened): ").Append(Foreshadow.Text).Append(" [").Append(Foreshadow.ClockId).Append("]\n");
         if (StaleThreads.Count > 0) sb.Append("stale threads — return to one or let its consequence land: ").Append(string.Join(", ", StaleThreads.Select(t => $"[{t}]"))).Append('\n');
+        if (LooseEnds.Count > 0)
+        {
+            sb.Append("loose ends you opened (pay one off, or close it in the fiction, before raising another): ")
+                .Append(string.Join("; ", LooseEnds.Select(l => $"{l.Title} [{l.Id}] {l.AgeTurns} turns ago"))).Append('\n');
+        }
+        if (Texture.Length > 0) sb.Append("texture for this stretch: ").Append(Texture).Append(" — ").Append(TextureHint).Append('\n');
         if (DuePromises.Count > 0) sb.Append("promises due now: ").Append(string.Join(", ", DuePromises.Select(t => $"[{t}]"))).Append('\n');
         if (RandomEvent is { } r)
         {

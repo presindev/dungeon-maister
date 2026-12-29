@@ -183,6 +183,7 @@ public sealed class TurnStat
     public List<string> Rejections { get; set; } = new();
     public string Path { get; set; } = "";
     public long RollAtMs { get; set; } = -1;
+    public long StakesShownMs { get; set; } = -1;
     public List<StageTiming> Stages { get; set; } = new();
 }
 
@@ -234,6 +235,9 @@ public sealed class ConsoleView(GameSession session, TextWriter output, bool qui
                 output.WriteLine(Markdown
                     ? $"*Stakes — {u.Check!.Label}, {u.Check.Difficulty}{Dc(u.Check)}{Adv(u.Check)}: {u.Text}* (waiting: go ahead or withdraw)\n"
                     : $"  ⚖ {u.Check!.Label}, {u.Check.Difficulty}{Dc(u.Check)}{Adv(u.Check)} — {u.Text}\n  Go ahead? /yes or /no");
+                break;
+            case TurnUpdateKind.StakesDraft:
+                // Text mode shows the validated stakes that follow; a graphical client shows this card early.
                 break;
             case TurnUpdateKind.CheckRolling:
                 EndStream();
@@ -293,9 +297,9 @@ public sealed class ConsoleView(GameSession session, TextWriter output, bool qui
                 {
                     Input = input, Task = r.Task, Ok = r.Ok && u.Kind == TurnUpdateKind.Completed, LatencyMs = r.LatencyMs > 0 ? r.LatencyMs : clock.ElapsedMilliseconds,
                     FirstTextMs = r.FirstTextMs, Repairs = r.Repairs, Degraded = r.Degraded, Resolution = r.Resolution, Outcome = r.Outcome, Rejections = r.Rejections,
-                    Path = r.Path, RollAtMs = r.RollAtMs, Stages = r.Stages,
+                    Path = r.Path, RollAtMs = r.RollAtMs, StakesShownMs = r.StakesShownMs, Stages = r.Stages,
                 });
-                if (Markdown) output.WriteLine($"<sub>{r.Task}{(r.Path.Length > 0 ? $" [{r.Path}]" : "")} · {r.LatencyMs / 1000.0:0.0}s{(r.FirstTextMs > 0 ? $" (first text {r.FirstTextMs / 1000.0:0.0}s)" : "")}{(r.RollAtMs > 0 ? $" · roll/stakes at {r.RollAtMs / 1000.0:0.0}s" : "")}{(r.Repairs > 0 ? $" · {r.Repairs} repair(s): {string.Join(", ", r.Rejections)}" : "")}{(r.Degraded ? " · fallback model" : "")}</sub>\n");
+                if (Markdown) output.WriteLine($"<sub>{r.Task}{(r.Path.Length > 0 ? $" [{r.Path}]" : "")} · {r.LatencyMs / 1000.0:0.0}s{(r.FirstTextMs > 0 ? $" (first text {r.FirstTextMs / 1000.0:0.0}s)" : "")}{(r.StakesShownMs > 0 && r.StakesShownMs < r.RollAtMs ? $" · stakes shown at {r.StakesShownMs / 1000.0:0.0}s" : "")}{(r.RollAtMs > 0 ? $" · roll/stakes at {r.RollAtMs / 1000.0:0.0}s" : "")}{(r.Repairs > 0 ? $" · {r.Repairs} repair(s): {string.Join(", ", r.Rejections)}" : "")}{(r.Degraded ? " · fallback model" : "")}</sub>\n");
                 clock.Restart();
             }
         }

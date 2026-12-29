@@ -87,6 +87,10 @@ public sealed class TurnPlan
     public int TimeMinutes { get; set; }
     public List<string> CitedIds { get; set; } = new();
     public string DmNotes { get; set; } = "";
+    /// <summary>A set-up this answer opened (a few plain words), or empty. Becomes an <c>open_thread</c> of type <c>loose_end</c>.</summary>
+    public string LooseEnd { get; set; } = "";
+    /// <summary>Loose ends this answer paid off or laid to rest. Each becomes a <c>close_thread</c>.</summary>
+    public List<string> Settled { get; set; } = new();
 
     public IEnumerable<(string Name, OutcomeBranch Branch)> Branches()
     {
@@ -130,8 +134,14 @@ public static class TurnPlanSchema
         ["route"] = Str("talk = you answer this turn completely here. ruling = it needs the full Dungeon Master (see the task).", new[] { "talk", "ruling" }),
         ["narration"] = Str("What the protagonist perceives. With ruling: only the lead-in."),
         ["speech"] = Speech(),
+        ["loose_end"] = Str(LooseEndHelp),
+        ["settled"] = Arr(Str(), SettledHelp),
         ["dm_notes"] = Str("Optional: one or two private lines for next turn."),
-    }, "route", "narration", "speech").ToJsonString();
+    }, "route", "narration", "speech", "loose_end").ToJsonString();
+
+    internal const string LooseEndHelp = "Always present. Empty (\"\") unless what you just told shows something unexplained that the player will expect to hear of again " +
+        "(someone's unfinished business, an odd object, a sound or event with no cause given, an offer left hanging): then name it in a few plain words. Scenery and colour that ask no question are not loose ends.";
+    internal const string SettledHelp = "Ids of loose ends [thr:…] listed in the director's note that this answer pays off or lays to rest in the fiction.";
 
     /// <summary>The lead-in schema: narration only.</summary>
     public static readonly string LeadIn = Obj(new JsonObject { ["narration"] = Str("The lead-in: 1-2 sentences.") }, "narration").ToJsonString();
@@ -245,7 +255,7 @@ public static class TurnPlanSchema
         ["secret_id"] = Str(), ["clue_id"] = Str(), ["fact_id"] = Str(),
         ["by"] = Str(), ["to"] = Str(), ["terms"] = Str(), ["due_world_minutes"] = Int(), ["due_condition"] = Str(),
         ["promise_id"] = Str(), ["outcome"] = Str("kept | broken | released"),
-        ["thread_id"] = Str(), ["title"] = Str(), ["thread_type"] = Str("quest | thread | threat | mystery | debt"), ["stakes"] = Str(),
+        ["thread_id"] = Str(), ["title"] = Str(), ["thread_type"] = Str("quest | thread | threat | mystery | debt | loose_end"), ["stakes"] = Str(),
         ["objectives"] = Arr(Str()), ["objective_done"] = Int(), ["resolved"] = Bool(), ["reason"] = Str(), ["linked"] = Arr(Str()),
         ["clock_id"] = Str(), ["delta"] = Int(), ["why"] = Str(), ["npc_id"] = Str(),
         ["axis"] = Str(null, new[] { "trust", "affection", "respect", "fear" }),
@@ -280,54 +290,82 @@ public static class TurnPlanSchema
     private static JsonObject Build(bool combat, bool lazy)
     {
         Func<string, JsonObject> branch = lazy ? LazyBranch : Branch;
-        var check = Obj(new JsonObject
+        var checkProps = new JsonObject
         {
             ["actor_id"] = Str("The party member who rolls."),
             ["ability"] = Str(null, PlanVocabulary.Abilities),
             ["skill"] = Str("Rulepack skill id, or empty."),
             ["dc"] = Int("On the ladder: 5, 10, 15, 20, 25, 30."),
             ["advantage"] = Str(null, PlanVocabulary.AdvantageStates),
-            ["basis"] = Str("Why this DC and advantage, in one short clause: scene fact, attitude, precedent."),
-            ["rule_ids"] = Arr(Str()),
-            ["stakes"] = Str("Said aloud before the roll: what success gets, what failure risks."),
-            ["risk"] = Str("high = failure could mean combat, serious harm, a lost ally or item, or a closed path.", PlanVocabulary.Risks),
-            ["on_success"] = branch("Applied when the roll meets the DC."),
-            ["on_failure"] = branch("Applied when the roll misses. Must change the situation."),
-            ["on_great_success"] = branch("Optional: beat the DC by 5 or more."),
-            ["on_bad_failure"] = branch("Optional: miss the DC by 5 or more."),
-        }, "actor_id", "ability", "skill", "dc", "advantage", "stakes", "risk", "on_success", "on_failure");
-
-        var props = new JsonObject
-        {
-            ["narration"] = Str(lazy
-                ? "Shown to the player at once: what happens, up to the point of uncertainty if there is a check. If a lead-in was already told, only what follows it (empty for a check)."
-                : "Shown to the player at once. What happens up to the point of uncertainty. Typically 2-5 sentences."),
-            ["speech"] = Speech(),
-            ["interpretation"] = Obj(new JsonObject
-            {
-                ["summary"] = Str("One sentence: what the player is doing or asking."),
-                ["acts"] = Arr(Obj(new JsonObject
-                {
-                    ["kind"] = Str(null, PlanVocabulary.ActKinds),
-                    ["actor_id"] = Str(), ["goal"] = Str(), ["approach"] = Str(), ["target_ids"] = Arr(Str()),
-                }, "kind")),
-                ["act_tags"] = Arr(Str(null, ActTags.All), "Moral colour of what the protagonist actually did, if any."),
-            }, "summary", "acts"),
-            ["resolution"] = Str(null, PlanVocabulary.Resolutions),
-            ["question"] = Str("Only with ask_player: one short question."),
-            ["check"] = check,
         };
+        if (lazy)
+        {
+            // Written first and shown to the player as soon as it has streamed, while the consequences are still being written.
+            checkProps["risk"] = Str("high = failure could mean combat, serious harm, a lost ally or item, or a closed path.", PlanVocabulary.Risks);
+            checkProps["stakes"] = Str("Said aloud before the roll: what success gets, what failure risks.");
+            checkProps["basis"] = Str("Why this DC and advantage, in one short clause: scene fact, attitude, precedent.");
+            checkProps["rule_ids"] = Arr(Str());
+        }
+        else
+        {
+            checkProps["basis"] = Str("Why this DC and advantage, in one short clause: scene fact, attitude, precedent.");
+            checkProps["rule_ids"] = Arr(Str());
+            checkProps["stakes"] = Str("Said aloud before the roll: what success gets, what failure risks.");
+            checkProps["risk"] = Str("high = failure could mean combat, serious harm, a lost ally or item, or a closed path.", PlanVocabulary.Risks);
+        }
+        checkProps["on_success"] = branch("Applied when the roll meets the DC.");
+        checkProps["on_failure"] = branch("Applied when the roll misses. Must change the situation.");
+        checkProps["on_great_success"] = branch("Optional: beat the DC by 5 or more.");
+        checkProps["on_bad_failure"] = branch("Optional: miss the DC by 5 or more.");
+        var check = Obj(checkProps, "actor_id", "ability", "skill", "dc", "advantage", "stakes", "risk", "on_success", "on_failure");
+
+        var narration = Str(lazy
+                ? "Shown to the player at once: what happens, up to the point of uncertainty if there is a check. If a lead-in was already told, only what follows it (empty for a check)."
+                : "Shown to the player at once. What happens up to the point of uncertainty. Typically 2-5 sentences.");
+        var interpretation = Obj(new JsonObject
+        {
+            ["summary"] = Str("One sentence: what the player is doing or asking."),
+            ["acts"] = Arr(Obj(new JsonObject
+            {
+                ["kind"] = Str(null, PlanVocabulary.ActKinds),
+                ["actor_id"] = Str(), ["goal"] = Str(), ["approach"] = Str(), ["target_ids"] = Arr(Str()),
+            }, "kind")),
+            ["act_tags"] = Arr(Str(null, ActTags.All), "Moral colour of what the protagonist actually did, if any."),
+        }, "summary", "acts");
+        var props = new JsonObject();
+        if (lazy)
+        {
+            // Decision first: the resolution, and for a check its skill, difficulty and stakes, lead the answer.
+            props["resolution"] = Str(null, PlanVocabulary.Resolutions);
+            props["check"] = check;
+            props["narration"] = narration;
+            props["speech"] = Speech();
+            props["question"] = Str("Only with ask_player: one short question.");
+            props["interpretation"] = interpretation;
+        }
+        else
+        {
+            props["narration"] = narration;
+            props["speech"] = Speech();
+            props["interpretation"] = interpretation;
+            props["resolution"] = Str(null, PlanVocabulary.Resolutions);
+            props["question"] = Str("Only with ask_player: one short question.");
+            props["check"] = check;
+        }
         if (combat) props["cost"] = Str("What the action costs this turn.", new[] { "action", "bonus", "free" });
         props["effects"] = Arr(Effect(), "Engine effects applied now, without a roll.");
         props["proposals"] = Arr(ProposalSchema(), "Story changes applied now.");
         props["time_minutes"] = Int("In-world minutes this takes (0 for talk and quick acts).");
         if (!lazy) props["cited_ids"] = Arr(Str(), "Ids of facts, entities and rule cards you relied on.");
+        props["loose_end"] = Str(TurnPlanSchema.LooseEndHelp);
+        props["settled"] = Arr(Str(), TurnPlanSchema.SettledHelp);
         props["dm_notes"] = Str("Private plan for next turn, two or three lines. Never shown to the player.");
         // Only what the engine cannot default is required: an absent list is an empty list, absent minutes are 0.
         var required = lazy
             ? new List<string> { "narration", "speech", "interpretation", "resolution" }
             : new List<string> { "narration", "speech", "interpretation", "resolution", "effects", "proposals", "time_minutes", "cited_ids", "dm_notes" };
         if (combat) required.Add("cost");
+        else required.Add("loose_end");
         return Obj(props, required.ToArray());
     }
 }

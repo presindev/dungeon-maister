@@ -133,7 +133,7 @@ public sealed partial class GameSession
         {
             if (e.Type == RuleEvents.CreatureDied && !State.FlavourGiven.Contains("kill")) { beat = "kill"; ids.Add(e.TargetId ?? e.ActorId ?? ""); }
             else if (e.Type == RuleEvents.CreatureDowned && e.TargetId is { } t && IsPartyMember(t) && !State.FlavourGiven.Contains("ally_down")) { beat ??= "ally_down"; ids.Add(t); }
-            else if (e.Type == RuleEvents.DamageApplied && !State.FlavourGiven.Contains("first_blood") && e.Get<int>("total") > 0) { beat ??= "first_blood"; ids.Add(e.TargetId ?? ""); }
+            else if (e.Type == RuleEvents.DamageApplied && !State.FlavourGiven.Contains("first_blood") && e.Get<int>("amount") > 0) { beat ??= "first_blood"; ids.Add(e.TargetId ?? ""); }
         }
         if (beat is null) return;
         State.FlavourGiven.Add(beat);

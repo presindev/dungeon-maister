@@ -39,9 +39,13 @@ public sealed class SessionOptions
     /// </summary>
     public bool LazyOutcomes { get; set; } = true;
     /// <summary>While high stakes wait for the player's go-ahead, write every outcome's telling in the background.</summary>
-/// <summary>After a long rest the DM tells what the world did during those eight hours (one DM beat).</summary>
+    public bool PregenerateOutcomes { get; set; } = true;
+    /// <summary>After a long rest the DM tells what the world did during those eight hours (one DM beat).</summary>
     public bool DmAfterRest { get; set; } = true;
-        public bool PregenerateOutcomes { get; set; } = true;
+    /// <summary>What a scene summary names as left hanging becomes a loose end the DM owes (the set-up ledger's safety net).</summary>
+    public bool LedgerFromSummaries { get; set; } = true;
+    /// <summary>Show the stakes of a check as a draft (<see cref="TurnUpdateKind.StakesDraft"/>) as soon as they have streamed.</summary>
+    public bool EarlyStakes { get; set; } = true;
 }
 
 /// <summary>

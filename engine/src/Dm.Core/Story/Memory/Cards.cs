@@ -15,6 +15,19 @@ public sealed class CardRenderer
     private readonly StoryState _s;
     public CardRenderer(StoryState state) { _s = state; }
 
+    /// <summary>
+    /// A voice sheet's tics are occasional. Each character shows one on one turn in three, a different one each
+    /// time; on the other turns the prompt does not carry them at all, so they cannot be on every line.
+    /// </summary>
+    public string? TicNow(string id, IReadOnlyList<string> tics)
+    {
+        if (tics.Count == 0) return null;
+        int offset = 0;
+        foreach (char ch in id) offset = (offset * 31 + ch) & 0xffff;
+        int turn = _s.Drama.Turn + offset;
+        return turn % 3 == 0 ? tics[(turn / 3) % tics.Count] : null;
+    }
+
     public string Name(string? id) => id switch
     {
         null => "",
@@ -66,7 +79,7 @@ public sealed class CardRenderer
                 if (e.Kind == EntityKinds.Npc && _s.Relationships.Find(id) is { } r && viewer == Viewer.Dm) bits.Add(r.Attitude.ToString().ToLowerInvariant());
                 if (bits.Count > 0) sb.Append(" (").Append(string.Join("; ", bits)).Append(')');
                 if (e.Sheet is { } sheet && sheet.Voice.Register.Length > 0 && viewer != Viewer.Party)
-                    sb.Append("\n  voice: ").Append(sheet.Voice.Register).Append(sheet.Voice.Tics.Count > 0 ? "; " + sheet.Voice.Tics[0] : "");
+                    sb.Append("\n  voice: ").Append(sheet.Voice.Register).Append(TicNow(id, sheet.Voice.Tics) is { } tic ? "; this once: " + tic : "");
                 break;
             }
             case EntityKinds.Thread:
@@ -136,7 +149,8 @@ public sealed class CardRenderer
                     {
                         var v = sh.Voice;
                         sb.Append("voice: ").Append(v.Register);
-                        if (v.Tics.Count > 0) sb.Append("; tics: ").Append(string.Join(", ", v.Tics));
+                        if (v.Tics.Count > 0)
+                            sb.Append(TicNow(id, v.Tics) is { } tic ? "; habit (may show once this turn, lightly): " + tic : "; no verbal habit or mannerism this turn: plain speech in this register");
                         if (v.NeverSays.Count > 0) sb.Append("; never says: ").Append(string.Join(", ", v.NeverSays.Select(x => $"\"{x}\"")));
                         if (v.Sample.Length > 0) sb.Append("; sample: \"").Append(v.Sample).Append('"');
                         sb.Append('\n');

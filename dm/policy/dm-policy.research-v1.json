@@ -717,6 +717,22 @@
     ]
   },
 
+  "encounter_budget": {
+    "status": "research-provisional",
+    "basis": "SRD 5.2.1 p.202, 'Combat Encounter Difficulty' (XP Budget per Character; Troubleshooting: Many Creatures). The table is SRD text and lives in the rulepack (tables.json, encounter_xp_budgets). The small-party rule is our reading of it for a solo or two-character party, which the SRD table (written for about four characters) does not cover; no expert has reviewed it.",
+    "principles": [
+      "A fight the DM starts is built to a budget before anyone rolls: the XP of the hostile creatures, added up, against the party's budget. The dice are never touched afterwards.",
+      "The budget is the SRD's XP per character at the party's level, times the characters who can fight. Nothing above High is started.",
+      "The SRD table assumes about four characters who cover for one another. One or two characters at level 1 or 2 have no one to pick them up, so their ceiling is Low and they are never outnumbered more than two to one.",
+      "A danger too large for the budget is still a danger: it can be seen, heard, fled, bargained with, or met later with a companion. It is not an ambush the party cannot refuse."
+    ],
+    // The XP per character by level is rules data: rulepack tables.json, `encounter_xp_budgets` (SRD 5.2.1 p.202).
+    // The hardest fight a plan may start: "low", "moderate" or "high".
+    "ceiling": "high",
+    // Parties this small and this low in level get a lower ceiling and a cap on being outnumbered.
+    "small_party": { "max_characters": 2, "max_level": 2, "ceiling": "low", "max_hostiles_per_character": 2 }
+  },
+
   "freedom_evidence_tests": [
     {"id": "divergence", "pass": "Different approaches from the same start produce different state, not just different wording."},
     {"id": "off_path", "pass": "Ignoring the hook still yields a coherent adventure, and the ignored thing progresses offscreen."},

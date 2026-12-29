@@ -1,0 +1,2063 @@
+{
+ "premise": {
+  "hook": "The last ferry of the year has gone, and the ice will shut the island for eleven weeks. The party has come to {loc:village} to claim a small plot left by an old wagon-mate, {npc:wagon_cook}, who spent eight winters telling everyone here a splendid and untrue story about them. They wake on that plot to find the boundary stones have moved in the night, so their camp is now on the wrong side of a line two old armies have been glaring across for eight years.",
+  "central_question": "Who has to be fed, housed and listened to on an island with one winter's bread: those who were granted it, those who have turned up hungry, or the woman everyone has agreed not to hear?",
+  "stakes": "On the sixth night the ice shuts and every quarrel must be judged. If the pilgrims open the old mouth of the spring, all the wheels stop and there is grain but no flour for 219 people. If the banks fight, the only warm village on the island goes back to being a front line. If the judges make peace their own way, one woman pays for it with the memory of her home."
+ },
+ "tone": [
+  "sardonic: the powerful are ridiculous and dangerous in the same breath",
+  "warm: hearths, meals and nicknames; the threat is to something worth keeping"
+ ],
+ "theme": "what a community does with its inconvenient people",
+ "pillars": [
+  "The antagonist never lies. Every terrible thing she does is announced in advance, with the hour and the place, and she is quietly hoping somebody will prove her wrong.",
+  "Peace between the two banks is not automatically the good ending: the first thing the old enemies agree on is whom to wrong together.",
+  "There is exactly enough bread on the island, with two and a half bushels to spare, if everyone confesses what they have hidden and one wheel keeps turning."
+ ],
+ "truths": [
+  {
+   "id": "tru:ice",
+   "visibility": "public",
+   "text": "The last ferry left yesterday. Loose floes already make the strait unsafe for any boat, and on the sixth night, called shutting night, it freezes too rough to sail and too broken to walk. Nobody leaves or arrives for eleven weeks."
+  },
+  {
+   "id": "tru:settlement",
+   "visibility": "public",
+   "text": "The war ended nine years ago. A year later a land commission settled discharged soldiers of both armies here as neighbours: 41 people on the west bank, 47 on the east. The river divides them, and seven stones carry the line across the holm, the tongue of common land above the weir. The stones are limewashed on the west face and tarred on the east."
+  },
+  {
+   "id": "tru:accusing_season",
+   "visibility": "public",
+   "text": "Complaints may only be lodged in the accusing season, the six days between the last ferry and shutting night, and all must be judged before the ice shuts. Two judges sit, one from each bank, and must agree. If they cannot, they may seat an odd judge whom both accept."
+  },
+  {
+   "id": "tru:confess_measure",
+   "visibility": "public",
+   "text": "On shutting night each household puts a hand on the bushel measure and confesses its winter stores aloud. The two banks use different bushels, one from each army's stores: ten of the west's make nine of the east's. Each bank believes the other cheats."
+  },
+  {
+   "id": "tru:warm_water",
+   "visibility": "public",
+   "text": "The river rises from one spring that runs at the same mild temperature all year, so the mill race never freezes. That is why anyone can live here in winter. The wheels at the weir and the fulling mill turn all season; the upper mill burned nine years ago."
+  },
+  {
+   "id": "tru:pilgrims_arrive",
+   "visibility": "public",
+   "text": "In three weeks 130 pilgrims came over by ferry, 41 of them children. They camp along the leat path and in the burnt upper mill. They have nine sacks of grain. The declared stores of the island come to 292 bushels, enough for the settlers and perhaps thirty more."
+  },
+  {
+   "id": "tru:command_words",
+   "visibility": "public",
+   "text": "{npc:pilgrim_mother} says a voice spoke to her nine years ago, in the last month of the war, as she lay with fever in the winter hospital on the mainland. It said: 'All up to the head of the water. Stop the wheels. Open the old mouth. Leave what you carry.' She tells anyone who asks that there was more and that she did not hear the end."
+  },
+  {
+   "id": "tru:mask_custom",
+   "visibility": "public",
+   "text": "An old festival mask came with the island. The settlers carry it on a pole on shutting night and nobody wears it, because it is said to be unlucky. It is repainted every year at the dye house."
+  },
+  {
+   "id": "tru:bridge_story",
+   "visibility": "public",
+   "text": "Everyone on the island knows that the party's fighter once held a toll bridge alone, all night, against forty deserters, and hurt none of them. Each bank is sure the deserters belonged to the other army."
+  },
+  {
+   "id": "tru:mask_works",
+   "visibility": "dm",
+   "text": "Whoever puts the mask on and names one thing aloud loses that one thing from memory for good. It takes one thing each time it is worn. The mill families used it to lay down grudges before the ice. All thirty-one recorded wearers are dead, the last of them fourteen years ago. Nobody now living has worn it or lost any memory to it."
+  },
+  {
+   "id": "tru:grain_sum",
+   "visibility": "dm",
+   "text": "219 mouths, counting the party's fighter, need two and a half bushels each to reach the thaw: 547 and a half. Declared stores are 292, the west bank hides 118, the east bank hides 131, and the pilgrims have 9. That is 550. It is enough only if all of it is shared and a wheel is turning to grind it. The two and a half bushels left over are exactly one more person's winter: {npc:leat_keeper} is on nobody's list."
+  },
+  {
+   "id": "tru:prior_holder",
+   "visibility": "dm",
+   "text": "The commission's charter grants the island 'saving the right of any prior holder who has kept up the works'. The upper mill's lease, cut into the wall at the spring head, gives the mill family all the land within seven stones for as long as one of them keeps the leat clear. {npc:leat_keeper} has kept it clear every day for nine years."
+  },
+  {
+   "id": "tru:drill_words",
+   "visibility": "dm",
+   "text": "The upper mill had a flood drill of five lines, taught to its children as a rhyme: 'All up to the head of the water. Stop the wheels. Open the old mouth. Leave what you carry. In the morning shut it, and come home to breakfast.' {npc:leat_keeper} and her younger brother learned it together. He died in the winter hospital in the last month of the war, saying it over and over in the cot beside {npc:pilgrim_mother}."
+  },
+  {
+   "id": "tru:old_mouth_gate",
+   "visibility": "dm",
+   "text": "The old mouth is an oak and iron flood gate at the spring head, silted over. Turned with its own crank it opens in a quarter of an hour and can be shut again by morning. Broken open with picks, as the pilgrims intend, it cannot be shut before the thaw, and the river runs down the far side of the hill into the sea."
+  }
+ ],
+ "factions": [
+  {
+   "id": "fac:pilgrims",
+   "culture": "ostrel",
+   "kind": "congregation",
+   "one_line": "130 hungry, cheerful, footsore people who sold their houses to follow a laundress to the head of a river.",
+   "goal": "open the old mouth of the spring on shutting night, exactly as commanded",
+   "method": "announce everything truthfully, ask permission politely, and turn up in numbers too large and too hungry to refuse",
+   "resources": [
+    "eighteen diggers with picks",
+    "130 people who will sit down wherever they are asked to leave",
+    "the burnt upper mill",
+    "{npc:pilgrim_mother}'s unbroken record of telling the truth"
+   ],
+   "attitude_to_party": "indifferent",
+   "leader_npc_id": "npc:pilgrim_mother",
+   "knows": [
+    "tru:ice",
+    "tru:accusing_season",
+    "tru:warm_water",
+    "tru:pilgrims_arrive",
+    "tru:command_words",
+    "tru:bridge_story"
+   ],
+   "clock": {
+    "id": "clk:old_mouth",
+    "label": "The old mouth is opened",
+    "segments": 6,
+    "filled": 1,
+    "portents": [
+     "Pilgrims walk through the village at breakfast telling every household, kindly, the day and hour at which its wheel will stop.",
+     "Picks ring at the spring head from dawn; the mill race runs brown with silt and the bakers strain it through aprons.",
+     "The pilgrims eat their eighth sack. Children go door to door on both banks, not begging, only saying truthfully that they are hungry.",
+     "The diggers strike oak: the top of the gate is bare, and the race drops by a hand.",
+     "The pilgrims pack their blankets and give away their pots, because the command says to leave what they carry.",
+     "Shutting night. The gate is broken in, the river goes down the far side of the hill, and one after another the wheels stop."
+    ],
+    "tick_on": [
+     "day_passes",
+     "party_fails_vs_faction",
+     "party_ignores_portent"
+    ],
+    "reduce_on": [
+     "party_succeeds_vs_faction",
+     "party_exposes_faction",
+     "party_brokers_deal"
+    ],
+    "consequence_at_full": "The race runs dry and then freezes. There is grain but no flour, no warm water, and eleven weeks of ice. People pound barley between hearthstones, and the weakest do not see the thaw.",
+    "ending_id": "end:dry_wheels"
+   }
+  },
+  {
+   "id": "fac:west",
+   "culture": "qeth",
+   "kind": "veterans' settlement",
+   "one_line": "Forty-one discharged soldiers and kin who still fall in for soup and call the river 'the front' when they forget themselves.",
+   "goal": "put the stones back, keep the weir mill, and never again be the side that ran out of bread",
+   "method": "drill, bluster, inspections, and a roster for everything including grief",
+   "resources": [
+    "the weir mill",
+    "the common bakehouse",
+    "eleven serviceable spears",
+    "118 undeclared bushels"
+   ],
+   "attitude_to_party": "friendly",
+   "leader_npc_id": "npc:west_judge",
+   "knows": [
+    "tru:ice",
+    "tru:settlement",
+    "tru:accusing_season",
+    "tru:confess_measure",
+    "tru:warm_water",
+    "tru:pilgrims_arrive",
+    "tru:command_words",
+    "tru:mask_custom",
+    "tru:bridge_story"
+   ],
+   "clock": {
+    "id": "clk:front_line",
+    "label": "The holm becomes a front line again",
+    "segments": 4,
+    "filled": 0,
+    "portents": [
+     "West-bank men dig up the nearest stone and carry it home 'for safe keeping'; the east bank posts a watch with a kettle.",
+     "The bakehouse serves the west bank only. The queue on the bridge stands there anyway, holding its dough.",
+     "Old coats come out of chests on both banks. Somebody's child is told not to play with somebody else's.",
+     "Two lines form on the holm at dusk with spears and fulling-poles, and a thrown stone finds a head."
+    ],
+    "tick_on": [
+     "faction_turn",
+     "party_fails_vs_faction",
+     "party_ignores_portent"
+    ],
+    "reduce_on": [
+     "party_brokers_deal",
+     "party_succeeds_vs_faction"
+    ],
+    "consequence_at_full": "Four people are killed on the holm, among them somebody's cook and somebody's eldest. The bridge is cut, and each bank winters alone with half of what it needs.",
+    "ending_id": "end:front_line"
+   }
+  },
+  {
+   "id": "fac:east",
+   "culture": "ysmai",
+   "kind": "veterans' settlement",
+   "one_line": "Forty-seven former sappers, carters and kin who dye cloth, keep double accounts, and regard the west bank as a loud noise that learned to bake.",
+   "goal": "settle everything quietly before the measuring, with the hidden pit on their own side of the line",
+   "method": "moved stones, private understandings, and paperwork presented late in the evening",
+   "resources": [
+    "the fulling mill and dye house",
+    "the path to the spring head",
+    "the festival mask, in for repainting",
+    "131 undeclared bushels"
+   ],
+   "attitude_to_party": "indifferent",
+   "leader_npc_id": "npc:east_judge",
+   "knows": [
+    "tru:ice",
+    "tru:settlement",
+    "tru:accusing_season",
+    "tru:confess_measure",
+    "tru:warm_water",
+    "tru:pilgrims_arrive",
+    "tru:command_words",
+    "tru:mask_custom",
+    "tru:bridge_story"
+   ],
+   "clock": {
+    "id": "clk:quiet_peace",
+    "label": "The judges make a quiet peace",
+    "segments": 6,
+    "filled": 0,
+    "portents": [
+     "The two judges, who have not shared a table in public for eight years, are seen leaving the dye house together.",
+     "{npc:leat_keeper}'s complaint is not struck out as usual. It is 'held over', which has never happened before.",
+     "A clean, warm room on the east bank is whitewashed and given a bed, and nobody will say whose it is.",
+     "The mask comes off its drying rack with fresh ribbons sized to a living head.",
+     "Both judges call on {npc:leat_keeper} with a ham and a paper for her mark.",
+     "On shutting night, before two smiling banks, she puts on the mask and names her mill."
+    ],
+    "tick_on": [
+     "day_passes",
+     "neglect",
+     "party_helps_faction"
+    ],
+    "reduce_on": [
+     "party_exposes_faction",
+     "party_succeeds_vs_faction"
+    ],
+    "consequence_at_full": "The complaint is withdrawn, because the woman who made it no longer knows what it was about. The banks drink each other's health. In the morning nobody clears the leat.",
+    "ending_id": "end:quiet_peace"
+   }
+  }
+ ],
+ "npcs": [
+  {
+   "id": "npc:pilgrim_mother",
+   "culture": "ostrel",
+   "gender": "f",
+   "role": "antagonist",
+   "occupation": "laundress and pilgrim leader",
+   "one_line": "A former hospital laundress leading 130 people to stop a river; truthful to the point of cruelty, and frightened of being right.",
+   "faction_id": "fac:pilgrims",
+   "want": "carry out the command on shutting night, unless someone can honestly show her it was never a command",
+   "method": "tells the exact truth to whoever it will move most: the hungry child's name to the miser, the hour of ruin to the miller",
+   "secret": "sec:hopes_wrong",
+   "fear": "that the voice was real, and will ask for something more",
+   "appearance": "Fifty-five, forearms boiled red, sleeves always rolled; hangs other people's washing while she talks and has one good blanket, which she lends out nightly.",
+   "voice": {
+    "register": "plain, gentle, unhurried; the more terrible the content, the kinder the tone",
+    "tics": [
+     "corrects herself aloud if she has overstated anything",
+     "gives the hour and place of what she intends"
+    ],
+    "never_says": [
+     "I'm certain",
+     "don't worry",
+     "it was a misunderstanding"
+    ],
+    "sample": "We will stop your wheel on the sixth night, a little after supper. I thought you should hear it while you still had bread in your hand."
+   },
+   "knows": [
+    "tru:ice",
+    "tru:accusing_season",
+    "tru:warm_water",
+    "tru:pilgrims_arrive",
+    "tru:command_words",
+    "tru:bridge_story",
+    "sec:hopes_wrong"
+   ],
+   "stat_block_ref": "priest_acolyte",
+   "home_location_id": "loc:upper_mill",
+   "home_zone_id": "wash_court",
+   "status": "alive",
+   "attitude_to_party": "indifferent"
+  },
+  {
+   "id": "npc:leat_keeper",
+   "culture": "ostrel",
+   "gender": "f",
+   "role": "third claimant",
+   "occupation": "leat keeper",
+   "one_line": "The sitting tenant on the inherited plot; rakes the mill race daily for no pay and accuses both banks of arson every year.",
+   "faction_id": null,
+   "want": "have her complaint heard aloud, once, to the end, by people who are not eating",
+   "method": "turns up, every day and every season, with a rake and the same eleven sentences",
+   "secret": "Some nights she would gladly put the mill out of her head for good, and she is ashamed of how tempting it is.",
+   "fear": "that when she stops raking, nothing will show that her family ever lived here",
+   "appearance": "Forty-four, wiry, wet to the knee in all weathers; a coat made of two armies' blankets and an iron crank handle hung at her belt like a ladle.",
+   "voice": {
+    "register": "dry, rapid, domestic; grievance worn smooth with use",
+    "tics": [
+     "numbers her points and loses none",
+     "talks to the water in passing, as to a slow cow"
+    ],
+    "never_says": [
+     "never mind",
+     "it was a long time ago"
+    ],
+    "sample": "Point four: you're standing on my leeks. Point five, they burned my mill. People always want to skip to the leeks."
+   },
+   "knows": [
+    "tru:ice",
+    "tru:settlement",
+    "tru:accusing_season",
+    "tru:warm_water",
+    "tru:mask_custom",
+    "tru:bridge_story",
+    "tru:drill_words",
+    "tru:old_mouth_gate",
+    "sec:mill_fire"
+   ],
+   "stat_block_ref": "commoner",
+   "home_location_id": "loc:village",
+   "home_zone_id": "holm_plot",
+   "status": "alive",
+   "attitude_to_party": "indifferent"
+  },
+  {
+   "id": "npc:west_judge",
+   "culture": "qeth",
+   "gender": "m",
+   "role": "authority",
+   "occupation": "weir miller",
+   "one_line": "Judge for the west bank, once a colonel; mills flour in his medals and inspects the ducks.",
+   "faction_id": "fac:west",
+   "want": "end his days as the man who kept the peace, without anyone reading the first page of that peace",
+   "method": "parades, pronouncements, and sudden real menace when a subject comes too near the fire",
+   "secret": "sec:mill_fire",
+   "fear": "hearing his own order of nine years ago read back to him in front of his grandchildren",
+   "appearance": "Sixty-eight, vast white moustache floured whiter, five medals pinned to a miller's apron; limps on whichever leg suits the story.",
+   "voice": {
+    "register": "booming, parade-ground, sentimental without warning",
+    "tics": [
+     "promotes and demotes people mid-conversation",
+     "describes household matters as campaigns"
+    ],
+    "never_says": [
+     "I ordered it",
+     "I was wrong"
+    ],
+    "sample": "Forty deserters, by thunder, and not a scratch on them! Corporal, fetch this hero a bun. No, two. We shall outflank breakfast!"
+   },
+   "knows": [
+    "tru:ice",
+    "tru:settlement",
+    "tru:accusing_season",
+    "tru:confess_measure",
+    "tru:warm_water",
+    "tru:pilgrims_arrive",
+    "tru:command_words",
+    "tru:mask_custom",
+    "tru:mask_works",
+    "tru:bridge_story",
+    "sec:mill_fire",
+    "sec:mask_plan",
+    "sec:prior_right"
+   ],
+   "stat_block_ref": "noble",
+   "home_location_id": "loc:village",
+   "home_zone_id": "weir_mill",
+   "status": "alive",
+   "attitude_to_party": "friendly"
+  },
+  {
+   "id": "npc:east_judge",
+   "culture": "ysmai",
+   "gender": "f",
+   "role": "rival",
+   "occupation": "fuller and dyer",
+   "one_line": "Judge for the east bank, once a captain of sappers; elegant, blue to the elbows, always three moves ahead and once too many.",
+   "faction_id": "fac:east",
+   "want": "get through one shutting night with the pit unfound, the complaint withdrawn and her bank fed",
+   "method": "private bargains, each reasonable alone; never writes down the part that matters",
+   "secret": "sec:mask_plan",
+   "fear": "that her two sons, who hauled the stones for her, will learn why the upper mill had no water",
+   "appearance": "Sixty, straight-backed, hands and forearms permanently indigo; wears white gloves to dinner, which are faintly blue inside.",
+   "voice": {
+    "register": "silken, ironic, economical",
+    "tics": [
+     "compliments people on the thing they are worst at",
+     "treats every conversation as a game already half played"
+    ],
+    "never_says": [
+     "honestly",
+     "please",
+     "my mistake"
+    ],
+    "sample": "How brave of you to camp there. Eight years that line has stood still, and it moves for you. I should be flattered, in your place."
+   },
+   "knows": [
+    "tru:ice",
+    "tru:settlement",
+    "tru:accusing_season",
+    "tru:confess_measure",
+    "tru:warm_water",
+    "tru:pilgrims_arrive",
+    "tru:command_words",
+    "tru:mask_custom",
+    "tru:mask_works",
+    "tru:bridge_story",
+    "sec:stones_moved",
+    "sec:mill_fire",
+    "sec:mask_plan",
+    "sec:prior_right"
+   ],
+   "stat_block_ref": "noble",
+   "home_location_id": "loc:fulling_mill",
+   "home_zone_id": "dye_house",
+   "status": "alive",
+   "attitude_to_party": "indifferent"
+  },
+  {
+   "id": "npc:measurer",
+   "culture": "ysmai",
+   "gender": "m",
+   "role": "companion",
+   "occupation": "bushel keeper",
+   "one_line": "Keeper of both bushel measures; a one-footed former drummer boy whom both banks trust and neither invites to supper.",
+   "faction_id": null,
+   "want": "see one honest measuring before he is thirty",
+   "method": "counts things in plain sight, says the number, and waits for people to become uncomfortable",
+   "secret": "sec:false_story",
+   "fear": "that an honest number will start the fighting again, and it will be his number",
+   "appearance": "Twenty-six, freckled, a peg foot shod with a horseshoe nail; carries two wooden bushels on a yoke and drums on them when thinking.",
+   "voice": {
+    "register": "wry, youthful, numerical",
+    "tics": [
+     "counts under his breath and announces the total",
+     "taps out a drum call instead of swearing"
+    ],
+    "never_says": [
+     "about",
+     "near enough"
+    ],
+    "sample": "Seven stones, forty paces, three put back to front. Somebody was strong, somebody was hurried, and nobody was a mason. Good morning."
+   },
+   "knows": [
+    "tru:ice",
+    "tru:settlement",
+    "tru:accusing_season",
+    "tru:confess_measure",
+    "tru:warm_water",
+    "tru:pilgrims_arrive",
+    "tru:command_words",
+    "tru:mask_custom",
+    "tru:bridge_story",
+    "sec:false_story"
+   ],
+   "stat_block_ref": "scout",
+   "home_location_id": "loc:village",
+   "home_zone_id": "measuring_square",
+   "status": "alive",
+   "attitude_to_party": "friendly"
+  },
+  {
+   "id": "npc:baker",
+   "culture": "qeth",
+   "gender": "f",
+   "role": "witness",
+   "occupation": "common baker",
+   "one_line": "Runs the one oven both banks share, gives everyone a nickname, and nursed the dying of both armies before that.",
+   "faction_id": "fac:west",
+   "want": "keep one oven, one queue and one set of gossip for the whole island",
+   "method": "feeds people first and asks questions while their mouths are full",
+   "secret": "She has slipped the pilgrims' children forty loaves from west-bank flour and has been blaming the shortfall on mice.",
+   "fear": "a winter of deciding who gets the heel of the loaf; she did that once, in the hospital",
+   "appearance": "Fifty, broad, burn-scarred wrists, a hospital orderly's grey sash used to tie her apron.",
+   "voice": {
+    "register": "warm, bossy, teasing",
+    "tics": [
+     "gives a food nickname to anyone within a minute",
+     "breaks off to slap a hand away from the tray"
+    ],
+    "never_says": [
+     "we've none left",
+     "enemy"
+    ],
+    "sample": "Sit, crumpet, you look like a wet week. Eat that, then tell me who you've upset. No, eat it first."
+   },
+   "knows": [
+    "tru:ice",
+    "tru:settlement",
+    "tru:accusing_season",
+    "tru:confess_measure",
+    "tru:warm_water",
+    "tru:pilgrims_arrive",
+    "tru:command_words",
+    "tru:mask_custom",
+    "tru:bridge_story",
+    "sec:hidden_grain"
+   ],
+   "stat_block_ref": "commoner",
+   "home_location_id": "loc:village",
+   "home_zone_id": "bakehouse",
+   "status": "alive",
+   "attitude_to_party": "friendly"
+  },
+  {
+   "id": "npc:warden",
+   "culture": "qeth",
+   "gender": "m",
+   "role": "companion",
+   "occupation": "carter and digging foreman",
+   "one_line": "Foreman of the pilgrim diggers and father of two small girls; huge, tired, faithful, and running out of oats.",
+   "faction_id": "fac:pilgrims",
+   "want": "a floor, a roof and a door that shuts for his daughters, holy or otherwise",
+   "method": "does the heaviest job himself and stands in the way of anyone who comes at his people",
+   "secret": "He deserted from the west bank's own regiment in the last month of the war, and {npc:west_judge} would know his face.",
+   "fear": "that he sold their house for nothing and his girls will work it out before he does",
+   "appearance": "Thirty-eight, enormous, beard full of clay; a child's ribbon tied round his pick handle so that he does not swing it in anger.",
+   "voice": {
+    "register": "slow, soft, few words; long gaps",
+    "tics": [
+     "glances round for his daughters before answering",
+     "apologises to tools and animals"
+    ],
+    "never_says": [
+     "sir",
+     "that's an order"
+    ],
+    "sample": "Mind the little one. She's asleep in the barrow. Now... you were going to tell me to stop digging."
+   },
+   "knows": [
+    "tru:ice",
+    "tru:warm_water",
+    "tru:pilgrims_arrive",
+    "tru:command_words",
+    "tru:bridge_story"
+   ],
+   "stat_block_ref": "tough",
+   "home_location_id": "loc:spring_head",
+   "home_zone_id": "dig_face",
+   "status": "alive",
+   "attitude_to_party": "indifferent"
+  },
+  {
+   "id": "npc:wagon_cook",
+   "culture": "ostrel",
+   "gender": "m",
+   "role": "benefactor, deceased",
+   "occupation": "wagon cook",
+   "one_line": "The party's old wagon-mate, dead since spring of a bad chest; the best soup and the worst liar on any caravan road.",
+   "faction_id": null,
+   "want": "wanted his friend to have somewhere to stop, and a good name waiting there",
+   "method": "told a better story each winter until everyone had it by heart",
+   "secret": "sec:false_story",
+   "fear": "feared that his friend would arrive, hear the tale, and be laughed at",
+   "appearance": "Buried on the holm plot under a cartwheel, with his ladle nailed to the hub.",
+   "voice": {
+    "register": "rambling, affectionate, shameless; survives in his letter and in other people's impressions of him",
+    "tics": [
+     "improves every number",
+     "ends every tale with what was for supper"
+    ],
+    "never_says": [
+     "to be strictly accurate",
+     "I wasn't there"
+    ],
+    "sample": "Forty of them, or it may have been fifty, and there you stood, calm as a dumpling. It was mutton that night."
+   },
+   "knows": [
+    "tru:settlement",
+    "tru:bridge_story",
+    "sec:false_story"
+   ],
+   "stat_block_ref": "commoner",
+   "home_location_id": "loc:village",
+   "home_zone_id": null,
+   "status": "dead",
+   "attitude_to_party": "friendly"
+  }
+ ],
+ "locations": [
+  {
+   "id": "loc:village",
+   "culture": "qeth",
+   "name_hint": "village",
+   "epithet": "the weir village",
+   "summary": "Two rows of houses scowling at each other across a warm, steaming river, joined by one bridge, one oven and one weir. Above the weir lies the holm, where seven boundary stones, a leek bed and the party's camp are all now in dispute.",
+   "key": false,
+   "oracle_location_index": 0,
+   "spec": {
+    "kind": "village",
+    "theme": "timber_village",
+    "size": "large",
+    "description": "A mill village on a weir. West-bank doors are limewashed, east-bank doors tarred. Steam rises off the river in the cold; the bakehouse chimney never stops; a low holm of common land lies upstream with seven painted stones across it.",
+    "time_of_day": "day",
+    "weather": "overcast",
+    "mood": "warm",
+    "features": [
+     "river",
+     "bridge",
+     "fences"
+    ],
+    "zones": [
+     {
+      "id": "holm_plot",
+      "name": "the holm plot",
+      "kind": "farmyard",
+      "size": "medium",
+      "description": "The inherited plot: a leek bed, a turf cabin, a cartwheel grave, the party's camp and a crooked line of seven stones. Fresh sledge ruts cross the grass, and one patch of turf sounds hollow.",
+      "props": [
+       "grave",
+       "campfire",
+       "standing_stone",
+       "crop_row"
+      ],
+      "occupants": [
+       "npc:leat_keeper"
+      ],
+      "tags": [
+       "boundary",
+       "east_pit"
+      ]
+     },
+     {
+      "id": "weir_mill",
+      "name": "the weir mill",
+      "kind": "workshop",
+      "size": "medium",
+      "description": "The working flour mill: a thundering wheel, white dust, and a wall of regimental souvenirs. The commission's charter hangs framed above the hopper with its last line folded under.",
+      "props": [
+       "sack",
+       "banner",
+       "trophy_mount",
+       "workbench"
+      ],
+      "occupants": [
+       "npc:west_judge"
+      ],
+      "tags": [
+       "charter"
+      ]
+     },
+     {
+      "id": "bakehouse",
+      "name": "the common bakehouse",
+      "kind": "kitchen",
+      "size": "small",
+      "description": "The one oven, the one queue, and the warmest bench on the island.",
+      "props": [
+       "oven",
+       "long_table",
+       "bench",
+       "pantry_shelf"
+      ],
+      "occupants": [
+       "npc:baker"
+      ],
+      "tags": [
+       "lit"
+      ]
+     },
+     {
+      "id": "coffin_store",
+      "name": "the coffin store",
+      "kind": "storage",
+      "size": "small",
+      "description": "A west-bank shed where ten coffins are kept ready, since the ground is too hard to dig after the ice. They are remarkably heavy for empty boxes.",
+      "props": [
+       "coffin",
+       "coffin",
+       "coffin",
+       "woodpile"
+      ],
+      "occupants": [],
+      "tags": [
+       "locked",
+       "west_hoard"
+      ]
+     },
+     {
+      "id": "measuring_square",
+      "name": "the measuring square",
+      "kind": "well_square",
+      "size": "medium",
+      "description": "The east end of the bridge, where complaints are read and stores are confessed. Two stone seats for the judges and a third, narrower, with a cat on it.",
+      "props": [
+       "notice_board",
+       "bench",
+       "well"
+      ],
+      "occupants": [
+       "npc:measurer"
+      ],
+      "tags": [
+       "court"
+      ]
+     }
+    ]
+   },
+   "entrances": [
+    {
+     "from": "loc:fulling_mill",
+     "kind": "cart track down the east bank",
+     "hidden": false,
+     "locked": false
+    },
+    {
+     "from": "loc:leat_path",
+     "kind": "plank gate where the leat rejoins the river",
+     "hidden": false,
+     "locked": false
+    }
+   ],
+   "clue_slots": 5,
+   "encounter_slots": [
+    {
+     "kind": "social",
+     "note": "Dawn on the holm: both judges, both banks in nightshirts, and a camp on the wrong side. Whoever sleeps over the line in the accusing season owes the other bank a winter's labour or a public answer.",
+     "optional": false,
+     "stat_blocks": []
+    },
+    {
+     "kind": "social",
+     "note": "Shutting night court. The judges cannot agree and, because of the bridge story, both would accept the fighter as odd judge.",
+     "optional": true,
+     "stat_blocks": [
+      "guard"
+     ]
+    },
+    {
+     "kind": "exploration",
+     "note": "The coffin store at night: a padlock, a sleepy watchman and his old mother, who brings him soup at midnight and wants him home.",
+     "optional": true,
+     "stat_blocks": [
+      "guard"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "loc:fulling_mill",
+   "culture": "ysmai",
+   "name_hint": "plain",
+   "epithet": "the dye house",
+   "summary": "The east bank's fulling mill and dye house: water-driven hammers, vats of indigo and madder, a smell like a wet dog in a flower shop. The festival mask is drying on a rack, and the only open path to the spring head leaves by the back yard.",
+   "key": false,
+   "oracle_location_index": 1,
+   "spec": {
+    "kind": "interior",
+    "theme": "timber_interior",
+    "size": "medium",
+    "description": "A long timber building shaken by two fulling hammers: a hammer floor, a dye house of six vats, a snug private study with a draughts board, and a loft where cloth and one mask hang to dry.",
+    "time_of_day": "day",
+    "weather": "overcast",
+    "mood": "warm",
+    "features": [
+     "pillars"
+    ],
+    "zones": [
+     {
+      "id": "hammer_floor",
+      "name": "the hammer floor",
+      "kind": "entrance",
+      "size": "medium",
+      "description": "Two great wooden hammers thump wet wool. Nobody can be overheard here, so everything private is said here.",
+      "props": [
+       "workbench",
+       "barrel",
+       "sack"
+      ],
+      "occupants": [
+       "guard"
+      ],
+      "tags": [
+       "loud"
+      ]
+     },
+     {
+      "id": "dye_house",
+      "name": "the dye house",
+      "kind": "workshop",
+      "size": "medium",
+      "description": "Six steaming vats, blue footprints, and a coil of haulage rope that has stained itself with fresh tar.",
+      "props": [
+       "cauldron",
+       "cauldron",
+       "shelf",
+       "barrel"
+      ],
+      "occupants": [
+       "npc:east_judge"
+      ],
+      "tags": [
+       "tarred_rope"
+      ]
+     },
+     {
+      "id": "judges_snug",
+      "name": "the snug",
+      "kind": "study",
+      "size": "small",
+      "description": "Two armchairs, one draughts board mid-game, two cups. The west judge's spare spectacles are on the mantel.",
+      "props": [
+       "fireplace",
+       "round_table",
+       "chair",
+       "desk"
+      ],
+      "occupants": [],
+      "tags": [
+       "locked",
+       "draft_settlement"
+      ]
+     },
+     {
+      "id": "drying_loft",
+      "name": "the drying loft",
+      "kind": "storage",
+      "size": "medium",
+      "description": "Lengths of blue and red cloth hang in rows; among them is the festival mask, its paint still tacky, its new ribbons cut to fit a head.",
+      "props": [
+       "loom",
+       "ladder",
+       "crate"
+      ],
+      "occupants": [],
+      "tags": [
+       "mask"
+      ]
+     }
+    ]
+   },
+   "entrances": [
+    {
+     "from": "loc:village",
+     "kind": "wide double doors on the cart track",
+     "hidden": false,
+     "locked": false
+    },
+    {
+     "from": "loc:spring_head",
+     "kind": "yard gate at the foot of the clay-diggers' path",
+     "hidden": false,
+     "locked": false
+    }
+   ],
+   "clue_slots": 4,
+   "encounter_slots": [
+    {
+     "kind": "social",
+     "note": "The dyer at work, offering tea and an arrangement. She will trade the fighter clear title to the plot for silence about the tenant.",
+     "optional": false,
+     "stat_blocks": []
+    },
+    {
+     "kind": "exploration",
+     "note": "The snug and the loft by night: hammers cover any noise, and the watchmen are her two grown sons, who would rather be asked than hit.",
+     "optional": true,
+     "stat_blocks": [
+      "guard"
+     ]
+    },
+    {
+     "kind": "hazard",
+     "note": "Fulling hammers, wet floors and scalding vats make this a bad place for a scuffle.",
+     "optional": true,
+     "stat_blocks": []
+    }
+   ]
+  },
+  {
+   "id": "loc:spring_head",
+   "culture": "ostrel",
+   "name_hint": "plain",
+   "epithet": "the head of the water",
+   "summary": "A warm limestone cavern where the whole river wells up out of a blue pool. The pilgrims are digging at the silted old mouth on the far side. High on the wall, behind a curtain of lime, is the mill family's lease, cut in stone.",
+   "key": true,
+   "oracle_location_index": 2,
+   "spec": {
+    "kind": "cave",
+    "theme": "limestone_cave",
+    "size": "medium",
+    "description": "A steaming cavern around a deep blue pool. One side feeds the leat; on the other, diggers have cleared clay from the top of an oak gate. Blankets, barrows and sleeping children line the warm ledge by the entrance.",
+    "time_of_day": "day",
+    "weather": "clear",
+    "mood": "warm",
+    "features": [
+     "pools",
+     "underground_stream",
+     "rubble"
+    ],
+    "zones": [
+     {
+      "id": "warm_ledge",
+      "name": "the warm ledge",
+      "kind": "entrance",
+      "size": "medium",
+      "description": "The driest, warmest floor on the island. Diggers' families cook here; two small girls run a shop selling pebbles.",
+      "props": [
+       "bedroll",
+       "cooking_spit",
+       "sack"
+      ],
+      "occupants": [
+       "commoner"
+      ],
+      "tags": [
+       "families"
+      ]
+     },
+     {
+      "id": "blue_pool",
+      "name": "the blue pool",
+      "kind": "pool",
+      "size": "large",
+      "description": "The spring itself, blood-warm and very deep, with a worn step where mill children once sat to learn their rhymes.",
+      "props": [
+       "stalagmite",
+       "stepping_stones"
+      ],
+      "occupants": [],
+      "tags": [
+       "source"
+      ]
+     },
+     {
+      "id": "dig_face",
+      "name": "the old mouth",
+      "kind": "mine_face",
+      "size": "medium",
+      "description": "A pit of wet clay, and the top beam of an oak flood gate with an empty square socket where a crank should fit.",
+      "props": [
+       "pickaxe_pile",
+       "support_beam",
+       "rubble"
+      ],
+      "occupants": [
+       "npc:warden"
+      ],
+      "tags": [
+       "flood_gate"
+      ]
+     },
+     {
+      "id": "lease_wall",
+      "name": "the lease wall",
+      "kind": "shrine",
+      "size": "small",
+      "description": "A side chamber where lime has run down over rows of cut letters. A wet sleeve and some patience will bring up the words.",
+      "props": [
+       "tomb_slab",
+       "stalactites",
+       "offering_bowl"
+      ],
+      "occupants": [
+       "giant_centipede"
+      ],
+      "tags": [
+       "dark",
+       "lease"
+      ]
+     }
+    ]
+   },
+   "entrances": [
+    {
+     "from": "loc:fulling_mill",
+     "kind": "the clay-diggers' path over the shoulder of the hill",
+     "hidden": false,
+     "locked": false
+    },
+    {
+     "from": "loc:upper_mill",
+     "kind": "the old wheel culvert, crawled on hands and knees behind the mill's wheel pit",
+     "hidden": true,
+     "locked": false
+    }
+   ],
+   "clue_slots": 4,
+   "encounter_slots": [
+    {
+     "kind": "social",
+     "note": "The diggers and their foreman. They will not be ordered off, but each has a child or a parent on the ledge, and they listen to anyone who arrives with food.",
+     "optional": false,
+     "stat_blocks": [
+      "tough",
+      "commoner"
+     ]
+    },
+    {
+     "kind": "combat",
+     "note": "Giant centipedes coiled round a clutch of eggs in the lease chamber. They defend the clutch and do not pursue; smoke or a bit of raw meat moves them.",
+     "optional": true,
+     "stat_blocks": [
+      "giant_centipede"
+     ]
+    },
+    {
+     "kind": "puzzle",
+     "note": "The flood gate. With the crank it turns both ways; with picks it breaks once.",
+     "optional": true,
+     "stat_blocks": []
+    }
+   ]
+  },
+  {
+   "id": "loc:leat_path",
+   "culture": "ostrel",
+   "name_hint": "plain",
+   "epithet": "the leat path",
+   "summary": "A mile and a half of raised path beside the mill race, spotless where the leat keeper has raked and lined with pilgrims' tents. A wild sow has farrowed in the alders.",
+   "key": false,
+   "oracle_location_index": 3,
+   "spec": {
+    "kind": "road",
+    "theme": "forest_road",
+    "size": "large",
+    "description": "A narrow embanked path beside a clean, steaming channel. Pilgrim tents crowd the verge, washing hangs across the way, and frosted alder scrub falls off to one side.",
+    "time_of_day": "day",
+    "weather": "fog",
+    "mood": "desolate",
+    "features": [
+     "stream",
+     "campfire",
+     "fallen_trees",
+     "fog_bank"
+    ],
+    "zones": [
+     {
+      "id": "raked_reach",
+      "name": "the raked reach",
+      "kind": "clearing",
+      "size": "medium",
+      "description": "A long clean stretch with nine years of raked weed composted in neat heaps, one heap for each season.",
+      "props": [
+       "bush",
+       "log",
+       "haystack"
+      ],
+      "occupants": [],
+      "tags": [
+       "upkeep"
+      ]
+     },
+     {
+      "id": "tent_mile",
+      "name": "the tent mile",
+      "kind": "camp",
+      "size": "large",
+      "description": "Sixty tents made of good curtains and bad sailcloth. Everyone is cheerful, everyone coughs, and every pot is being stretched with water.",
+      "props": [
+       "tent",
+       "campfire",
+       "cauldron",
+       "cart"
+      ],
+      "occupants": [
+       "commoner",
+       "tough"
+      ],
+      "tags": [
+       "families"
+      ]
+     },
+     {
+      "id": "alder_hollow",
+      "name": "the alder hollow",
+      "kind": "lair",
+      "size": "small",
+      "description": "Rooted-up mud and bracken where a sow guards seven striped piglets.",
+      "props": [
+       "roots",
+       "fern",
+       "log"
+      ],
+      "occupants": [
+       "boar"
+      ],
+      "tags": [
+       "farrow"
+      ]
+     }
+    ]
+   },
+   "entrances": [
+    {
+     "from": "loc:village",
+     "kind": "plank gate by the weir",
+     "hidden": false,
+     "locked": false
+    },
+    {
+     "from": "loc:upper_mill",
+     "kind": "broken cart gate at the top of the path",
+     "hidden": false,
+     "locked": false
+    }
+   ],
+   "clue_slots": 3,
+   "encounter_slots": [
+    {
+     "kind": "social",
+     "note": "Pilgrim stewards who politely stop everyone and tell them exactly what is planned. Some have babies on their backs. They ask travellers to carry a pot, a child or a message.",
+     "optional": true,
+     "stat_blocks": [
+      "tough",
+      "commoner"
+     ]
+    },
+    {
+     "kind": "combat",
+     "note": "The sow in the hollow, charging anything that comes between her and her piglets. Hungry pilgrims want her for the pot; she can be driven, dodged, penned or killed.",
+     "optional": true,
+     "stat_blocks": [
+      "boar"
+     ]
+    },
+    {
+     "kind": "hazard",
+     "note": "The bank is undercut where a tent trench was dug. If nobody mends it, forty paces of path slide into the leat and the wheels falter.",
+     "optional": true,
+     "stat_blocks": []
+    }
+   ]
+  },
+  {
+   "id": "loc:upper_mill",
+   "culture": "ostrel",
+   "name_hint": "ruin",
+   "epithet": "the burnt mill",
+   "summary": "The upper mill, burned in the last month of the war: four black walls, a sky for a roof, and the pilgrims' laundry hung where the grain floors were. The leat gate beside it was wedged shut from outside on the night of the fire, and still is.",
+   "key": true,
+   "oracle_location_index": 4,
+   "spec": {
+    "kind": "ruin",
+    "theme": "burnt_ruin",
+    "size": "medium",
+    "description": "A roofless stone mill with charred beams, a flooded wheel pit and a kitchen whose hearth still draws. Pilgrims have swept it, strung washing through it and made it nearly a home.",
+    "time_of_day": "dusk",
+    "weather": "clear",
+    "mood": "eerie",
+    "features": [
+     "rubble",
+     "collapsed_section",
+     "overgrown"
+    ],
+    "zones": [
+     {
+      "id": "wash_court",
+      "name": "the wash court",
+      "kind": "entrance",
+      "size": "medium",
+      "description": "The old loading yard, now all coppers, steam and wet sheets. The pilgrims' leader does her talking here with pegs in her mouth.",
+      "props": [
+       "cauldron",
+       "water_trough",
+       "woodpile"
+      ],
+      "occupants": [
+       "npc:pilgrim_mother",
+       "commoner"
+      ],
+      "tags": [
+       "families"
+      ]
+     },
+     {
+      "id": "mill_kitchen",
+      "name": "the mill kitchen",
+      "kind": "ruined_room",
+      "size": "medium",
+      "description": "A cracked hearth and a long scorched table. Low on the chimney breast, at child height, five lines are scratched in the stone, the last hidden by soot.",
+      "props": [
+       "fireplace",
+       "long_table",
+       "debris"
+      ],
+      "occupants": [],
+      "tags": [
+       "rhyme"
+      ]
+     },
+     {
+      "id": "wheel_pit",
+      "name": "the wheel pit",
+      "kind": "storage",
+      "size": "small",
+      "description": "Black water, a charred wheel, and behind it the mouth of a culvert just wide enough for a person on hands and knees.",
+      "props": [
+       "puddle",
+       "broken_pillar",
+       "ladder"
+      ],
+      "occupants": [
+       "stirge"
+      ],
+      "tags": [
+       "dark",
+       "culvert"
+      ]
+     },
+     {
+      "id": "leat_gate",
+      "name": "the wedged gate",
+      "kind": "guard_post",
+      "size": "small",
+      "description": "The sluice that should have flooded the burning mill. Two army wedges, stamped with a sapper's mark, still hold it shut.",
+      "props": [
+       "winch",
+       "rubble",
+       "supply_pile"
+      ],
+      "occupants": [],
+      "tags": [
+       "army_wedges"
+      ]
+     }
+    ]
+   },
+   "entrances": [
+    {
+     "from": "loc:leat_path",
+     "kind": "broken cart gate at the top of the path",
+     "hidden": false,
+     "locked": false
+    },
+    {
+     "from": "loc:spring_head",
+     "kind": "the old wheel culvert, coming out behind the wheel",
+     "hidden": true,
+     "locked": false
+    }
+   ],
+   "clue_slots": 4,
+   "encounter_slots": [
+    {
+     "kind": "social",
+     "note": "The pilgrims' leader at her coppers. She answers any question truthfully, including the ones that hurt her cause, and asks equally direct ones back.",
+     "optional": false,
+     "stat_blocks": []
+    },
+    {
+     "kind": "combat",
+     "note": "Stirges roosting over the wheel pit with their young, drawn to anyone wading to the culvert. Steam from the wash coppers drives them off.",
+     "optional": true,
+     "stat_blocks": [
+      "stirge"
+     ]
+    },
+    {
+     "kind": "social",
+     "note": "If the banks march up to clear the ruin by force: spears on one side, families with wet sheets on the other, and people in both crowds who once nursed each other.",
+     "optional": true,
+     "stat_blocks": [
+      "guard",
+      "tough",
+      "commoner"
+     ]
+    }
+   ]
+  }
+ ],
+ "start_location_id": "loc:village",
+ "opening": {
+  "situation": "First light on the holm of {loc:village}, the morning after the last ferry. The party's fire is where they lit it, beside {npc:wagon_cook}'s cartwheel grave, but the seven boundary stones that stood to the east of it last night now stand forty paces to the west. {npc:leat_keeper} is raking weed from the race as she does every morning. {npc:measurer} is pacing out the gap with two bushels on his shoulders. {npc:west_judge}, floury and in medals, and {npc:east_judge}, blue to the elbows, are arriving from opposite ends of the bridge with most of their neighbours behind them.",
+  "present_npc_ids": [
+   "npc:leat_keeper",
+   "npc:measurer",
+   "npc:west_judge",
+   "npc:east_judge"
+  ],
+  "first_beat": "{npc:measurer.short} stops at the fire, counts the party's boots, and asks for all to hear: 'Which bank did you go to sleep on?' Both judges wait for the hero of the toll bridge to answer.",
+  "opening_thread": "Find out who moved the stones, and whose ground we are standing on"
+ },
+ "items": [
+  {
+   "id": "item:mask",
+   "name": "the festival mask",
+   "kind": "painted wooden mask",
+   "description": "A limewood face with a mild, forgiving smile, repainted so often that the features have gone soft. Inside, thirty-one small notches. Whoever wears it and names one thing aloud loses that thing from memory for good.",
+   "item_ref": null,
+   "held_by": "loc:fulling_mill",
+   "macguffin": true
+  },
+  {
+   "id": "item:charter",
+   "name": "the commission's charter",
+   "kind": "framed land grant",
+   "description": "The grant that settled both armies here. The last line has been folded under the frame; it saves 'the right of any prior holder who has kept up the works'.",
+   "item_ref": null,
+   "held_by": "npc:west_judge",
+   "macguffin": false
+  },
+  {
+   "id": "item:bushels",
+   "name": "the two bushels",
+   "kind": "pair of wooden measures",
+   "description": "One measure from each army's stores, carried on a yoke. Filled side by side, ten of the west's make nine of the east's. Neither is false; they were simply never the same.",
+   "item_ref": null,
+   "held_by": "npc:measurer",
+   "macguffin": false
+  },
+  {
+   "id": "item:gate_crank",
+   "name": "the iron crank",
+   "kind": "square-ended crank handle",
+   "description": "A forearm's length of black iron that {npc:leat_keeper} uses to stir her soup, knock in posts and threaten geese. It fits the empty socket on the flood gate at the spring head.",
+   "item_ref": null,
+   "held_by": "npc:leat_keeper",
+   "macguffin": false
+  },
+  {
+   "id": "item:plot_deed",
+   "name": "the deed and letter",
+   "kind": "inherited papers",
+   "description": "{npc:wagon_cook}'s deed to the holm plot, a rent book showing one string of leeks a week from the sitting tenant, and a letter that reads: 'I may have improved you a little. Be kind to the tenant. She has the right of it.'",
+   "item_ref": null,
+   "held_by": "loc:village",
+   "macguffin": false
+  },
+  {
+   "id": "item:draft_settlement",
+   "name": "the draft settlement",
+   "kind": "unsigned agreement",
+   "description": "One page in the dyer's hand with the miller's corrections. The complainant receives a warm room, flour for life and a ham, 'once she has worn the mask and named the mill'.",
+   "item_ref": null,
+   "held_by": "loc:fulling_mill",
+   "macguffin": false
+  }
+ ],
+ "secrets": [
+  {
+   "id": "sec:drill_rhyme",
+   "importance": 3,
+   "shared": false,
+   "text": "The pilgrims' command is the upper mill's flood drill, recited by the leat keeper's dying brother in the next hospital cot. Its missing last line is: 'In the morning shut it, and come home to breakfast.'",
+   "points_to": [
+    "npc:pilgrim_mother",
+    "npc:leat_keeper",
+    "loc:spring_head",
+    "loc:upper_mill"
+   ],
+   "reveal_conditions": "The full rhyme is read in the mill kitchen or recited by {npc:leat_keeper}, and set beside the words of the command. No one person holds both halves until they are brought together.",
+   "key_terms": [
+    "flood drill",
+    "come home to breakfast",
+    "in the morning shut it",
+    "her dying brother",
+    "the next cot"
+   ]
+  },
+  {
+   "id": "sec:prior_right",
+   "importance": 3,
+   "shared": true,
+   "text": "The leat keeper has a better right to the island than either bank. The charter reserves the land of any prior holder who kept up the works, and she has kept them up every day for nine years. The fighter's sitting tenant is really the fighter's landlord.",
+   "points_to": [
+    "npc:leat_keeper",
+    "item:charter",
+    "loc:spring_head"
+   ],
+   "reveal_conditions": "The folded line of the charter is read together with the lease cut in the spring-head wall, or either judge admits it.",
+   "key_terms": [
+    "prior holder",
+    "kept up the works",
+    "the lease in the wall",
+    "folded line",
+    "better right than either bank"
+   ]
+  },
+  {
+   "id": "sec:mask_plan",
+   "importance": 3,
+   "shared": true,
+   "text": "The two judges have secretly agreed that on shutting night the leat keeper will put on the mask and name her mill, so that she forgets it and her complaint dies with the memory. They mean to offer comfort first and pressure second.",
+   "points_to": [
+    "npc:west_judge",
+    "npc:east_judge",
+    "npc:leat_keeper",
+    "item:mask"
+   ],
+   "reveal_conditions": "The draft settlement is found, a judge confesses, or someone works out what the mask does and for whom its ribbons were cut.",
+   "key_terms": [
+    "wear the mask",
+    "name the mill",
+    "draft settlement",
+    "forget her complaint",
+    "the judges agreed"
+   ]
+  },
+  {
+   "id": "sec:hidden_grain",
+   "importance": 3,
+   "shared": true,
+   "text": "Both banks are hiding grain. The west has 118 bushels in its ten ready coffins; the east has 131 in a pit under the holm. With the declared stores and the pilgrims' sacks, it is just enough to feed everyone on the island until the thaw.",
+   "points_to": [
+    "fac:west",
+    "fac:east",
+    "loc:village"
+   ],
+   "reveal_conditions": "A hoard is opened, or households are brought to confess truly at the measure. {npc:baker} knows only about the coffins and has guessed at the rest.",
+   "key_terms": [
+    "grain in the coffins",
+    "pit under the holm",
+    "118 bushels",
+    "131 bushels",
+    "enough for everyone"
+   ]
+  },
+  {
+   "id": "sec:stones_moved",
+   "importance": 2,
+   "shared": false,
+   "text": "The dyer had her two sons drag the seven stones forty paces west in the night, so that the east bank's hidden pit would lie on the east side of the line before the measuring.",
+   "points_to": [
+    "npc:east_judge",
+    "fac:east",
+    "loc:village"
+   ],
+   "reveal_conditions": "The sledge, the rope or the sons are traced to the dye house, or the pit is found and the new line is seen to run just clear of it.",
+   "key_terms": [
+    "her two sons",
+    "dragged the stones",
+    "sledge",
+    "forty paces west",
+    "to cover the pit"
+   ]
+  },
+  {
+   "id": "sec:mill_fire",
+   "importance": 2,
+   "shared": true,
+   "text": "Both armies destroyed the upper mill. The miller, then a colonel, ordered it fired; the dyer, then a captain of sappers, wedged the leat gate so that it could not be flooded and saved. They have struck out the leat keeper's complaint together eight years running.",
+   "points_to": [
+    "npc:west_judge",
+    "npc:east_judge",
+    "npc:leat_keeper",
+    "loc:upper_mill"
+   ],
+   "reveal_conditions": "The leat keeper is heard to the end, the wedges are identified, or either judge is confronted with the other's share.",
+   "key_terms": [
+    "ordered it fired",
+    "wedged the gate",
+    "both armies burned",
+    "struck out eight times",
+    "sapper's wedges"
+   ]
+  },
+  {
+   "id": "sec:false_story",
+   "importance": 2,
+   "shared": true,
+   "text": "The toll-bridge story is an invention. The bridge was blocked by the cook's own broken wagon; the deserters numbered nine, and he gave them soup and a night's sleep. He put the fighter into it because a hero makes a better ending.",
+   "points_to": [
+    "npc:wagon_cook",
+    "npc:measurer"
+   ],
+   "reveal_conditions": "The fighter says so, or {npc:measurer} is asked directly by someone he trusts. The story is the only reason both banks would accept the fighter as odd judge.",
+   "key_terms": [
+    "never happened",
+    "broken wagon",
+    "nine deserters",
+    "soup",
+    "invented the story"
+   ]
+  },
+  {
+   "id": "sec:hopes_wrong",
+   "importance": 2,
+   "shared": false,
+   "text": "The pilgrims' leader privately hopes the command was only fever. She will obey it unless someone shows her otherwise, and since she cannot lie, she will say so if anyone asks her the right question.",
+   "points_to": [
+    "npc:pilgrim_mother"
+   ],
+   "reveal_conditions": "Someone asks her plainly what she hopes, not what she believes.",
+   "key_terms": [
+    "hopes it was fever",
+    "wants to be wrong",
+    "privately hopes",
+    "relieved to be stopped"
+   ]
+  }
+ ],
+ "clues": [
+  {
+   "id": "clue:chimney_lines",
+   "reveals": "sec:drill_rhyme",
+   "form": "Five lines scratched at child height on the kitchen chimney breast. The first four are the pilgrims' command word for word; the fifth is under soot that comes off with a wet thumb.",
+   "anchors": [
+    "loc:upper_mill"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:raking_song",
+   "reveals": "sec:drill_rhyme",
+   "form": "The leat keeper mutters a rhyme in time with her rake, and its last word is 'breakfast'.",
+   "anchors": [
+    "npc:leat_keeper"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:orderly_recalls",
+   "reveals": "sec:drill_rhyme",
+   "form": "The baker, once a hospital orderly, remembers a miller's lad who talked all night about water and breakfast, in the cot beside a feverish laundress.",
+   "anchors": [
+    "npc:baker"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:skipping_children",
+   "reveals": "sec:drill_rhyme",
+   "form": "Children skipping to the words of the command keep tripping at the end, and one complains that it scans as if there ought to be another line.",
+   "anchors": [],
+   "floating": true
+  },
+  {
+   "id": "clue:folded_line",
+   "reveals": "sec:prior_right",
+   "form": "The charter in the weir mill is framed with its bottom edge folded under. The paper bulges, and the seal hangs half a line too low.",
+   "anchors": [
+    "loc:village",
+    "item:charter"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:lease_wall",
+   "reveals": "sec:prior_right",
+   "form": "Letters under the lime at the spring head: the mill family holds all within seven stones 'while one of us keeps the water clean'.",
+   "anchors": [
+    "loc:spring_head"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:nine_heaps",
+   "reveals": "sec:prior_right",
+   "form": "Nine great heaps of raked weed beside the leat, one for each year since the fire, the oldest gone to good black soil.",
+   "anchors": [
+    "loc:leat_path"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:has_the_right",
+   "reveals": "sec:prior_right",
+   "form": "An old hand from either bank, softened by drink or a kindness, says the cook always claimed his tenant 'had the right of it', and then changes the subject.",
+   "anchors": [],
+   "floating": true
+  },
+  {
+   "id": "clue:draft_page",
+   "reveals": "sec:mask_plan",
+   "form": "An unsigned agreement in the locked snug, in the dyer's hand with the miller's corrections, promising a ham.",
+   "anchors": [
+    "loc:fulling_mill",
+    "item:draft_settlement"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:fitted_ribbons",
+   "reveals": "sec:mask_plan",
+   "form": "The mask that nobody wears has new ribbons cut to fit a head, and a blanket-wool thread from a patched coat was used to take the size.",
+   "anchors": [
+    "loc:fulling_mill",
+    "item:mask"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:kind_miller",
+   "reveals": "sec:mask_plan",
+   "form": "The miller, who has shouted at the leat keeper for eight years, asks what sort of pillow she likes and cannot meet anyone's eye.",
+   "anchors": [
+    "npc:west_judge"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:whitewashed_room",
+   "reveals": "sec:mask_plan",
+   "form": "Somebody has been paid to whitewash a spare room for 'a lady who won't be any more trouble after the feast'.",
+   "anchors": [],
+   "floating": true
+  },
+  {
+   "id": "clue:heavy_coffins",
+   "reveals": "sec:hidden_grain",
+   "form": "Ten empty coffins that take four people each to lift, and a trail of barley outside the door with very fat sparrows on it.",
+   "anchors": [
+    "loc:village"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:hollow_turf",
+   "reveals": "sec:hidden_grain",
+   "form": "A patch of holm turf rings hollow under a peg foot, and the frost does not settle on it.",
+   "anchors": [
+    "loc:village",
+    "npc:measurer"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:mill_tally",
+   "reveals": "sec:hidden_grain",
+   "form": "The dye house's fuller's-earth account shows 131 sacks bought and none used, all stored 'upstream'.",
+   "anchors": [
+    "loc:fulling_mill"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:too_calm",
+   "reveals": "sec:hidden_grain",
+   "form": "A householder who has just declared nearly empty shelves is feeding good barley to a goose.",
+   "anchors": [],
+   "floating": true
+  },
+  {
+   "id": "clue:backward_stones",
+   "reveals": "sec:stones_moved",
+   "form": "Three of the seven stones are set back to front, limewash facing east, with sledge ruts leading to the east-bank cart track.",
+   "anchors": [
+    "loc:village"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:tarred_rope",
+   "reveals": "sec:stones_moved",
+   "form": "A haulage rope in the dye house carries fresh tar and flakes of limewash, and both the dyer's sons have blistered palms.",
+   "anchors": [
+    "loc:fulling_mill"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:army_wedges",
+   "reveals": "sec:mill_fire",
+   "form": "Two iron wedges hammered into the leat gate from outside, stamped with the mark of the east army's sappers.",
+   "anchors": [
+    "loc:upper_mill"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:souvenir_torch",
+   "reveals": "sec:mill_fire",
+   "form": "Among the miller's labelled campaign souvenirs is a burnt pitch-pole whose label has been scraped blank.",
+   "anchors": [
+    "loc:village",
+    "npc:west_judge"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:growing_numbers",
+   "reveals": "sec:false_story",
+   "form": "Compare any three tellings of the bridge story: there are twelve deserters in the first winter's version, twenty-five in the fourth, forty in the eighth, and the same soup in all of them.",
+   "anchors": [],
+   "floating": true
+  },
+  {
+   "id": "clue:cook_letter",
+   "reveals": "sec:false_story",
+   "form": "The cook's letter with the deed: 'I may have improved you a little.'",
+   "anchors": [
+    "item:plot_deed",
+    "loc:village"
+   ],
+   "floating": false
+  },
+  {
+   "id": "clue:asks_every_traveller",
+   "reveals": "sec:hopes_wrong",
+   "form": "The pilgrims' leader asks each newcomer whether they have ever heard the words of the command anywhere else, and holds her breath for the answer.",
+   "anchors": [
+    "npc:pilgrim_mother",
+    "loc:upper_mill"
+   ],
+   "floating": false
+  }
+ ],
+ "endings": [
+  {
+   "id": "end:dry_wheels",
+   "label": "The old mouth is broken open and the wheels stop",
+   "predicate": "clock(clk:old_mouth).full",
+   "aftermath_seeds": [
+    "219 people must grind barley by hand for eleven weeks",
+    "The pilgrims' leader waits for the voice to say what comes next, and hears nothing",
+    "Someone must work out how to dam a hillside in midwinter"
+   ]
+  },
+  {
+   "id": "end:front_line",
+   "label": "The two banks fight on the holm",
+   "predicate": "clock(clk:front_line).full",
+   "aftermath_seeds": [
+    "The bridge is cut and the oven is on the wrong side for half the island",
+    "Children carry messages across the ice for families who no longer speak"
+   ]
+  },
+  {
+   "id": "end:quiet_peace",
+   "label": "The banks are reconciled and the leat keeper forgets her mill",
+   "predicate": "clock(clk:quiet_peace).full",
+   "aftermath_seeds": [
+    "The leat begins to choke with weed and nobody knows how to clear it",
+    "A contented woman in a warm room keeps an iron crank she cannot account for",
+    "The judges find that they cannot enjoy their draughts"
+   ]
+  },
+  {
+   "id": "end:breakfast",
+   "label": "The command is completed, and the water is shut again by morning",
+   "predicate": "secret(sec:drill_rhyme).revealed and flag(old_mouth_safe)",
+   "aftermath_seeds": [
+    "130 people have finished their pilgrimage and need something to do until the thaw",
+    "The pilgrims' leader asks the leat keeper to tell her about the boy",
+    "Breakfast has to come from somewhere"
+   ]
+  },
+  {
+   "id": "end:full_measure",
+   "label": "Every store is confessed and shared",
+   "predicate": "secret(sec:hidden_grain).revealed and flag(stores_shared)",
+   "aftermath_seeds": [
+    "One new bushel must be made, and both banks want to carve it",
+    "Ten coffins are empty again and everybody hopes they stay so",
+    "The spare two and a half bushels turn out to be somebody's"
+   ]
+  },
+  {
+   "id": "end:third_right",
+   "label": "The leat keeper's right is recognised",
+   "predicate": "secret(sec:prior_right).revealed and flag(right_recognised)",
+   "aftermath_seeds": [
+    "Two armies must ask their tenant for a lease",
+    "The upper mill needs a roof, and there are 130 people living in it who could build one",
+    "The fighter owes rent in leeks"
+   ]
+  }
+ ],
+ "content_bounds": {
+  "level_min": 1,
+  "level_max": 3,
+  "stat_blocks": [
+   "commoner",
+   "noble",
+   "guard",
+   "tough",
+   "scout",
+   "priest_acolyte",
+   "boar",
+   "giant_centipede",
+   "stirge"
+  ],
+  "items": []
+ },
+ "companions": [
+  {
+   "npc_id": "npc:measurer",
+   "class_hint": "a nimble scout with a sling, sharp eyes and a head for numbers",
+   "hook": "He has the two measures and the nerve to use them, but nobody to stand next to him when he reads out the total.",
+   "join_condition": "The fighter answers his question on the holm truthfully, or shows that they want the real number even when it hurts them.",
+   "values": [
+    {
+     "id": "v_true_number",
+     "statement": "A number is the same for everyone or it is not a number.",
+     "weight": 3,
+     "approves": [
+      "honesty",
+      "secret_exposed"
+     ],
+     "objects": [
+      "deception",
+      "greed"
+     ]
+    },
+    {
+     "id": "v_no_more_drums",
+     "statement": "I drummed men into one battle. I will not drum anyone into another.",
+     "weight": 3,
+     "approves": [
+      "diplomacy",
+      "protect_weak"
+     ],
+     "objects": [
+      "violence"
+     ]
+    },
+    {
+     "id": "v_fair_hearing",
+     "statement": "Everybody gets their turn at the measure, even the ones who go on a bit.",
+     "weight": 2,
+     "approves": [
+      "law_kept",
+      "promise_kept"
+     ],
+     "objects": [
+      "exploit_weak",
+      "promise_broken"
+     ]
+    }
+   ],
+   "fears": [
+    "his number starting a fight",
+    "being thanked by only one bank"
+   ],
+   "expertise": [
+    "weights, measures and stores",
+    "both banks' customs and quarrels",
+    "spotting what has been moved, hidden or miscounted"
+   ],
+   "bonds": [
+    "{npc:wagon_cook}, who told him the truth about the bridge and made him swear to let the fighter tell it first",
+    "{npc:baker}, who saves him the crusts"
+   ]
+  },
+  {
+   "npc_id": "npc:warden",
+   "class_hint": "a heavy front-line brawler with a pick handle and a great reluctance to use it",
+   "hook": "He is digging toward a miracle with two hungry daughters asleep in his barrow, and he has started to do the sum.",
+   "join_condition": "The party finds his girls a dry bed or a proper meal and asks nothing for it, or shows him that the gate can be shut again.",
+   "values": [
+    {
+     "id": "v_girls_first",
+     "statement": "The small ones eat first. After that we can talk about heaven.",
+     "weight": 3,
+     "approves": [
+      "protect_weak",
+      "generosity"
+     ],
+     "objects": [
+      "exploit_weak",
+      "greed"
+     ]
+    },
+    {
+     "id": "v_keep_faith",
+     "statement": "She never lied to me, so I will not sneak around her.",
+     "weight": 2,
+     "approves": [
+      "loyalty",
+      "honesty"
+     ],
+     "objects": [
+      "betrayal",
+      "deception"
+     ]
+    },
+    {
+     "id": "v_done_soldiering",
+     "statement": "No one gives me that kind of order again.",
+     "weight": 2,
+     "approves": [
+      "diplomacy",
+      "courage"
+     ],
+     "objects": [
+      "violence",
+      "cowardice"
+     ]
+    }
+   ],
+   "fears": [
+    "{npc:west_judge} recognising him",
+    "his daughters seeing him hit somebody"
+   ],
+   "expertise": [
+    "digging, shoring and moving heavy things",
+    "carts, mules and roads",
+    "the pilgrims, by name and by cough"
+   ],
+   "bonds": [
+    "his two daughters, six and eight, who run the pebble shop",
+    "{npc:pilgrim_mother}, who nursed his wife at the end and told him the truth about it"
+   ]
+  }
+ ],
+ "oracle_usage": [
+  {
+   "element": "tone",
+   "refs": [
+    "npc:west_judge",
+    "npc:east_judge",
+    "npc:baker"
+   ],
+   "note": "Sardonic: a judge who mills flour in his medals and once burned a mill, and another who is elegant, blue and ruthless. Warm: the shared oven, the baker's nicknames, soup, leeks and breakfast are what is at risk."
+  },
+  {
+   "element": "theme",
+   "refs": [
+    "npc:leat_keeper",
+    "fac:pilgrims",
+    "sec:mask_plan"
+   ],
+   "note": "One woman nobody will hear and 130 people nobody can feed; the settlers' neatest solution is to make the first forget."
+  },
+  {
+   "element": "antagonist.archetype",
+   "refs": [
+    "npc:pilgrim_mother",
+    "fac:pilgrims"
+   ],
+   "note": "A laundress whose following has grown to 130 and has nine sacks of grain left."
+  },
+  {
+   "element": "antagonist.motive",
+   "refs": [
+    "tru:command_words",
+    "sec:hopes_wrong",
+    "sec:drill_rhyme"
+   ],
+   "note": "She obeys words heard in a fever and privately hopes they were nothing holy."
+  },
+  {
+   "element": "antagonist.method",
+   "refs": [
+    "npc:pilgrim_mother",
+    "clk:old_mouth"
+   ],
+   "note": "She announces the ruin of the wheels by day and hour, and aims the truth where it hurts. She never states a falsehood."
+  },
+  {
+   "element": "antagonist.scale",
+   "refs": [
+    "tru:ice",
+    "loc:village"
+   ],
+   "note": "One island, shut in by ice for eleven weeks from the sixth night."
+  },
+  {
+   "element": "twist",
+   "refs": [
+    "sec:prior_right",
+    "npc:leat_keeper",
+    "tru:prior_holder"
+   ],
+   "note": "The leat keeper, everyone's nuisance and the fighter's tenant, holds a better right than either bank."
+  },
+  {
+   "element": "faction_conflict",
+   "refs": [
+    "fac:west",
+    "fac:east",
+    "tru:settlement"
+   ],
+   "note": "Discharged soldiers of both armies settled on opposite banks of one river."
+  },
+  {
+   "element": "macguffin",
+   "refs": [
+    "item:mask",
+    "tru:mask_works",
+    "sec:mask_plan"
+   ],
+   "note": "It takes one named thing from its wearer's memory at each use; the judges want it used on the complaint."
+  },
+  {
+   "element": "opening",
+   "refs": [
+    "loc:village",
+    "sec:stones_moved"
+   ],
+   "note": "The party wakes on the holm with seven stones moved forty paces and their camp on the wrong side."
+  },
+  {
+   "element": "constraint:enemy_has_family",
+   "refs": [
+    "npc:warden",
+    "npc:east_judge",
+    "loc:spring_head",
+    "loc:leat_path"
+   ],
+   "note": "The digging foreman's daughters, a watchman's mother, the dyer's sons, the sow's piglets and the centipedes' clutch all appear on screen."
+  },
+  {
+   "element": "constraint:no_memory_loss",
+   "refs": [
+    "tru:mask_works",
+    "item:mask"
+   ],
+   "note": "Every past wearer of the mask is dead. Everyone alive knows who they are and what they did; the loss is only a threat."
+  },
+  {
+   "element": "constraint:everyone_introduced_at_work",
+   "refs": [
+    "npc:leat_keeper",
+    "npc:measurer",
+    "npc:west_judge",
+    "npc:east_judge",
+    "npc:pilgrim_mother",
+    "npc:baker",
+    "npc:warden"
+   ],
+   "note": "Honours the hand's third constraint: every important character is first met doing an ordinary job, whether raking, measuring, milling, dyeing, washing, baking or digging."
+  },
+  {
+   "element": "spark:0",
+   "refs": [
+    "tru:confess_measure",
+    "item:bushels",
+    "sec:hidden_grain"
+   ],
+   "note": "Confess / measure: stores are confessed aloud with a hand on the bushel, and both banks mean to lie."
+  },
+  {
+   "element": "spark:1",
+   "refs": [
+    "tru:accusing_season",
+    "npc:leat_keeper"
+   ],
+   "note": "Accuse / season: complaints may be lodged only in the six days before the ice, and hers has been struck out eight times."
+  },
+  {
+   "element": "spark:2",
+   "refs": [
+    "npc:west_judge",
+    "npc:east_judge",
+    "loc:fulling_mill"
+   ],
+   "note": "Judge / rival: the two judges are old enemies who play draughts in secret, and both would accept the fighter as odd judge."
+  },
+  {
+   "element": "graph_shape",
+   "refs": [
+    "loc:village",
+    "loc:fulling_mill",
+    "loc:spring_head",
+    "loc:leat_path",
+    "loc:upper_mill"
+   ],
+   "note": "Two branches leave the village: dye house to spring head, and leat path to burnt mill. The hidden wheel culvert is the one back door joining the two deepest places."
+  },
+  {
+   "element": "party_hook:reputation_precedes",
+   "refs": [
+    "tru:bridge_story",
+    "sec:false_story",
+    "npc:wagon_cook"
+   ],
+   "note": "The false toll-bridge tale makes the fighter welcome on both banks and eligible to judge."
+  },
+  {
+   "element": "party_hook:inherited_plot",
+   "refs": [
+    "item:plot_deed",
+    "npc:leat_keeper",
+    "loc:village"
+   ],
+   "note": "The fighter inherits the holm plot from the cook, with the leat keeper as sitting tenant at a string of leeks a week."
+  }
+ ]
+}

@@ -33,8 +33,12 @@ public sealed class CampaignStore : IDisposable
     public const int SchemaVersion = 1;
     private readonly SqliteConnection _db;
 
+    /// <summary>The database file this store was opened on.</summary>
+    public string DatabasePath { get; }
+
     public CampaignStore(string path)
     {
+        DatabasePath = path;
         var dir = Path.GetDirectoryName(Path.GetFullPath(path));
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         _db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path }.ToString());
@@ -256,6 +260,32 @@ public sealed class CampaignStore : IDisposable
     }
 
     public TurnLogEntry? ReadLastTurn(string campaignId, string branchId) => ReadTurns(campaignId, branchId, 1).FirstOrDefault();
+
+    /// <summary>Deletes one checkpoint (an immutable copy; branches and events are untouched). False when it does not exist.</summary>
+    public bool DeleteCheckpoint(string campaignId, string checkpointId)
+    {
+        using var cmd = _db.CreateCommand();
+        cmd.CommandText = "DELETE FROM checkpoints WHERE campaign_id=$c AND checkpoint_id=$i";
+        cmd.Parameters.AddWithValue("$c", campaignId);
+        cmd.Parameters.AddWithValue("$i", checkpointId);
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
+    /// <summary>When and where each checkpoint of a campaign was taken (read from the stored state; for a save browser).</summary>
+    public IReadOnlyDictionary<string, (long WorldMinutes, string LocationName)> CheckpointPlaces(string campaignId)
+    {
+        var map = new Dictionary<string, (long, string)>();
+        using var cmd = _db.CreateCommand();
+        cmd.CommandText = """
+            SELECT checkpoint_id, json_extract(state_json,'$.world_minutes'),
+                   json_extract(state_json, '$.locations."' || json_extract(state_json,'$.current_location_id') || '".name')
+            FROM checkpoints WHERE campaign_id=$c
+            """;
+        cmd.Parameters.AddWithValue("$c", campaignId);
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) map[r.GetString(0)] = (r.IsDBNull(1) ? 0 : r.GetInt64(1), r.IsDBNull(2) ? "" : r.GetString(2));
+        return map;
+    }
 
     /// <summary>Deletes one campaign with all its branches, events and checkpoints. Other campaigns are untouched.</summary>
     public void DeleteCampaign(string campaignId)

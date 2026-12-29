@@ -415,7 +415,7 @@ public sealed class OracleTables
         var picks = new List<OraclePick>();
         for (int i = 0; i < count && pool.Count > 0; i++)
         {
-            var row = rng.PickWeighted(pool, r => r.Weight * history.WeightFactor(table, r.Id));
+            var row = rng.PickWeighted(pool, r => history.Excludes(table, r.Id) ? 0 : r.Weight * history.WeightFactor(table, r.Id));
             pool.Remove(row);
             picks.Add(new OraclePick(table, row.Id, row.Text));
         }

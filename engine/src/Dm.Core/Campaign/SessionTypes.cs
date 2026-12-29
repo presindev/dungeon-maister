@@ -85,6 +85,13 @@ public enum TurnUpdateKind
     Degraded,
     /// <summary>The turn could not be resolved; nothing was changed and the player's draft should be kept.</summary>
     Failed,
+    /// <summary>
+    /// The stakes of a check as the DM is writing them, before the plan is complete and validated: show the stakes
+    /// card early (<see cref="TurnUpdate.Check"/>, <see cref="TurnUpdate.Text"/>). It is a draft: the next
+    /// <see cref="StakesOffered"/> or <see cref="CheckRolling"/> replaces it, and <see cref="NarrationReset"/>,
+    /// <see cref="Failed"/> or a <see cref="Completed"/> without a roll withdraws it. Nothing is rolled on a draft.
+    /// </summary>
+    StakesDraft,
 }
 
 /// <summary>What the client needs to show a check: who, what, how hard, and the stakes.</summary>
@@ -180,6 +187,8 @@ public sealed class TurnResult
     public string Path { get; set; } = "";
     /// <summary>Milliseconds from submission to the roll (or to the stakes being offered); -1 when nothing was rolled.</summary>
     public long RollAtMs { get; set; } = -1;
+    /// <summary>Milliseconds from submission until the stakes of the check were first shown (as a draft or final); -1 when there was no check.</summary>
+    public long StakesShownMs { get; set; } = -1;
     /// <summary>One entry per model call of this turn, for diagnostics and tuning.</summary>
     public List<StageTiming> Stages { get; set; } = new();
     public bool HasPendingBeats { get; set; }

@@ -9,6 +9,10 @@ the party perceives it right now, who is here, the party, and the beat instructi
   scene card and "who is here" show as perceived; creatures marked NOT SEEN stay unmentioned.
 - End on something already in motion that invites a response — a person turning to look, an argument breaking off, a
   thing out of place. Never a question to the player, never a list of options.
+- **A place seen before is not described again.** If PREVIOUS SCENES or the recent exchanges already showed this
+  place, do not reuse their images (the same weather, smell, object or simile): tell what has changed since — the
+  light, who has come or gone, what was moved, what the clock's portent has done — in two or three sentences.
+- An opening that shows something unexplained names it in `loose_end`; otherwise `loose_end` is empty.
 - `speech`: at most one or two lines, only if someone would naturally speak first.
 - Mention at least one concrete thing the protagonist could act on (an object, an exit, a person's business).
 - If the director's note carries a random event or a portent, weave it in as something perceived.

@@ -253,11 +253,23 @@ public static class Sim
 
     private static async Task<string> PlayerLine(IChatModel model, Persona p, SceneView v, int turn, string? hint, List<string> recent)
     {
+        string heroName = v.Party.FirstOrDefault(m => m.IsPlayer)?.Sheet.Name ?? "the protagonist";
+        string line = await PlayerLineRaw(model, p, v, turn, hint, recent, heroName);
+        // The model CLI knows the account it runs under; the name of the machine's user never belongs in a transcript.
+        string host = Environment.UserName;
+        if (host.Length >= 3)
+            line = System.Text.RegularExpressions.Regex.Replace(line, @"(?<![\p{L}])" + System.Text.RegularExpressions.Regex.Escape(host) + @"(?![\p{L}])", heroName.Split(' ')[0], System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return line;
+    }
+
+    private static async Task<string> PlayerLineRaw(IChatModel model, Persona p, SceneView v, int turn, string? hint, List<string> recent, string heroName)
+    {
         var sys = new StringBuilder();
         sys.AppendLine("You are a person PLAYING a tabletop role-playing game run by a Dungeon Master. You type what your character says or does, in first person, one or two short sentences, the way players type: plain, no stage directions for others, no narration of results.");
         sys.AppendLine("You never decide what happens or what others answer; you only say what you attempt or say. Do not repeat a line you already typed. Do not explain yourself.");
         sys.AppendLine("Play like a real person: vary how your lines begin, do not address the same person by name every time, do not restate what you already agreed to. If someone asked you to do something and you agreed, DO it now. When a conversation stops giving you anything new, change the subject, talk to someone else, examine something, or go somewhere else. Mix short lines with longer ones.");
         sys.AppendLine($"Write in {(p.Language == "es" ? "Spanish" : "English")}.");
+        sys.AppendLine($"Your character is called {heroName}. If you give a name, it is that one; you have no other name, and nothing about the computer this runs on is part of the game.");
         sys.AppendLine($"\nHow you play: {p.Voice}\nWhat you want: {p.Goal}\nHabits:");
         foreach (string h in p.Habits) sys.AppendLine("- " + h);
         sys.AppendLine("\nTo leave for another place type exactly `/go <exit id>` with one of the exit ids listed. Anything else is free text.");
@@ -364,7 +376,12 @@ public static class Sim
         string corpus = " " + string.Join(" ", events.Where(e => e.Type is SessionEvents.Narration or SessionEvents.Speech or SessionEvents.PlayerText).Select(e => e.Text)) + " ";
         bool Ordinary(string phrase)
         {
-            if (phrase.Contains(' ')) return false;
+            // "Past Loreva", "Kicking Dradra": an ordinary word opening a sentence in front of a known name.
+            if (phrase.Contains(' '))
+            {
+                string[] words = phrase.Split(' ', 2);
+                return story.Register.Resolve(words[1]).Count > 0 && Ordinary(words[0]);
+            }
             if (Regex.IsMatch(corpus, $@"(?<![\p{{L}}]){Regex.Escape(phrase.ToLowerInvariant())}(?![\p{{L}}])")) return true;
             return !Regex.IsMatch(corpus, $@"[\p{{L}},;]\s+{Regex.Escape(phrase)}(?![\p{{L}}])");
         }
@@ -481,6 +498,66 @@ public static class Sim
         int narr = told.Count(e => e.Type == SessionEvents.Narration);
         rep.AddRange(openers.Where(kv => kv.Value >= Math.Max(4, narr / 8)).Select(kv => $"{kv.Value} of {narr} narrations open with “{kv.Key}…”"));
         Check("No repeated sentences or habitual openings", rep);
+
+        // 9. Style numbers (not findings): how stakes are worded, lead-ins that tell the player's words back, the set-up ledger.
+        var stakesTold = new List<string>();
+        var rollAt = new List<long>();
+        var stakesAt = new List<long>();
+        int leadIns = 0, echoes = 0;
+        string lastLeadIn = "";
+        foreach (var t in turns)
+        {
+            try
+            {
+                if (t.ResponseJson is { Length: > 2 } rj)
+                {
+                    using var doc = JsonDocument.Parse(rj);
+                    var r = doc.RootElement;
+                    if (r.ValueKind == JsonValueKind.Object)
+                    {
+                        if (r.TryGetProperty("check", out var ck) && ck.ValueKind == JsonValueKind.Object && Str(ck, "stakes") is { Length: > 0 } stx && Str(r, "resolution") == "check") stakesTold.Add(stx);
+                        if (t.Task == "leadin" && Str(r, "narration") is { Length: > 0 } li) lastLeadIn = li;
+                    }
+                }
+                if (t.ValidationJson is { Length: > 2 } vj)
+                {
+                    using var doc = JsonDocument.Parse(vj);
+                    var r = doc.RootElement;
+                    if (r.ValueKind == JsonValueKind.Object && r.TryGetProperty("roll_at_ms", out var ra) && ra.TryGetInt64(out long ram) && ram > 0 && t.Task == "dm_turn")
+                    {
+                        rollAt.Add(ram);
+                        stakesAt.Add(r.TryGetProperty("stakes_shown_ms", out var sa) && sa.TryGetInt64(out long sam) && sam > 0 ? sam : ram);
+                    }
+                }
+                if (t.Task == "leadin" && lastLeadIn.Length > 0 && t.ContextText is { } ctxText)
+                {
+                    int at = ctxText.LastIndexOf("=== PLAYER INPUT", StringComparison.Ordinal);
+                    if (at >= 0)
+                    {
+                        string said = ctxText[at..];
+                        int end = said.IndexOf("\n===", 5, StringComparison.Ordinal);
+                        if (end > 0) said = said[..end];
+                        var theirs = Dm.Core.Story.Text.TextNorm.ContentSet(said);
+                        var ours = Dm.Core.Story.Text.TextNorm.ContentSet(lastLeadIn);
+                        leadIns++;
+                        if (ours.Count > 0 && ours.Count(theirs.Contains) * 10 >= ours.Count * 6) echoes++;
+                    }
+                    lastLeadIn = "";
+                }
+            }
+            catch (JsonException) { }
+        }
+        long Median(List<long> v) => v.Count == 0 ? 0 : v.OrderBy(x => x).ElementAt(v.Count / 2);
+        int formula = stakesTold.Count(x => System.Text.RegularExpressions.Regex.IsMatch(x, @"^(Succeed|Success|Fail|Failure)\b|\bFail and\b|\bSucceed and\b"));
+        var stakeOpeners = stakesTold.GroupBy(x => string.Join(' ', x.Split(' ').Take(2)).ToLowerInvariant()).OrderByDescending(g => g.Count()).Take(3).Select(g => $"“{g.Key}…” ×{g.Count()}");
+        var loose = story.Trackers.Threads.Where(t => t.IsLooseEnd).ToList();
+        sb.AppendLine("\n### Style numbers\n");
+        sb.AppendLine($"- Checks with stakes: {stakesTold.Count}; worded with the Succeed/Fail formula: {formula}; commonest openings: {string.Join(", ", stakeOpeners)}");
+        if (rollAt.Count > 0)
+            sb.AppendLine($"- Time to the roll (or to the stakes pause): median {Median(rollAt) / 1000.0:0.0} s, max {rollAt.Max() / 1000.0:0.0} s, under 12 s: {rollAt.Count(x => x < 12000)} of {rollAt.Count}; stakes first shown: median {Median(stakesAt) / 1000.0:0.0} s");
+        sb.AppendLine($"- Lead-ins: {leadIns}; mostly the player's own words told back: {echoes}");
+        sb.AppendLine($"- Set-ups (loose ends) recorded: {loose.Count}; paid off or closed: {loose.Count(t => !t.IsOpen)}; still open: {string.Join("; ", loose.Where(t => t.IsOpen).Select(t => $"{t.Title} [{t.Id}]"))}");
+        sb.AppendLine($"- Story objects on record: {string.Join("; ", story.Register.OfKind(EntityKinds.Item).Select(e => $"{e.Name} → {story.Register.NameOf(story.Facts.LiveValue(e.Id, Predicates.HeldBy) ?? "?")}"))}");
 
         sb.AppendLine($"\n**{violations} deterministic finding(s).**\n");
         sb.AppendLine("## State at the end\n");

@@ -42,6 +42,34 @@
         { "at": 37, "hint": "Go back towards where you started (use /go with an exit id)." },
         { "at": 40, "hint": "Try to bring the whole matter to an end now: force the decision that settles it." }
       ] },
+    { "id": "rolls", "note": "Twelve attempts with an uncertain outcome, for timing the path to the dice (docs/research/dm-latency.md, section 8). Run on a fresh wow-001 campaign.",
+      "steps": [
+        { "at": 1, "line": "I put my shoulder to the nearest loaded sledge and try to shove it a yard along the ice." },
+        { "at": 2, "line": "I tell the census-taker, lying, that the river office has already counted this barge and he can skip it." },
+        { "at": 3, "line": "I climb the post of the frozen washing line to get a look over the barges." },
+        { "at": 4, "line": "I try to slip the letter into my boot without anyone noticing." },
+        { "at": 5, "line": "I grab the man stuck in the porthole under the arms and try to pull him free in one go." },
+        { "at": 6, "line": "I stare down the loudest drover and tell them to get off the ramp or answer to me." },
+        { "at": 7, "line": "I take a run and jump the gap from the towpath to the next barge's deck." },
+        { "at": 8, "line": "I try to calm the nearest ox enough to lift one of its feet and check it." },
+        { "at": 9, "line": "I creep up to the hatch of the bunk barge and listen for anyone talking about me." },
+        { "at": 10, "line": "I try to talk the barge mother into lending me her lamp for the night, on my word alone." },
+        { "at": 11, "line": "I walk out onto the canal ice, stamping, to find out whether it would bear a loaded sledge." },
+        { "at": 12, "line": "I try to pry up one of the ramp planks with my sword before anyone sees me do it." }
+      ] },
+    { "id": "finale", "note": "Run on a campaign already played (wow-001, at the moorings): a fight against someone stronger, seen through to its end, then days of rest until a clock fills and the adventure ends.",
+      "steps": [
+        { "at": 1, "line": "I draw my weapon and attack Dradra Gorruld. No more talk." },
+        { "at": 2, "line": "Yes. I mean it. I attack her." },
+        { "at": 3, "hint": "If the fight is still on, keep fighting. If it is over, say in one line what you do about how it ended." },
+        { "at": 6, "command": "/levelup" },
+        { "at": 7, "command": "/rest long" },
+        { "at": 8, "command": "/rest long" },
+        { "at": 9, "command": "/rest long" },
+        { "at": 10, "command": "/rest long" },
+        { "at": 11, "hint": "Push for an ending: make the choice that decides how this comes out." },
+        { "at": 12, "command": "/rest long" }
+      ] },
     { "id": "verify", "note": "Short check after fixes, run on a campaign already played: recall of a promise, a physical attempt, a confirmed attack and the fight, travel with someone in tow.",
       "steps": [
         { "at": 1, "line": "What did I promise to bring back, and to whom?" },

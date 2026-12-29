@@ -22,6 +22,11 @@ public sealed class ForgeRequest
     /// <summary>One line per party member the player already made ("Juno, halfling rogue, a debt-runner who left the guild").</summary>
     public List<string> PartyLines { get; set; } = new();
     public int MaxRepairs { get; set; } = 2;
+    /// <summary>
+    /// Repair a draft by pointer edits (<see cref="BiblePatch"/>) instead of asking for the whole bible again.
+    /// Off: every repair rewrites the complete bible.
+    /// </summary>
+    public bool PatchRepairs { get; set; } = true;
 }
 
 public sealed class ForgeResult
@@ -36,6 +41,11 @@ public sealed class ForgeResult
     public int Repairs { get; set; }
     public bool FromFallback { get; set; }
     public TimeSpan Elapsed { get; set; }
+    /// <summary>Time of the first draft, and of all repairs together.</summary>
+    public TimeSpan DraftTime { get; set; }
+    public TimeSpan RepairTime { get; set; }
+    /// <summary>Repairs made as pointer edits (the rest, if any, were rewrites).</summary>
+    public int PatchRepairs { get; set; }
     public List<string> Log { get; set; } = new();
 }
 
@@ -51,6 +61,11 @@ public sealed class ForgePacks
     public required string CharterText { get; init; }
     public required string ExampleBibleJson { get; init; }
     public string ExampleHandText { get; init; } = "";
+    /// <summary>
+    /// Show the example as a skeleton (<see cref="ForgeExample.Abstract"/>): structure and depth without a word of
+    /// its story, so nothing of it can be echoed. Off: the example bible is shown in full.
+    /// </summary>
+    public bool AbstractExample { get; init; } = true;
 }
 
 /// <summary>
@@ -101,9 +116,17 @@ public sealed class AdventureForge
         stable.AppendLine("# What the world builder can make").AppendLine(_packs.Catalog.DescribeForPrompt()).AppendLine();
         stable.AppendLine("# Stat blocks you may use (id: challenge rating)");
         stable.AppendLine(string.Join(", ", statBlocks.Select(kv => $"{kv.Key}: {kv.Value:0.###}"))).AppendLine();
-        stable.AppendLine("# Example (format and depth only; share nothing with it)");
-        if (_packs.ExampleHandText.Length > 0) stable.AppendLine("Example hand:").AppendLine(_packs.ExampleHandText);
-        stable.AppendLine("Example bible:").AppendLine(_packs.ExampleBibleJson);
+        if (_packs.AbstractExample)
+        {
+            stable.AppendLine("# Shape of a bible (structure, counts and depth only: every <…> stands for words of your own, and the ids are placeholders — invent your own ids, zones and flags)");
+            stable.AppendLine(ForgeExample.Abstract(_packs.ExampleBibleJson));
+        }
+        else
+        {
+            stable.AppendLine("# Example (format and depth only; share nothing with it)");
+            if (_packs.ExampleHandText.Length > 0) stable.AppendLine("Example hand:").AppendLine(_packs.ExampleHandText);
+            stable.AppendLine("Example bible:").AppendLine(_packs.ExampleBibleJson);
+        }
 
         var user = new StringBuilder();
         user.AppendLine("# The oracle hand for THIS adventure").AppendLine(hand.RenderForPrompt()).AppendLine();
@@ -126,26 +149,84 @@ public sealed class AdventureForge
 
         Say("The Dungeon Master is writing the adventure…");
         BibleReport? lastReport = null;
+        AdventureBible? lastDraft = null;
+        List<string> Check(AdventureBible draft)
+        {
+            lastDraft = draft;
+            lastReport = BibleValidator.Validate(draft, knownStat, knownKinds, options);
+            return lastReport.Errors.Select(p => $"[{p.Code}] {p.Path}: {p.Message}").ToList();
+        }
         var structured = await _model.CompleteStructuredAsync<AdventureBible>(modelRequest, draft =>
         {
-            lastReport = BibleValidator.Validate(draft, knownStat, knownKinds, options);
-            var errors = lastReport.Errors.Select(p => $"[{p.Code}] {p.Path}: {p.Message}").ToList();
+            var errors = Check(draft);
             Say(errors.Count == 0 ? "The draft holds together." : $"The draft has {errors.Count} problems; asking for repairs.");
             return errors;
-        }, request.MaxRepairs, ct).ConfigureAwait(false);
-
+        }, request.PatchRepairs ? 0 : request.MaxRepairs, ct).ConfigureAwait(false);
+        result.DraftTime = DateTime.UtcNow - started;
         result.Repairs = structured.Repairs;
         result.FromFallback = structured.History.Any(h => h.Response.FromFallback);
         result.Report = lastReport;
-        if (!structured.Ok || structured.Value is null)
+        var bible = structured.Ok ? structured.Value : null;
+        string? error = structured.Error;
+
+        // Repairs as edits: the engine keeps the draft; the model sends only what changes.
+        if (bible is null && request.PatchRepairs && lastDraft is not null && structured.History.Count > 0 && structured.History[^1].Response.Ok)
         {
-            result.Error = structured.Error ?? "The model did not produce a valid adventure.";
+            var problems = structured.History[^1].Problems.ToList();
+            var node = System.Text.Json.JsonSerializer.SerializeToNode(lastDraft, Json.Options)!;
+            for (int round = 1; round <= request.MaxRepairs && bible is null; round++)
+            {
+                var patchRequest = modelRequest with
+                {
+                    Role = "bible_repair",
+                    User = user + "\n---\nYou wrote the draft below and the game engine found problems in it.\n# Your draft\n" + node.ToJsonString() +
+                           "\n\n# Problems\n" + string.Join("\n", problems.Take(40).Select(p => "- " + p)) +
+                           "\n\nDo not write the bible again. Return `edits`: the smallest set of JSON Pointer edits to the draft that fixes every problem " +
+                           "(replace, add or remove; array positions count from 0; `/list/-` appends). Edits are applied in order, so an index refers to the draft as earlier edits left it. " +
+                           "Keep everything that is not part of a problem exactly as it is, and keep using every element of the hand.",
+                    JsonSchema = BiblePatch.Schema, MaxOutputTokens = 6000, Timeout = TimeSpan.FromMinutes(6),
+                };
+                var response = await _model.CompleteAsync(patchRequest, ct).ConfigureAwait(false);
+                result.Repairs++;
+                result.PatchRepairs++;
+                result.FromFallback |= response.FromFallback;
+                if (!response.Ok) { error = $"{response.ErrorKind}: {response.Error}"; break; }
+                problems = new List<string>();
+                try
+                {
+                    System.Text.Json.JsonElement root;
+                    if (response.Structured is { } st) root = st;
+                    else if (!JsonExtractor.TryExtractObject(response.Text, out root)) throw new System.Text.Json.JsonException("no JSON object in the answer");
+                    var answer = System.Text.Json.JsonSerializer.Deserialize<BiblePatchAnswer>(root.GetRawText(), Json.Options) ?? new BiblePatchAnswer();
+                    if (answer.Edits.Count == 0) problems.Add("No edits were returned.");
+                    problems.AddRange(BiblePatch.Apply(node, answer.Edits));
+                    var patched = System.Text.Json.JsonSerializer.Deserialize<AdventureBible>(node.ToJsonString(), Json.Options)
+                                  ?? throw new System.Text.Json.JsonException("the patched draft is empty");
+                    problems.AddRange(Check(patched));
+                    result.Report = lastReport;
+                    Say(problems.Count == 0 ? $"Repaired with {answer.Edits.Count} edits." : $"After {answer.Edits.Count} edits {problems.Count} problems remain.");
+                    if (problems.Count == 0) bible = patched;
+                }
+                catch (System.Text.Json.JsonException e)
+                {
+                    problems.Add("The edits left the draft unreadable: " + e.Message);
+                    // Start again from the last draft that could be read.
+                    node = System.Text.Json.JsonSerializer.SerializeToNode(lastDraft, Json.Options)!;
+                }
+                error = string.Join("; ", problems);
+            }
+        }
+        result.RepairTime = DateTime.UtcNow - started - result.DraftTime;
+
+        if (bible is null)
+        {
+            result.Error = error ?? "The model did not produce a valid adventure.";
             result.Elapsed = DateTime.UtcNow - started;
             return result;
         }
 
         Say("Naming the people and places.");
-        var naming = BibleNaming.Apply(structured.Value, new NameGenerator(_packs.Names), Rng.FromSeed(request.CampaignSeed, "names"), result.Names);
+        var naming = BibleNaming.Apply(bible, new NameGenerator(_packs.Names), Rng.FromSeed(request.CampaignSeed, "names"), result.Names);
         if (naming.UnresolvedTokens.Count > 0)
             Say("Unresolved name tokens: " + string.Join(", ", naming.UnresolvedTokens.Distinct()));
         options.Stage = BibleStage.Named;

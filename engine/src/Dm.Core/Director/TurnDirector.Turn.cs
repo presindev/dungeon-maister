@@ -50,6 +50,7 @@ public sealed partial class TurnDirector
         public int Repairs;
         public string Path = "";
         public long RollAtMs = -1;
+        public long StakesShownMs = -1;
         public List<StageTiming> Stages = new();
         public List<string> OutcomeProblems = new();
     }
@@ -197,7 +198,7 @@ public sealed partial class TurnDirector
         result.Revision = State.Revision;
         result.LatencyMs = trace.Clock.ElapsedMilliseconds;
         result.FirstTextMs = trace.FirstTextMs;
-        result.Path = trace.Path; result.RollAtMs = trace.RollAtMs; result.Stages = trace.Stages.ToList();
+        result.Path = trace.Path; result.RollAtMs = trace.RollAtMs; result.StakesShownMs = trace.StakesShownMs; result.Stages = trace.Stages.ToList();
         result.HasPendingBeats = _g.HasPendingBeats;
         result.View = _g.BuildView();
         emit(new TurnUpdate { Kind = TurnUpdateKind.Failed, Text = result.Error, Result = result });
@@ -211,11 +212,13 @@ public sealed partial class TurnDirector
         result.Revision = State.Revision;
         result.LatencyMs = trace.Clock.ElapsedMilliseconds;
         result.FirstTextMs = trace.FirstTextMs;
-        result.Path = trace.Path; result.RollAtMs = trace.RollAtMs; result.Stages = trace.Stages.ToList();
+        result.Path = trace.Path; result.RollAtMs = trace.RollAtMs; result.StakesShownMs = trace.StakesShownMs; result.Stages = trace.Stages.ToList();
         result.HasPendingBeats = _g.HasPendingBeats;
         result.View = _g.BuildView();
         emit(new TurnUpdate { Kind = TurnUpdateKind.Completed, Result = result });
     }
+
+    private static string Clip(string text, int max) => text.Length <= max ? text.Trim() : text[..max].Trim() + "…";
 
     private void WithdrawPending(string? playerText)
     {
@@ -272,6 +275,7 @@ public sealed partial class TurnDirector
         var minted = new Dictionary<string, MintedName>();
         var acc = new System.Text.StringBuilder();
         int shown = 0;
+        bool draftShown = false;
         ModelResponse? final = null;
         long started = trace.Clock.ElapsedMilliseconds, stageFirst = -1;
         string stageName = packet.Task is "dm_turn" or "combat_turn" ? "ruling" : packet.Task;
@@ -301,6 +305,13 @@ public sealed partial class TurnDirector
                     }
                 }
             }
+            if (!draftShown && schema is not null && chunk.TextDelta is { Length: > 0 } && _g.Options.EarlyStakes && StakesDraft(acc.ToString()) is { } draft)
+            {
+                draftShown = true;
+                if (trace.StakesShownMs < 0) trace.StakesShownMs = trace.Clock.ElapsedMilliseconds;
+                trace.Streamed = true;
+                emit(new TurnUpdate { Kind = TurnUpdateKind.StakesDraft, Check = draft, Text = draft.Stakes });
+            }
             if (chunk.Final is { } f) final = f;
         }
         AddStage(trace, stageName, final, started, stageFirst);
@@ -328,6 +339,7 @@ public sealed partial class TurnDirector
                 lock (_stateLock)
                 {
                     PlanValidator.Normalise(plan);
+                    LedgerToProposals(plan);
                     if (leadIn is { Length: > 0 }) plan.LeadIn = leadIn;
                     PlanValidator.MintAndSubstitute(_g, plan, minted);
                     var ordinary = OrdinaryWords(new[] { packet.User },
@@ -397,6 +409,7 @@ public sealed partial class TurnDirector
             if (plan.DmNotes.Length > 0) State.DmNotes = plan.DmNotes;
             State.TurnCount++;
             trace.RollAtMs = trace.Clock.ElapsedMilliseconds;
+            if (trace.StakesShownMs < 0) trace.StakesShownMs = trace.RollAtMs;
             Commit(result, sha, emit, trace, packet, plan, "awaiting_stakes");
             StartPregeneration(result.RequestId, plan, playerText ?? "");
             return;
@@ -490,6 +503,7 @@ public sealed partial class TurnDirector
             result.Roll = rollInfo;
             result.Outcome = band;
             if (trace.RollAtMs < 0) trace.RollAtMs = trace.Clock.ElapsedMilliseconds;
+            if (trace.StakesShownMs < 0) trace.StakesShownMs = trace.RollAtMs;
             emit(new TurnUpdate { Kind = TurnUpdateKind.RollResult, Roll = rollInfo, Check = info });
             State.AddJournal("roll", actor.Id, actor.Name, $"{info.Label}: {roll.Total} — {(roll.Success ? (_g.Lang == "es" ? "éxito" : "success") : (_g.Lang == "es" ? "fallo" : "failure"))}");
             _g.Drama.Observe(Story, DramaSignal.Of(roll.Success ? SignalKind.CheckSucceeded : SignalKind.CheckFailed));
@@ -498,7 +512,7 @@ public sealed partial class TurnDirector
                 Id = State.Rulings.Count + 1, WorldMinutes = State.WorldMinutes, SceneId = Story.Scene.SceneId, ActorId = actor.Id,
                 Intent = plan.Interpretation.Summary, Approach = plan.Interpretation.Acts.FirstOrDefault(a => a.Kind == "attempt")?.Approach ?? "",
                 Resolution = "check", Ability = check.Ability, Skill = check.Skill.Length > 0 ? check.Skill : null, Dc = check.Dc, Advantage = check.Advantage, Basis = check.Basis,
-                Outcome = band, Total = roll.Total, TargetIds = plan.Interpretation.Acts.SelectMany(a => a.TargetIds).Distinct().ToList(), RuleIds = check.RuleIds.ToList(),
+                Outcome = band, Consequence = Clip(branch.Consequence.Length > 0 ? branch.Consequence : branch.Narration, 260), Total = roll.Total, TargetIds = plan.Interpretation.Acts.SelectMany(a => a.TargetIds).Distinct().ToList(), RuleIds = check.RuleIds.ToList(),
             });
         }
         else if (plan.Resolution is "auto_success" or "impossible" && plan.Interpretation.Acts.Any(a => a.Kind == "attempt"))
@@ -640,7 +654,7 @@ public sealed partial class TurnDirector
         result.Rejections = trace.Rejections.Distinct().ToList();
         result.LatencyMs = trace.Clock.ElapsedMilliseconds;
         result.FirstTextMs = trace.FirstTextMs;
-        result.Path = trace.Path; result.RollAtMs = trace.RollAtMs; result.Stages = trace.Stages.ToList();
+        result.Path = trace.Path; result.RollAtMs = trace.RollAtMs; result.StakesShownMs = trace.StakesShownMs; result.Stages = trace.Stages.ToList();
         string? requestId = result.RequestId.Length > 0 ? result.RequestId : null;
         _g.Commit(events, requestId, requestId is null ? null : sha ?? "", requestId is null ? null : Json.Serialize(result));
         _g.AfterCommit();
@@ -679,6 +693,34 @@ public sealed partial class TurnDirector
             }
     }
 
+    private static readonly System.Text.RegularExpressions.Regex DraftStakes = new("\"stakes\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// The stakes of a check read from a plan that is still streaming: once actor, ability, difficulty and the whole
+    /// stakes sentence have arrived (the lazy schema puts them first), the player can read them while the
+    /// consequences are being written. Null until then, or when anything about it looks unfit to show.
+    /// </summary>
+    private CheckInfo? StakesDraft(string partial)
+    {
+        int at = partial.IndexOf("\"check\"", StringComparison.Ordinal);
+        if (at < 0) return null;
+        string tail = partial[at..];
+        var m = DraftStakes.Match(tail);
+        if (!m.Success) return null;
+        string stakes;
+        try { stakes = System.Text.Json.JsonSerializer.Deserialize<string>("\"" + m.Groups[1].Value + "\"") ?? ""; }
+        catch (System.Text.Json.JsonException) { return null; }
+        string head = tail[..m.Index];
+        string? Field(string name) => System.Text.RegularExpressions.Regex.Match(head, "\"" + name + "\"\\s*:\\s*\"([^\"]*)\"") is { Success: true } f ? f.Groups[1].Value : null;
+        var dcm = System.Text.RegularExpressions.Regex.Match(head, "\"dc\"\\s*:\\s*(\\d+)");
+        string? actor = Field("actor_id"), ability = Field("ability");
+        if (stakes.Trim().Length < 12 || stakes.Contains('{') || actor is null || ability is null || !dcm.Success) return null;
+        if (!_g.IsPartyMember(actor) || Array.IndexOf(PlanVocabulary.Abilities, ability) < 0) return null;
+        int dc = int.Parse(dcm.Groups[1].Value);
+        if (dc is < 5 or > 30) return null;
+        return CheckInfoFor(new CheckPlan { ActorId = actor, Ability = ability, Skill = Field("skill") ?? "", Dc = dc, Advantage = Field("advantage") ?? "none", Stakes = stakes.Trim(), Risk = Field("risk") ?? "low" });
+    }
+
     private void LogTurn(TurnPacket packet, TurnTrace trace, TurnPlan? plan, string outcome)
     {
         if (!_g.Options.LogTurns) return;
@@ -686,7 +728,7 @@ public sealed partial class TurnDirector
         {
             var validation = new
             {
-                outcome, repairs = trace.Repairs, path = trace.Path, roll_at_ms = trace.RollAtMs, stages = trace.Stages.ToList(), outcome_problems = trace.OutcomeProblems, degraded = trace.Degraded, latency_ms = trace.Clock.ElapsedMilliseconds, first_text_ms = trace.FirstTextMs,
+                outcome, repairs = trace.Repairs, path = trace.Path, roll_at_ms = trace.RollAtMs, stakes_shown_ms = trace.StakesShownMs, stages = trace.Stages.ToList(), outcome_problems = trace.OutcomeProblems, degraded = trace.Degraded, latency_ms = trace.Clock.ElapsedMilliseconds, first_text_ms = trace.FirstTextMs,
                 rejections = trace.Rejections.Distinct().ToList(),
                 usage = new { input = trace.Usage.InputTokens, output = trace.Usage.OutputTokens, cache_read = trace.Usage.CacheReadTokens, cache_write = trace.Usage.CacheCreationTokens },
                 attempts = trace.Attempts.Select(a => new { ms = a.Ms, model = a.Model, problems = a.Problems }).ToList(),

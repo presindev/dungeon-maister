@@ -79,6 +79,8 @@ public sealed class EffectScope
 {
     /// <summary>Placeholders (<c>new:x</c>) declared by spawn_creature effects or introduce_entity proposals in the same plan path.</summary>
     public HashSet<string> NewIds { get; } = new();
+    /// <summary>The stat block each spawn_creature placeholder of the plan will be built from (for the encounter budget).</summary>
+    public Dictionary<string, string> NewStatBlocks { get; } = new();
     /// <summary>The effects sit in a branch of a rolled check (bolder swings are allowed there).</summary>
     public bool InBranch { get; set; }
     /// <summary>The acting party member, used as the default source.</summary>
@@ -304,6 +306,7 @@ public static class EffectOps
                     }
                     foreach (var id in e.SurprisedIds)
                         if (!IsNew(id) && !e.HostileIds.Contains(id) && !g.IsPartyMember(id)) P("EFFECT_FIELD_INVALID", $"surprised id '{id}' must be a party member or one of hostile_ids.");
+                    if (EncounterBudgetProblem(g, e.HostileIds, effects, scope) is { } over) P("ENCOUNTER_OVER_BUDGET", over);
                     if (!string.IsNullOrEmpty(e.Tactics) && Array.IndexOf(TacticModes, e.Tactics) < 0 && !e.Tactics!.StartsWith("protect:", StringComparison.Ordinal))
                         P("EFFECT_FIELD_INVALID", $"tactics must be one of: {string.Join(", ", TacticModes)}, protect:<id>.");
                     break;
@@ -395,7 +398,11 @@ public static class EffectOps
         if (take && string.IsNullOrEmpty(e.FromId)) { P("EFFECT_FIELD_MISSING", "take_item needs from_id (who loses the item)."); return; }
         if (!take && string.IsNullOrEmpty(e.ToId)) { P("EFFECT_FIELD_MISSING", "give_item needs to_id (who receives the item)."); return; }
 
-        Creature? to = string.IsNullOrEmpty(e.ToId) ? null : present(e.ToId, "to_id", false);
+        // A story object may be left lying in the scene: the place is then its holder on record.
+        bool toPlace = e.ToId is { Length: > 0 } && (e.ToId == state.CurrentLocationId || e.ToId == "scene");
+        Creature? to = string.IsNullOrEmpty(e.ToId) || toPlace ? null : present(e.ToId, "to_id", false);
+        if (toPlace && !string.IsNullOrEmpty(e.ItemId) && !Ids.Is(e.ItemId, Ids.Item))
+        { P("HOLDER_UNKNOWN", "Only a story object (an item: id, or a new item_name) can be left in the scene; rulepack gear goes to a creature or is taken with take_item."); return; }
         string? fromId = string.IsNullOrEmpty(e.FromId) ? null : e.FromId;
         Creature? from = null;
         MapObject? fromObject = null;
@@ -414,10 +421,19 @@ public static class EffectOps
             if (take) { P("EFFECT_FIELD_MISSING", "take_item needs item_id."); return; }
             if (string.IsNullOrWhiteSpace(e.ItemName) || string.IsNullOrWhiteSpace(e.OneLine))
             { P("EFFECT_FIELD_MISSING", "give_item needs item_id, or item_name and one_line for a new story item."); return; }
-            if (Story.Text.ProperNouns.Find("x " + e.ItemName).Count > 0 && state.Story.Register.Resolve(e.ItemName!).Count == 0)
+            // "Loreva's lamp" is a plain name: the proper noun in it is someone the story already knows.
+            if (Story.Text.ProperNouns.Find("x " + e.ItemName).Any(c => !CanonValidator.NameResolves(c, state.Story.Register, Array.Empty<string>())) && state.Story.Register.Resolve(e.ItemName!).Count == 0)
                 P("NAME_NOT_MINTED", $"item_name '{e.ItemName}' reads as an invented proper noun. Use a plain descriptive name in lower case ('a brass wrist-tag').");
             if (state.Story.Register.Resolve(e.ItemName!).Any(id => Ids.Is(id, Ids.Item)))
                 P("ITEM_DUPLICATE", $"'{e.ItemName}' already exists as {state.Story.Register.Resolve(e.ItemName!)[0]}; use its item_id.");
+            else if (CarriedGearNamed(g, e.ItemName!) is { } gear)
+                P("ITEM_DUPLICATE", $"'{e.ItemName}' is not a new story object: it is the {gear.Item} that {gear.Holder.Name} [{gear.Holder.Id}] carries. Move it with item_id '{gear.ItemId}' and from_id '{gear.Holder.Id}'.");
+            else if (SameStoryItem(state.Story, e.ItemName!) is { } twin)
+            {
+                string holder = state.Story.Facts.LiveValue(twin.Id, Predicates.HeldBy) ?? "";
+                P("ITEM_DUPLICATE", $"'{e.ItemName}' reads as the story object already on record: {twin.Name} [{twin.Id}], held by {(holder.Length > 0 ? $"{state.Story.Register.NameOf(holder)} [{holder}]" : "nobody on record")}. " +
+                    "A thing on record cannot be found a second time: move it with its item_id from its holder, or give the new thing a name that tells it apart.");
+            }
             return;
         }
 
@@ -448,6 +464,50 @@ public static class EffectOps
         else if (item.CostGp * qty > FreeItemCostGp)
             P("ITEM_NO_SOURCE", $"{item.Name} is worth {item.CostGp} gp: say who or what it comes from with from_id (a creature that carries it or a container that holds it). Only mundane items up to {FreeItemCostGp} gp may simply be found.");
         _ = to;
+    }
+
+    /// <summary>Party members who can take part in a fight now (alive and conscious).</summary>
+    public static int FightingCharacters(GameSession g) =>
+        Math.Max(1, g.State.PartyIds.Count(id => g.State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.Hp > 0));
+
+    /// <summary>
+    /// The policy's encounter budget (SRD 5.2.1 p.202) applied to a fight the DM wants to start: the XP of the
+    /// hostile creatures against the party's budget, and the cap on being outnumbered for a small low-level party.
+    /// A fight the player starts is not exempt: the DM chooses who turns hostile, and may let others hold back.
+    /// Returns the problem text, or null when the fight fits (or the pack has no budget).
+    /// </summary>
+    public static string? EncounterBudgetProblem(GameSession g, IReadOnlyList<string> hostileIds, IReadOnlyList<DmEffect> effects, EffectScope scope)
+    {
+        int characters = FightingCharacters(g);
+        if (g.Packs.Policy.Encounters.BudgetFor(g.Packs.Rules.Tables.EncounterXpBudgets, g.PartyLevel, characters) is not { } budget) return null;
+        var rules = g.Packs.Rules;
+        int xp = 0, count = 0;
+        var parts = new List<string>();
+        foreach (var id in hostileIds.Distinct())
+        {
+            int worth;
+            string label;
+            if (g.State.Creatures.TryGetValue(id, out var c))
+            {
+                if (c.Dead || g.IsPartyMember(c.Id)) continue;
+                worth = c.XpValue; label = c.Name;
+            }
+            else
+            {
+                string? block = effects.FirstOrDefault(x => x.Type == "spawn_creature" && x.NewId == id)?.StatBlock ?? scope.NewStatBlocks.GetValueOrDefault(id);
+                if (block is null || !rules.Monsters.TryGetValue(block, out var m)) continue;
+                worth = m.Xp; label = block;
+            }
+            xp += worth; count++;
+            parts.Add($"{label} {worth}");
+        }
+        string who = characters == 1 ? $"one level {g.PartyLevel} character" : $"{characters} level {g.PartyLevel} characters";
+        if (xp > budget.Xp)
+            return $"these hostiles are worth {xp} XP ({string.Join(", ", parts)}); the most this table starts against {who} is {budget.Xp} XP ({budget.Difficulty} difficulty, SRD encounter budget). "
+                 + "Bring fewer or weaker foes, let some hold back, watch or flee, or make the danger something to avoid, bargain with or come back to with help.";
+        if (budget.MaxHostiles > 0 && count > budget.MaxHostiles)
+            return $"{count} hostiles against {who} is more than two to one; at most {budget.MaxHostiles} may fight at once at this level. The others can hold back, arrive later or run.";
+        return null;
     }
 
     public static IReadOnlyList<string> AllowedStatBlocks(GameSession g)
@@ -697,13 +757,46 @@ public static class EffectOps
         if (g.Ctx.Encounter is { Over: false }) CombatEngine.CheckEnd(g.Ctx);
     }
 
+    /// <summary>
+    /// Rulepack gear carried by someone in this place whose name the new "story object" uses ("Brannoc's greatsword"
+    /// while a greatsword is in someone's hands here): the same thing recorded twice under two kinds of id.
+    /// </summary>
+    internal static (Creature Holder, string ItemId, string Item)? CarriedGearNamed(GameSession g, string name)
+    {
+        string folded = " " + Story.Text.TextNorm.Fold(name) + " ";
+        foreach (var c in g.State.Creatures.Values.Where(c => !c.Dead && (g.IsPartyMember(c.Id) || c.LocationId == g.State.CurrentLocationId)))
+            foreach (var stack in c.Inventory)
+                if (g.Packs.Rules.Items.TryGetValue(stack.ItemId, out var item) && item.Name.Length >= 4 && folded.Contains(" " + Story.Text.TextNorm.Fold(item.Name) + " ", StringComparison.Ordinal))
+                    return (c, stack.ItemId, item.Name);
+        return null;
+    }
+
+    /// <summary>
+    /// A story item already on record whose name shares every distinctive word of the shorter name with
+    /// <paramref name="name"/> ("the hay-sale slip" / "a creased hay sale slip"): the same thing found twice.
+    /// </summary>
+    internal static Entity? SameStoryItem(StoryState story, string name)
+    {
+        var words = Story.Context.ContextAssembler.RecallStems(name);
+        if (words.Count == 0) return null;
+        foreach (var e in story.Register.OfKind(EntityKinds.Item))
+        {
+            var theirs = Story.Context.ContextAssembler.RecallStems(e.Name);
+            if (theirs.Count == 0) continue;
+            int shared = words.Count(theirs.Contains);
+            if (shared == Math.Min(words.Count, theirs.Count) && shared >= (Math.Min(words.Count, theirs.Count) == 1 && Math.Max(words.Count, theirs.Count) > 2 ? 2 : 1)) return e;
+        }
+        return null;
+    }
+
     private static void ApplyItemMove(GameSession g, DmEffect e, Func<string?, string> real)
     {
         var state = g.State;
         var story = state.Story;
         int qty = Math.Max(1, e.Qty ?? 1);
         string fromId = string.IsNullOrEmpty(e.FromId) ? "" : real(e.FromId);
-        string toId = string.IsNullOrEmpty(e.ToId) ? "" : real(e.ToId);
+        string toId = string.IsNullOrEmpty(e.ToId) ? "" : e.ToId == "scene" ? state.CurrentLocationId : real(e.ToId);
+        if (fromId == "scene") fromId = state.CurrentLocationId;
         state.Creatures.TryGetValue(fromId, out var from);
         state.Creatures.TryGetValue(toId, out var to);
         string ev = g.NewEventId();
@@ -742,7 +835,7 @@ public static class EffectOps
             to?.AddItem(itemId, qty);
             name = g.ItemName(itemId);
         }
-        string text = to is not null ? $"{to.Name} receives {name}." : $"{from?.Name ?? "Someone"} loses {name}.";
+        string text = to is not null ? $"{to.Name} receives {name}." : toId == state.CurrentLocationId && from is null ? $"{name} lies here." : $"{from?.Name ?? "Someone"} loses {name}.";
         g.Emit(new GameEvent(SessionEvents.ItemTransferred, text, from?.Id, to?.Id)
             .With("item_id", itemId).With("name", name).With("qty", qty).With("from", fromId.Length > 0 ? fromId : null).With("to", toId.Length > 0 ? toId : null));
     }

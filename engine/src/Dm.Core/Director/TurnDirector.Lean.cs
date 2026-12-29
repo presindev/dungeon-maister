@@ -40,6 +40,8 @@ public sealed partial class TurnDirector
         public string Narration = "";
         public List<SpokenLine> Speech = new();
         public string Notes = "";
+        public string LooseEnd = "";
+        public List<string> Settled = new();
         public bool Streamed;
         public string Raw = "";
         public List<string> Problems = new();
@@ -149,6 +151,9 @@ public sealed partial class TurnDirector
             answer.Notes = root.TryGetProperty("dm_notes", out var dn) && dn.ValueKind == JsonValueKind.String ? (dn.GetString() ?? "").Trim() : "";
             if (root.TryGetProperty("speech", out var sp) && sp.ValueKind == JsonValueKind.Array)
                 answer.Speech = sp.Deserialize<List<SpokenLine>>(Json.Options) ?? new();
+            answer.LooseEnd = root.TryGetProperty("loose_end", out var le) && le.ValueKind == JsonValueKind.String ? (le.GetString() ?? "").Trim() : "";
+            if (root.TryGetProperty("settled", out var se) && se.ValueKind == JsonValueKind.Array)
+                answer.Settled = se.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString() ?? "").ToList();
         }
         catch (JsonException) { answer.Codes.Add("JSON_INVALID"); return answer; }
         if (stage == "leadin") answer.Route = "ruling";
@@ -212,6 +217,9 @@ public sealed partial class TurnDirector
                 Kind = answer.Speech.Count > 0 ? "say" : "ask_dm", ActorId = State.PlayerId,
                 TargetIds = answer.Speech.Select(l => l.SpeakerId).Distinct().ToList(),
             });
+            talk.LooseEnd = answer.LooseEnd;
+            talk.Settled = answer.Settled;
+            lock (_stateLock) LedgerToProposals(talk);
             PlanValidator.Normalise(talk);
             trace.Attempts.Add(new Attempt { Raw = answer.Raw, Ms = trace.Clock.ElapsedMilliseconds, Model = answer.Model });
             return (leanPacket, talk);
@@ -227,6 +235,31 @@ public sealed partial class TurnDirector
         return (packet, ruled);
     }
 
+    /// <summary>
+    /// The DM's own bookkeeping of set-ups: a loose end it just opened and those its telling settled become ordinary
+    /// thread proposals. Anything that does not fit the ledger is left out; a turn is never repaired over bookkeeping.
+    /// Call under the state lock.
+    /// </summary>
+    internal void LedgerToProposals(TurnPlan plan)
+    {
+        var open = Story.Trackers.OpenLooseEnds();
+        int closing = 0;
+        foreach (string id in plan.Settled.Distinct())
+            if (open.Any(t => t.Id == id) && !plan.Proposals.Any(p => p.Kind == ProposalKinds.CloseThread && p.ThreadId == id))
+            {
+                plan.Proposals.Add(new Proposal { Kind = ProposalKinds.CloseThread, ThreadId = id, Resolved = true, Reason = "Paid off or laid to rest in the telling." });
+                closing++;
+            }
+        plan.Settled.Clear();
+        string title = plan.LooseEnd.Trim().TrimEnd('.');
+        plan.LooseEnd = "";
+        if (title.Length is < 4 or > 140 || open.Count - closing >= ThreadTypes.MaxOpenLooseEnds) return;
+        // The same thing named again is not a new debt.
+        if (Story.Trackers.Threads.Any(t => t.IsOpen && (Dm.Core.Story.Text.TextNorm.Fold(t.Title) == Dm.Core.Story.Text.TextNorm.Fold(title) || Trackers.SameMatter(t.Title, title)))) return;
+        if (plan.Proposals.Any(p => p.Kind == ProposalKinds.OpenThread)) return;
+        plan.Proposals.Add(new Proposal { Kind = ProposalKinds.OpenThread, Title = title, ThreadType = ThreadTypes.LooseEnd });
+    }
+
     /// <summary>Intents that are questions or recollection rather than something attempted: the lean call answers those.</summary>
     private static readonly HashSet<string> AskingIntents = new() { "recall_lore", "ask_rule", "perceive", "read_person" };
 
@@ -237,7 +270,11 @@ public sealed partial class TurnDirector
     /// <summary>Verbs of laying hands on the world: plainly an attempt even when no rule card matches.</summary>
     private static readonly System.Text.RegularExpressions.Regex PhysicalVerbs = new(
         @"(?<![\p{L}])(grab|seiz|shov|push|pull|drag|haul|shak|kick|punch|hit |strik|throw|hurl|break|smash|forc|pry |pries|prise|lift|wrestl|tackl|pin |snatch|yank|tie |bind|attack|stab|slash|swing|draw my|" +
-        @"agarr|empuj|arrastr|sacud|golpe|pate|romp|fuerz|forz|levant|lanzo|lanzar|atar |ato |atac|desenvain|tiro de|apuñal)",
+        @"agarr|empuj|arrastr|sacud|golpe|pate|romp|fuerz|forz|levant|lanzo|lanzar|atar |ato |atac|desenvain|tiro de|apuñal|" +
+        // Trying, and working on someone: said in the first person these are attempts too.
+        @"try to|tries to|attempt|lying|lie to|bluff|convinc|persuad|talk \w+ into|talk the \w+ ?\w* into|threaten|stare down|stares down|stare \w+ ?\w* ?\w* down|intimidat|haggl|bargain|trick |deceiv|distract|sneak|creep|" +
+        @"climb|jump|leap|vault|swim|pick the lock|stamping|" +
+        @"intento |intentar|trato de|miento|mintiendo|convenc|persuad|amenaz|regate|engañ|me escabull|a hurtadillas|trepo|trepar|salto|saltar)",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     public static bool LooksLikeAttempt(string text)

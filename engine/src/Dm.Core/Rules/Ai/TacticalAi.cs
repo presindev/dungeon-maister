@@ -24,7 +24,10 @@ public static class TacticalAi
         {
             if (enc.Pending is { } pend)
             {
-                // Reaction prompts raised during this turn: an AI answers for whoever must decide.
+                // Reaction prompts raised during this turn: an AI answers for AI deciders. A prompt addressed to a
+                // player-controlled creature (asked only when automatic reactions are off) is the player's to answer:
+                // the turn pauses here and resumes after the answer.
+                if (ctx.Find(pend.DeciderId) is { PlayerControlled: true }) break;
                 var rr = CombatEngine.Execute(ctx, new CombatCommand { Type = CommandType.Reaction, ActorId = pend.DeciderId, Option = pend.Options.FirstOrDefault() });
                 events.AddRange(rr.Events);
                 if (!rr.Ok) break;

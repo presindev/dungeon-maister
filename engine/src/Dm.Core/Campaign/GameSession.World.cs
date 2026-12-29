@@ -542,6 +542,30 @@ public sealed partial class GameSession
             var (sceneId, from, to, text) = t.Result;
             if (string.IsNullOrWhiteSpace(text) || Story.Summaries.ForScene(sceneId) is not null) continue;
             Story.Summaries.Put(Dm.Core.Story.Context.SummaryLevel.Scene, from, to, text.Trim(), sceneId);
+            if (Director.SummaryOpenPoints.TryRemove(sceneId, out var open)) RecordOpenPoints(open);
+        }
+    }
+
+    /// <summary>
+    /// The safety net of the set-up ledger: what a scene's summary names as left hanging and nothing tracks yet (no
+    /// open thread or promise speaks of it) becomes a loose end, at most two a scene and never past the cap.
+    /// </summary>
+    public void RecordOpenPoints(IEnumerable<string> points)
+    {
+        if (!Options.LedgerFromSummaries) return;
+        int added = 0;
+        foreach (string raw in points)
+        {
+            if (added >= 2 || Story.Trackers.OpenLooseEnds().Count >= ThreadTypes.MaxOpenLooseEnds) break;
+            string title = raw.Trim().TrimEnd('.');
+            if (title.Length is < 6 or > 160) continue;
+            if (Story.Trackers.Threads.Any(t => t.IsOpen && Trackers.SameMatter(t.Title + " " + t.Stakes, title)) || Story.Trackers.Promises.Any(p => p.Status == PromiseStatus.Open && Trackers.SameMatter(p.Terms, title))) continue;
+            string ev = NewEventIdSafe();
+            var t = Story.Trackers.OpenThread(title, ThreadTypes.LooseEnd, ev, Story.Scene.Number, State.WorldMinutes);
+            t.OpenedTurn = t.LastTouchedTurn = Story.Drama.Turn;
+            t.KnownToParty = false;
+            Story.Register.Add(new Entity { Id = t.Id, Kind = EntityKinds.Thread, Name = t.Title, OneLine = "", IntroducedEvent = ev });
+            added++;
         }
     }
 

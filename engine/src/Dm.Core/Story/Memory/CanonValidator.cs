@@ -287,7 +287,7 @@ public static class CanonValidator
                 case ProposalKinds.OpenThread:
                     if (string.IsNullOrWhiteSpace(p.Title)) Reject("THREAD_INCOMPLETE", i, "open_thread needs a title.", "Title it as the party would put it.");
                     else if (s.Trackers.Threads.Any(t => t.IsOpen && TextNorm.Fold(t.Title) == TextNorm.Fold(p.Title))) Reject("THREAD_DUPLICATE", i, $"A thread titled '{p.Title}' is already open.", "Advance the existing thread instead.");
-                    if (p.ThreadType is not (null or "quest" or "thread" or "threat" or "mystery" or "debt")) Reject("THREAD_TYPE", i, $"Thread type '{p.ThreadType}' is not valid.", "Use quest, thread, threat, mystery or debt.");
+                    if (p.ThreadType is not null && Array.IndexOf(ThreadTypes.All, p.ThreadType) < 0) Reject("THREAD_TYPE", i, $"Thread type '{p.ThreadType}' is not valid.", "Use quest, thread, threat, mystery, debt or loose_end.");
                     foreach (var l in p.Linked ?? new List<string>()) Cite(l, i, "Linked entity");
                     break;
                 case ProposalKinds.AdvanceThread or ProposalKinds.CloseThread:

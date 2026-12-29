@@ -83,6 +83,8 @@ public sealed class RulingRecord
     public string Basis { get; set; } = "";
     /// <summary>"success", "failure", "great_success", "bad_failure", "withdrawn" or "".</summary>
     public string Outcome { get; set; } = "";
+    /// <summary>What the outcome meant in the fiction: the binding consequence (or the telling) of the branch the dice chose.</summary>
+    public string Consequence { get; set; } = "";
     public int Total { get; set; }
     public List<string> TargetIds { get; set; } = new();
     public List<string> RuleIds { get; set; } = new();

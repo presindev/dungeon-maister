@@ -211,7 +211,7 @@ public partial class ActorLab
             "cultist", "zombie", "ghoul", "shadow", "animated_armor", "goblin", "kobold", "hobgoblin", "bugbear", "orc", "ogre", "skeleton",
             "skeleton_mage", "wolf", "dire_wolf", "brown_bear", "owlbear", "giant_rat", "giant_spider", "giant_snake",
             "boar", "crocodile", "giant_centipede", "bat", "skeleton_minion", "skeleton_archer", "gnoll", "fighter+dwarf",
-            "dog", "rat", "snake", "giant_wolf_spider" };
+            "dog", "rat", "snake", "giant_wolf_spider", "giant_wasp" };
         var frames = new List<Image>();
         for (int i = 0; i < kinds.Length; i++)
         {

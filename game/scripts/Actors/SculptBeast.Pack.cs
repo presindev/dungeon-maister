@@ -235,4 +235,102 @@ public partial class SculptBeast
             s.Orb(V(sd * 0.058f, 0.392f, 0.282f), 0.0085f, "head", eye, hunter ? 0.08f : 0.8f);
         }
     }
+
+    readonly List<(int Bone, int Side, float Lag)> _wings = new();
+
+    /// <summary>Hangs in the air (the rig lifts it); feet down to y = 0, wings beating, sting under the tail.</summary>
+    void Wasp(Sculpt s)
+    {
+        Color yellow = new("c8921c"), black = new(0.055f, 0.045f, 0.04f), amber = new("8a4a12");
+        Height = 0.62f; Length = 1.0f; _swing = 0.12f;
+        Bone("root", "", Vector3.Zero);
+        _chest = Bone("body", "root", V(0, 0.4f, 0.08f));
+        _head = Bone("head", "body", V(0, 0.42f, 0.24f));
+        _jaw = Bone("jaw", "head", V(0, 0.37f, 0.33f));
+        _wags.Add(new Wag(Bone("abd0", "body", V(0, 0.42f, -0.08f)), 0.05f, 0f));
+        Bone("abd1", "abd0", V(0, 0.34f, -0.34f));
+        s.Cell = 0.0085f; s.Blend = 0.016f; s.ShagAmp = 0.003f; s.ShagFreq = 80f;
+        s.Ball(V(0, 0.42f, 0.08f), V(0.105f, 0.11f, 0.14f), "body", black, 0.03f);
+        s.Ball(V(0, 0.5f, 0.05f), V(0.05f, 0.03f, 0.05f), "body", yellow, 0.006f);
+        foreach (int sd in Sides) s.Ball(V(sd * 0.075f, 0.46f, 0.15f), V(0.032f, 0.036f, 0.04f), "body", yellow, 0.006f);
+        s.Limb(V(0, 0.42f, -0.04f), V(0, 0.42f, -0.12f), 0.026f, 0.03f, "body", black, 0.01f, "abd0");
+        s.Mesh(); s.ShagAmp = 0.0008f;
+        for (int i = 0; i < 7; i++)
+        {
+            float t = i / 6f, r = 0.118f * Mathf.Sin(Mathf.Lerp(0.62f, 2.86f, t));
+            s.Ball(V(0, 0.42f - t * t * 0.2f, -0.16f - t * 0.36f), V(r, r * 0.95f, 0.05f), i < 3 ? "abd0" : "abd1", i % 2 == 0 ? black : yellow, 0.007f);
+        }
+        s.Mesh();
+        s.Ball(V(0, 0.42f, 0.27f), V(0.082f, 0.088f, 0.06f), "head", yellow, 0.02f);
+        s.Ball(V(0, 0.48f, 0.275f), V(0.045f, 0.03f, 0.035f), "head", black, 0.008f);
+        s.Limb(V(0, 0.38f, 0.3f), V(0, 0.35f, 0.33f), 0.04f, 0.028f, "head", yellow, 0.01f);
+        for (int i = 0; i < 3; i++)
+        {
+            foreach (int sd in Sides)
+            {
+                string id = $"leg{i}{(sd < 0 ? "r" : "l")}";
+                Vector3 hip = V(sd * 0.06f, 0.34f, 0.16f - i * 0.08f), knee = V(sd * 0.2f, 0.33f, 0.2f - i * 0.15f), foot = V(sd * 0.19f, 0.03f, 0.13f - i * 0.2f);
+                LegBones(id, "body", hip, knee, i * 1.4f + (sd < 0 ? 0 : 0.6f), sd, true);
+                s.Limb(hip, knee, 0.017f, 0.014f, id + "_u", black, 0.006f);
+                s.Limb(knee, foot, 0.013f, 0.005f, id + "_l", amber, 0.006f);
+            }
+        }
+        s.Mesh(); s.ShagAmp = 0;
+        s.Horn(V(0, 0.225f, -0.53f), V(0, 0.18f, -0.57f), V(0, 0.115f, -0.565f), 0.013f, 0.0008f, "abd1", black, 5, 6);
+        foreach (int sd in Sides)
+        {
+            s.Orb(V(sd * 0.064f, 0.435f, 0.285f), V(0.03f, 0.052f, 0.036f), "head", new Color("3a1408"), 0.06f);
+            s.Horn(V(sd * 0.028f, 0.35f, 0.335f), V(sd * 0.036f, 0.315f, 0.36f), V(sd * 0.008f, 0.292f, 0.362f), 0.012f, 0.002f, "jaw", amber, 4, 5);
+            s.Tube(new[] { V(sd * 0.022f, 0.485f, 0.305f), V(sd * 0.06f, 0.56f, 0.36f), V(sd * 0.095f, 0.53f, 0.46f) }, new[] { 0.0075f, 0.0065f, 0.004f }, "head", black, 5);
+            foreach (bool fore in new[] { true, false })
+            {
+                float len = fore ? 0.56f : 0.38f;
+                string n = $"wing{(fore ? "f" : "b")}{(sd < 0 ? "r" : "l")}";
+                _wings.Add((Bone(n, "body", V(sd * 0.05f, 0.505f, fore ? 0.08f : 0.02f)), sd, fore ? 0f : 0.5f));
+                var at = new BoneAttachment3D { BoneName = n };
+                Skeleton.AddChild(at);
+                at.AddChild(new MeshInstance3D { Mesh = WaspWing(len), MaterialOverride = WingFilm(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Rotation = V(0, sd > 0 ? (fore ? 0.35f : 0.75f) : Mathf.Pi - (fore ? 0.35f : 0.75f), 0) });
+            }
+        }
+    }
+
+    /// <summary>A long rounded blade in the XZ plane, root at the origin, tip along +X; the vertex alpha draws the veins.</summary>
+    static ArrayMesh WaspWing(float len)
+    {
+        const int Along = 18, Across = 6;
+        var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles);
+        for (int i = 0; i <= Along; i++)
+            for (int j = 0; j <= Across; j++)
+            {
+                float t = i / (float)Along, u = j / (float)Across - 0.5f;
+                float half = len * (0.03f + 0.15f * Mathf.Sin(Mathf.Pow(t, 0.75f) * Mathf.Pi * 0.93f));
+                bool vein = j is 0 or Across || i == Along || (j == 2 && t < 0.8f) || (j == 4 && t < 0.6f);
+                st.SetColor(new Color(vein ? 0.3f : 0.95f, vein ? 0.17f : 0.86f, vein ? 0.06f : 0.62f, vein ? 0.7f : 0.14f));
+                st.SetNormal(Vector3.Up);
+                st.AddVertex(new Vector3(t * len, Mathf.Sin(t * 3f) * 0.012f, u * 2f * half));
+            }
+        for (int i = 0; i < Along; i++)
+            for (int j = 0; j < Across; j++)
+            {
+                int a = i * (Across + 1) + j, b = a + Across + 1;
+                foreach (int k in new[] { a, b, a + 1, a + 1, b, b + 1 }) st.AddIndex(k);
+            }
+        return st.Commit();
+    }
+
+    static StandardMaterial3D? _wingFilm;
+    static StandardMaterial3D WingFilm() => _wingFilm ??= new StandardMaterial3D
+    {
+        VertexColorUseAsAlbedo = true, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+        Roughness = 0.55f, MetallicSpecular = 0.2f,   // glossier film sparkles edge-on and the bloom blows it up
+    };
+
+    void BeatWings()
+    {
+        foreach (var (bone, side, lag) in _wings)
+        {
+            float beat = Mathf.Sin(_t * 46f - lag) * 0.62f + 0.2f;
+            Rot(bone, 0, side * _limp * 0.9f, side * Mathf.Lerp(beat, -0.12f, _limp));
+        }
+    }
 }

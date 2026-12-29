@@ -167,7 +167,7 @@ public partial class PortraitStudio : Node
                         if (hb < 0 || beast.Skeleton.GetBoneGlobalRest(b).Origin.Z > beast.Skeleton.GetBoneGlobalRest(hb).Origin.Z) hb = b;
                 float s = beast.Skeleton.GlobalTransform.Basis.Scale.X;
                 focus = beast.Skeleton.GlobalTransform * (hb >= 0 ? beast.Skeleton.GetBoneGlobalPose(hb).Origin : new Vector3(0, beast.Height * 0.5f / s, 0));
-                frame = Mathf.Max(cr.Height * 0.85f, cr.Length * 0.36f) * (cr.Def.Shape is "wolf" or "dire_wolf" or "dog" ? 0.84f : cr.Def.Shape is "snake" or "giant_snake" ? 0.66f : 1f);
+                frame = Mathf.Max(cr.Height * 0.85f, cr.Length * 0.36f) * (cr.Def.Shape is "wolf" or "dire_wolf" or "dog" ? 0.84f : cr.Def.Shape is "snake" or "giant_snake" ? 0.66f : cr.Def.Shape == "wasp" ? 0.42f : 1f);
             }
             else if (cr.Def.Path == "") { focus = new Vector3(0, cr.Def.Hover, 0); frame = cr.Def.Count > 1 ? 2.2f : cr.Def.Size * 1.3f; }
         }

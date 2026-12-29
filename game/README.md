@@ -36,8 +36,7 @@ Portraits: `await PortraitStudio.Get(anyNode).RenderKind(kind, seed, 256, Portra
 | Humanoid foes | `bandit`, `cultist`, `zombie`, `ghoul`, `shadow`, `animated_armor` | same rig; zombie/ghoul use the zombie clips, shadow uses the ghost shader, animated armour is an all-metal recolour with a closed helm |
 | Goblinoids and giants | `goblin`, `kobold`, `hobgoblin`, `bugbear`, `gnoll`, `orc`, `ogre`, `ogre_zombie` | the human body with skin recolour and bone-scale proportions, plus sculpted heads, bulk and fur (`MonsterParts.cs`, `Sculpt.cs`) |
 | Skeletons | `skeleton`, `skeleton_minion`, `skeleton_archer`, `skeleton_mage` | `BoneBody.cs`: a human skeleton sculpted bone by bone on the shared humanoid rig (add-on `bones`), so it uses the same clips, weapons, helmets and clothes as people. The KayKit characters are no longer used |
-| Pack and vermin | `wolf`, `dire_wolf`, `dog`, `rat`, `giant_rat`, `swarm_of_rats`, `snake`, `giant_snake`, `giant_spider`, `giant_wolf_spider` | sculpted and moved in code (`SculptBeast.Pack.cs`); snakes lay their head down to die instead of tipping over |
-| Insects | `giant_wasp` | Quaternius legacy model with its clips; missing clips are filled procedurally |
+| Pack and vermin | `wolf`, `dire_wolf`, `dog`, `rat`, `giant_rat`, `swarm_of_rats`, `snake`, `giant_snake`, `giant_spider`, `giant_wolf_spider`, `giant_wasp` | sculpted and moved in code (`SculptBeast.Pack.cs`); snakes lay their head down to die instead of tipping over |
 | Sculpted beasts | `brown_bear`, `black_bear`, `owlbear`, `boar`, `giant_boar`, `crocodile`, `giant_centipede` | `SculptBeast.cs`: sculpted on a skeleton made in code; the stride follows the distance really travelled, so feet do not slide. No clips |
 | Swarms | `swarm_of_rats` | nine small rats, each with its own clip |
 | Bats | `bat`, `swarm_of_bats` | fully procedural `BatFlock` |

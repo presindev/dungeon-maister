@@ -59,8 +59,6 @@ public sealed class CreatureRig
 /// <summary>Builds animals and monsters from the CC0 legacy Quaternius animals, plus sculpted beasts and procedural bats.</summary>
 public static class CreatureFactory
 {
-    const string An = "res://assets/kits/characters/quaternius_legacy/animals/";
-
     public static readonly Dictionary<string, CreatureDef> Defs = new CreatureDef[]
     {
         new() { Kind = "wolf", Shape = "wolf", Size = 0.86f, WalkSpeed = 1.3f, RunSpeed = 5.5f, Attacks = Array.Empty<string>() },
@@ -80,7 +78,7 @@ public static class CreatureFactory
         new() { Kind = "giant_spider", Shape = "spider", Size = 1.35f, WalkSpeed = 2.2f, RunSpeed = 4.4f, Attacks = Array.Empty<string>() },
         new() { Kind = "snake", Shape = "snake", Size = 0.6f, WalkSpeed = 1.0f, RunSpeed = 2.4f, Attacks = Array.Empty<string>() },
         new() { Kind = "giant_snake", Shape = "giant_snake", Size = 1.45f, WalkSpeed = 1.6f, RunSpeed = 3.2f, Attacks = Array.Empty<string>() },
-        new() { Kind = "giant_wasp", Path = An + "Wasp.glb", Size = 1.1f, ClipPrefix = "WaspArmature|Wasp_", Idle = "Flying", Walk = "Flying", Hover = 1.1f, WalkSpeed = 3f, RunSpeed = 6f, Fuzz = 0f },
+        new() { Kind = "giant_wasp", Shape = "wasp", Size = 1.0f, Hover = 0.95f, WalkSpeed = 3f, RunSpeed = 6f, Attacks = Array.Empty<string>() },
         new() { Kind = "bat", Hover = 1.5f, Count = 1, Size = 1.1f, WalkSpeed = 4f, RunSpeed = 7f, Attacks = Array.Empty<string>(), StandInNote = "procedural body and flapping membrane wings" },
         new() { Kind = "swarm_of_bats", Hover = 1.3f, Count = 16, Size = 0.38f, WalkSpeed = 4f, RunSpeed = 7f, Attacks = Array.Empty<string>(), StandInNote = "procedural flock" },
     }.ToDictionary(d => d.Kind);
@@ -99,7 +97,8 @@ public static class CreatureFactory
         {
             rig.Beast = SculptBeast.Create(def.Shape, def.Size);
             body.AddChild(rig.Beast);
-            rig.Height = rig.Beast.Height; rig.Length = rig.Beast.Length;
+            rig.Beast.Position = new Vector3(0, def.Hover, 0);
+            rig.Height = rig.Beast.Height + def.Hover; rig.Length = rig.Beast.Length;
             CharMaterials.ForEachMesh(root, mi => mi.ExtraCullMargin = 1.5f);
             return rig;
         }
@@ -351,6 +350,13 @@ public partial class CreatureAnimator : Node, IActorAnimator
         }
         if (_rig.Beast is { Coils: true }) return;   // lays its head down where it lies
         var t = NewProc();
+        if (_rig.Beast is { } flyer && _rig.Def.Hover > 0f)
+        {
+            // out of the air first, then over on its side
+            t.TweenProperty(flyer, "position:y", down ? 0.25f : _rig.Def.Hover, 0.5f).SetTrans(down ? Tween.TransitionType.Bounce : Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
+            t.Parallel().TweenProperty(flyer, "rotation:z", down ? 1.9f : 0f, 0.4f);
+            return;
+        }
         float lift = _rig.Height * 0.25f;
         t.SetParallel();
         t.TweenProperty(_rig.Body, "rotation:z", down ? Mathf.Pi * 0.5f : 0f, 0.45f).SetTrans(Tween.TransitionType.Back).SetEase(down ? Tween.EaseType.In : Tween.EaseType.Out);

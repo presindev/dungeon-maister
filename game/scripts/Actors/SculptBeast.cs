@@ -38,7 +38,7 @@ public partial class SculptBeast : Node3D
         b.AddChild(b.Skeleton);
         b.Scale = Vector3.One * size;
         var s = new Sculpt();
-        bool fur = shape is not ("crocodile" or "giant_centipede" or "snake" or "giant_snake");
+        bool fur = shape is not ("crocodile" or "giant_centipede" or "snake" or "giant_snake" or "wasp");
         switch (shape)
         {
             case "brown_bear": case "black_bear": case "owlbear": b.Bear(s, shape); break;
@@ -46,6 +46,7 @@ public partial class SculptBeast : Node3D
             case "rat": b.Rat(s); break;
             case "snake": case "giant_snake": b.Snake(s, shape); break;
             case "spider": case "wolf_spider": b.Spider(s, shape); break;
+            case "wasp": b.Wasp(s); break;
             case "boar": b.Boar(s); break;
             case "crocodile": b.Crocodile(s); break;
             default: b.Centipede(s); break;
@@ -380,6 +381,7 @@ public partial class SculptBeast : Node3D
         Rot(_neck, breath + 0.05f * Mathf.Sin(_phase * 2f) * _amp - wind * 0.25f + snap * 0.15f + _limp * (_coils ? 0.05f : 0.25f), look * 0.5f, 0);
         if (_coils) Rot(_fore, _limp * 1.32f - wind * 0.35f + snap * 0.75f, 0, 0);   // draws the raised part back, then throws it forward
         Rot(_head, -wind * 0.2f + snap * 0.2f + _limp * 0.1f, look * 0.6f, 0);
+        BeatWings();
         Rot(_jaw, (Mathf.Max(wind, snap) * 0.55f) + _limp * 0.25f + Mathf.Max(0f, breath) * 1.5f, 0, 0);
     }
 }

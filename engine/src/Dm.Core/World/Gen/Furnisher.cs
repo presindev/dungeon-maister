@@ -904,10 +904,7 @@ internal static class Furnisher
         amb.Weather = spec.Weather;
         amb.Mood = spec.Mood;
         amb.SoundBed = ctx.Kind.SoundBed;
-        if (ctx.Outdoors)
-            amb.BaseLight = spec.TimeOfDay switch { "night" => "dark", "dawn" or "dusk" => "dim", _ => ctx.Kind.BaseLight == "dim" && spec.Weather is "fog" or "storm" or "overcast" ? "dim" : "bright" };
-        else
-            amb.BaseLight = ctx.Kind.BaseLight == "bright" && spec.TimeOfDay == "night" ? "dim" : ctx.Kind.BaseLight;
+        amb.BaseLight = Daylight.BaseLight(ctx.Outdoors, ctx.Kind.BaseLight, spec.TimeOfDay, spec.Weather);
         double fog = ctx.Kind.Fog;
         if (spec.Weather == "fog") fog += 0.4;
         if (ctx.HasFeature("fog_bank")) fog += 0.2;

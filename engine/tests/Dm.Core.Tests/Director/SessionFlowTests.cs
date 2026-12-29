@@ -291,6 +291,33 @@ public class SessionFlowTests
     }
 
     [Fact]
+    public async Task The_clock_lights_every_place_and_a_road_keeps_its_length()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        Assert.Equal(Dm.Core.World.Daylight.TimeOfDay(s.State.WorldMinutes), s.State.Map.Ambience.TimeOfDay);
+        string away = s.State.CurrentLocationId;
+        s.State.Map.Exits.Single(e => e.Id == "exit_hamlet").TravelMinutes = 40;   // an earlier journey took this long
+        Assert.True(s.UseExit("exit_hamlet").Ok);
+        long there = s.State.WorldMinutes;
+        Assert.Equal(CampaignFactory.StartWorldMinutes + 40, there);
+        Assert.True(s.UseExit(s.State.Map.Exits.First(e => e.ToLocationId == away).Id).Ok);
+        Assert.Equal(there + 40, s.State.WorldMinutes);
+        var o = s.Wait(19 * 60 - (int)s.State.WorldMinutes);
+        Assert.True(o.Ok, o.Error);
+        Assert.Equal("dusk", s.View().Ambience.TimeOfDay);
+        o = s.Wait(4 * 60);
+        Assert.True(o.Ok, o.Error);
+        Assert.Equal("night", s.View().Ambience.TimeOfDay);
+        if (s.State.Map.Ambience.Outdoors) Assert.Equal("dark", s.State.Map.Ambience.BaseLight);
+    }
+
+    [Theory]
+    [InlineData("dawn"), InlineData("day"), InlineData("dusk"), InlineData("night")]
+    public void An_adventure_opens_at_the_hour_its_first_place_asks_for(string time) =>
+        Assert.Equal(time, Dm.Core.World.Daylight.TimeOfDay(Dm.Core.World.Daylight.OpeningMinute(time)));
+
+    [Fact]
     public async Task Travel_generates_each_map_once_and_keeps_it()
     {
         using var h = await StartAsync();

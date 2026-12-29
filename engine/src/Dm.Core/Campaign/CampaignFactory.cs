@@ -1,3 +1,4 @@
+using Dm.Core.World;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Dm.Core.Common;
@@ -150,7 +151,7 @@ public static class CampaignFactory
                 RulepackId = packs.Rules.Id, PolicyId = packs.Policy.Id, CreatedUtc = (options ?? new SessionOptions()).UtcNow(),
                 Title = bible.Opening.OpeningThread.Length > 0 ? bible.Opening.OpeningThread : bible.Premise.CentralQuestion,
             },
-            Rng = rng, WorldMinutes = StartWorldMinutes, PlayerId = hero.Id,
+            Rng = rng, WorldMinutes = Daylight.OpeningMinute((bible.Location(bible.StartLocationId) ?? bible.Locations.FirstOrDefault())?.Spec.TimeOfDay), PlayerId = hero.Id,
         };
         state.Creatures[hero.Id] = hero;
         state.PartyIds.Add(hero.Id);

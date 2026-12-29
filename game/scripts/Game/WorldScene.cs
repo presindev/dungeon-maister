@@ -44,6 +44,7 @@ public partial class WorldScene : Node3D
     LocationMap? _clientMap;
     MapGrid? _grid;
     string _levelLocation = "";
+    string _levelTime = "";
     readonly HashSet<string> _builtObjects = new();
     readonly Dictionary<string, string> _objectState = new();
     readonly Dictionary<string, HashSet<string>> _actorConditions = new();
@@ -161,7 +162,7 @@ public partial class WorldScene : Node3D
         _fog.Setup(Level, View.Explored);
         _fog.SnapNow();
         Grid.Setup(Level);
-        _levelLocation = map.Id;
+        _levelLocation = map.Id; _levelTime = map.Ambience.TimeOfDay;
         _lastLeaderCell = new GridPos(-999, -999);
         if (!map.Ambience.Outdoors && map.Ambience.BaseLight != "bright")
         {
@@ -315,11 +316,18 @@ public partial class WorldScene : Node3D
     public async Task ApplyView(SceneView v, bool snap = false)
     {
         bool travelled = v.LocationId != _levelLocation && _levelLocation != "";
+        bool relit = !travelled && _levelLocation != "" && v.Ambience.TimeOfDay != _levelTime && v.Combat is null;
         bool newObjects = !travelled && v.Objects.Any(o => !_builtObjects.Contains(o.Id));
         View = v;
         if (travelled)
         {
             await App.FadeTo(1f, 0.35f);
+            RebuildLevel();
+        }
+        else if (relit)
+        {
+            // Evening fell (or the sun came up) while they stayed: lit windows, sky and lamps change together, under a fade.
+            await App.FadeTo(1f, 0.5f);
             RebuildLevel();
         }
         else if (newObjects && Level != null)
@@ -343,8 +351,15 @@ public partial class WorldScene : Node3D
             if (mine != null) { mine.State.Clear(); foreach (var (k, val) in o.State) mine.State[k] = val; _grid = MapGrid.Build(_clientMap!); }
         }
         UpdateFog(v);
-        SyncActors(v, snap || travelled);
+        SyncActors(v, snap || travelled || relit);
         RefreshHud();
+        if (relit)
+        {
+            SnapCamera();
+            for (int i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            await App.FadeTo(0f, 0.8f);
+            Hud.Caption.ShowCaption(v.LocationName, Adapters.When(v.WorldMinutes));
+        }
         if (travelled)
         {
             SnapCamera();

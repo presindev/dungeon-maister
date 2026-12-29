@@ -133,6 +133,8 @@ public sealed class MapExit
     public string? ToExitId { get; set; }
     public bool Locked { get; set; }
     public bool Hidden { get; set; }
+    /// <summary>How long this way takes, settled by the first journey along it; 0 = nobody has gone yet.</summary>
+    public int TravelMinutes { get; set; }
 }
 
 public sealed class SpawnPoint

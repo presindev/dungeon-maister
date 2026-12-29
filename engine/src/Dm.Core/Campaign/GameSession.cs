@@ -213,6 +213,7 @@ public sealed partial class GameSession : IDisposable
     internal List<GameEvent> FinishCommand(string? requestId = null, string? inputSha = null, string? resultJson = null)
     {
         ProcessEngineEvents();
+        SyncDaylight();
         var events = TakeEvents();
         Commit(events, requestId, inputSha, resultJson);
         return events;

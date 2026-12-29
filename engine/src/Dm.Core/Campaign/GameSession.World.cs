@@ -327,7 +327,16 @@ public sealed partial class GameSession
         RebuildContext();
         string? arrivalExit = null;
         if (viaExitId is not null && from.Length > 0 && State.Locations.TryGetValue(from, out var fromMap))
-            arrivalExit = fromMap.Exits.FirstOrDefault(e => e.Id == viaExitId)?.ToExitId;
+        {
+            // A road is as long coming back as it was going out: the first journey settles it.
+            var way = fromMap.Exits.FirstOrDefault(e => e.Id == viaExitId);
+            var back = map.Exits.FirstOrDefault(e => e.Id == way?.ToExitId) ?? map.Exits.FirstOrDefault(e => e.ToLocationId == from);
+            if (way?.TravelMinutes is > 0) minutes = way.TravelMinutes;
+            else if (back?.TravelMinutes is > 0) minutes = back.TravelMinutes;
+            if (way is not null) way.TravelMinutes = minutes;
+            if (back is not null) back.TravelMinutes = minutes;
+            arrivalExit = way?.ToExitId;
+        }
         PlaceParty(map, from.Length > 0 ? from : null, arrivalExit);
         if (firstScene) StepIntoOpening(map);
         int dayBefore = WorldTime.Day(Ctx.WorldMinutes);
@@ -337,6 +346,7 @@ public sealed partial class GameSession
             Drama.Observe(story, DramaSignal.Of(SignalKind.TimePassed, minutes: minutes));
         }
         State.WorldMinutes = Ctx.WorldMinutes;
+        SyncDaylight();   // after the journey: they arrive in the light of the hour
         State.NoticedHostiles.Clear();
         State.MetThisScene.Clear();
         State.ConversationWith = null;
@@ -391,6 +401,18 @@ public sealed partial class GameSession
                     .With("faction_id", r.FactionId).With("outcome", r.Outcome).With("clock_id", r.ClockId).With("delta", r.Delta).With("day", day));
             CheckDeadlines();
         }
+    }
+
+    /// <summary>The place the party stands in takes the light of the hour, whatever time its author had in mind.</summary>
+    internal void SyncDaylight()
+    {
+        if (State.CurrentLocationId.Length == 0 || !State.Locations.TryGetValue(State.CurrentLocationId, out var map)) return;
+        string time = Daylight.TimeOfDay(Ctx.WorldMinutes);
+        if (map.Ambience.TimeOfDay == time) return;
+        map.Ambience.TimeOfDay = time;
+        if (Packs.Catalog.FindLocationKind(map.Kind) is { } kind)
+            map.Ambience.BaseLight = Daylight.BaseLight(map.Ambience.Outdoors, kind.BaseLight, time, map.Ambience.Weather);
+        TouchVisibility();
     }
 
     /// <summary>Advances the clock inside a scene (a search, a long talk), expiring effects and crossing day boundaries.</summary>

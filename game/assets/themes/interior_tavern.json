@@ -14,11 +14,11 @@
  "family": "built",
  "surfaces": {
   "WoodPlanks": {
-   "a": "planks",
-   "scale": 3.2,
-   "macro": 0.2,
-   "rough": 1.7,
-   "tint": "#a09a8e"
+   "a": "planks_old",
+   "scale": 3.0,
+   "macro": 0.3,
+   "rough": 1.6,
+   "tint": "#94908a"
   },
   "Carpet": {
    "a": "fabric",
@@ -92,11 +92,11 @@
    "glow_tint": "#ff4a10"
   },
   "default": {
-   "a": "planks",
-   "scale": 3.2,
-   "macro": 0.2,
-   "rough": 1.7,
-   "tint": "#a09a8e"
+   "a": "planks_old",
+   "scale": 3.0,
+   "macro": 0.3,
+   "rough": 1.6,
+   "tint": "#94908a"
   },
   "Stone": {
    "a": "setts",
@@ -134,12 +134,12 @@
   "deep": "#0c3038"
  },
  "env": {
-  "ambient": "#74788a",
-  "ambient_energy": 0.52,
+  "ambient": "#7a84a0",
+  "ambient_energy": 0.62,
   "fog_color": "#b09a80",
   "fog_density": 0.55,
   "void": "#030202",
-  "prop_tint": "#c0c6d0"
+  "prop_tint": "#a4b0c4"
  },
  "objects": {
   "door": {

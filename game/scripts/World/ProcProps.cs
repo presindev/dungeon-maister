@@ -860,14 +860,37 @@ public static partial class ProcProps
             f.Sphere(V(0, 0.05f, -1.0f), V(0.17f, 0.1f, 0.2f), 5, 8);
             return;
         }
-        string[] cols = { "cloth_red", "cloth_blue", "cloth_green", "cloth_purple" };
-        int ci = (int)(b.R(1) * 3.99f);
-        b.M(cols[ci]).Box(V(0, 0.012f, 0), V(w, 0.024f, d));
-        b.M("tint:fabric:#c8a860").Box(V(0, 0.016f, 0), V(w - 0.3f, 0.024f, d - 0.3f));
-        b.M(cols[ci]).Box(V(0, 0.02f, 0), V(w - 0.46f, 0.024f, d - 0.46f));
-        var g = b.M("tint:fabric:#c8a860");
-        g.Push(V(0, 0.024f, 0), 45); g.Box(Vector3.Zero, V(Mathf.Min(w, d) * 0.36f, 0.024f, Mathf.Min(w, d) * 0.36f)); g.Pop();
-        b.M(cols[(ci + 1) % 4]).Push(V(0, 0.028f, 0), 45); b.M(cols[(ci + 1) % 4]).Box(Vector3.Zero, V(Mathf.Min(w, d) * 0.2f, 0.024f, Mathf.Min(w, d) * 0.2f)); b.M(cols[(ci + 1) % 4]).Pop();
+        // Worn village weaving: a dull field, a darker border, bands at both ends, a row of small diamonds, fringe.
+        (string Field, string Dark, string Light)[] dyes =
+        {
+            ("#6b3a30", "#3d211d", "#a08a62"), ("#4a5260", "#2a2f3a", "#9a927c"), ("#5c5a3c", "#33331f", "#a3946a"),
+            ("#5a4048", "#33232a", "#9c8a70"), ("#7a5c3a", "#46331f", "#b0a07c"),
+        };
+        var (field, dark, light) = dyes[(int)(b.R(1) * 4.99f)];
+        MeshBuilder Dye(string hex) => b.M("tint:fabric:" + hex);
+        bool along = d >= w;                                   // the long axis carries the bands
+        float len = along ? d : w, wid = along ? w : d;
+        Vector3 At(float l, float y, float a) => along ? V(a, y, l) : V(l, y, a);
+        Vector3 Dim(float l, float y, float a) => along ? V(a, y, l) : V(l, y, a);
+        Dye(dark).Box(At(0, 0.01f, 0), Dim(len, 0.02f, wid));
+        Dye(field).Box(At(0, 0.013f, 0), Dim(len - 0.16f, 0.022f, wid - 0.16f));
+        foreach (int sg in new[] { -1, 1 })
+        {
+            Dye(light).Box(At(sg * (len / 2 - 0.2f), 0.016f, 0), Dim(0.05f, 0.022f, wid - 0.16f));
+            Dye(dark).Box(At(sg * (len / 2 - 0.3f), 0.016f, 0), Dim(0.09f, 0.022f, wid - 0.16f));
+            Dye(light).Box(At(sg * (len / 2 - 0.4f), 0.016f, 0), Dim(0.03f, 0.022f, wid - 0.16f));
+            int tassels = Mathf.Max(6, (int)(wid / 0.09f));
+            for (int k = 0; k < tassels; k++)
+                Dye(light).Box(At(sg * (len / 2 + 0.045f), 0.006f, (k + 0.5f) / tassels * wid - wid / 2), Dim(0.09f, 0.008f, 0.025f));
+        }
+        int n = Mathf.Max(1, (int)((len - 1.0f) / 0.42f) + 1);
+        float step = n > 1 ? (len - 1.15f) / (n - 1) : 0, size = Mathf.Min(0.26f, wid * 0.2f);
+        for (int k = 0; k < n; k++)
+        {
+            var c = At(n > 1 ? -(len - 1.15f) / 2 + k * step : 0, 0, 0);
+            var m = Dye(dark); m.Push(c + V(0, 0.016f, 0), 45); m.Box(Vector3.Zero, V(size, 0.022f, size)); m.Pop();
+            m = Dye(light); m.Push(c + V(0, 0.019f, 0), 45); m.Box(Vector3.Zero, V(size * 0.45f, 0.022f, size * 0.45f)); m.Pop();
+        }
     }
 
     private static void Sign(PropBuilder b)

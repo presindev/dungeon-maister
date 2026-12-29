@@ -33,7 +33,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 ## Next
 
-- Art: tavern floor still sparse and orange, forest frame rate on High, skeleton style.
+- Art: forest frame rate on High, skeleton style.
 - Game: a live Spanish session in the client. Opportunity attacks are automatic for everyone
   (`EncounterSettings.AutoOpportunityAttacks`), so there is no prompt for them; offering the choice is open. Level-1
   lethality is bounded by the policy's `encounter_budget` (research-provisional).

@@ -168,11 +168,11 @@ T["timber_village"] = {
 INTERIOR_OBJECTS = {}
 T["interior_tavern"] = {
     "aliases": ["timber_interior", "rowdy_tavern", "hovel", "arcane_shop"], "kinds": ["interior", "tavern", "house", "shop"], "family": "built",
-    "surfaces": {**INDOOR_COMMON, "default": S("planks", 3.2, macro=0.2, rough=1.7, tint="#a09a8e"), "WoodPlanks": S("planks", 3.2, macro=0.2, rough=1.7, tint="#a09a8e"), "Stone": S("setts", 4, tint="#b0a290"),
+    "surfaces": {**INDOOR_COMMON, "default": S("planks_old", 3.0, macro=0.3, rough=1.6, tint="#94908a"), "WoodPlanks": S("planks_old", 3.0, macro=0.3, rough=1.6, tint="#94908a"), "Stone": S("setts", 4, tint="#b0a290"),
                  "Flagstone": S("blocks", 3.4, tint="#b4a694"), "Cobble": S("cobble", 4), "Dirt": S("dirt_dark", 4), "Carpet": S("fabric", 1.6, tint="#7a2a2a", macro=0.1)},
     "wall": S("plaster", 3.5, tint="#c8b898", b="wood", b_scale=2.5, b_tint="#6a4a34", blend=0.0, height=3.1, jitter=0.015, bevel=0.08, trim=True, macro=0.2, thickness=0.5, timber=True),
     "water": {"shallow": "#3f8a8a", "deep": "#0c3038"},
-    "env": {"ambient": "#74788a", "ambient_energy": 0.52, "fog_color": "#b09a80", "fog_density": 0.55, "void": "#030202", "prop_tint": "#c0c6d0"},
+    "env": {"ambient": "#7a84a0", "ambient_energy": 0.62, "fog_color": "#b09a80", "fog_density": 0.55, "void": "#030202", "prop_tint": "#a4b0c4"},
     "objects": {"door": {"proc": "door", "arg": "wood", "mount": "door"}},
 }
 

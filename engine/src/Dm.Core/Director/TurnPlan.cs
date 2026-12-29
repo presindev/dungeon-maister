@@ -222,7 +222,7 @@ public static class TurnPlanSchema
         ["name"] = Str("Leave empty to let the engine mint a name; or a plain descriptor such as 'the hay-watcher'."),
         ["role"] = Str(),
         ["culture"] = Str(),
-        ["where"] = Str("Placement: near:<entity or object id> | zone:<zone id> | exit:<exit id> | out_of_sight | leave"),
+        ["where"] = Str("Placement: near:<entity or object id> | zone:<zone id> | exit:<exit id> | out_of_sight | leave (walk_to: where the party walks)"),
         ["attitude"] = Str("hostile | indifferent | friendly"),
         ["object_id"] = Str(),
         ["object_kind"] = Str("Catalog object kind (add_object)."),

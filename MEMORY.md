@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1612 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1614 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
@@ -50,7 +50,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   journal may say: jobs, never drama roles ("antagonist" used to show); open questions with their notes, checked for
   leaks; scenes with place and time. Check client pages against a real long save, not only the lab's mock data. The bible's one-liners and
   location summaries are DM notes: players see appearance and the place's description only (`PlayerJournal.Look`).
-  The first scene opens beside the people the opening names (`StepIntoOpening`), not at the map's edge. First words wait on the model's hidden thinking (correlation 0.75), not on prompt length (-0.06).
+  The first scene opens beside the people the opening names (`StepIntoOpening`), not at the map's edge. Going to another spot of
+  the same place is the `walk_to` effect (a talk turn adds it by itself when the player goes back to somebody). A minor
+  NPC's local model gets 3.5 s; a cold one keeps loading while the DM answers. First words wait on the model's hidden thinking (correlation 0.75), not on prompt length (-0.06).
   A purpose nobody mentions for 10 turns is brought up again (`DramaManager.Unspoken`); seen working in
   one 28-turn live session.
 - Story library (`worldpack/stories/`, 8 cards): building adventures on it was tested twice and **rejected**, because

@@ -150,6 +150,7 @@ public class VarietyTests
         string drover = s.State.Creatures.Values.Single(c => c.Name == "the drover").Id;
         Assert.DoesNotContain("npc:warden", s.State.Story.Scene.Present);
         h.Options.MinorNpcFastPath = h.Options.LeanTalk = h.Options.LazyOutcomes = true;
+        h.Options.SpeculativeRuling = false;   // the scripted answers are taken in order: no second call beside the talk
         int before = h.Model.Requests.Count(r => r.Role == "npc_minor");
         if (minorCalls == 1) h.Model.Enqueue(new JsonObject { ["speech"] = answer, ["narration"] = "", ["needs_dm"] = false }.ToJsonString());
         if (path == "talk") h.Model.Enqueue(Talk("The drover shrugs."));
@@ -252,6 +253,44 @@ public class VarietyTests
         Assert.Contains("ITEM_DUPLICATE", r.Rejections);
         Assert.Equal(Hero, s.State.Story.Facts.LiveValue("item:pardon", Predicates.HeldBy));
         Assert.DoesNotContain("hidden in this place", s.PreviewPrompt("I look at it."));
+    }
+
+    [Fact]
+    public async Task Going_to_another_spot_of_the_same_place_really_walks_the_party_there()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var exit = s.State.Map.Exits.OrderByDescending(x => x.Cells[0].DistanceTo(s.State.Leader.Pos)).First();
+        int before = exit.Cells[0].DistanceTo(s.State.Leader.Pos);
+        Assert.True(before > 3);
+        string place = s.State.CurrentLocationId;
+        var go = PlanObject("You walk over to it.", "auto_success", actor: Hero);
+        ((JsonArray)go["effects"]!).Add(Effect("walk_to", ("where", "exit:" + exit.Id)));
+        h.Model.Enqueue(go.ToJsonString());
+        var r = Result(await h.Text("I walk over to the way out and look at it."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Equal(place, s.State.CurrentLocationId);
+        Assert.True(exit.Cells[0].DistanceTo(s.State.Leader.Pos) < before);
+    }
+
+    [Fact]
+    public async Task Going_back_to_somebody_to_talk_walks_there()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var npc = s.State.Creatures.Values.First(c => s.State.Story.Scene.Present.Contains(c.Id) && !s.State.PartyIds.Contains(c.Id) && !c.Dead && s.State.Story.Bible.Npc(c.Id) is not null);
+        var far = s.State.Map.Exits.OrderByDescending(x => x.Cells[0].DistanceTo(npc.Pos)).First().Cells[0];
+        s.State.Leader.Pos = far;
+        Assert.True(npc.Pos.DistanceFeet(far) > 15);
+        h.Options.LeanTalk = h.Options.LazyOutcomes = true;
+        h.Options.SpeculativeRuling = false;
+        var talk = JsonNode.Parse(Talk("The others make room."))!.AsObject();
+        talk["speech"] = new JsonArray(new JsonObject { ["speaker_id"] = npc.Id, ["text"] = "Back already?" });
+        h.Model.Enqueue(talk.ToJsonString());
+        var r = Result(await h.Text($"I walk back to {npc.Name}: good morning again."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Equal("talk", r.Path);
+        Assert.True(npc.Pos.DistanceFeet(s.State.Leader.Pos) <= 10, $"still {npc.Pos.DistanceFeet(s.State.Leader.Pos)} ft away");
     }
 
     [Fact]

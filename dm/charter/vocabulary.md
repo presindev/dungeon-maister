@@ -47,6 +47,9 @@ Place:
 - `set_object_state` — `object_id` (an object or exit id from the scene card), `state` (open | closed | locked | unlocked |
   lit | unlit | broken | hidden | revealed), optional new `description`.
 - `add_object` — `object_kind` (catalog kinds only), optional `where`, `name` (plain), `description`.
+- `walk_to` — `where` (near: | zone: | exit:). The party walks to another spot of **this same place**, because the player
+  said they go there: the well, the far end of the street, a locked gate they can only look at. Anyone who comes along
+  is moved with `move_creature`; whoever stays behind more than a few steps away takes no part in what is said there.
 - `travel_to` — `location_id` or `exit_id` (must be a way out of the current map), optional `minutes`.
   `target_ids`: people present who go with the party (led, escorting, dragged). Anyone not listed and not of the
   party stays behind and is not in the next scene.

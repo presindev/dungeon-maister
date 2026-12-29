@@ -58,6 +58,17 @@ public sealed partial class GameSession
         return null;
     }
 
+    /// <summary>
+    /// The player said they go somewhere in this same place: the party really walks there, by the rules of any walk
+    /// (doors, traps, whoever comes into view). An unreachable spot leaves them where they are.
+    /// </summary>
+    internal void WalkWithin(GridPos cell)
+    {
+        var talking = State.ConversationWith;
+        ExploreMove(cell, new CommandOutcome());
+        if (talking is not null && Ctx.Find(talking) is { Dead: false } c && c.LocationId == State.CurrentLocationId && c.Pos.DistanceFeet(State.Leader.Pos) <= 15) State.ConversationWith = talking;
+    }
+
     private string? ExploreMove(GridPos cell, CommandOutcome outcome)
     {
         var leader = State.Leader;

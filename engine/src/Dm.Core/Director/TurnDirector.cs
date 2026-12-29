@@ -398,7 +398,7 @@ public sealed partial class TurnDirector
               .Append(". XP by stat block: ").AppendJoin(", ", costs.Select(x => $"{x.Id} {x.Xp}"))
               .Append(". A larger danger is one to avoid, bargain with, or face later with help.\n");
         }
-        sb.Append($"Language: {(_g.Lang == "es" ? "Spanish (write all narration, speech, stakes and questions in Spanish)" : "English")}. If the player writes in another language, answer in the player's language.\n\n");
+        sb.Append($"Language: {(_g.Lang == "es" ? "Spanish (write all narration, speech, stakes and questions in Spanish; the narrator always speaks to the player as «tú», never «usted», whatever the characters call them)" : "English")}. If the player writes in another language, answer in the player's language.\n\n");
 
         var intents = playerText is null ? new List<string>() : IntentGuess.Guess(playerText);
         if (Packs.Knowledge is not null && playerText is not null && !lean)
@@ -471,7 +471,7 @@ public sealed partial class TurnDirector
             var response = await _g.Model.CompleteAsync(new ModelRequest
             {
                 Role = "summary", System = "You keep the campaign log of a role-playing game. Answer with one JSON object.",
-                StablePrefix = new[] { Packs.Task("summary") }, User = "Transcript of the scene that just ended:\n" + transcript,
+                StablePrefix = new[] { Packs.Task("summary") }, User = "Transcript of the scene that just ended:\n" + transcript + (_g.Lang == "es" ? "\n\nEscribe `summary` y `open_points` en español." : "\n\nWrite `summary` and `open_points` in English."),
                 JsonSchema = SummarySchema, MaxOutputTokens = 400, Timeout = TimeSpan.FromSeconds(60),
             }).ConfigureAwait(false);
             if (!response.Ok) return (sceneId, fromSeq, toSeq, "");

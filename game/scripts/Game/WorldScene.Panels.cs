@@ -51,11 +51,14 @@ public partial class WorldScene
 
     PartyMemberView? Member(string id) => View.Party.FirstOrDefault(p => p.Sheet.Id == id) ?? Player;
 
+    /// <summary>The journal as it stands, with the summary of a scene that closed a moment ago already filed.</summary>
+    static JournalVm JournalNow(Dm.Core.Campaign.GameSession s) { s.DrainBackground(); return Adapters.Journal(s, s.View()); }
+
     public async void OpenJournal(JournalTab tab = JournalTab.Story, string selectId = "")
     {
         try
         {
-            var (vm, met) = await Host.Run(s => (Adapters.Journal(s, s.View()),
+            var (vm, met) = await Host.Run(s => (JournalNow(s),
                 s.State.Creatures.Values.Where(c => s.State.Story.Register.Get(c.Id) is { KnownToParty: true, LastSeenScene: >= 0 }).Select(s.PublicCreature).ToList()));
             // people met in other places have a face too
             foreach (var c in met) App.RequestPortrait(Adapters.PortraitKey(c.Id), ActorLooks.For(c), ActorLooks.Seed(c.Id), ActorLooks.Mood(c.Attitude));

@@ -258,7 +258,7 @@ public sealed partial class TurnDirector
         var recent = State.Journal.Skip(Math.Max(0, State.Journal.Count - 6)).Select(j => j.Text);
         sb.Append("What just happened:\n- ").AppendJoin("\n- ", recent).Append('\n');
         sb.Append($"Beat: {beat.Detail.Replace('_', ' ')}{(beat.EntityIds.Count > 0 ? " — " + string.Join(", ", beat.EntityIds.Where(State.Creatures.ContainsKey).Select(id => State.Creatures[id].Name)) : "")}.\n");
-        sb.Append($"Language: {(_g.Lang == "es" ? "Spanish" : "English")}.");
+        sb.Append($"Language: {(_g.Lang == "es" ? "Spanish; the narrator always speaks to the player as «tú», never «usted»" : "English")}.");
         try
         {
             var response = await _g.Model.CompleteAsync(new ModelRequest
@@ -285,10 +285,13 @@ public sealed partial class TurnDirector
         Commit(result, null, emit, trace, null, null, "flavour");
     }
 
+    /// <summary>How long small talk may wait for the cheap model before the DM takes the line.</summary>
+    internal static TimeSpan MinorNpcPatience = TimeSpan.FromSeconds(3.5);
+
     private const string MinorSchema = """{"type":"object","properties":{"speech":{"type":"string"},"narration":{"type":"string"},"needs_dm":{"type":"boolean"}},"required":["speech","narration","needs_dm"],"additionalProperties":false}""";
 
     private static readonly System.Text.RegularExpressions.Regex SetsOff = new(
-        @"\b(?:I['’]ll|I\s+will|I['’]m|I\s+am|I|let['’]s|we['’]ll)\s+(?:just\s+|then\s+)?(?:go(?:ing)?|walk(?:ing)?|head(?:ing)?|leav(?:e|ing)|cross(?:ing)?|follow(?:ing)?|set(?:ting)?\s+off)\b|\b(?:me\s+voy|voy\s+(?:a|al|hacia|por)|vamos|salgo|cruzo|camino\s+hacia|sigo\s+a)\b",
+        @"\b(?:I['’]ll|I\s+will|I['’]m|I\s+am|I|let['’]s|we['’]ll)\s+(?:just\s+|then\s+)?(?:go(?:ing)?|walk(?:ing)?|head(?:ing)?|leav(?:e|ing)|return(?:ing)?|cross(?:ing)?|follow(?:ing)?|set(?:ting)?\s+off)\b|\b(?:me\s+voy|voy\s+(?:a|al|hacia|por)|vamos|salgo|cruzo|camino\s+hacia|sigo\s+a|vuelvo|regreso|me\s+(?:marcho|alejo|acerco))\b",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>True when the text names a person of the story who is not in this scene.</summary>
@@ -311,6 +314,8 @@ public sealed partial class TurnDirector
         if (!Story.Scene.Present.Contains(npcId)) return false;
         // Where someone else is, and going there, are the DM's to answer: this character's model has no record of either.
         if (SetsOff.IsMatch(text) || NamesSomeoneAbsent(text)) return false;
+        // Words that name another person present ("I turn to Savelle and tell her…") are not for this one to answer.
+        if (Story.Register.Seed(text).Hits.Any(h => h.Match == "alias" && h.EntityId != npcId && Story.Register.Get(h.EntityId) is { Kind: EntityKinds.Npc })) return false;
 
         var view = NpcView.For(Story, npcId);
         var sb = new StringBuilder();
@@ -323,11 +328,20 @@ public sealed partial class TurnDirector
         ModelResponse response;
         try
         {
-            response = await _g.Model.CompleteAsync(new ModelRequest
+            var asked = _g.Model.CompleteAsync(new ModelRequest
             {
                 Role = "npc_minor", System = "You voice one minor character in a role-playing game. Answer with one JSON object.", User = sb.ToString(),
                 JsonSchema = MinorSchema, MaxOutputTokens = 300, Timeout = TimeSpan.FromSeconds(40),
-            }, ct).ConfigureAwait(false);
+            }, ct);
+            // A local model that is not in memory yet needs ten seconds to load. The player does not wait for that: the DM
+            // answers this time, and the request is left running so that the model is ready for the next one.
+            if (await Task.WhenAny(asked, Task.Delay(MinorNpcPatience, ct)).ConfigureAwait(false) != asked)
+            {
+                ct.ThrowIfCancellationRequested();
+                _ = asked.ContinueWith(t => _ = t.Exception, TaskScheduler.Default);
+                return false;
+            }
+            response = await asked.ConfigureAwait(false);
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception) { return false; }

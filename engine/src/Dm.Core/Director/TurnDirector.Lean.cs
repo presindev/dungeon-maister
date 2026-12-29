@@ -272,6 +272,14 @@ public sealed partial class TurnDirector
                 Kind = answer.Speech.Count > 0 ? "say" : "ask_dm", ActorId = State.PlayerId,
                 TargetIds = answer.Speech.Select(l => l.SpeakerId).Distinct().ToList(),
             });
+            // "I go back to Savelle and tell her…" is talk, but it also crosses the square: whoever is spoken to that way is walked to.
+            if (State.Encounter is not { Over: false } && SetsOff.IsMatch(text)
+                && Story.Register.Seed(text).Hits.Where(h => h.Match == "alias" && answer.Speech.Any(l => l.SpeakerId == h.EntityId)).Select(h => h.EntityId).FirstOrDefault() is { } goal
+                && State.Creatures.TryGetValue(goal, out var there) && !there.Dead && there.LocationId == State.CurrentLocationId && !_g.IsPartyMember(goal) && there.Pos.DistanceFeet(State.Leader.Pos) > 10)
+            {
+                talk.Effects.Add(new DmEffect { Type = "walk_to", Where = "near:" + goal });
+                talk.Interpretation.Acts.Add(new PlanAct { Kind = "attempt", ActorId = State.PlayerId, Goal = "walk over to them", TargetIds = { goal } });
+            }
             talk.LooseEnd = answer.LooseEnd;
             talk.Settled = answer.Settled;
             lock (_stateLock) LedgerToProposals(talk);

@@ -65,11 +65,15 @@ public partial class CameraRig : Node3D
         Apply(0);
     }
 
+    /// <summary>Where the followed figure stood when the camera glided away from it; null after a manual pan.</summary>
+    private Vector3? _followFrom;
+
     /// <summary>Glides the pivot to a world position; releases follow until <see cref="FollowTarget"/> moves again.</summary>
     public void FocusOn(Vector3 world, float duration = 0.6f)
     {
         _focusTween?.Kill();
         _freePan = true;
+        _followFrom = FollowTarget != null && GodotObject.IsInstanceValid(FollowTarget) ? FollowTarget.GlobalPosition : null;
         if (duration <= 0.01f) { _pivotTarget = world; return; }
         _focusTween = CreateTween();
         _focusTween.TweenMethod(Callable.From<Vector3>(v => _pivotTarget = v), _pivotTarget, world, duration)
@@ -120,13 +124,15 @@ public partial class CameraRig : Node3D
             if (Input.IsPhysicalKeyPressed(Key.E)) Yaw -= 90f * dt;
             if (move != Vector2.Zero)
             {
-                _freePan = true; _focusTween?.Kill();
+                _freePan = true; _followFrom = null; _focusTween?.Kill();
                 float yr = Mathf.DegToRad(_yawSmooth);
                 var fwd = new Vector3(-Mathf.Sin(yr), 0, -Mathf.Cos(yr)); var right = new Vector3(Mathf.Cos(yr), 0, -Mathf.Sin(yr));
                 _pivotTarget += (right * move.X - fwd * move.Y).Normalized() * PanSpeed * Mathf.Lerp(0.55f, 1.5f, Zoom) * dt;
             }
             if (Input.IsPhysicalKeyPressed(Key.Space)) Recenter();
         }
+        if (_freePan && _followFrom is { } stood && FollowTarget != null && GodotObject.IsInstanceValid(FollowTarget) && FollowTarget.GlobalPosition.DistanceTo(stood) > 1.2f)
+        { _focusTween?.Kill(); _freePan = false; _followFrom = null; }
         if (FollowTarget != null && GodotObject.IsInstanceValid(FollowTarget) && !_freePan) _pivotTarget = FollowTarget.GlobalPosition;
         _pivotTarget.X = Mathf.Clamp(_pivotTarget.X, Bounds.Position.X, Bounds.End.X);
         _pivotTarget.Z = Mathf.Clamp(_pivotTarget.Z, Bounds.Position.Y, Bounds.End.Y);

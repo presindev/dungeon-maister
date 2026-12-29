@@ -618,7 +618,7 @@ public sealed partial class GameSession
     }
 
     /// <summary>Applies finished background work (scene summaries) on the session's own thread. Failures are dropped.</summary>
-    internal void DrainBackground()
+    public void DrainBackground()
     {
         List<Task<(string SceneId, long From, long To, string Text)>> done;
         lock (_summaries)

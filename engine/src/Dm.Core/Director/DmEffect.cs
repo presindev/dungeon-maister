@@ -24,7 +24,7 @@ public sealed class DmEffect
         "damage", "heal", "temp_hp", "condition", "remove_condition", "buff", "forced_move",
         "give_item", "take_item", "transfer_coins", "spawn_creature", "move_creature", "set_object_state", "add_object",
         "set_attitude", "start_encounter", "end_encounter", "companion_join", "companion_leave", "grant_inspiration", "grant_xp",
-        "travel_to", "rest", "advance_time", "end_adventure",
+        "walk_to", "travel_to", "rest", "advance_time", "end_adventure",
     };
 
     public string Type { get; set; } = "";
@@ -342,6 +342,11 @@ public static class EffectOps
                     if (string.IsNullOrWhiteSpace(e.Reason)) P("EFFECT_FIELD_MISSING", "reason is required for grant_xp.");
                     break;
                 }
+                case "walk_to":
+                    if (inCombat) { P("IN_COMBAT", "In a fight movement belongs to each creature's own turn."); break; }
+                    if (string.IsNullOrEmpty(e.Where) || e.Where is "leave" or "out_of_sight") { P("EFFECT_FIELD_MISSING", "where is required: near:<id> | zone:<id> | exit:<id>."); break; }
+                    if (WhereProblem(g, e.Where!, scope) is { } walk) P("WHERE_INVALID", walk);
+                    break;
                 case "travel_to":
                 {
                     if (inCombat) { P("IN_COMBAT", "The party cannot travel during a fight."); break; }
@@ -731,6 +736,9 @@ public static class EffectOps
                     foreach (var c in who) Progression.AwardXp(ctx, c, e.Xp ?? 0);
                     break;
                 }
+                case "walk_to":
+                    if (ResolveWhere(g, e.Where, Real, state.PlayerId) is { } goal) g.WalkWithin(goal);
+                    break;
                 case "travel_to":
                 {
                     var exit = ResolveExit(g, e);

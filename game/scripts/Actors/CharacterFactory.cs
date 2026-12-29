@@ -95,10 +95,12 @@ public static class CharacterFactory
             }
             int best = 0;
             for (int r = 1; r < 9; r++) if (acc[r] > acc[best]) best = r;
-            // green flags "below the neckline" (rest pose): the shader can paint an undershirt there
+            // green is the distance inside the undershirt's outline (rest pose, 0.5 = its hem), so that the shader can
+            // paint it with a clean edge whatever the triangles are
             var p = verts[v];
             float neckline = 1.375f + 0.42f * Mathf.Abs(p.X) + (p.Z < 0 ? 0.06f : 0f);
-            colors[v] = new Color(best / 255f, p.Y < neckline ? 1f : 0f, 0, 1);
+            float inside = Mathf.Min(Mathf.Min(neckline - p.Y, 0.2f - Mathf.Abs(p.X)), p.Y - 0.9f);
+            colors[v] = new Color(best / 255f, Mathf.Clamp(0.5f + inside * 6f, 0f, 1f), 0, 1);
         }
         arrays[(int)Mesh.ArrayType.Color] = colors;
         for (int c = (int)Mesh.ArrayType.Custom0; c <= (int)Mesh.ArrayType.Custom3; c++) arrays[c] = default;

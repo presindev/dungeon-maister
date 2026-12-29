@@ -51,9 +51,9 @@ public partial class PortraitStudio : Node
         };
         _vp.AddChild(new WorldEnvironment { Environment = env });
         // key (warm, front-left, high), fill (cool, front-right, low), rim (strong, behind)
-        _vp.AddChild(new DirectionalLight3D { LightEnergy = 2.6f, LightColor = new Color(1f, 0.92f, 0.8f), RotationDegrees = new Vector3(-32, 38, 0), ShadowEnabled = true, DirectionalShadowMaxDistance = 12f, ShadowBlur = 2f });
+        _vp.AddChild(new DirectionalLight3D { LightEnergy = 1.55f, LightColor = new Color(1f, 0.92f, 0.8f), RotationDegrees = new Vector3(-32, 38, 0), ShadowEnabled = true, DirectionalShadowMaxDistance = 12f, ShadowBlur = 2f });
         _vp.AddChild(new DirectionalLight3D { LightEnergy = 0.7f, LightColor = new Color(0.55f, 0.7f, 1f), RotationDegrees = new Vector3(-8, -55, 0) });
-        _vp.AddChild(new DirectionalLight3D { LightEnergy = 3.2f, LightColor = new Color(0.8f, 0.88f, 1f), RotationDegrees = new Vector3(-28, 160, 0) });
+        _vp.AddChild(new DirectionalLight3D { LightEnergy = 1.7f, LightColor = new Color(0.8f, 0.88f, 1f), RotationDegrees = new Vector3(-28, 160, 0) });
         _cam = new Camera3D { Fov = 22, Near = 0.05f, Far = 60 };
         _vp.AddChild(_cam);
         _stage = new Node3D { Name = "Stage" };
@@ -158,7 +158,18 @@ public partial class PortraitStudio : Node
                     frame = Mathf.Max(ext.Y * 1.25f, Mathf.Max(ext.X, ext.Z) * 0.62f) * 1.1f;
                 }
             }
-            if (cr.Def.Path == "") { focus = new Vector3(0, cr.Def.Hover, 0); frame = cr.Def.Count > 1 ? 2.2f : cr.Def.Size * 1.3f; }
+            if (cr.Beast is { } beast)
+            {
+                // sculpted animals: head and shoulders, from a little further round so the muzzle reads
+                int hb = beast.Skeleton.FindBone("head");
+                if (hb < 0)   // no head bone (centipede): whatever is foremost
+                    for (int b = 0; b < beast.Skeleton.GetBoneCount(); b++)
+                        if (hb < 0 || beast.Skeleton.GetBoneGlobalRest(b).Origin.Z > beast.Skeleton.GetBoneGlobalRest(hb).Origin.Z) hb = b;
+                float s = beast.Skeleton.GlobalTransform.Basis.Scale.X;
+                focus = beast.Skeleton.GlobalTransform * (hb >= 0 ? beast.Skeleton.GetBoneGlobalPose(hb).Origin : new Vector3(0, beast.Height * 0.5f / s, 0));
+                frame = Mathf.Max(cr.Height * 0.85f, cr.Length * 0.36f);
+            }
+            else if (cr.Def.Path == "") { focus = new Vector3(0, cr.Def.Hover, 0); frame = cr.Def.Count > 1 ? 2.2f : cr.Def.Size * 1.3f; }
         }
         float dist = frame * 0.5f / Mathf.Tan(Mathf.DegToRad(_cam.Fov * 0.5f));
         float yaw = Mathf.DegToRad(view.Character != null ? 20f : 32f);

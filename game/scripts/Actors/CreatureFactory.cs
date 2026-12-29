@@ -56,21 +56,10 @@ public sealed class CreatureRig
     public float Height = 1f, Length = 1f;
 }
 
-/// <summary>Builds animals and monsters from the CC0 legacy Quaternius animals and KayKit skeletons, plus procedural bats.</summary>
+/// <summary>Builds animals and monsters from the CC0 legacy Quaternius animals, plus sculpted beasts and procedural bats.</summary>
 public static class CreatureFactory
 {
     const string An = "res://assets/kits/characters/quaternius_legacy/animals/";
-    const string Kk = "res://assets/kits/characters/kaykit_skeletons/";
-
-    static readonly string[] KayAnims = { Kk + "anim/Rig_Medium_General.glb", Kk + "anim/Rig_Medium_MovementBasic.glb", Kk + "anim/Rig_Medium_CombatMelee.glb", Kk + "anim/Rig_Medium_CombatRanged.glb", Kk + "anim/Rig_Medium_Special.glb" };
-
-    static CreatureDef Skel(string kind, string model, string main, string off, string[] attacks) => new()
-    {
-        Kind = kind, Path = Kk + "characters/" + model + ".glb", Size = 1.62f, FitAxis = 1, Idle = "Skeletons_Idle", Walk = "Skeletons_Walking", Run = "Running_A",
-        Attacks = attacks, Hits = new[] { "Hit_A", "Hit_B" }, Death = "Skeletons_Death", WalkSpeed = 1.15f, RunSpeed = 3.4f, HitFraction = 0.42f,
-        ExtraAnimFiles = KayAnims, MainHand = main, OffHand = off, HeadScale = 0.62f, Stretch = new Vector3(0.84f, 1f, 0.84f), HeadBone = "head", Fuzz = 0f,
-        EyeGlow = new Color(0.55f, 1f, 0.6f), EyeGlowEnergy = 3f,
-    };
 
     public static readonly Dictionary<string, CreatureDef> Defs = new CreatureDef[]
     {
@@ -93,10 +82,6 @@ public static class CreatureFactory
         new() { Kind = "giant_wasp", Path = An + "Wasp.glb", Size = 1.1f, ClipPrefix = "WaspArmature|Wasp_", Idle = "Flying", Walk = "Flying", Hover = 1.1f, WalkSpeed = 3f, RunSpeed = 6f, Fuzz = 0f },
         new() { Kind = "bat", Hover = 1.5f, Count = 1, Size = 1.1f, WalkSpeed = 4f, RunSpeed = 7f, Attacks = Array.Empty<string>(), StandInNote = "procedural body and flapping membrane wings" },
         new() { Kind = "swarm_of_bats", Hover = 1.3f, Count = 16, Size = 0.38f, WalkSpeed = 4f, RunSpeed = 7f, Attacks = Array.Empty<string>(), StandInNote = "procedural flock" },
-        Skel("skeleton", "Skeleton_Warrior", "skel_blade", "skel_shield", new[] { "Melee_1H_Attack_Chop", "Melee_1H_Attack_Slice_Diagonal", "Melee_1H_Attack_Stab" }),
-        Skel("skeleton_minion", "Skeleton_Minion", "skel_axe", "", new[] { "Melee_1H_Attack_Chop", "Melee_1H_Attack_Slice_Horizontal" }),
-        Skel("skeleton_archer", "Skeleton_Rogue", "skel_crossbow", "", new[] { "Ranged_1H_Shoot" }),
-        Skel("skeleton_mage", "Skeleton_Mage", "skel_staff", "", new[] { "Ranged_Magic_Shoot" }),
     }.ToDictionary(d => d.Kind);
 
     public static bool Has(string kind) => Defs.ContainsKey(kind);

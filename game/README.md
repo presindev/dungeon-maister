@@ -35,7 +35,7 @@ Portraits: `await PortraitStudio.Get(anyNode).RenderKind(kind, seed, 256, Portra
 | Townsfolk | `commoner`, `villager`, `guard`, `noble`, `merchant`, `innkeeper`, `priest` | same; `Archetypes.FromSeed(seed, archetype)` varies body, skin, hair, beard, colours, proportions and props |
 | Humanoid foes | `bandit`, `cultist`, `zombie`, `ghoul`, `shadow`, `animated_armor` | same rig; zombie/ghoul use the zombie clips, shadow uses the ghost shader, animated armour is an all-metal recolour with a closed helm |
 | Goblinoids and giants | `goblin`, `kobold`, `hobgoblin`, `bugbear`, `gnoll`, `orc`, `ogre`, `ogre_zombie` | the human body with skin recolour and bone-scale proportions, plus sculpted heads, bulk and fur (`MonsterParts.cs`, `Sculpt.cs`) |
-| Skeletons | `skeleton`, `skeleton_minion`, `skeleton_archer`, `skeleton_mage` | KayKit skeletons with their own clips. **Different art style** (chunky, cartoon) from the humanoids |
+| Skeletons | `skeleton`, `skeleton_minion`, `skeleton_archer`, `skeleton_mage` | `BoneBody.cs`: a human skeleton sculpted bone by bone on the shared humanoid rig (add-on `bones`), so it uses the same clips, weapons, helmets and clothes as people. The KayKit characters are no longer used |
 | Beasts | `wolf`, `dire_wolf`, `giant_rat`, `giant_spider`, `snake`, `giant_snake`, `giant_wasp` | Quaternius legacy animals with their clips; missing clips are filled procedurally (lunge, squash, tip-over) |
 | Sculpted beasts | `brown_bear`, `black_bear`, `owlbear`, `boar`, `giant_boar`, `crocodile`, `giant_centipede` | `SculptBeast.cs`: sculpted on a skeleton made in code; the stride follows the distance really travelled, so feet do not slide. No clips |
 | Swarms | `swarm_of_rats` | nine small rats, each with its own clip |
@@ -70,7 +70,7 @@ Measured on this Mac mini at 1600×900 with 20 mixed actors jogging (`DM_LAB=per
 
 ### Known limits
 
-- Skeletons do not match the humanoid art style. Stirges are drawn as wasps, wights as ghouls.
+- Stirges are drawn as wasps, wights as ghouls.
 - No bow animation; no mounted, swimming, climbing or flying humanoid clips.
 - Robes, capes and tabards are skinned to leg and spine bones without cloth simulation, so they stretch in deep lunges and when prone.
 - The default idle is a fairly wide stance for everyone, townsfolk included.

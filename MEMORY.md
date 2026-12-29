@@ -25,7 +25,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   The client reads `EndingSummary`, shows milestones and the draft of the stakes, and can wait two hours (camp menu).
   Arriving indoors opens the door and puts the party inside. Audio exists but nobody has listened to it.
 - All 55 rulepack monsters have a deliberate model (`ActorLooks.Templates`); bears, owlbear, boars, crocodile and
-  centipede are sculpted and moved in code (`SculptBeast.cs`). Skeletons still have another art style.
+  centipede are sculpted and moved in code (`SculptBeast.cs`). Skeletons are sculpted on the human rig (`BoneBody.cs`).
 - All five rulebook species have their own build (`fighter+dwarf`, `Archetypes.AsSpecies`), in the world and in portraits.
 - Spanish: interface, rule names, combat log and sheet are translated (`game/README.md` "Localisation"); rules
   descriptions stay in SRD English.
@@ -33,7 +33,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 ## Next
 
-- Art: skeleton style. (Forest on High now holds 60 fps: solid shadow stand-ins for trees, `game/README.md` "Performance".)
+- Art: animals are still low-poly next to the people. (Forest on High now holds 60 fps: solid shadow stand-ins for trees, `game/README.md` "Performance".)
 - Game: a live Spanish session in the client. Opportunity attacks are automatic for everyone
   (`EncounterSettings.AutoOpportunityAttacks`), so there is no prompt for them; offering the choice is open. Level-1
   lethality is bounded by the policy's `encounter_budget` (research-provisional).

@@ -175,7 +175,7 @@ public static class Archetypes
 {
     public static readonly string[] PlayerClasses = { "fighter", "rogue", "wizard", "cleric" };
     public static readonly string[] Townsfolk = { "commoner", "villager", "guard", "noble", "merchant", "innkeeper", "priest" };
-    public static readonly string[] Hostiles = { "bandit", "cultist", "zombie", "goblin", "kobold", "hobgoblin", "bugbear", "gnoll", "orc", "ogre", "ogre_zombie", "ghoul", "shadow", "animated_armor" };
+    public static readonly string[] Hostiles = { "bandit", "cultist", "zombie", "goblin", "kobold", "hobgoblin", "bugbear", "gnoll", "orc", "ogre", "ogre_zombie", "ghoul", "shadow", "animated_armor", "skeleton", "skeleton_minion", "skeleton_archer", "skeleton_mage" };
     public static IEnumerable<string> All => PlayerClasses.Concat(Townsfolk).Concat(Hostiles);
 
     static Color C(string hex) => new(hex);
@@ -515,6 +515,32 @@ public static class Archetypes
                     Skin = r.Pick(C("9aa0a8"), C("8a94a0"), C("a8a8b0")), Hair = "", Beard = false, Torso = "", Arms = "", Legs = "Peasant", Feet = "",
                     Cloth = C("3a3a3a"), Cloth2 = C("1f1f22"), Grime = 0.8f, Gait = "zombie", Scale = 1.0f, Head = 1.04f, TorsoWidth = 0.92f, ArmLength = 1.16f, LimbThickness = 0.88f, HandSize = 1.3f,
                     AddOns = "ears_long,claws", EyeGlow = C("ff5a30"), EyeGlowEnergy = 2.0f,
+                };
+            }
+            case "skeleton":
+            case "skeleton_minion":
+            case "skeleton_archer":
+            case "skeleton_mage":
+            {
+                var l = Human(ref r, archetype, BodyType.Male);
+                var bare = l with
+                {
+                    Variant = LookVariant.Skeleton, Skin = r.Pick(C("a8976f"), C("97845c"), C("b0a484"), C("85765a")), Hair = "", Beard = false,
+                    Torso = "", Arms = "", Legs = "", Feet = "", TorsoWidth = 1f, Head = 1f, Scale = r.Range(0.96f, 1.03f), Grime = r.Range(0.5f, 0.9f),
+                    Cloth = r.Pick(C("4a2a24"), C("2e3a40"), C("3d3a28"), C("35303a")), Cloth2 = C("26221d"), Leather = C("33261b"), Metal = r.Pick(C("6e6a60"), C("7a6e5c"), C("62666a")),
+                    EyeGlow = r.Pick(C("8cffa0"), C("7fd8ff"), C("a8ff70")), EyeGlowEnergy = 3f,
+                };
+                string bones = r.Chance(0.15f) ? "bones_jawless" : "bones";
+                return archetype switch
+                {
+                    "skeleton_minion" => bare with { AddOns = bones, MainHand = r.Pick("axe_small", "dagger", "club") },
+                    "skeleton_archer" => bare with { AddOns = bones + (r.Chance(0.5f) ? ",cape" : ""), MainHand = "bow" },
+                    "skeleton_mage" => bare with { AddOns = "bones,robe", Head = 0.92f, Torso = "Ranger", Arms = "Ranger", Hood = true, Belts = true, MainHand = "staff", EyeGlow = C("c08cff"), EyeGlowEnergy = 4f },
+                    _ => bare with
+                    {
+                        AddOns = bones + r.Pick("", ",helmet1", ",helmet2") + r.Pick("", ",cape", ",shoulderpads"),
+                        MainHand = r.Pick("sword", "sword2", "axe"), OffHand = r.Pick("shield_round", "shield_wooden", "shield_round2", ""),
+                    },
                 };
             }
             case "shadow":

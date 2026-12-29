@@ -144,7 +144,7 @@ public sealed class EventPlayer(WorldScene world)
                         {
                             Sfx(e);
                             string kind = world.KindOf(e.TargetId ?? "");
-                            _ = a.Die(kind is "zombie" or "ghoul" or "shadow" or "skeleton");
+                            _ = a.Die(kind is "zombie" or "ghoul" or "shadow" || kind.StartsWith("skeleton", StringComparison.Ordinal));
                             if (!world.IsParty(e.TargetId ?? "")) Hud.World.RemoveNameplate(e.TargetId!);
                             await Wait(0.7f);
                         }

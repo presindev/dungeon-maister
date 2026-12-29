@@ -205,10 +205,12 @@ public partial class ActorLab
     async Task Portraits()
     {
         ClearStage();
+        await Frames(2);   // the studio hangs off the root, which takes no children while this scene is still being set up
         var studio = PortraitStudio.Get(this);
         string[] kinds = { "fighter", "rogue", "wizard", "cleric", "guard", "noble", "merchant", "innkeeper", "priest", "commoner", "villager", "bandit",
             "cultist", "zombie", "ghoul", "shadow", "animated_armor", "goblin", "kobold", "hobgoblin", "bugbear", "orc", "ogre", "skeleton",
-            "skeleton_mage", "wolf", "dire_wolf", "brown_bear", "owlbear", "giant_rat", "giant_spider", "giant_snake" };
+            "skeleton_mage", "wolf", "dire_wolf", "brown_bear", "owlbear", "giant_rat", "giant_spider", "giant_snake",
+            "boar", "crocodile", "giant_centipede", "bat", "skeleton_minion", "skeleton_archer", "gnoll", "fighter+dwarf" };
         var frames = new List<Image>();
         for (int i = 0; i < kinds.Length; i++)
         {

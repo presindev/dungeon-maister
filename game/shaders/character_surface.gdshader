@@ -129,8 +129,7 @@ void fragment() {
 		}
 	}
 	if (use_regions && cover_mask != 0) {
-		int r = int(v_region + 0.5);
-		covered = ((cover_mask >> r) & 1) == 1 && v_paint.g > 0.5;
+		covered = v_paint.g > 0.5;
 	}
 	if (covered) {
 		float weave = vnoise(v_local * vec3(260.0, 260.0, 260.0));
@@ -169,7 +168,9 @@ void fragment() {
 		col *= 1.0 - grime * 0.35 * smoothstep(0.35, 0.75, g);
 		rough = mix(rough, 0.95, grime * 0.5);
 	}
-	col = clamp(col, vec3(0.0), vec3(1.0));
+	// no cloth or hair reflects more than fresh snow: anything brighter is a glowing blot in sunlight
+	col = max(col, vec3(0.0));
+	col *= min(1.0, 0.78 / max(max(col.r, max(col.g, col.b)), 0.001));
 	col = mix(col, overlay.rgb, overlay.a * 0.45);
 
 	ALBEDO = col;

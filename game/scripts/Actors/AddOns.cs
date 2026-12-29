@@ -41,6 +41,7 @@ public static class AddOns
     {
         var sk = rig.Skeleton; var look = rig.Look;
         if (id.StartsWith("head_") || id.StartsWith("bulk_") || id is "fur_cloak" or "fur_hat" or "fur_scarf") { MonsterParts.Build(id, rig); return; }
+        if (BoneBody.Handles(id)) { BoneBody.Build(id, rig); return; }
         var skin = CharMaterials.Flat(look.Skin.Darkened(0.04f), 0.62f);
         var cloth = CharMaterials.Flat(look.Cloth, 0.9f, 0f, 0.5f);
         var cloth2 = CharMaterials.Flat(look.Cloth2, 0.9f, 0f, 0.5f);

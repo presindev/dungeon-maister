@@ -58,8 +58,10 @@
 
     // Background jobs: free and unlimited locally; Claude only if Ollama is down.
     "summary": [
-      { "provider": "ollama", "model": "qwen3:14b", "timeout_s": 120 },
-      { "provider": "claude", "model": "haiku", "effort": "low", "timeout_s": 60 }
+      // Claude first since 2026-12-29: the DM now reads the running summary of a long scene as what happened, and the
+      // local model had an offer accepted that was not, and wrote in English in a Spanish game.
+      { "provider": "claude", "model": "haiku", "effort": "low", "timeout_s": 60 },
+      { "provider": "ollama", "model": "qwen3:14b", "timeout_s": 120 }
     ],
     // Evaluation only (`dm simulate`, `dm audit --judge`); never used while playing. The simulated player is
     // Haiku rather than the local model so that a long run does not keep the machine's GPU busy.

@@ -183,7 +183,9 @@ public partial class Autoplay : Node
                 }
                 break;
             }
-            case "stakes": World.AnswerStakesFromScript(parts.Length < 2 || parts[1] is "yes" or "go"); await Frames(4); break;
+            case "stakes":
+                for (int w0 = 0; w0 < 20 && !World.StakesPending && !World.Busy; w0++) await Seconds(0.1);   // the card of a high-stakes roll comes up a moment after the turn ends
+                World.AnswerStakesFromScript(parts.Length < 2 || parts[1] is "yes" or "go"); await Frames(4); break;
             case "panel":
             {
                 var w = World;

@@ -346,6 +346,7 @@ public sealed partial class LevelBuilder
             flags: (Mesh.ArrayFormat)((long)Mesh.ArrayCustomFormat.RgbaFloat << (int)Mesh.ArrayFormat.FormatCustom0Shift));
 
         var mat = new ShaderMaterial { Shader = MaterialLibrary.Shader("terrain") };
+        mat.SetShaderParameter("rain", RainOn);
         var scales = new float[4]; var wets = new float[4];
         for (int k = 0; k < 4; k++)
         {

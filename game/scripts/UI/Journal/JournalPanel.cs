@@ -530,7 +530,7 @@ public partial class JournalPanel : Control
 
     void ThreadDetail(ThreadVm t)
     {
-        var (word, col) = t.Status switch { "resolved" => (Loc.T("journal.threads.resolved"), InkGreen), "failed" => (Loc.T("journal.threads.failed"), InkRed), "question" => (Loc.T("journal.threads.question"), InkBlue), _ => (Loc.T("journal.threads.open"), InkBrass) };
+        var (word, col) = t.Status switch { "resolved" => (Loc.T("journal.threads.one_resolved"), InkGreen), "failed" => (Loc.T("journal.threads.one_failed"), InkRed), "question" => (Loc.T("journal.threads.question"), InkBlue), _ => (Loc.T("journal.threads.one_open"), InkBrass) };
         var chips = UiKit.HBox(8, UiKit.Chip(word, t.Status == "open" ? "thread" : t.Status == "question" ? "eye" : t.Status == "resolved" ? "check" : "close", col, true, true));
         if (t.Pinned) chips.AddChild(UiKit.Chip(Loc.T("journal.threads.pinned"), "star", InkBrass, false, true));
         Add(chips);

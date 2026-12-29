@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/inc/common.gdshaderinc"
+#include "res://shaders/inc/rain.gdshaderinc"
 
 uniform sampler2D albedo_0 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_0 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -201,6 +202,18 @@ void fragment() {
 	albedo *= mix(1.0, 0.5, wetness);
 	rough = mix(rough, 0.1, wetness * 0.9);
 	nrm = mix(nrm, vec3(0.5, 0.5, 1.0), wetness * 0.5);
+	if (rain > 0.001 && wet > 0.001) {
+		float pool = dm_puddle(wpos.xz, 0.5 - orm.b, wnormal.y) * (1.0 - snow);
+		albedo *= mix(1.0, 0.6, pool);
+		rough = mix(rough, 0.04, pool);
+		nrm = mix(nrm, vec3(0.5, 0.5, 1.0), pool * 0.94);
+		vec3 drops = dm_rain_rings(wpos.xz, TIME) * pool;
+		nrm.xy += drops.xy * 0.3;
+		// The overcast sky lying in the pool: more of it the flatter the eye looks, broken up by the rings.
+		float graze = 1.0 - clamp(dot(normalize(VIEW), normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0);
+		float sky = pool * clamp(0.10 + 0.60 * graze * graze + (drops.x + drops.y) * 0.35, 0.0, 0.7);
+		albedo = mix(albedo, vec3(0.30, 0.34, 0.38), sky) + drops.z * 0.3;
+	}
 
 	float shade = UV.x * smoothstep(-8.0, -1.2, wpos.y);
 	ALBEDO = albedo * shade;

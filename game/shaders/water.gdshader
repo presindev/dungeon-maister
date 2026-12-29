@@ -21,6 +21,7 @@ uniform float foam_amount = 0.6;
 uniform float wave = 1.0;
 uniform vec2 flow = vec2(0.12, 0.05);
 uniform float refraction = 0.05;
+#include "res://shaders/inc/rain.gdshaderinc"
 
 varying vec3 wpos;
 
@@ -40,6 +41,8 @@ void fragment() {
 	vec3 r2 = texture(ripple_tex, uv * 0.29 - f * 1.31 + vec2(0.37, 0.11)).xyz * 2.0 - 1.0;
 	vec3 r3 = texture(ripple_tex, uv * 0.051 + f * 0.43 + vec2(0.71, 0.53)).xyz * 2.0 - 1.0;
 	vec2 slope = (r1.xy + r2.xy * 0.7 + r3.xy * 0.8) * 0.33 * wave;
+	vec3 drops = rain > 0.001 ? dm_rain_rings(uv, TIME) : vec3(0.0);
+	slope += drops.xy * 0.5;
 	vec3 wn = normalize(vec3(slope.x, 1.0, slope.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 
@@ -73,6 +76,7 @@ void fragment() {
 	float foam = smoothstep(0.62 - edge * 0.55, 0.78 - edge * 0.45, fn) * edge * step(0.001, foam_amount);
 	foam = clamp(foam + (1.0 - smoothstep(0.0, 0.035, vdepth)) * 0.5 * step(0.001, foam_amount), 0.0, 1.0);
 	foam *= clamp(foam_amount * 1.7, 0.0, 1.0);
+	foam = clamp(foam + drops.z * 0.7, 0.0, 1.0);
 
 	ALBEDO = mix(body * opacity, foam_color, foam);
 	ROUGHNESS = mix(0.07, 0.7, foam);

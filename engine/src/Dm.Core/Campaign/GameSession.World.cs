@@ -613,9 +613,23 @@ public sealed partial class GameSession
         var lines = Story.Transcript.Items.Where(u => u.SceneId == sceneId).ToList();
         if (lines.Count < 2) return;
         string text = Dm.Core.Story.Context.Transcript.Render(lines);
+        if (lines.Count > 24) text += "\n\n(This scene is long: use up to eight sentences, and keep every discovery, promise, refusal and unanswered offer.)";
         var task = Director.SummariseAsync(sceneId, fromSeq, toSeq, text);
         lock (_summaries) _summaries.Add(task);
     }
+
+    /// <summary>
+    /// A scene can outlast the exchanges the DM is shown. Every few player turns what has happened in it so far is summed
+    /// up again, so its beginning is not forgotten and the journal has something to tell.
+    /// </summary>
+    internal void QueueRunningSummary()
+    {
+        var scene = Story.Scene;
+        int said = Story.Transcript.Items.Count(u => u.SceneId == scene.SceneId && u.SpeakerId == State.PlayerId);
+        if (said < RunningSummaryEvery || said % RunningSummaryEvery != 0) return;
+        QueueSceneSummary(scene.SceneId, scene.StartedSeq, State.NextSeqPeek(Ctx));
+    }
+    internal const int RunningSummaryEvery = 5;
 
     /// <summary>Applies finished background work (scene summaries) on the session's own thread. Failures are dropped.</summary>
     public void DrainBackground()
@@ -630,9 +644,11 @@ public sealed partial class GameSession
         {
             if (!t.IsCompletedSuccessfully) continue;
             var (sceneId, from, to, text) = t.Result;
-            if (string.IsNullOrWhiteSpace(text) || Story.Summaries.ForScene(sceneId) is not null) continue;
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            // A later telling of the same scene replaces the earlier one; a late early one is dropped.
+            if (Story.Summaries.ForScene(sceneId) is { } old) { if (old.ToSeq >= to) continue; Story.Summaries.Items.Remove(old); }
             Story.Summaries.Put(Dm.Core.Story.Context.SummaryLevel.Scene, from, to, text.Trim(), sceneId);
-            if (Director.SummaryOpenPoints.TryRemove(sceneId, out var open)) RecordOpenPoints(open);
+            if (Director.SummaryOpenPoints.TryRemove(sceneId, out var open) && sceneId != Story.Scene.SceneId) RecordOpenPoints(open);
         }
     }
 

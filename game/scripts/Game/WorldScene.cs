@@ -162,11 +162,12 @@ public partial class WorldScene : Node3D
         Grid.Setup(Level);
         _levelLocation = map.Id;
         _lastLeaderCell = new GridPos(-999, -999);
-        if (!map.Ambience.Outdoors && map.Ambience.BaseLight == "dark")
+        if (!map.Ambience.Outdoors && map.Ambience.BaseLight != "bright")
         {
+            bool dark = map.Ambience.BaseLight == "dark";
             _partyLight = new OmniLight3D
             {
-                Name = "PartyLight", LightColor = new Color(1f, 0.8f, 0.58f), LightEnergy = 1.3f, OmniRange = 13f, OmniAttenuation = 1.2f,
+                Name = "PartyLight", LightColor = new Color(1f, 0.8f, 0.58f), LightEnergy = dark ? 1.6f : 1.1f, OmniRange = 14f, OmniAttenuation = 1.2f,
                 ShadowEnabled = true, ShadowBlur = 2f, LightSize = 0.15f, LightSpecular = 0f, LightVolumetricFogEnergy = 0.25f,
             };
             AddChild(_partyLight);
@@ -275,13 +276,35 @@ public partial class WorldScene : Node3D
         return best;
     }
 
+    /// <summary>
+    /// Under a roof the camera looks the way the seen floor extends, so a corridor runs up the screen instead of out of
+    /// it, and stands nearer the less there is to see: a sewer mouth is not a hall.
+    /// </summary>
+    (float Yaw, float Zoom) IndoorView(GridPos at)
+    {
+        var sum = Vector2.Zero; int seen = 0;
+        for (int i = 0; i < View.Visible.Length && i < View.Tiles.Length; i++)
+        {
+            if (!View.Visible[i] || View.Tiles[i].Kind is not (Dm.Core.World.TileKind.Floor or Dm.Core.World.TileKind.ShallowWater or Dm.Core.World.TileKind.DeepWater)) continue;
+            var d = new Vector2(i % View.Width - at.X, i / View.Width - at.Y);
+            if (d.Length() > 14f) continue;
+            seen++; sum += d;
+        }
+        float zoom = Mathf.Lerp(0.2f, 0.45f, Mathf.Clamp((seen - 12) / 70f, 0f, 1f));
+        if (seen < 3 || sum.Length() < 0.8f * seen) return (35f, zoom);   // seen on all sides: the usual three-quarter view
+        float yaw = Mathf.RadToDeg(Mathf.Atan2(-sum.X, -sum.Y));
+        return (Mathf.Round(yaw / 5f) * 5f + 20f, zoom);   // a little off the axis, so walls show their depth
+    }
+
     void SnapCamera()
     {
         if (Level == null || Leader is not { } lead) return;
         // Outdoors, face the place (zones, objects) rather than the map edge, and start wide enough to see it.
         bool outdoors = View.Ambience.Outdoors;
         float yaw = outdoors ? Level.SuggestCameraYaw(lead.Sheet.Pos, BestYaw(lead.Sheet.Pos)) : BestYaw(lead.Sheet.Pos);
-        Rig.Snap(Level.CellToWorld(lead.Sheet.Pos), yaw, outdoors ? 0.62f : 0.45f);
+        float zoom = 0.62f;
+        if (!outdoors) (yaw, zoom) = IndoorView(lead.Sheet.Pos);
+        Rig.Snap(Level.CellToWorld(lead.Sheet.Pos), yaw, zoom);
         if (Actors.TryGetValue(lead.Sheet.Id, out var a)) Rig.FollowTarget = a;
         Rig.Recenter();
         Level.Focus = Level.CellToWorld(lead.Sheet.Pos);

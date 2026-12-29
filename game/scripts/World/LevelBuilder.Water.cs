@@ -62,6 +62,7 @@ public sealed partial class LevelBuilder
         mat.SetShaderParameter("foam_amount", art.FoamAmount);
         mat.SetShaderParameter("wave", art.Wave);
         mat.SetShaderParameter("flow", new Vector2(art.Flow.Length > 0 ? art.Flow[0] : 0.1f, art.Flow.Length > 1 ? art.Flow[1] : 0.04f));
+        mat.SetShaderParameter("rain", RainOn);
         mat.RenderPriority = -5; // before particles and overlays
         var mi = AddMesh("Water", b.ToMesh(mat), castShadow: false);
         mi.Layers = WaterLayer;

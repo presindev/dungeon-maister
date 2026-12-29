@@ -133,6 +133,9 @@ public partial class EnvironmentDirector : Node3D
         Sun.RotationDegrees = new Vector3(L.SunPitch, L.SunYaw, 0);
         Sun.LightColor = L.SunColor; Sun.LightEnergy = L.SunEnergy;
         Sun.Visible = L.SunEnergy > 0.001f;
+        // Water throws the sun straight into a lens that faces it: a glint outdoors, never a white-out; under a roof the
+        // key light only shapes the walls and has no business shining on anything.
+        Sun.LightSpecular = !a.Outdoors ? 0.04f : overcast ? 0.25f : 0.5f;
         Sun.ShadowEnabled = true;
         Sun.DirectionalShadowMode = q.DirectionalMode;
         Sun.DirectionalShadowMaxDistance = q.DirectionalMaxDistance;

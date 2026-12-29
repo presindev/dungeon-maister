@@ -90,7 +90,10 @@ public sealed partial class TurnDirector
             {
                 case "stakes": await AnswerStakesAsync(input, emit, trace, ct).ConfigureAwait(false); break;
                 case "beat": await RunBeatAsync(input.Beat!, emit, trace, ct).ConfigureAwait(false); break;
-                default: await RunPlayerTurnAsync(input, emit, trace, ct).ConfigureAwait(false); break;
+                default:
+                    await RunPlayerTurnAsync(input, emit, trace, ct).ConfigureAwait(false);
+                    _g.QueueRunningSummary();
+                    break;
             }
         }
         catch (OperationCanceledException)

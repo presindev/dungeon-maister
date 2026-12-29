@@ -294,6 +294,28 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task A_long_scene_is_summed_up_while_it_goes_on_and_told_once_more_when_it_grows()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Options.BackgroundSummaries = true;
+        async Task Five(string summary)
+        {
+            for (int i = 0; i < 5; i++) h.Model.Enqueue(PlanObject("The brazier crackles.", "none", actor: Hero).ToJsonString());
+            h.Model.Enqueue(new JsonObject { ["summary"] = summary, ["open_points"] = new JsonArray("who paid for the coal") }.ToJsonString());
+            for (int i = 0; i < 5; i++) Assert.True(Result(await h.Text("I warm my hands and listen.")).Ok);
+            await s.FlushBackgroundAsync();
+        }
+        int ends = s.State.Story.Trackers.OpenLooseEnds().Count;
+        await Five("The protagonist promised the stoker a new shovel.");
+        Assert.Contains("promised the stoker a new shovel", s.PreviewPrompt("What did I promise?"));
+        Assert.Equal(ends, s.State.Story.Trackers.OpenLooseEnds().Count);   // the scene is not over: nothing is written off as left hanging
+        await Five("The protagonist promised the stoker a shovel and then bought it.");
+        var one = Assert.Single(s.State.Story.Summaries.Items);
+        Assert.Contains("then bought it", one.Text);
+    }
+
+    [Fact]
     public async Task Gear_someone_carries_cannot_come_back_as_a_new_story_object()
     {
         using var h = await StartAsync();

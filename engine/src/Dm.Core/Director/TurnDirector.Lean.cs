@@ -583,6 +583,15 @@ public sealed partial class TurnDirector
                 // Whoever the plan itself brings into the scene may be described and may speak.
                 Effects = plan.Effects.Concat(branch.Effects).Where(e => e.Type is "move_creature" or "spawn_creature").ToList(),
             };
+            // Words given to somebody who is not on record ("a washerwoman") or not here ("he shouts from above") are kept
+            // as something heard, not thrown away with the whole telling.
+            var unknown = text.Speech.Where(l => !Story.Scene.Present.Contains(l.SpeakerId) && !_g.IsPartyMember(l.SpeakerId) && probe.Effects.All(e => !e.TargetIds.Contains(l.SpeakerId)) && probe.Effects.All(e => e.NewId != l.SpeakerId) && probe.Proposals.All(p => p.EntityId != l.SpeakerId)).ToList();
+            if (unknown.Count > 0)
+            {
+                foreach (var l in unknown) text.Speech.Remove(l);
+                text.Narration = text.Narration.TrimEnd() + " " + string.Join(" ", unknown.Select(l => _g.Lang == "es" ? $"«{l.Text.Trim()}»" : $"“{l.Text.Trim()}”"));
+                probe.Narration = text.Narration; probe.Speech = text.Speech;
+            }
             PlanValidator.Normalise(probe);
             PlanProblems problems;
             lock (_stateLock)

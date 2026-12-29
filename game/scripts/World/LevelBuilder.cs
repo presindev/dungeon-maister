@@ -229,10 +229,14 @@ public sealed partial class LevelBuilder
         return mi;
     }
 
+    /// <summary>How thick the drops fall on puddles and open water (0 none; the share of cells hit in each beat).</summary>
+    private float RainOn => !_map.Ambience.Outdoors ? 0f : _map.Ambience.Weather switch { "rain" => 0.55f, "storm" => 0.9f, _ => 0f };
+
     private ShaderMaterial SurfaceMaterial(SurfaceArt art, bool cut)
     {
         var m = MaterialLibrary.Surface(art);
         if (_map.Ambience.Outdoors && _map.Ambience.Weather is "rain" or "storm") m.SetShaderParameter("wet", Mathf.Max(art.Wet, 0.65f));
+        m.SetShaderParameter("rain", RainOn);
         _view.WaterAwareMaterials.Add(m);
         if (cut) _view.CutMaterials.Add(m);
         return m;

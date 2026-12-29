@@ -11,7 +11,6 @@ namespace DmGame.Actors;
 /// </summary>
 public static class AddOns
 {
-    const string Knight = "res://assets/kits/characters/quaternius_legacy/knight/";
 
     public static BoneAttachment3D Attach(Skeleton3D sk, string bone, string name)
     {
@@ -85,14 +84,8 @@ public static class AddOns
             case "claws":
                 break; // sold by HandSize; kept as a recognised id
             case "wizard_hat":
-            {
-                var h = head();
-                Prim(h, new CylinderMesh { TopRadius = 0.25f, BottomRadius = 0.255f, Height = 0.012f, RadialSegments = 24 }, cloth, new Vector3(0, 0.175f, -0.01f), new Vector3(0, 1f, -0.12f), Vector3.One, "HatBrim");
-                Prim(h, Cone(0.118f, 0.2f, 16), cloth, new Vector3(0, 0.27f, -0.022f), new Vector3(0, 1f, -0.14f), Vector3.One, "HatCone");
-                Prim(h, Cone(0.062f, 0.2f, 12), cloth, new Vector3(0, 0.41f, -0.06f), new Vector3(0, 1f, -0.55f), Vector3.One, "HatTip");
-                Prim(h, new CylinderMesh { TopRadius = 0.122f, BottomRadius = 0.124f, Height = 0.03f, RadialSegments = 16 }, metal, new Vector3(0, 0.195f, -0.012f), new Vector3(0, 1f, -0.12f), Vector3.One, "HatBand");
+                head().AddChild(Headgear.WizardHat(cloth, metal));
                 break;
-            }
             case "straw_hat":
             {
                 var straw = CharMaterials.Flat(new Color("c9a85a"), 0.95f, 0f, 0.4f);
@@ -115,17 +108,8 @@ public static class AddOns
                 Prim(head(), new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 14, Rings = 7 }, cloth2, new Vector3(0, 0.05f, 0.045f), Vector3.Up, new Vector3(0.158f, 0.1f, 0.19f), "Mask");
                 break;
             case "helmet1": case "helmet2": case "helmet3":
-            {
-                var scene = GD.Load<PackedScene>(Knight + "Helmet" + id[^1] + ".glb");
-                if (scene == null) break;
-                var model = scene.Instantiate<Node3D>();
-                var holder = new Node3D { Name = "Helmet" };
-                holder.AddChild(model);
-                head().AddChild(holder);
-                FitInto(holder, model, new Vector3(0, 0.12f, 0.0f), 0.25f, fitAxis: 0);
-                Metalize(holder, look.Metal);
+                head().AddChild(Headgear.Helmet(id[^1] - '0', look.Metal));
                 break;
-            }
             case "shoulderpads":
             {
                 foreach (int s in new[] { -1, 1 })
@@ -231,34 +215,6 @@ public static class AddOns
     }
 
     /// <summary>Scales/centres <paramref name="model"/> so its AABB extent on fitAxis equals size and its centre sits at pos.</summary>
-    static void FitInto(Node3D holder, Node3D model, Vector3 pos, float size, int fitAxis)
-    {
-        Aabb bb = default; bool any = false;
-        void Walk(Node n, Transform3D xf)
-        {
-            if (n is Node3D n3) xf *= n3.Transform;
-            if (n is MeshInstance3D mi && mi.Mesh != null) { var a = xf * mi.Mesh.GetAabb(); bb = any ? bb.Merge(a) : a; any = true; }
-            foreach (var c in n.GetChildren()) Walk(c, xf);
-        }
-        Walk(model, Transform3D.Identity);
-        if (!any) return;
-        float s = size / Mathf.Max(bb.Size[fitAxis], 1e-5f);
-        holder.Scale = Vector3.One * s;
-        holder.Position = pos - bb.GetCenter() * s;
-    }
-
-    static void Metalize(Node root, Color metal)
-    {
-        CharMaterials.ConvertAll(root, "helm" + metal.ToHtml(), (m, src) =>
-        {
-            var c = m.GetShaderParameter("base_color").AsColor();
-            float l = c.Luminance;
-            bool dark = l < 0.02f;
-            m.SetShaderParameter("base_color", dark ? new Color(0.02f, 0.02f, 0.025f) : metal * Mathf.Clamp(0.4f + l * 1.2f, 0.4f, 0.85f));
-            m.SetShaderParameter("metallic", dark ? 0f : 0.92f);
-            m.SetShaderParameter("roughness", dark ? 0.9f : 0.46f);
-        });
-    }
 }
 
 /// <summary>Cloth pieces skinned to the Quaternius rig so they follow the legs and spine.</summary>

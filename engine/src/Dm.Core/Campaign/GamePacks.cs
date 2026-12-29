@@ -39,7 +39,7 @@ public sealed class GamePacks
     public string DemoBiblePath => Path.Combine(Root, "docs", "showcase", "adventure-wow-001.json");
     /// <summary>Model routing file; <c>DM_MODELS</c> points at another one (for experiments, never needed to play).</summary>
     public string ModelsConfigPath => Environment.GetEnvironmentVariable("DM_MODELS") is { Length: > 0 } m ? m : Path.Combine(Root, "dm", "models.json");
-    public string DefaultSavePath => Path.Combine(Root, "var", "campaigns.sqlite");
+    public string DefaultSavePath => Path.Combine(Root, "var", "adventures.sqlite");
 
     /// <summary>The packs the adventure forge needs, built from the same data.</summary>
     public ForgePacks ForgePacks()

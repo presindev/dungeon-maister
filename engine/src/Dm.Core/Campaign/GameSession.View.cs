@@ -109,21 +109,33 @@ public sealed partial class GameSession
 
     public CreatureView PublicCreature(Creature c)
     {
-        var entity = Story.Register.Get(c.Id);
+        string publicLook = Dm.Core.Story.Memory.PlayerJournal.Look(Story, c.Id);
         return new CreatureView
         {
-            Id = c.Id, Name = c.Name, Look = Dm.Core.Story.Memory.PlayerJournal.Look(Story, c.Id),
+            Id = c.Id, Name = c.Name, Look = publicLook,
             Kind = c.Kind.ToString().ToLowerInvariant(), CreatureType = c.CreatureType, TemplateId = c.TemplateId, Size = c.Size, Pos = c.Pos,
             HpBand = HpBand(c), Conditions = Stats.ConditionIds(Packs.Rules, c), Attitude = c.Attitude.ToString().ToLowerInvariant(),
-            InCombat = Ctx.Encounter?.Find(c.Id) is { Fled: false }, Appearance = new Dictionary<string, string>(c.Appearance),
+            InCombat = Ctx.Encounter?.Find(c.Id) is { Fled: false }, Appearance = BodyOf(c, publicLook),
         };
+    }
+
+    /// <summary>What a client needs to draw this person: the build their description gives them and, for a possible companion, their class and species.</summary>
+    private Dictionary<string, string> BodyOf(Creature c, string publicLook)
+    {
+        var body = new Dictionary<string, string>(c.Appearance);
+        if (c.CreatureType is not ("" or "humanoid")) return body;
+        var npc = Story.Bible.Npc(c.Id);
+        var traits = Dm.Core.Story.Text.PersonTraits.Of(npc?.Gender, npc?.Occupation, publicLook.Length > 0 ? publicLook : c.Appearance.GetValueOrDefault("look"));
+        if (traits.Count > 0) body["traits"] = string.Join(",", traits);
+        if (!string.IsNullOrEmpty(c.ClassId)) { body["class"] = c.ClassId; body["species"] = c.SpeciesId ?? ""; }
+        return body;
     }
 
     private PartyMemberView MemberView(Creature m) => new()
     {
         Sheet = m, ArmorClass = Stats.ArmorClass(Packs.Rules, m), Speed = Stats.Speed(Packs.Rules, m), PassivePerception = Stats.PassivePerception(Packs.Rules, m),
         CanLevelUp = Progression.CanLevelUp(Packs.Rules, m), IsLeader = State.Leader.Id == m.Id, IsPlayer = m.Id == State.PlayerId,
-        Conditions = Stats.ConditionIds(Packs.Rules, m), StoryItems = StoryItemsOf(m.Id),
+        Conditions = Stats.ConditionIds(Packs.Rules, m), StoryItems = StoryItemsOf(m.Id), Body = m.Id == State.PlayerId ? new() : BodyOf(m, Dm.Core.Story.Memory.PlayerJournal.Look(Story, m.Id)),
     };
 
     /// <summary>Story items (bible or introduced) whose live <c>held_by</c> fact names this holder.</summary>

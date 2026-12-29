@@ -14,7 +14,7 @@ dotnet run --project engine/src/Dm.Cli -- play <campaign-id>          # free tex
 dotnet run --project engine/src/Dm.Cli -- script <campaign-id> evals/session/social.txt --out /tmp/t.md
 ```
 
-Saves go to `var/campaigns.sqlite` unless `--db` is given. Tests and evals always pass a temporary `--db`.
+Saves go to `var/adventures.sqlite` unless `--db` is given. Tests and evals always pass a temporary `--db`.
 
 ## Using a session from a client
 

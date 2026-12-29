@@ -116,6 +116,23 @@ public partial class LevelView : Node3D
 
     public float GroundHeight(float x, float z)
     {
+        foreach (var d in Decks) if (d.HeightAt(x, z) is { } y) return Mathf.Max(y, Terrain(x, z));
+        return Terrain(x, z);
+    }
+
+    /// <summary>A bridge deck: a sloped rectangle, centre and half sizes in metres, height at its two ends.</summary>
+    public readonly record struct DeckSpan(Vector2 Centre, bool AlongX, float HalfLength, float HalfWidth, float YStart, float YEnd)
+    {
+        public float? HeightAt(float x, float z)
+        {
+            float u = AlongX ? x - Centre.X : z - Centre.Y, v = AlongX ? z - Centre.Y : x - Centre.X;
+            return Mathf.Abs(u) <= HalfLength && Mathf.Abs(v) <= HalfWidth ? Mathf.Lerp(YStart, YEnd, (u + HalfLength) / (2f * HalfLength)) : null;
+        }
+    }
+    public List<DeckSpan> Decks { get; } = new();
+
+    private float Terrain(float x, float z)
+    {
         if (FineH != null)
         {
             float fx = (x / Cell + FineMargin) * FineRes, fz = (z / Cell + FineMargin) * FineRes;

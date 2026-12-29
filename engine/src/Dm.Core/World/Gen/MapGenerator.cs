@@ -270,6 +270,7 @@ public static class MapGenerator
                 var def = catalog.FindObjectKind(raw);
                 if (def == null) { report.Drop("prop", raw, $"unknown object kind in zone '{unique}'"); continue; }
                 if (def.Place == "doorway") { report.Drop("prop", raw, "doors and passages come from the layout; tag the zone 'locked' or 'secret' instead"); continue; }
+                if (kind.Outdoors && def.Key is "bridge" or "rope_bridge") { if (!clean.Features.Contains("bridge") && catalog.FindFeature("bridge")?.Families.Contains(kind.Family) == true) clean.Features.Add("bridge"); report.Drop("prop", raw, "bridges are laid where a path crosses water or a gorge: ask for the feature 'bridge'"); continue; }
                 if (cz.Props.Count >= 16) { report.Warn($"Zone '{unique}' keeps only its first 16 requested props."); break; }
                 cz.Props.Add(def.Key);
             }

@@ -196,9 +196,11 @@ public static class Archetypes
         return h;
     }
 
+    [ThreadStatic] static BodyType? _body;
+
     static ActorLook Human(ref LookRng r, string archetype, BodyType? force = null)
     {
-        var body = force ?? (r.Chance(0.5f) ? BodyType.Male : BodyType.Female);
+        var body = force ?? _body ?? (r.Chance(0.5f) ? BodyType.Male : BodyType.Female);
         string hair = body == BodyType.Male
             ? r.Pick("SimpleParted", "SimpleParted", "Buzzed", "Long", "", "Buzzed")
             : r.Pick("Long", "Long", "Buns", "Buns", "SimpleParted", "BuzzedFemale");
@@ -307,11 +309,97 @@ public static class Archetypes
         }
     }
 
+    static readonly Dictionary<string, Color> HairWords = new()
+    {
+        ["white"] = C("d8d6cf"), ["grey"] = C("8f8f8c"), ["red"] = C("a2401c"), ["yellow"] = C("d9b56c"), ["black"] = C("1b1512"), ["brown"] = C("5a3820"),
+    };
+    static readonly Dictionary<string, Color> ClothWords = new()
+    {
+        ["white"] = C("d8d2c2"), ["grey"] = C("6e7074"), ["red"] = C("8c2a22"), ["yellow"] = C("b8923e"), ["black"] = C("26262a"), ["brown"] = C("6a4a30"),
+        ["green"] = C("3f6a42"), ["blue"] = C("34527e"), ["purple"] = C("5a3a6e"),
+    };
+
+    /// <summary>
+    /// The same person as their description has them: age, build, carriage, hair and dress (the words come from the
+    /// engine's PersonTraits). Children are drawn small, large-headed, plainly dressed and unarmed.
+    /// </summary>
+    static ActorLook AsDescribed(ActorLook l, string[] t, ulong seed)
+    {
+        var r = new LookRng(Mix(seed, "described"));
+        bool Has(string w) => t.Contains(w);
+        var adds = l.AddOns.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        void Bare() => adds.RemoveAll(a => a.StartsWith("helmet", StringComparison.Ordinal) || a is "mask" or "crown" or "fur_cap" or "straw_hat" or "wizard_hat");
+        bool male = l.Body == BodyType.Male;
+
+        if (Has("tall")) l = l with { Scale = l.Scale * 1.07f, Head = l.Head * 0.97f };
+        else if (Has("small")) l = l with { Scale = l.Scale * 0.9f, Head = l.Head * 1.04f };
+        if (Has("broad")) l = l with { TorsoWidth = l.TorsoWidth * 1.16f, TorsoDepth = l.TorsoDepth * 1.12f, LimbThickness = l.LimbThickness * 1.14f };
+        else if (Has("round")) l = l with { TorsoWidth = l.TorsoWidth * 1.18f, TorsoDepth = l.TorsoDepth * 1.34f, LimbThickness = l.LimbThickness * 1.08f };
+        else if (Has("lean")) l = l with { TorsoWidth = l.TorsoWidth * 0.88f, TorsoDepth = l.TorsoDepth * 0.88f, LimbThickness = l.LimbThickness * 0.86f };
+        if (Has("old"))
+        {
+            l = l with
+            {
+                HairColor = r.Pick(C("d8d6cf"), C("b9b8b2"), C("8f8f8c")), Scale = l.Scale * 0.965f, LimbThickness = l.LimbThickness * 0.92f,
+                Hunch = Has("upright") ? 0f : 8f, HeadForward = Has("upright") ? 0f : 7f, Hair = male ? l.Hair : r.Pick("Buns", "Buns", "Long"),
+            };
+            if (male && r.Chance(0.5f)) l = l with { Beard = true };
+        }
+        if (Has("stooped")) l = l with { Hunch = Mathf.Max(l.Hunch, 13f), HeadForward = Mathf.Max(l.HeadForward, 10f) };
+        if (Has("young") || Has("child"))
+        {
+            l = l with { Beard = false };
+            if (l.HairColor.S < 0.12f && l.HairColor.V > 0.4f) l = l with { HairColor = r.Pick(C("4a2f1c"), C("6b4423"), C("b38a4a"), C("1b1512")) };   // no grey yet
+        }
+        if (Has("child"))
+        {
+            Bare(); adds.RemoveAll(a => a is "shoulderpads" or "holy_symbol" or "amulet" or "robe" or "tabard" or "cape");
+            l = l with
+            {
+                Body = BodyType.Male, Scale = 0.68f * r.Range(0.95f, 1.06f), Head = 1.27f, TorsoWidth = 0.86f, TorsoDepth = 0.88f, LimbThickness = 0.84f, HandSize = 1.0f, ArmLength = 0.97f, Hunch = 0f, HeadForward = 0f,
+                Torso = "Peasant", Arms = "Peasant", Legs = "Peasant", Feet = "Peasant", Hood = false, Pauldrons = false, Belts = false, Kneepads = false, ArmoredSlots = "", MainHand = "", OffHand = "", TwoHanded = false,
+                Hair = male ? r.Pick("SimpleParted", "SimpleParted", "Buzzed") : r.Pick("Buns", "Long"),
+            };
+        }
+        if (Has("bald")) l = l with { Hair = male ? "" : "BuzzedFemale" };
+        else if (Has("bun")) l = l with { Hair = "Buns" };
+        else if (Has("long_hair")) l = l with { Hair = Has("child") ? "Buns" : "Long" };
+        if (Has("beard") && male && !Has("child")) l = l with { Beard = true };
+        else if (Has("shaven")) l = l with { Beard = false };
+        foreach (var w in t)
+        {
+            if (w.StartsWith("hair_", StringComparison.Ordinal) && HairWords.TryGetValue(w[5..], out var hc)) l = l with { HairColor = hc };
+            if (w.StartsWith("coat_", StringComparison.Ordinal) && ClothWords.TryGetValue(w[5..], out var cc)) l = l with { Cloth = cc, Cloth2 = cc.Darkened(0.35f) };
+        }
+        if (Has("bald") || Has("long_hair") || Has("bun")) Bare();   // the words must be visible
+        if (Has("straw_hat")) { Bare(); adds.Add("straw_hat"); l = l with { Hood = false }; }
+        else if (Has("hat")) { Bare(); adds.Add("fur_cap"); l = l with { Hood = false }; }
+        else if (Has("hood")) { Bare(); l = l with { Hood = true }; }
+        else if (l.Hood && (Has("bald") || Has("old") || Has("long_hair") || Has("bun") || t.Any(w => w.StartsWith("hair_", StringComparison.Ordinal)))) l = l with { Hood = false };
+        if (Has("apron")) adds.Add("apron");
+        return l with { AddOns = string.Join(",", adds.Distinct()) };
+    }
+
     /// <summary>The archetype's look without seasonal dress.</summary>
     public static ActorLook FromSeedPlain(ulong seed, string archetype)
     {
         archetype = archetype.ToLowerInvariant();
-        if (archetype.IndexOf('+') is > 0 and var plus) return AsSpecies(FromSeedPlain(seed, archetype[..plus]), archetype[(plus + 1)..], seed);
+        if (archetype.IndexOf('+') is > 0 and var plus)
+        {
+            var bits = archetype[(plus + 1)..].Split('+', StringSplitOptions.RemoveEmptyEntries);
+            _body = bits.Contains("f") ? BodyType.Female : bits.Contains("m") ? BodyType.Male : null;
+            ActorLook l;
+            try { l = FromSeedPlain(seed, archetype[..plus]); } finally { _body = null; }
+            if (bits.Any(b => !SpeciesKinds.Contains(b)))
+            {
+                // a described person keeps one face whatever they wear: skin, hair and beard come from who they are, not from the outfit
+                var id = new LookRng(Mix(seed, "face"));
+                var face = Human(ref id, l.Archetype, l.Body);
+                l = l with { Skin = face.Skin, HairColor = face.HairColor, Beard = face.Beard, Hair = face.Hair };
+            }
+            foreach (var b in bits.Where(SpeciesKinds.Contains)) l = AsSpecies(l, b, seed);
+            return AsDescribed(l, bits, seed);
+        }
         var r = new LookRng(Mix(seed, archetype));
         switch (archetype)
         {

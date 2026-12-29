@@ -5,7 +5,7 @@ audited. Both commands live in `engine/src/Dm.Cli/Sim.cs`; personas and scenario
 
 ```sh
 . tools/env.sh
-DB=/some/scratch/dir/sim.sqlite          # never var/campaigns.sqlite
+DB=/some/scratch/dir/sim.sqlite          # never var/adventures.sqlite
 dm new --bible docs/showcase/adventure-wow-001.json --seed wow-001 --id sim-a --db $DB --hero "free text"
 dm simulate sim-a --persona negotiator --scenario long-a --turns 42 --reload-at 12 --db $DB --out session.md --stats run.json
 dm audit sim-a --judge --db $DB --out audit.md

@@ -13,7 +13,7 @@ public static class Program
 {
     public static async Task<int> Main(string[] args)
     {
-        string cmd = args.Length > 0 ? args[0] : "help";
+        string cmd = args.Length > 0 && !args.Any(a => a is "--help" or "-h") ? args[0] : "help";   // asking for help never runs anything
         string root = FindRoot();
         switch (cmd)
         {
@@ -35,7 +35,7 @@ public static class Program
                               a model plays a persona against the real DM (personas: evals/sim/personas.json)
                     dm audit  <campaign> [--judge] [--out FILE.md] [--db FILE]   coherence audit of a played campaign
                     dm forge  [--seed S] [--premise TEXT] [--lang en|es] [--out FILE] [--replay DRAFT.json]   generate an adventure bible only
-                    Saves live in var/campaigns.sqlite unless --db is given. The DM model is configured in dm/models.json.
+                    Saves live in var/adventures.sqlite unless --db is given. The DM model is configured in dm/models.json.
                     """);
                 return 0;
         }

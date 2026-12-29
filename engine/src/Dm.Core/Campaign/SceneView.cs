@@ -111,6 +111,8 @@ public sealed class NarrativeItemView
 public sealed class PartyMemberView
 {
     public Creature Sheet { get; set; } = new();
+    /// <summary>For companions: the same drawing hints as <see cref="CreatureView.Appearance"/>, so nobody changes face by joining.</summary>
+    public Dictionary<string, string> Body { get; set; } = new();
     public int ArmorClass { get; set; }
     public int Speed { get; set; }
     public int PassivePerception { get; set; }

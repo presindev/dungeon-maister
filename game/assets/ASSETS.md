@@ -12,7 +12,7 @@ Everything here is CC0 1.0. Each folder keeps the pack's licence file. The Quate
 | `quaternius_universal/outfits` | Modular Character Outfits – Fantasy (Standard), Quaternius | https://quaternius.com | licence file in folder | 26 modular Peasant and Ranger outfit parts, 6 textures | textures downscaled 4096 → 2048 with `sips` |
 | `quaternius_universal/anim` | Universal Animation Library 1 and 2 (Standard), Quaternius | https://quaternius.com | `License.txt` | `UAL1_Standard.glb`, `UAL2_Standard.glb` (all humanoid clips) | none |
 | `quaternius_legacy/weapons` | Medieval Weapons Pack, Quaternius | `SOURCE.txt` | `SOURCE.txt` | 24 weapons | same mirror |
-| `quaternius_legacy/knight` | Animated Knight Pack, Quaternius | `SOURCE.txt` | `SOURCE.txt` | Helmet1–3, ShoulderPads, Club | same mirror |
+| `quaternius_legacy/knight` | Animated Knight Pack, Quaternius | `SOURCE.txt` | `SOURCE.txt` | Club | same mirror |
 | `quaternius_props` | Fantasy Props MegaKit (free Standard version), Quaternius | https://quaternius.com | licence file in folder | Sword_Bronze, Axe_Bronze, Pickaxe_Bronze, Shield_Wooden, Torch_Metal, Mug, Lantern_Wall, Chalice, Potion_1 and three trim textures | trim textures downscaled to 1024 |
 | `kaykit_skeletons` | KayKit Character Pack: Skeletons, Kay Lousberg | https://kaylousberg.com | `License.txt` | 4 skeleton characters, 13 items, 5 `Rig_Medium_*` animation GLBs | none |
 | `kaykit_weapons` | KayKit Fantasy Weapons Bits 1.0, Kay Lousberg | https://kaylousberg.com | `License.txt` | staffs, wand, hammers, daggers, bow, arrow, spear, halberd | none |

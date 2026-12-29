@@ -139,6 +139,123 @@ internal static class OutdoorTools
         }
     }
 
+    static readonly System.Text.RegularExpressions.Regex GorgeWords = new(@"\b(gorge|ravine|chasm|abyss|canyon|crevasse|barranco|garganta|desfiladero|ca[ñn][óo]n|abismo|sima)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    static readonly System.Text.RegularExpressions.Regex BridgeWords = new(@"bridge|puente", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>The bridge here spans a drop and not a stream: asked for as a feature, or said in the place's own words.</summary>
+    public static bool HasGorge(GenContext ctx) => ctx.HasFeature("chasm")
+        || ctx.HasFeature("bridge") && !ctx.HasFeature("ford") && !ctx.HasFeature("river") && !ctx.HasFeature("stream")
+            && (GorgeWords.IsMatch(ctx.Spec.Name + " " + ctx.Spec.Description) || ctx.Spec.Zones.Exists(z => GorgeWords.IsMatch(z.Name + " " + z.Description)));
+
+    /// <summary>
+    /// A deep cut from side to side of the map, across the way in, with one bridge: beside the zone that is called
+    /// a bridge when there is one, else where the main path crosses.
+    /// </summary>
+    public static void Gorge(GenContext ctx)
+    {
+        var rng = ctx.Rng;
+        int W = ctx.W, H = ctx.H;
+        bool horizontal = ctx.ArrivalSide is "n" or "s";
+        int length = horizontal ? W : H, across = horizontal ? H : W;
+        int Along(GridPos p) => horizontal ? p.X : p.Y;
+        int Over(GridPos p) => horizontal ? p.Y : p.X;
+        GridPos At(int along, int over) => horizontal ? new GridPos(along, over) : new GridPos(over, along);
+        bool lowArrival = ctx.ArrivalSide is "n" or "w";
+
+        // where it runs: just past the bridge head as seen from the way in, else two thirds of the way over
+        var head = ctx.Zones.Find(z => z.Cells.Count > 0 && BridgeWords.IsMatch(z.Zone.Id + " " + z.Zone.Name));
+        int row = lowArrival ? across * 2 / 3 : across / 3, cross = length / 2;
+        if (head != null)
+        {
+            var overs = head.Cells.Select(Over).ToList();
+            row = lowArrival ? overs.Max() + 4 : overs.Min() - 4;
+            if (row < 6 || row > across - 7) row = lowArrival ? overs.Min() - 4 : overs.Max() + 4;   // no room behind it: cut in front
+            cross = (int)head.Cells.Average(Along);
+        }
+        row = Math.Clamp(row, 5, across - 6);
+
+        GridPos start = At(0, Math.Clamp(row + rng.Range(-3, 3), 4, across - 5)), mid = At(cross, row), end = At(length - 1, Math.Clamp(row + rng.Range(-3, 3), 4, across - 5));
+        double Cost(GridPos p)
+        {
+            int i = ctx.I(p);
+            ref Tile t = ref ctx.Map.Tiles[i];
+            if ((t.Flags & TileFlags.Roofed) != 0 || BuiltWall(t)) return -1;
+            double c = 1 + 3 * ctx.Noise.At(p.X + 57, p.Y + 13, 6, 1);
+            if (ctx.PathCell[i]) c += 5;
+            for (int dy = -2; dy <= 2; dy += 2)
+                for (int dx = -2; dx <= 2; dx += 2)
+                    if (ctx.In(new GridPos(p.X + dx, p.Y + dy)) && ctx.T(new GridPos(p.X + dx, p.Y + dy)).Zone >= 0) c += 12;   // room for its whole width
+            int e = Math.Min(Over(p), across - 1 - Over(p));
+            if (e < 4) c += 20;
+            return c;
+        }
+        var first = ctx.Route(start, p => p == mid, Cost, 0, mid);
+        var second = ctx.Route(mid, p => p == end, Cost, 0, end);
+        if (first == null || second == null) { ctx.Report.Warn("No room for the gorge."); return; }
+
+        if (head != null)
+        {
+            // the road onto the bridge: from the bridge head straight over to the other side
+            int far = Over(mid) > head.Cells.Average(Over) ? 1 : -1;
+            for (int k = -5; k <= 5; k++)
+                for (int w = 0; w < 2; w++)
+                {
+                    var p = At(cross + w, row + far * k);
+                    if (!ctx.Interior(p)) continue;
+                    int i = ctx.I(p);
+                    ref Tile t = ref ctx.Map.Tiles[i];
+                    if (t.Zone >= 0 || ctx.Blocked[i] || BuiltWall(t) || t.Kind == TileKind.Void) continue;
+                    t.Kind = TileKind.Floor; t.Surface = Surface.Gravel;
+                    ctx.PathCell[i] = ctx.Keep[i] = true;
+                }
+        }
+        foreach (var c in first.Concat(second))
+        {
+            double r = 1.7 + 0.9 * ctx.Noise2.At(c.X + 31, c.Y + 77, 5, 1);
+            for (int dy = -3; dy <= 3; dy++)
+                for (int dx = -3; dx <= 3; dx++)
+                {
+                    var p = new GridPos(c.X + dx, c.Y + dy);
+                    if (dx * dx + dy * dy > r * r || !ctx.In(p)) continue;
+                    int i = ctx.I(p);
+                    ref Tile t = ref ctx.Map.Tiles[i];
+                    if (t.Zone >= 0 || (t.Flags & TileFlags.Roofed) != 0 || ctx.Blocked[i] || t.Kind == TileKind.Void || BuiltWall(t)) continue;
+                    if (ctx.Map.Exits.Exists(e => e.Cells.Contains(p))) continue;
+                    t.Kind = TileKind.Chasm; t.Surface = Surface.Rock; t.Flags = TileFlags.None;
+                }
+        }
+        OneCrossing(ctx, mid);
+    }
+
+    /// <summary>Paths over the gorge other than the one nearest to <paramref name="bridge"/> stop at its edge.</summary>
+    static void OneCrossing(GenContext ctx, GridPos bridge)
+    {
+        int best = -1, bestD = int.MaxValue;
+        for (int i = 0; i < ctx.PathCell.Length; i++)
+            if (ctx.PathCell[i] && ctx.Map.Tiles[i].Kind == TileKind.Chasm && ctx.P(i).ManhattanTo(bridge) is var d && d < bestD) { bestD = d; best = i; }
+        if (best < 0) return;
+        var keep = new HashSet<int> { best };
+        var stack = new Stack<int>(keep);
+        while (stack.Count > 0)
+        {
+            var p = ctx.P(stack.Pop());
+            foreach (var d in GridPos.Orthogonal)
+            {
+                var n = p + d;
+                if (ctx.In(n) && ctx.PathCell[ctx.I(n)] && ctx.KindAt(n) == TileKind.Chasm && keep.Add(ctx.I(n))) stack.Push(ctx.I(n));
+            }
+        }
+        // a bridge is a straight thing: fill its corners when the path took a small bend over the drop
+        var at = keep.Select(ctx.P).ToList();
+        int x0 = at.Min(p => p.X), x1 = at.Max(p => p.X), y0 = at.Min(p => p.Y), y1 = at.Max(p => p.Y);
+        if (Math.Min(x1 - x0, y1 - y0) <= 2)
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                    if (ctx.KindAt(new GridPos(x, y)) == TileKind.Chasm) { int i = ctx.I(new GridPos(x, y)); keep.Add(i); ctx.PathCell[i] = ctx.Keep[i] = true; }
+        for (int i = 0; i < ctx.PathCell.Length; i++)
+            if (ctx.PathCell[i] && ctx.Map.Tiles[i].Kind == TileKind.Chasm && !keep.Contains(i)) ctx.PathCell[i] = ctx.Keep[i] = false;
+    }
+
     public static void Wet(GenContext ctx, GridPos p, bool deep)
     {
         if (!ctx.In(p)) return;
@@ -190,7 +307,7 @@ internal static class OutdoorTools
         for (int i = 0; i < ctx.Map.Tiles.Length; i++)
         {
             if (!ctx.PathCell[i] || done[i]) continue;
-            if (ctx.Map.Tiles[i].Kind is not (TileKind.ShallowWater or TileKind.DeepWater)) continue;
+            if (ctx.Map.Tiles[i].Kind is not (TileKind.ShallowWater or TileKind.DeepWater or TileKind.Chasm)) continue;
             var group = new List<int>();
             var stack = new Stack<int>();
             stack.Push(i);
@@ -200,13 +317,13 @@ internal static class OutdoorTools
             {
                 int c = stack.Pop();
                 group.Add(c);
-                anyDeep |= ctx.Map.Tiles[c].Kind == TileKind.DeepWater;
+                anyDeep |= ctx.Map.Tiles[c].Kind is TileKind.DeepWater or TileKind.Chasm;
                 foreach (var d in GridPos.Orthogonal)
                 {
                     var n = ctx.P(c) + d;
                     if (!ctx.In(n)) continue;
                     int ni = ctx.I(n);
-                    if (done[ni] || !ctx.PathCell[ni] || ctx.Map.Tiles[ni].Kind is not (TileKind.ShallowWater or TileKind.DeepWater)) continue;
+                    if (done[ni] || !ctx.PathCell[ni] || ctx.Map.Tiles[ni].Kind is not (TileKind.ShallowWater or TileKind.DeepWater or TileKind.Chasm)) continue;
                     done[ni] = true;
                     stack.Push(ni);
                 }

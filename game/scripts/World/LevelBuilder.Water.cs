@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Dm.Core.Common;
 using Dm.Core.World;
 using Godot;
@@ -74,61 +75,117 @@ public sealed partial class LevelBuilder
 
     // ------------------------------------------------------------------ bridges (Surface.Bridge tiles)
 
+    /// <summary>
+    /// One structure per crossing: a deck from bank to bank in a single plane, on two long beams, with posts and rails;
+    /// over a chasm it is braced against the rock, over water it stands on piles. The view learns where the decks are,
+    /// so people and markers stand on them and not on whatever is underneath.
+    /// </summary>
     private void BuildBridges()
     {
         var planks = new MeshBuilder(); var beams = new MeshBuilder();
-        bool any = false;
-        for (int y = 0; y < H; y++)
-            for (int x = 0; x < W; x++)
+        var seen = new bool[W * H];
+        for (int y0 = 0; y0 < H; y0++)
+            for (int x0 = 0; x0 < W; x0++)
             {
-                if (T(x, y).Surface != Surface.Bridge || !T(x, y).Walkable) continue;
-                any = true;
-                bool Deck(int ax, int ay) => In(ax, ay) && T(ax, ay).Surface == Surface.Bridge;
-                bool Land(int ax, int ay) => K(ax, ay) == TileKind.Floor && T(ax, ay).Surface != Surface.Bridge;
-                // The bridge runs along the axis that leads to more deck or land.
-                int ns = (Deck(x, y - 1) || Land(x, y - 1) ? 1 : 0) + (Deck(x, y + 1) || Land(x, y + 1) ? 1 : 0);
-                int ew = (Deck(x - 1, y) || Land(x - 1, y) ? 1 : 0) + (Deck(x + 1, y) || Land(x + 1, y) ? 1 : 0);
-                bool alongX = ew > ns || (ew == ns && WaterLike(x, y - 1) | WaterLike(x, y + 1) | ChasmLike(x, y - 1) | ChasmLike(x, y + 1));
-                float deckY = DeckHeight(x, y);
-                var centre = new Vector3((x + 0.5f) * S, deckY, (y + 0.5f) * S);
-                var xf = new Transform3D(alongX ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi / 2), centre);
-                planks.Push(xf); beams.Push(xf);
-                // planks across the walking direction (local X is along the bridge)
-                const int N = 6;
-                for (int i = 0; i < N; i++)
-                {
-                    float px = -S / 2 + (i + 0.5f) * S / N;
-                    float wob = (R(x * 7 + i, y, 71) - 0.5f) * 0.03f;
-                    float sh = 0.82f + 0.3f * R(x * 7 + i, y, 72);
-                    planks.Tint = Shade(sh);
-                    planks.Box(new Vector3(px, wob, 0), new Vector3(S / N - 0.025f, 0.07f, S * 0.94f + (R(x * 7 + i, y, 73) - 0.5f) * 0.1f), 0.012f);
-                }
-                beams.Tint = Shade(0.8f);
-                for (int sgn = -1; sgn <= 1; sgn += 2)
-                    beams.Box(new Vector3(0, -0.12f, sgn * S * 0.36f), new Vector3(S, 0.16f, 0.16f), 0.02f);
-                // rails where the side is open water / chasm / void
-                for (int sgn = -1; sgn <= 1; sgn += 2)
-                {
-                    int sx = alongX ? x : x + sgn, sy = alongX ? y + sgn : y;
-                    if (Deck(sx, sy) || Land(sx, sy)) continue;
-                    float z = sgn * S * 0.44f;
-                    beams.Tint = Shade(0.85f);
-                    beams.Box(new Vector3(-S * 0.42f, 0.5f, z), new Vector3(0.11f, 1.1f, 0.11f), 0.015f);
-                    beams.Box(new Vector3(S * 0.42f, 0.5f, z), new Vector3(0.11f, 1.1f, 0.11f), 0.015f);
-                    beams.Box(new Vector3(0, 0.95f, z), new Vector3(S, 0.09f, 0.07f), 0.012f);
-                    beams.Box(new Vector3(0, 0.55f, z), new Vector3(S, 0.07f, 0.05f), 0.01f);
-                }
-                // piles into the water
-                if (_overWater[y * W + x] && (x + y) % 2 == 0)
-                    for (int sgn = -1; sgn <= 1; sgn += 2)
-                        beams.Cylinder(new Vector3(0, -2.4f, sgn * S * 0.36f), 0.1f, 0.09f, 2.3f, 8, false, false);
-                planks.Pop(); beams.Pop();
+                if (seen[y0 * W + x0] || T(x0, y0).Surface != Surface.Bridge || !T(x0, y0).Walkable) continue;
+                var cells = new List<(int X, int Y)> { (x0, y0) };
+                seen[y0 * W + x0] = true;
+                for (int i = 0; i < cells.Count; i++)
+                    foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                    {
+                        int ax = cells[i].X + dx, ay = cells[i].Y + dy;
+                        if (!In(ax, ay) || seen[ay * W + ax] || T(ax, ay).Surface != Surface.Bridge || !T(ax, ay).Walkable) continue;
+                        seen[ay * W + ax] = true; cells.Add((ax, ay));
+                    }
+                int ax0 = cells.Min(c => c.X), ax1 = cells.Max(c => c.X), ay0 = cells.Min(c => c.Y), ay1 = cells.Max(c => c.Y);
+                int spanX = ax1 - ax0 + 1, spanY = ay1 - ay0 + 1;
+                if (cells.Count >= spanX * spanY * 0.6f && Mathf.Min(spanX, spanY) <= 4) Crossing(cells, ax0, ay0, ax1, ay1, planks, beams);
+                else foreach (var c in cells) Crossing(new List<(int, int)> { c }, c.X, c.Y, c.X, c.Y, planks, beams);   // a winding walkway: board by board
             }
-        if (!any) return;
+        if (planks.IsEmpty) return;
         var mesh = new ArrayMesh();
         planks.Commit(mesh, MaterialLibrary.Prop("wood_old"));
         beams.Commit(mesh, MaterialLibrary.Prop("wood_dark"));
         AddMesh("Bridges", mesh);
+    }
+
+    private void Crossing(List<(int X, int Y)> cells, int x0, int y0, int x1, int y1, MeshBuilder planks, MeshBuilder beams)
+    {
+        bool Deck(int ax, int ay) => In(ax, ay) && T(ax, ay).Surface == Surface.Bridge;
+        bool Land(int ax, int ay) => K(ax, ay) == TileKind.Floor && T(ax, ay).Surface != Surface.Bridge;
+        int ew = 0, ns = 0;
+        for (int y = y0; y <= y1; y++) { if (Land(x0 - 1, y) || Deck(x0 - 1, y)) ew++; if (Land(x1 + 1, y) || Deck(x1 + 1, y)) ew++; }
+        for (int x = x0; x <= x1; x++) { if (Land(x, y0 - 1) || Deck(x, y0 - 1)) ns++; if (Land(x, y1 + 1) || Deck(x, y1 + 1)) ns++; }
+        float fx = ew / (2f * (y1 - y0 + 1)), fy = ns / (2f * (x1 - x0 + 1));   // how much of each pair of ends meets land
+        bool alongX = Mathf.Abs(fx - fy) > 0.05f ? fx > fy : x1 - x0 >= y1 - y0;
+        bool chasm = cells.Exists(c => _overChasm[c.Y * W + c.X]), single = cells.Count == 1;
+        bool built = _view.FineH == null;
+
+        // local frame: +X along the bridge from its first end, Z across, Y = 0 at the deck's mid height
+        float len = (alongX ? x1 - x0 + 1 : y1 - y0 + 1) * S, wide = (alongX ? y1 - y0 + 1 : x1 - x0 + 1) * S * 0.92f;
+        var mid = new Vector3((x0 + x1 + 1) * 0.5f * S, 0, (y0 + y1 + 1) * 0.5f * S);
+        var dir = alongX ? Vector3.Right : Vector3.Back;
+        float reach = built ? 0.05f : single ? 0f : chasm ? S * 0.95f : S * 0.45f;   // the drawn bank is rounder than the grid: rest well onto it
+        float half = len * 0.5f + reach;
+        float Bank(float side)
+        {
+            float best = float.MinValue;
+            for (float d = 0.2f; d <= 1.3f; d += 0.35f) { var p = mid + dir * side * (half + d * S * 0.5f); best = Mathf.Max(best, _view.GroundHeight(p.X, p.Z)); }
+            return best;
+        }
+        float a, b;
+        if (single && !Land(x0 - 1, y0) && !Land(x0 + 1, y0) && !Land(x0, y0 - 1) && !Land(x0, y0 + 1)) a = b = DeckHeight(x0, y0);
+        else { a = Bank(-1); b = Bank(1); float level = DeckHeight((x0 + x1) / 2, (y0 + y1) / 2) - 0.14f; if (a < level - 2.5f) a = b; if (b < level - 2.5f) b = a; if (a < level - 2.5f) a = b = level; a += 0.1f; b += 0.1f; }
+        _view.Decks.Add(new LevelView.DeckSpan(new Vector2(mid.X, mid.Z), alongX, half, wide * 0.5f + 0.2f, a + 0.04f, b + 0.04f));
+
+        float pitch = Mathf.Atan2(b - a, half * 2f);
+        var basis = (alongX ? Basis.Identity : new Basis(Vector3.Up, -Mathf.Pi / 2f)) * new Basis(Vector3.Back, pitch);
+        var xf = new Transform3D(basis, mid + Vector3.Up * ((a + b) * 0.5f));
+        planks.Push(xf); beams.Push(xf);
+        int n = Mathf.Max(4, Mathf.RoundToInt(half * 2f / 0.27f));
+        for (int i = 0; i < n; i++)
+        {
+            float px = -half + (i + 0.5f) * half * 2f / n;
+            planks.Tint = Shade(0.8f + 0.34f * R(x0 * 31 + i, y0, 72));
+            planks.Box(new Vector3(px, (R(x0 * 31 + i, y0, 71) - 0.5f) * 0.03f, (R(x0 * 31 + i, y0, 74) - 0.5f) * 0.07f), new Vector3(half * 2f / n - 0.022f, 0.075f, wide + (R(x0 * 31 + i, y0, 73) - 0.5f) * 0.14f), 0.012f);
+        }
+        beams.Tint = Shade(0.78f);
+        foreach (int sgn in new[] { -1, 1 })
+        {
+            float z = sgn * wide * 0.39f;
+            beams.Box(new Vector3(0, -0.17f, z), new Vector3(half * 2f, 0.24f, 0.2f), 0.025f);
+            // rails, unless there is more deck or ground beside it
+            bool open = false;
+            foreach (var c in cells)
+            {
+                bool rim = alongX ? c.Y == (sgn < 0 == (xf.Basis * Vector3.Back).Z > 0 ? y0 : y1) : c.X == (sgn < 0 == (xf.Basis * Vector3.Back).X > 0 ? x0 : x1);
+                int ox = alongX ? c.X : c.X + ((xf.Basis * Vector3.Back).X * sgn > 0 ? 1 : -1), oy = alongX ? c.Y + ((xf.Basis * Vector3.Back).Z * sgn > 0 ? 1 : -1) : c.Y;
+                if (rim && !Deck(ox, oy) && !Land(ox, oy)) open = true;
+            }
+            if (open)
+            {
+                float rz = sgn * wide * 0.475f;
+                int posts = Mathf.Max(2, Mathf.RoundToInt(half * 2f / 1.7f) + 1);
+                for (int i = 0; i < posts; i++)
+                {
+                    float px = Mathf.Lerp(-half + 0.12f, half - 0.12f, i / (float)(posts - 1));
+                    bool end = i == 0 || i == posts - 1;
+                    beams.Box(new Vector3(px, end ? 0.42f : 0.36f, rz), new Vector3(end ? 0.17f : 0.11f, end ? 1.36f : 1.16f, end ? 0.17f : 0.11f), 0.018f);
+                }
+                beams.Box(new Vector3(0, 0.9f, rz), new Vector3(half * 2f - 0.2f, 0.09f, 0.075f), 0.012f);
+                beams.Box(new Vector3(0, 0.5f, rz), new Vector3(half * 2f - 0.2f, 0.07f, 0.05f), 0.01f);
+            }
+            if (chasm && !single)
+                foreach (int e in new[] { -1, 1 })
+                {
+                    // struts from the rock face up to the thirds of the span, tied across
+                    beams.Beam(new Vector3(e * (half - reach * 0.55f), -3.3f, z), new Vector3(e * half * 0.3f, -0.24f, z), 0.13f, 0.11f, 7);
+                    if (sgn > 0) beams.Beam(new Vector3(e * half * 0.52f, -1.35f, -z), new Vector3(e * half * 0.52f, -1.35f, z), 0.08f, 0.08f, 6);
+                }
+            else if (!chasm && cells.Exists(c => _overWater[c.Y * W + c.X]))
+                for (float px = -half + reach + S * 0.5f; px < half - reach; px += S * 2f) beams.Cylinder(new Vector3(px, -2.6f, z), 0.11f, 0.1f, 2.5f, 8, false, false);
+        }
+        planks.Pop(); beams.Pop();
     }
 
     /// <summary>Height of a bridge deck: level with the nearest bank, a little above the ground.</summary>

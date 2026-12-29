@@ -33,7 +33,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 ## Next
 
-- Art: every animal is sculpted in code (`SculptBeast*.cs`); helmets, some weapons and bats are the low-poly parts left. (Forest on High now holds 60 fps: solid shadow stand-ins for trees, `game/README.md` "Performance".)
+- Art: every animal is sculpted in code (`SculptBeast*.cs`); helmets and hats too (`Headgear.cs`); some weapons and bats are the low-poly parts left. (Forest on High now holds 60 fps: solid shadow stand-ins for trees, `game/README.md` "Performance".)
 - Game: a live Spanish session in the client. Opportunity attacks are automatic for everyone
   (`EncounterSettings.AutoOpportunityAttacks`), so there is no prompt for them; offering the choice is open. Level-1
   lethality is bounded by the policy's `encounter_budget` (research-provisional).
@@ -65,4 +65,10 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Fights in the client: the camera comes in to the size of the fight (the wheel overrides it), foes carry a red ring, and
   Surrender has no number key and asks twice (it used to be key 1). Earlier scripted `fight` runs without an action name
   surrendered instead of fighting; fixed. Rehearse any foe with `DM_SCRIPT_FOES`.
+- **Saves moved to `var/adventures.sqlite`** (2026-12-29). `var/campaigns.sqlite` holds saves of the first prototype in another
+  format and made the real game fail on start; `CampaignStore` now refuses such a file without touching it.
+- People look as described: `PersonTraits` (engine) reads age, build, hair and dress out of the public description, the client
+  draws them (`AsDescribed`), and nobody changes face by joining the party.
+- "A bridge over a gorge" in the story makes one on the map (`OutdoorTools.Gorge`, feature `chasm` outdoors). Bridges are
+  one structure per crossing and carry people (they used to stand on the ground underneath).
 - People only spoken of (`presence`: elsewhere | dead) get a name but no body in the scene.

@@ -12,6 +12,22 @@ public sealed class CampaignStoreTests : IDisposable
     public void Dispose() { try { Directory.Delete(_dir, true); } catch { } }
 
     [Fact]
+    public void A_file_in_an_older_format_is_refused_and_left_untouched()
+    {
+        Directory.CreateDirectory(_dir);
+        using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={DbPath};Pooling=False"))
+        {
+            db.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "CREATE TABLE branches (campaign TEXT, branch TEXT, state TEXT, hash TEXT); INSERT INTO branches VALUES ('old','main','{}','x');";
+            cmd.ExecuteNonQuery();
+        }
+        byte[] before = File.ReadAllBytes(DbPath);
+        Assert.Throws<InvalidDataException>(() => new CampaignStore(DbPath));
+        Assert.Equal(before, File.ReadAllBytes(DbPath));
+    }
+
+    [Fact]
     public void Commit_advances_revision_and_survives_reopen()
     {
         using (var s = new CampaignStore(DbPath))

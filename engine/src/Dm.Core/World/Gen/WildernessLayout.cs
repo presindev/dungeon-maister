@@ -235,6 +235,7 @@ internal static class WildernessLayout
         // ---------------------------------------------------------------- water
         bool river = ctx.HasFeature("river");
         bool stream = ctx.HasFeature("stream") || (ctx.HasFeature("bridge") || ctx.HasFeature("ford")) && !river && lakeSide == null;
+        if (OutdoorTools.HasGorge(ctx) && lakeSide == null) { OutdoorTools.Gorge(ctx); stream = ctx.HasFeature("stream"); }
         if (river) OutdoorTools.Watercourse(ctx, true);
         if (stream) OutdoorTools.Watercourse(ctx, false);
         if (ctx.HasFeature("pond") && !OutdoorTools.Pond(ctx, rng.Range(2, Math.Max(2, Math.Min(W, H) / 8))))
@@ -272,7 +273,7 @@ internal static class WildernessLayout
         {
             ref Tile t = ref ctx.T(p);
             bool cliff = t.Elevation > 0;
-            ctx.SetFloor(p, ctx.Kind.Floor);
+            ctx.SetFloor(p, t.Kind == TileKind.Chasm ? Surface.Bridge : ctx.Kind.Floor);
             if (cliff) t.Elevation = 1;
         }, p =>
         {

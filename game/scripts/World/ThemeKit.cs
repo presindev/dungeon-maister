@@ -320,7 +320,7 @@ public sealed class ThemeKit
     /// </summary>
     public static string SeasonFromText(params string?[] texts)
     {
-        string[] words = { "winter", "snow", "frozen", "ice-bound", "icebound", "frost", "icicle", "blizzard", " ice ", "sledge", "midwinter" };
+        string[] words = { "winter", "snow", "frozen", "ice-bound", "icebound", "frost", "icicle", "blizzard", " ice ", "sledge", "midwinter", "invierno", "nieve", "nevad", "helad", "hielo", "escarcha", "ventisca", "trineo" };
         int hits = 0;
         foreach (var t in texts)
         {

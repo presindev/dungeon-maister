@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Dm.Core.Campaign;
 using DmGame.Actors;
@@ -44,11 +45,24 @@ public static class ActorLooks
 
     public static string ForParty(PartyMemberView m)
     {
-        if (!string.IsNullOrEmpty(m.Sheet.ClassId)) return ForHero(m.Sheet.ClassId, m.Sheet.SpeciesId);
+        if (!string.IsNullOrEmpty(m.Sheet.ClassId)) return ForHero(m.Sheet.ClassId, m.Sheet.SpeciesId) + Traits(m.Body);
         return ForText(m.Sheet.TemplateId, m.Sheet.CreatureType, m.Sheet.Name, "", false);
     }
 
-    public static string For(CreatureView c) => WithSpecies(ForText(c.TemplateId, c.CreatureType, c.Name + " " + c.Id, c.Look, c.Attitude == "hostile"), c.Look);
+    public static string For(CreatureView c)
+    {
+        // somebody who may join: in their own clothes until they do, with the species they will have then
+        if (c.Appearance.GetValueOrDefault("species") is { Length: > 0 } species)
+            return ForText(c.TemplateId, c.CreatureType, c.Name + " " + c.Id, c.Look, false) + (Archetypes.SpeciesKinds.Contains(species) ? "+" + species : "") + Traits(c.Appearance);
+        string kind = WithSpecies(ForText(c.TemplateId, c.CreatureType, c.Name + " " + c.Id, c.Look, c.Attitude == "hostile"), c.Look);
+        return IsPerson(kind.Split('+')[0]) ? kind + Traits(c.Appearance) : kind;
+    }
+
+    static bool IsPerson(string kind) => Archetypes.Townsfolk.Contains(kind) || Archetypes.PlayerClasses.Contains(kind) || kind is "bandit" or "cultist";
+
+    /// <summary>"+f+old+lean": what the person's description says about their body, read by the engine.</summary>
+    static string Traits(System.Collections.Generic.Dictionary<string, string> body) =>
+        body.GetValueOrDefault("traits") is { Length: > 0 } t ? "+" + t.Replace(',', '+') : "";
 
     /// <summary>Rulepack stat blocks whose id is not itself a model name. Exact, so no word inside an id can mislead.</summary>
     static readonly System.Collections.Generic.Dictionary<string, string> Templates = new()

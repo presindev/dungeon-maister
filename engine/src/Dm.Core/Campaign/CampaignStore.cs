@@ -36,6 +36,19 @@ public sealed class CampaignStore : IDisposable
     /// <summary>The database file this store was opened on.</summary>
     public string DatabasePath { get; }
 
+    /// <summary>Saves of an earlier program keep other columns in tables of the same names. They are left exactly as they are.</summary>
+    private void RefuseForeignFile(string path)
+    {
+        using var cmd = _db.CreateCommand();
+        cmd.CommandText = "SELECT (SELECT COUNT(*) FROM pragma_table_info('branches')), (SELECT COUNT(*) FROM pragma_table_info('branches') WHERE name IN ('campaign_id','state_json'))";
+        using var r = cmd.ExecuteReader();
+        r.Read();
+        if (r.GetInt32(0) == 0 || r.GetInt32(1) == 2) return;
+        r.Close();
+        _db.Dispose();
+        throw new InvalidDataException($"{path} holds saves of an earlier version in another format. It was not changed; choose another file.");
+    }
+
     public CampaignStore(string path)
     {
         DatabasePath = path;
@@ -43,6 +56,7 @@ public sealed class CampaignStore : IDisposable
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
         _db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path }.ToString());
         _db.Open();
+        RefuseForeignFile(path);   // before anything is written to it
         Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;");
         Exec("""
             CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);

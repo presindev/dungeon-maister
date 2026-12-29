@@ -121,4 +121,22 @@ public class ForgeTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public void The_dice_offer_two_looks_for_each_place_and_over_many_seeds_every_theme_comes_up()
+    {
+        var seen = new HashSet<string>();
+        for (int i = 0; i < 300; i++)
+        {
+            var set = Packs.Tables.Draw(Rng.FromSeed("look-" + i, RngStreams.Oracle), null).LocationSet;
+            set.DrawLooks(Packs.Catalog, Rng.FromSeed("look-" + i + ":looks", RngStreams.Oracle));
+            foreach (var e in set.Entries.Where(e => e.Looks.Count > 0))
+            {
+                Assert.Equal(2, e.Looks.Distinct().Count());
+                Assert.All(e.Looks, l => Assert.Contains(l, Packs.Catalog.LocationKinds[e.Kind].Themes));
+                seen.UnionWith(e.Looks);
+            }
+        }
+        foreach (string look in new[] { "autumn_forest", "ice_cave", "lava_cave", "burnt_ruin", "haunted_manor", "fishing_village" }) Assert.Contains(look, seen);
+    }
 }

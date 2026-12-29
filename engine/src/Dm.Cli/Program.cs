@@ -112,7 +112,13 @@ public static class Program
         if (args.Contains("--full-repairs")) req.PatchRepairs = false;
         if (args.Contains("--build-on-stories")) req.BuildOnStories = true;
         // --hand: only show what the dice draw for this seed; no model is called.
-        if (args.Contains("--hand")) { Console.WriteLine(packs.Tables.Draw(Rng.FromSeed(req.CampaignSeed, RngStreams.Oracle), history).RenderForPrompt()); return 0; }
+        if (args.Contains("--hand"))
+        {
+            var drawn = packs.Tables.Draw(Rng.FromSeed(req.CampaignSeed, RngStreams.Oracle), history);
+            drawn.LocationSet.DrawLooks(packs.Catalog, Rng.FromSeed(req.CampaignSeed + ":looks", RngStreams.Oracle));
+            Console.WriteLine(drawn.RenderForPrompt());
+            return 0;
+        }
         var result = await forge.ForgeAsync(req, history, null, s => Console.Error.WriteLine("· " + s));
         if (result.Ok) OracleHistoryStore.Record(historyPath, history, result.Hand);
         Console.Error.WriteLine($"ok={result.Ok} repairs={result.Repairs} (as edits: {result.PatchRepairs}) fallback={result.FromFallback} elapsed={result.Elapsed.TotalSeconds:0}s draft={result.DraftTime.TotalSeconds:0}s repair={result.RepairTime.TotalSeconds:0}s");

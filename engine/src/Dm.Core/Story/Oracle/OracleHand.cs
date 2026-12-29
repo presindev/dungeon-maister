@@ -1,3 +1,5 @@
+using Dm.Core.World;
+using Dm.Core.Common;
 using System.Text;
 
 namespace Dm.Core.Story.Oracle;
@@ -45,6 +47,8 @@ public sealed class LocationSetEntry
     public string Flavour { get; set; } = "";
     /// <summary>"start", "key", "site", "wild" or "finale".</summary>
     public string Role { get; set; } = "site";
+    /// <summary>Two catalog themes of this kind drawn by the dice; the forge takes one unless the place's own words rule both out.</summary>
+    public List<string> Looks { get; set; } = new();
 }
 
 public sealed class LocationSetDraw
@@ -52,6 +56,18 @@ public sealed class LocationSetDraw
     public string Id { get; set; } = "";
     public string Text { get; set; } = "";
     public List<LocationSetEntry> Entries { get; set; } = new();
+
+    /// <summary>Draws two looks for every place whose kind has more than two; left alone, a model takes the first of the list every time.</summary>
+    public void DrawLooks(WorldCatalog catalog, Rng rng)
+    {
+        foreach (var e in Entries)
+        {
+            if (!catalog.LocationKinds.TryGetValue(e.Kind, out var kind) || kind.Themes.Count < 3) continue;
+            var pool = kind.Themes.ToList();
+            rng.Shuffle(pool);
+            e.Looks = pool.Take(2).ToList();
+        }
+    }
 }
 
 /// <summary>
@@ -155,11 +171,13 @@ public sealed class OracleHand
         foreach (var c in Constraints) sb.Append("constraint:").Append(c.Id).Append(": ").Append(c.Text).Append('\n');
         for (int i = 0; i < SparkWords.Count; i++) sb.Append("spark:").Append(i).Append(": ").Append(SparkWords[i]).Append('\n');
         sb.Append("graph_shape: ").Append(GraphShape.Id).Append(" — ").Append(GraphShape.Text).Append('\n');
-        sb.Append("location set \"").Append(LocationSet.Text).Append("\" (build exactly these places; kind is fixed, flavour is yours to deepen):\n");
+        sb.Append("location set \"").Append(LocationSet.Text).Append("\" (build exactly these places; kind is fixed, flavour is yours to deepen; take one of the drawn themes for the place and describe it so, unless its flavour contradicts both):\n");
         for (int i = 0; i < LocationSet.Entries.Count; i++)
         {
             var e = LocationSet.Entries[i];
-            sb.Append("location:").Append(i).Append(": kind=").Append(e.Kind).Append(" flavour=\"").Append(e.Flavour).Append("\" role=").Append(e.Role).Append('\n');
+            sb.Append("location:").Append(i).Append(": kind=").Append(e.Kind).Append(" flavour=\"").Append(e.Flavour).Append("\" role=").Append(e.Role);
+            if (e.Looks.Count > 0) sb.Append(" theme=").Append(string.Join(" or ", e.Looks));
+            sb.Append('\n');
         }
         foreach (var h in PartyHooks) sb.Append("party_hook:").Append(h.Id).Append(": ").Append(h.Text).Append('\n');
         sb.Append("cultures: ").Append(string.Join(", ", Cultures)).Append(" (names are minted by the engine; never type a proper noun)\n");

@@ -72,7 +72,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - `dotnet test engine/Dm.sln` does **not** rebuild the CLI: run `dotnet build engine/src/Dm.Cli` before using `Dm.Cli.dll`.
 - Theme names that share a base file have their own look in `game/assets/themes/_looks.json` (stone, water, light, tree species, leaf, bark
   and grass colours), merged before the season: autumn, birch, desert, burnt, ice, crystal and so on. Checked in lab
-  renders for every kind; not yet walked through in play.
+  renders for every kind; not yet walked through in play. The oracle draws two themes per place (`LocationSetDraw.DrawLooks`) and the forge takes one.
 - People look as described: `PersonTraits` (engine) reads age, build, hair and dress out of the public description, the client
   draws them (`AsDescribed`), and nobody changes face by joining the party.
 - Ages are also read from the one-line summary when it opens with one ("Seventeen, …"). A new companion changes from their own

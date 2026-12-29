@@ -504,7 +504,7 @@ public sealed partial class LevelBuilder
 
     private static (Mesh Mesh, Aabb Box)? ScatterMesh(string scene, bool foliage, string? tint)
     {
-        string key = scene + "|" + foliage + "|" + tint + "|" + FoliageSnow;
+        string key = scene + "|" + foliage + "|" + tint + "|" + FoliageSnow + PlantsKey;
         if (ScatterMeshCache.TryGetValue(key, out var c)) return c;
         var ps = KitScene(scene);
         if (ps == null) return null;

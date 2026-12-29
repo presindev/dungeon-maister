@@ -49,6 +49,7 @@ public sealed partial class LevelBuilder
             ice.SetShaderParameter("map_rect", new Vector4(0, 0, W * S, H * S));
             ice.SetShaderParameter("shallow_color", MaterialLibrary.ParseColor(art.Shallow, new Color(0.67f, 0.73f, 0.75f)));
             ice.SetShaderParameter("deep_color", MaterialLibrary.ParseColor(art.Deep, new Color(0.11f, 0.17f, 0.2f)));
+            if (_theme.Family != "outdoor") { ice.SetShaderParameter("snow_color", new Color(0.42f, 0.52f, 0.6f)); ice.SetShaderParameter("snow_drift", 0.2f); }   // no sky light underground
             var ice_mi = AddMesh("Ice", b.ToMesh(ice), castShadow: false);
             ice_mi.GIMode = GeometryInstance3D.GIModeEnum.Disabled;
             _view.WaterMesh = ice_mi;

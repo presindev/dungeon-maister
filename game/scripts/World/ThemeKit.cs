@@ -172,6 +172,26 @@ public sealed class EnvArt
     public float Exposure { get; set; } = 1f;
 }
 
+/// <summary>Plant colours and species of a named look: autumn crowns, white birch bark, a wood of pines only.</summary>
+public sealed class LookArt
+{
+    /// <summary>Crown colour; trees run between this and <see cref="LeafB"/>. Null keeps the kit's green. Pines keep theirs.</summary>
+    public string? Leaf { get; set; }
+    public string? LeafB { get; set; }
+    /// <summary>[r, g, b] multiplier on bark; may go over 1.</summary>
+    public float[]? Bark { get; set; }
+    /// <summary>Bark painted this colour with dark bands (birch); null keeps the kit's brown.</summary>
+    public string? PaleBark { get; set; }
+    /// <summary>Multiplies the needles of pines.</summary>
+    public string? Needles { get; set; }
+    /// <summary>Colour of the grass blades; the kit's own green is dropped.</summary>
+    public string? Grass { get; set; }
+    /// <summary>Kit tree scenes (without folder) that stand in for the broadleaf trees.</summary>
+    public List<string> Trees { get; set; } = new();
+    public float TreeDensity { get; set; } = 1f;
+    public float GrassDensity { get; set; } = 1f;
+}
+
 /// <summary>
 /// Data that maps the semantic map (surfaces, wall cells, object kinds) to art for one theme.
 /// Loaded from <c>res://assets/themes/&lt;id&gt;.json</c> on top of <c>_objects.json</c> (shared object mapping).
@@ -191,6 +211,10 @@ public sealed class ThemeKit
     public BuildingArt Building { get; set; } = new();
     public EnvArt Env { get; set; } = new();
     public Dictionary<string, ObjectArt> Objects { get; set; } = new();
+    /// <summary>What sets this theme name apart from others built on the same base file (<c>_looks.json</c>).</summary>
+    public LookArt Look { get; set; } = new();
+    /// <summary>The theme name this kit was asked for when it is one of the base file's aliases, else "".</summary>
+    public string LookName { get; set; } = "";
     /// <summary>"" (the theme as authored) or a season variant, currently "winter" (snow cover, frozen water, bare trees).</summary>
     public string Season { get; set; } = "";
     public bool Winter => Season == "winter";
@@ -239,15 +263,20 @@ public sealed class ThemeKit
     /// <c>"seasons": { "&lt;season&gt;": { … } }</c> block deep-merged on top (objects merge, values and arrays replace),
     /// so a theme without that block simply comes back unchanged apart from <see cref="Season"/>.
     /// </summary>
-    public static ThemeKit Load(string id, string? season)
+    public static ThemeKit Load(string id, string? season, string look = "")
     {
         season ??= "";
-        string key = season == "" ? id : id + "@" + season;
+        string key = id + "@" + season + "@" + look;
         if (Cache.TryGetValue(key, out var t)) return t;
         var opts = new JsonNodeOptions { PropertyNameCaseInsensitive = true };
         var doc = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
         _baseObjects ??= JsonSerializer.Deserialize<Dictionary<string, ObjectArt>>(ReadText(ThemeDir + "_objects.json"), Json)!;
         var node = JsonNode.Parse(ReadText(ThemeDir + id + ".json"), opts, doc)!.AsObject();
+        if (look != "")
+        {
+            _looks ??= JsonNode.Parse(ReadText(ThemeDir + "_looks.json"), opts, doc)!.AsObject();
+            if (_looks[look] is JsonObject own) Merge(node, own);
+        }
         var seasons = node["seasons"] as JsonObject;
         node.Remove("seasons");
         var patchObjects = season != "" ? seasons?[season]?["objects"] as JsonObject : null;
@@ -262,8 +291,39 @@ public sealed class ThemeKit
         }
         foreach (var (k, v) in _baseObjects)
             if (!t.Objects.ContainsKey(k)) t.Objects[k] = v;
+        t.LookName = look;
+        PlantSpecies(t);
         Cache[key] = t;
         return t;
+    }
+
+    private static JsonObject? _looks;
+
+    /// <summary>Applies the look's trees, their number and the colour of low plants. Winter has its own bare trees and dry grass.</summary>
+    private static void PlantSpecies(ThemeKit t)
+    {
+        if (t.Winter) return;
+        var look = t.Look;
+        foreach (var s in t.Terrain.Scatter)
+        {
+            if (s.Scenes.Any(x => x.Contains("Tree_") || x.Contains("Pine_")))
+            {
+                s.Density *= look.TreeDensity;
+                if (look.Trees.Count > 0) s.Scenes = look.Trees.Select(x => "nature/" + x).ToList();
+            }
+            else if (s.Foliage) s.Density *= look.GrassDensity;
+        }
+        if (look.Trees.Count == 0) return;
+        foreach (var kind in new[] { "tree_oak", "tree_birch", "tree_fruit", "tree_swamp" })
+        {
+            if (!t.Objects.TryGetValue(kind, out var o) || o.Variants is not { Count: > 0 } v || v[0].Scene is not { } first) continue;
+            float scale = v[0].Scale * (first.Contains("Twisted") ? 1.6f : 1f);
+            t.Objects[kind] = new ObjectArt
+            {
+                Variants = look.Trees.Select(x => new ObjectArt { Scene = "nature/" + x, Scale = scale }).ToList(),
+                Foliage = o.Foliage, RandomRot = o.RandomRot, ScaleRange = o.ScaleRange, Jitter = o.Jitter,
+            };
+        }
     }
 
     private static void Merge(JsonObject into, JsonObject patch)
@@ -276,7 +336,7 @@ public sealed class ThemeKit
     }
 
     /// <summary>This theme in another season ("" for the plain theme). Cached.</summary>
-    public ThemeKit WithSeason(string? season) => (season ?? "") == Season ? this : Load(Id, season);
+    public ThemeKit WithSeason(string? season) => (season ?? "") == Season ? this : Load(Id, season, LookName);
 
     /// <summary>Finds the theme for a map: exact id, then an alias, then the default for the map kind, then stone_dungeon. Uses <see cref="DefaultSeason"/>.</summary>
     public static ThemeKit For(string? theme, string? kind) => For(theme, kind, DefaultSeason);
@@ -288,7 +348,7 @@ public sealed class ThemeKit
         if (!string.IsNullOrEmpty(theme))
         {
             foreach (var id in ids) if (id == theme) return Load(id, season);
-            foreach (var id in ids) if (Load(id).Aliases.Contains(theme!)) return Load(id, season);
+            foreach (var id in ids) if (Load(id).Aliases.Contains(theme!)) return Load(id, season, theme!);
         }
         if (!string.IsNullOrEmpty(kind))
             foreach (var id in ids) if (Load(id).Kinds.Contains(kind!)) return Load(id, season);

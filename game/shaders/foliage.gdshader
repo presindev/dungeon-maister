@@ -7,6 +7,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float recolor = 0.0;          // 1: only the light and dark of the texture is kept, the colour is leaf_color
 uniform vec3 leaf_color : source_color = vec3(0.45, 0.52, 0.27);
+uniform vec3 leaf_color_b : source_color = vec3(0.45, 0.52, 0.27);   // each plant falls somewhere between the two
 uniform float alpha_cut = 0.45;
 uniform float use_vertex_color = 0.0;
 uniform vec2 wind_dir = vec2(0.8, 0.6);
@@ -56,7 +57,7 @@ void fragment() {
 	float occ = occ_fade(wpos_f);
 	if (occ > 0.0 && occ > occ_dither(FRAGCOORD.xy) * 0.96 + 0.02) discard;
 	vec4 t = texture(albedo_tex, UV);
-	vec3 c = mix(t.rgb, leaf_color * max(t.r, max(t.g, t.b)) * 1.3, recolor) * tint;
+	vec3 c = mix(t.rgb, mix(leaf_color, leaf_color_b, tone) * max(t.r, max(t.g, t.b)) * 1.3, recolor) * tint;
 	c *= mix(vec3(1.0), COLOR.rgb, use_vertex_color);
 	c *= mix(vec3(1.0 - hue_var, 1.0 - hue_var * 0.5, 1.0 - hue_var), vec3(1.0 + hue_var, 1.0 + hue_var * 0.6, 1.0 - hue_var * 0.5), tone);
 	c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.8) * 0.9;

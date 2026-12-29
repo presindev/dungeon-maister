@@ -1,0 +1,228 @@
+{
+  // One entry per theme name that shares a base file (its "aliases"). Merged over the base before the season.
+  // "look": leaf / leaf_b (crowns run between the two), bark [r,g,b] multiplier, pale_bark (birch), needles (pine tint), grass (tint), trees (scenes that replace
+  // the broadleaf ones), tree_density.
+
+  // ---- forests, roads, camps (wild_forest)
+  "pine_forest": {
+    "look": { "trees": ["Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5"], "grass": "#8c9a70" },
+    "surfaces": { "Leaves": { "a": "forest_floor", "tint": "#c0997a" }, "Grass": { "a": "forest_moss", "tint": "#a9ad8a" } },
+    "env": { "fog_color": "#a9bcc0", "fog_density": 1.3 }
+  },
+  "autumn_forest": {
+    "look": { "leaf": "#c4501c", "leaf_b": "#e0a52e", "grass": "#c2a45c" },
+    "surfaces": {
+      "Grass": { "a": "grass", "tint": "#d6bd84", "b": "leaves", "b_tint": "#e0a060", "blend": 0.45 },
+      "TallGrass": { "a": "ground_grass", "tint": "#d8b878", "b": "leaves", "b_tint": "#d88a48", "blend": 0.35 },
+      "Leaves": { "a": "leaves", "tint": "#e09a58" },
+      "default": { "a": "grass", "tint": "#d6bd84" }
+    },
+    "env": { "fog_color": "#d6bc98" }
+  },
+  "dark_forest": {
+    "look": { "leaf": "#47685a", "leaf_b": "#5f6f42", "needles": "#8fa8a0", "bark": [0.7, 0.72, 0.8], "grass": "#7c8c78", "tree_density": 1.5 },
+    "surfaces": { "Grass": { "a": "forest_moss", "tint": "#7f8c78" }, "TallGrass": { "a": "ground_grass", "tint": "#6f7c60" }, "Leaves": { "a": "mud_leaves", "tint": "#8f8a80" } },
+    "env": { "fog_color": "#6f8488", "fog_density": 2.2, "exposure": 0.95 }
+  },
+  "birch_grove": {
+    "look": { "leaf": "#9cb84a", "leaf_b": "#d2cc58", "pale_bark": "#e4e0d4", "grass": "#b6c680", "trees": ["CommonTree_3", "CommonTree_4"], "tree_density": 1.2 },
+    "surfaces": { "Grass": { "a": "grass", "tint": "#e4eeb4" } },
+    "env": { "fog_color": "#d2dcc0", "exposure": 1.06 }
+  },
+  "coast_road": {
+    "look": { "trees": ["Pine_1", "Pine_3"], "grass": "#c4bf86", "tree_density": 0.4 },
+    "surfaces": {
+      "Grass": { "a": "grass_wild", "tint": "#d8cf9c", "b": "sand", "blend": 0.45 },
+      "TallGrass": { "a": "ground_grass", "tint": "#d4c890", "b": "sand", "blend": 0.25 },
+      "Dirt": { "a": "sand" },
+      "Leaves": { "a": "grass_wild", "tint": "#cfc894" }
+    },
+    "water": { "shallow": "#3fa6b0", "deep": "#0f4358", "foam_amount": 0.6 },
+    "env": { "fog_color": "#c2d4de", "fog_density": 1.2, "exposure": 1.05 }
+  },
+  "mountain_pass": {
+    "look": { "trees": ["Pine_1", "Pine_2", "Pine_4"], "grass": "#a3a67c", "tree_density": 0.7 },
+    "surfaces": {
+      "Grass": { "a": "grass_wild", "tint": "#b2b28c", "b": "gravel", "blend": 0.4 },
+      "Leaves": { "a": "rock", "tint": "#b0aa9c", "b": "grass_wild", "blend": 0.45 }
+    },
+    "terrain": { "relief": 4.0 },
+    "env": { "fog_color": "#b4c2d0" }
+  },
+  "war_camp": {
+    "surfaces": { "Grass": { "a": "grass_wild", "tint": "#b4b088", "b": "mud", "blend": 0.55 }, "Dirt": { "a": "mud", "wet": 0.35 } },
+    "look": { "grass": "#9a9a6a" }
+  },
+  "hunter_camp": {
+    "look": { "trees": ["Pine_2", "Pine_3", "Pine_5"], "grass": "#8c9a70" },
+    "surfaces": { "Leaves": { "a": "forest_floor", "tint": "#c0997a" } }
+  },
+
+  // ---- marshes (swamp)
+  "mangrove": {
+    "look": { "leaf": "#4f7a2c", "leaf_b": "#7a9a3a", "grass": "#8aa050" },
+    "water": { "shallow": "#5a8a5a", "deep": "#14342a", "murk": 0.4 },
+    "env": { "fog_color": "#a8bc98" }
+  },
+  "dead_marsh": {
+    "look": { "trees": ["DeadTree_1", "DeadTree_3", "DeadTree_5"], "grass": "#8a7c58" },
+    "water": { "shallow": "#5c5a48", "deep": "#1a1a16" },
+    "env": { "fog_color": "#8d8f88", "fog_density": 1.5, "exposure": 0.92 }
+  },
+
+  // ---- ruins (ruin)
+  "desert_ruin": {
+    "look": { "trees": ["DeadTree_2"], "leaf": "#9a8a50", "leaf_b": "#86784a", "grass": "#d0b070", "tree_density": 0.25, "grass_density": 0.15 },
+    "surfaces": {
+      "default": { "a": "sand", "tint": "#f0d0a0" },
+      "Grass": { "a": "sand", "tint": "#f0d0a0" },
+      "TallGrass": { "a": "sand", "tint": "#e4c494", "b": "gravel", "blend": 0.3 },
+      "Dirt": { "a": "sand", "tint": "#d8b484" },
+      "Moss": { "a": "sand", "tint": "#e4c494" },
+      "Leaves": { "a": "sand", "tint": "#ecca98" },
+      "Mud": { "a": "sand", "tint": "#c09c70" },
+      "Flagstone": { "a": "sandstone_tiles", "tint": "#e8cfa4", "b": "sand", "blend": 0.35 },
+      "Stone": { "a": "sandstone_tiles", "tint": "#e0c498" }
+    },
+    "wall": { "a": "sandstone_tiles", "tint": "#e6c898", "b": "sand", "blend_up": 0.6 },
+    "env": { "fog_color": "#e2c8a0", "exposure": 1.05 }
+  },
+  "burnt_ruin": {
+    "look": { "trees": ["DeadTree_1", "DeadTree_2", "DeadTree_4"], "bark": [0.3, 0.28, 0.28], "leaf": "#5e4e38", "leaf_b": "#4a4034", "grass": "#6a5a44", "tree_density": 0.7, "grass_density": 0.45 },
+    "surfaces": {
+      "default": { "a": "dirt_dark", "tint": "#8a827c" },
+      "Grass": { "a": "dirt_dark", "tint": "#9a9080", "b": "ground_grass", "blend": 0.3 },
+      "Leaves": { "a": "dirt_dark", "tint": "#7c7470" },
+      "TallGrass": { "a": "dirt_dark", "tint": "#8a8070", "b": "ground_grass", "blend": 0.35 },
+      "Moss": { "a": "dirt_dark", "tint": "#8a827c" },
+      "Flagstone": { "tint": "#8a827c", "b": "dirt_dark", "blend": 0.45 },
+      "Stone": { "tint": "#7c7470", "b": "dirt_dark", "blend": 0.4 }
+    },
+    "wall": { "tint": "#6c6460", "b": "dirt_dark", "b_tint": "#6a605a" },
+    "env": { "fog_color": "#9c9088", "fog_density": 1.6 }
+  },
+  "elven_ruin": {
+    "look": { "leaf": "#c8a63c", "leaf_b": "#e8d890", "pale_bark": "#dcd8c4", "trees": ["CommonTree_3", "CommonTree_4"], "grass": "#a8c098" },
+    "surfaces": { "Flagstone": { "tint": "#e8f0e0" }, "Stone": { "tint": "#dce6d8" } },
+    "wall": { "a": "plaster", "tint": "#e0e6d4", "blend_up": 0.5, "blend": 0.2 },
+    "env": { "fog_color": "#d4dcc0" }
+  },
+
+  // ---- villages (timber_village)
+  "stone_hamlet": { "building": { "facade": "brick" }, "look": { "grass": "#9fae84" }, "surfaces": { "Dirt": { "a": "cobble" } } },
+  "fishing_village": {
+    "look": { "trees": ["Pine_1", "Pine_3"], "grass": "#c0bc88", "tree_density": 0.5 },
+    "surfaces": {
+      "default": { "a": "grass_wild", "tint": "#d4cc9c", "b": "sand", "blend": 0.5 },
+      "Grass": { "a": "grass_wild", "tint": "#d4cc9c", "b": "sand", "blend": 0.5 },
+      "Dirt": { "a": "sand", "tint": "#d8ccb0" }
+    },
+    "water": { "shallow": "#3f9aa6", "deep": "#103f54" },
+    "env": { "fog_color": "#c0d2dc", "fog_density": 1.3 }
+  },
+  "frontier_town": {
+    "look": { "trees": ["Pine_1", "Pine_2", "Pine_4"], "grass": "#a89c68" },
+    "surfaces": {
+      "default": { "a": "dirt", "b": "grass_wild", "blend": 0.45 },
+      "Grass": { "a": "dirt", "b": "grass_wild", "blend": 0.5 },
+      "Dirt": { "a": "mud", "tint": "#d0b898" }
+    }
+  },
+
+  // ---- caves (cave)
+  "crystal_cave": {
+    "surfaces": { "default": { "a": "rock_blue", "tint": "#c4bcc8" }, "Rock": { "a": "rock_blue", "tint": "#c4bcc8" }, "Stone": { "a": "rock_blue", "tint": "#b8b0c0" } },
+    "wall": { "a": "rock_blue", "tint": "#a8a0b0", "b": "rock_face", "b_tint": "#8c8690" },
+    "water": { "shallow": "#5a78b8", "deep": "#141a40", "caustic_color": "#c0b8ff", "caustics": 1.0 },
+    "objects": { "stalagmite": { "proc": "stalagmite", "arg": "violet", "random_rot": "any" }, "stalactites": { "proc": "stalagmite", "arg": "violet", "random_rot": "any", "scale": 0.8 } },
+    "env": { "ambient": "#7e7a86", "fog_color": "#625c7c" }
+  },
+  "fungal_cave": {
+    "surfaces": { "default": { "a": "rock", "tint": "#a8a898", "b": "moss", "b_tint": "#a8a888", "blend": 0.75 }, "Rock": { "a": "rock", "tint": "#a8a898", "b": "moss", "b_tint": "#a8a888", "blend": 0.75 } },
+    "wall": { "b": "moss", "b_tint": "#98987c", "blend": 0.4, "blend_low": 0.5, "tint": "#8c8a80" },
+    "water": { "shallow": "#3a8a6a", "deep": "#0a2c20", "caustic_color": "#a8e8c0", "caustics": 0.5 },
+    "env": { "ambient": "#767e78", "fog_color": "#566c60", "fog_density": 0.9 }
+  },
+  "ice_cave": {
+    "surfaces": {
+      "default": { "a": "snow", "tint": "#6c7c88", "b": "rock_blue", "b_tint": "#9ab0c0", "blend": 0.45, "rough": 0.5 },
+      "Rock": { "a": "snow", "tint": "#6c7c88", "b": "rock_blue", "b_tint": "#9ab0c0", "blend": 0.45, "rough": 0.5 },
+      "Dirt": { "a": "snow", "tint": "#66747e" },
+      "Moss": { "a": "snow", "tint": "#728490" },
+      "Snow": { "a": "snow", "tint": "#7c8a94" },
+      "Mud": { "a": "snow", "tint": "#5c707e", "rough": 0.3 }
+    },
+    "wall": { "a": "rock_blue", "tint": "#a4b4c0", "b": "snow", "b_tint": "#7c90a0", "blend": 0.4, "rough": 0.45 },
+    "water": { "frozen": true, "shallow": "#5c7c90", "deep": "#142c3c", "caustics": 0.0 },
+    "objects": { "stalagmite": { "proc": "stalagmite", "arg": "ice", "random_rot": "any" }, "stalactites": { "proc": "stalagmite", "arg": "ice", "random_rot": "any", "scale": 0.8 } },
+    "terrain": { "scatter": [ { "scenes": ["nature/Pebble_Round_1", "nature/Pebble_Square_2", "nature/Pebble_Square_5"], "density": 0.07, "scale_range": [0.6, 1.5], "where": "playable", "foliage": false, "patchy": 0.6, "tint": "#8ca0b0" } ] },
+    "env": { "ambient": "#747c84", "fog_color": "#5c7080", "exposure": 1.0 }
+  },
+  "lava_cave": {
+    "surfaces": {
+      "default": { "a": "rock_dark", "tint": "#d4c8c0" },
+      "Rock": { "a": "rock_dark", "tint": "#d4c8c0" },
+      "Stone": { "a": "rock_dark", "tint": "#c4b8b0" },
+      "Dirt": { "a": "dirt_dark", "tint": "#8c827c" },
+      "Moss": { "a": "rock_dark", "tint": "#b0a49c" }
+    },
+    "wall": { "a": "rock_dark", "tint": "#c4b4ac", "b": "rock_face", "b_tint": "#7c706a" },
+    "water": { "shallow": "#7c7458", "deep": "#241a12", "caustic_color": "#e0b890", "caustics": 0.4, "murk": 0.3 },
+    "objects": { "stalagmite": { "proc": "stalagmite", "arg": "dark", "random_rot": "any" }, "stalactites": { "proc": "stalagmite", "arg": "dark", "random_rot": "any", "scale": 0.8 } },
+    "terrain": { "scatter": [ { "scenes": ["nature/Pebble_Round_1", "nature/Pebble_Square_2", "nature/Pebble_Square_5"], "density": 0.07, "scale_range": [0.6, 1.5], "where": "playable", "foliage": false, "patchy": 0.6, "tint": "#5c5450" } ] },
+    "env": { "ambient": "#94867e", "ambient_energy": 1.7, "fog_color": "#705448", "fog_density": 0.9 }
+  },
+
+  // ---- dungeons and sewers (stone_dungeon)
+  "brick_dungeon": { "wall": { "a": "red_brick", "tint": "#a89088" }, "env": { "ambient": "#746f6c" } },
+  "brick_sewer": { "wall": { "a": "red_brick", "tint": "#8c7c70", "b": "mossy_cobble", "blend": 0.25, "blend_low": 0.6 } },
+  "dwarven_halls": {
+    "wall": { "a": "blocks", "tint": "#b8a48c", "height": 4.2 },
+    "surfaces": { "default": { "a": "slab_tiles", "tint": "#b09c84" }, "Stone": { "a": "slab_tiles", "tint": "#b09c84" }, "Flagstone": { "a": "slab_tiles", "tint": "#bca68a" } },
+    "env": { "ambient": "#877d70", "fog_color": "#a89a8a" }
+  },
+  "flooded_dungeon": {
+    "wall": { "a": "mossy_blocks", "tint": "#8ea090" },
+    "water": { "shallow": "#3a8a70", "deep": "#0a2e28", "murk": 0.2 },
+    "env": { "ambient": "#6b797a", "fog_color": "#819090", "fog_density": 1.1 }
+  },
+  "ancient_aqueduct": {
+    "wall": { "a": "sandstone_tiles", "tint": "#c8b490" },
+    "surfaces": { "default": { "a": "sandstone_tiles", "tint": "#c4b08c" }, "Stone": { "a": "sandstone_tiles", "tint": "#c4b08c" } },
+    "water": { "shallow": "#4aa8a4", "deep": "#10484c" },
+    "env": { "ambient": "#7c7b74" }
+  },
+  "dwarven_mine": { "wall": { "a": "blocks", "tint": "#a08c78" }, "env": { "ambient": "#80776d" } },
+
+  // ---- crypts and temples (crypt, temple)
+  "royal_tomb": {
+    "wall": { "a": "sandstone_tiles", "tint": "#c8ac78" },
+    "surfaces": { "default": { "a": "sandstone_tiles", "tint": "#bfa474" }, "Flagstone": { "a": "sandstone_tiles", "tint": "#c4a878" }, "Stone": { "a": "sandstone_tiles", "tint": "#bfa474" } },
+    "env": { "ambient": "#877d6d", "fog_color": "#b8ab98" }
+  },
+  "catacombs": {
+    "wall": { "a": "rough_wall", "tint": "#a08c74" },
+    "surfaces": { "default": { "a": "dirt_dark", "tint": "#a89880" }, "Stone": { "a": "cobble", "tint": "#8c8070" } },
+    "env": { "ambient": "#6c6761" }
+  },
+  "dark_temple": {
+    "wall": { "a": "blocks", "tint": "#9c98a8" },
+    "surfaces": { "default": { "a": "slab_tiles", "tint": "#a8a4b0" }, "Flagstone": { "a": "slab_tiles", "tint": "#a8a4b0" }, "Carpet": { "a": "fabric", "tint": "#8a1820" } },
+    "env": { "ambient": "#7a6c7c", "ambient_energy": 0.55, "fog_color": "#7c6470" }
+  },
+  "sun_temple": {
+    "wall": { "a": "sandstone_tiles", "tint": "#ecd098" },
+    "surfaces": { "default": { "a": "sandstone_tiles", "tint": "#e8cc94" }, "Flagstone": { "a": "sandstone_tiles", "tint": "#ecd09a" }, "Stone": { "a": "sandstone_tiles", "tint": "#e0c48c" }, "Carpet": { "a": "fabric", "tint": "#b8701c" } },
+    "env": { "ambient": "#877e6f", "fog_color": "#e0d5be" }
+  },
+  "sunken_temple": {
+    "wall": { "a": "mossy_blocks", "tint": "#a0b8a8" },
+    "surfaces": { "default": { "a": "mossy_cobble", "tint": "#a0b4a4" }, "Flagstone": { "a": "slab_tiles", "tint": "#9cb4a8", "b": "moss", "blend": 0.35 } },
+    "water": { "shallow": "#3aa088", "deep": "#08343a" },
+    "env": { "ambient": "#758787", "fog_color": "#8da0a0", "fog_density": 1.1 }
+  },
+
+  // ---- buildings (interior_stone)
+  "haunted_manor": { "surfaces": { "Carpet": { "a": "fabric", "tint": "#3c3448" } }, "env": { "ambient": "#727887", "fog_color": "#8d95a0", "fog_density": 1.4, "exposure": 0.92 } },
+  "wizard_tower": { "surfaces": { "Carpet": { "a": "fabric", "tint": "#2c3c80" } }, "env": { "ambient": "#747187", "fog_color": "#a39eb8" } }
+}

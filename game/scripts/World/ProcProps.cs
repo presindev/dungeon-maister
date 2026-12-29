@@ -1292,7 +1292,7 @@ public static partial class ProcProps
 
     private static void Stalagmite(PropBuilder b)
     {
-        var r = b.M("rock_wet");
+        var r = b.M(b.Is("ice") ? "tint:snow:#8fb4cc" : b.Is("dark") ? "tint:rock_wet:#5c5450" : b.Is("violet") ? "tint:rock_wet:#8c86a4" : "rock_wet");
         StalagmiteShape(r, V(b.Range(-0.15f, 0.15f, 5), -0.08f, b.Range(-0.15f, 0.15f, 6)), b.Range(1.3f, 2.2f, 1), b.Range(0.34f, 0.46f, 2), b.Seed);
         int n = 3 + (int)(b.R(3) * 3);
         for (int k = 0; k < n; k++)

@@ -11,7 +11,7 @@ public sealed partial class LevelBuilder
 {
     private static readonly Dictionary<string, PackedScene?> SceneCache = new();
     private static readonly Dictionary<string, Aabb> AabbCache = new();
-    private static readonly Dictionary<ulong, ShaderMaterial> FoliageCache = new();
+    private static readonly Dictionary<string, ShaderMaterial> FoliageCache = new();
     private static readonly Dictionary<string, Material> TintCache = new();
     private Node3D _objectRoot = null!;
 
@@ -63,19 +63,34 @@ public sealed partial class LevelBuilder
 
     /// <summary>Snow lying on foliage and branches built from now on (0 none … 1 winter). Set by <see cref="Build"/> from the theme.</summary>
     public static float FoliageSnow;
+    /// <summary>Leaf and bark colours of the level being built (see <see cref="LookArt"/>).</summary>
+    public static LookArt Plants = new();
+    private static string PlantsKey => "|" + Plants.Leaf + Plants.LeafB + Plants.PaleBark + Plants.Needles + Plants.Grass + (Plants.Bark is { Length: 3 } b ? $"{b[0]},{b[1]},{b[2]}" : "");
+
+    private void SetPlants()
+    {
+        FoliageSnow = _map.Ambience.Outdoors ? Mathf.Clamp(_theme.Terrain.Snow, 0f, 1f) : 0f;
+        Plants = FoliageSnow > 0.01f ? new LookArt() : _theme.Look;
+    }
 
     private static readonly Dictionary<string, ShaderMaterial> TrunkCache = new();
 
     /// <summary>Bark of trees and tall bare wood: the kit material's look, plus occlusion dissolve and snow.</summary>
     public static ShaderMaterial TrunkMaterial(BaseMaterial3D src, Color? tint = null)
     {
-        string key = src.GetInstanceId() + "|" + (tint?.ToRgba32() ?? 0) + "|" + FoliageSnow;
+        string key = src.GetInstanceId() + "|" + (tint?.ToRgba32() ?? 0) + "|" + FoliageSnow + PlantsKey;
         if (TrunkCache.TryGetValue(key, out var m)) return m;
         m = new ShaderMaterial { Shader = MaterialLibrary.Shader("trunk") };
         if (src.AlbedoTexture != null) m.SetShaderParameter("albedo_tex", src.AlbedoTexture);
         // frost greys the bark: without the lift, bare winter trees read as black silhouettes against the snow
         var bark = (tint ?? Colors.White) * src.AlbedoColor;
         if (FoliageSnow > 0.01f) bark = new Color(bark.R * 1.9f + 0.03f, bark.G * 1.9f + 0.03f, bark.B * 2.0f + 0.04f);
+        if (Plants.PaleBark != null && src.AlbedoTexture?.ResourcePath.Contains("Bark_NormalTree") == true)
+        {
+            m.SetShaderParameter("pale", 1f);
+            m.SetShaderParameter("pale_color", MaterialLibrary.ParseColor(Plants.PaleBark, Colors.White));
+        }
+        if (Plants.Bark is { Length: 3 } k) bark = new Color(bark.R * k[0], bark.G * k[1], bark.B * k[2]);
         m.SetShaderParameter("tint", new Vector3(bark.R, bark.G, bark.B));
         m.SetShaderParameter("use_vertex_color", src.VertexColorUseAsAlbedo ? 1f : 0f);
         m.SetShaderParameter("roughness", src.Roughness);
@@ -89,7 +104,7 @@ public sealed partial class LevelBuilder
     /// <summary>The wind/translucency material standing in for an imported kit leaf material.</summary>
     public static ShaderMaterial FoliageMaterial(BaseMaterial3D src, float swayScale, float strength, Color? tint = null)
     {
-        ulong key = src.GetInstanceId() ^ ((ulong)(swayScale * 1000) << 40) ^ ((ulong)(tint?.ToRgba32() ?? 0) << 8) ^ ((ulong)(FoliageSnow * 100) << 52);
+        string key = $"{src.GetInstanceId()}|{swayScale:0.000}|{strength}|{tint?.ToRgba32() ?? 0}|{FoliageSnow}{PlantsKey}";
         if (FoliageCache.TryGetValue(key, out var m)) return m;
         m = new ShaderMaterial { Shader = MaterialLibrary.Shader("foliage") };
         m.SetShaderParameter("snow", FoliageSnow * (strength < 0.13f || (src.ResourceName ?? "").Contains("rass", StringComparison.OrdinalIgnoreCase) ? 0.1f : 1f));
@@ -98,6 +113,26 @@ public sealed partial class LevelBuilder
         m.SetShaderParameter("tint", (tint ?? Colors.White) * src.AlbedoColor);
         // the kit paints its twisted trees crimson; here they are willows and marsh trees
         if (src.AlbedoTexture?.ResourcePath.Contains("Leaves_TwistedTree", StringComparison.Ordinal) == true) m.SetShaderParameter("recolor", 1f);
+        string leafTex = src.AlbedoTexture?.ResourcePath ?? "";
+        if (Plants.Needles != null && leafTex.Contains("Pine")) m.SetShaderParameter("tint", (tint ?? Colors.White) * src.AlbedoColor * MaterialLibrary.ParseColor(Plants.Needles, Colors.White));
+        if (Plants.Grass != null && leafTex.EndsWith("/Grass.png", StringComparison.Ordinal))
+        {
+            var blade = MaterialLibrary.ParseColor(Plants.Grass, Colors.White);
+            m.SetShaderParameter("tint", Colors.White);
+            m.SetShaderParameter("recolor", 1f);
+            m.SetShaderParameter("leaf_color", blade);
+            m.SetShaderParameter("leaf_color_b", blade.Darkened(0.18f));
+            m.SetShaderParameter("backlight", blade);
+        }
+        if (Plants.Leaf != null && (leafTex.Contains("Leaves_NormalTree") || leafTex.Contains("Leaves_TwistedTree")))
+        {
+            var leaf = MaterialLibrary.ParseColor(Plants.Leaf, Colors.White);
+            var other = MaterialLibrary.ParseColor(Plants.LeafB, leaf);
+            m.SetShaderParameter("recolor", 1f);
+            m.SetShaderParameter("leaf_color", leaf);
+            m.SetShaderParameter("leaf_color_b", other);
+            m.SetShaderParameter("backlight", leaf.Lerp(other, 0.5f));
+        }
         m.SetShaderParameter("use_vertex_color", src.VertexColorUseAsAlbedo ? 1f : 0f);
         m.SetShaderParameter("alpha_cut", src.Transparency == BaseMaterial3D.TransparencyEnum.Disabled ? 0.0f : 0.42f);
         m.SetShaderParameter("sway_scale", swayScale);
@@ -208,7 +243,7 @@ public sealed partial class LevelBuilder
         if (_objectRoot == null || !GodotObject.IsInstanceValid(_objectRoot)) return null;
         if (o.Flag("hidden") && o.Kind != "secret_door") return null;
         var art = _theme.ObjectFor(o.Kind) ?? new ObjectArt { Proc = "generic" };
-        FoliageSnow = _map.Ambience.Outdoors ? Mathf.Clamp(_theme.Terrain.Snow, 0f, 1f) : 0f;
+        SetPlants();
         try { PlaceObject(o, art); }
         catch (Exception e) { GD.PushError($"LevelBuilder: object {o.Id} ({o.Kind}) failed: {e.Message}"); }
         return _view.ObjectNodes.GetValueOrDefault(o.Id);

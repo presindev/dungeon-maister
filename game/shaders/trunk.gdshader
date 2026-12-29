@@ -9,6 +9,8 @@ uniform vec3 tint = vec3(1.0);
 uniform float use_vertex_color = 0.0;
 uniform float normal_scale = 0.0;
 uniform float roughness = 0.9;
+uniform float pale = 0.0;            // birch: the bark keeps only its light and dark, on white, with dark bands
+uniform vec3 pale_color : source_color = vec3(0.86, 0.85, 0.8);
 uniform float snow = 0.0;
 #include "res://shaders/occlude.gdshaderinc"
 
@@ -24,6 +26,13 @@ void fragment() {
 	float occ = occ_fade(wpos_f);
 	if (occ > 0.0 && occ > occ_dither(FRAGCOORD.xy) * 0.96 + 0.02) discard;
 	vec3 c = texture(albedo_tex, UV).rgb * tint * mix(vec3(1.0), COLOR.rgb, use_vertex_color);
+	if (pale > 0.001) {
+		float l = clamp(dot(texture(albedo_tex, UV).rgb, vec3(0.5, 0.4, 0.1)) * 2.4, 0.35, 1.0);
+		float row = floor(wpos_f.y * 5.0);
+		float pick = fract(sin(row * 91.7 + floor(wpos_f.x * 2.0 + wpos_f.z * 2.0) * 17.3) * 43758.5453);
+		float band = step(0.62, pick) * smoothstep(0.42, 0.2, abs(fract(wpos_f.y * 5.0) - 0.5));
+		c = mix(c, pale_color * l * mix(1.0, 0.22, band), pale);
+	}
 	float sn = 0.0;
 	if (snow > 0.001) {
 		float h = fract(sin(dot(floor(wpos_f.xz * 5.0), vec2(12.9898, 78.233))) * 43758.5453);

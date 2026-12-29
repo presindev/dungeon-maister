@@ -70,6 +70,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   also added empty new-format tables to it on 2026-12-29; its 6 branches and checkpoints are intact. `CampaignStore` now refuses
   such a file without touching it.
 - `dotnet test engine/Dm.sln` does **not** rebuild the CLI: run `dotnet build engine/src/Dm.Cli` before using `Dm.Cli.dll`.
+- Theme names that share a base file have their own look in `game/assets/themes/_looks.json` (stone, water, light, tree species, leaf, bark
+  and grass colours), merged before the season: autumn, birch, desert, burnt, ice, crystal and so on. Forests, roads, ruins, villages, swamps,
+  caves, dungeons, temples and crypts were checked in lab renders; the mine, sewer, camp, manor and tower looks were not.
 - People look as described: `PersonTraits` (engine) reads age, build, hair and dress out of the public description, the client
   draws them (`AsDescribed`), and nobody changes face by joining the party.
 - Ages are also read from the one-line summary when it opens with one ("Seventeen, …"). A new companion changes from their own

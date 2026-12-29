@@ -304,5 +304,309 @@
  "env": {
   "fog_color": "#c4ccd0",
   "fog_density": 0.8
+ },
+ "seasons": {
+  "winter": {
+   "water": {
+    "frozen": true,
+    "shallow": "#aab9c0",
+    "deep": "#1c2b33",
+    "caustics": 0.0,
+    "foam_amount": 0.0
+   },
+   "env": {
+    "fog_color": "#c4d0dc",
+    "fog_density": 1.25
+   },
+   "objects": {
+    "tree_oak": {
+     "variants": [
+      {
+       "scene": "nature/DeadTree_1",
+       "scale": 1.0
+      },
+      {
+       "scene": "nature/DeadTree_2",
+       "scale": 0.9
+      },
+      {
+       "scene": "nature/DeadTree_3",
+       "scale": 0.8
+      },
+      {
+       "scene": "nature/DeadTree_4",
+       "scale": 0.8
+      }
+     ],
+     "random_rot": "any",
+     "scale_range": [
+      0.9,
+      1.25
+     ],
+     "tint": "#8d8378",
+     "jitter": 0.3
+    },
+    "tree_birch": {
+     "variants": [
+      {
+       "scene": "nature/DeadTree_2",
+       "scale": 0.8
+      },
+      {
+       "scene": "nature/DeadTree_4",
+       "scale": 0.75
+      }
+     ],
+     "random_rot": "any",
+     "scale_range": [
+      0.85,
+      1.1
+     ],
+     "tint": "#b8b0a4",
+     "jitter": 0.3
+    },
+    "tree_fruit": {
+     "variants": [
+      {
+       "scene": "nature/DeadTree_3",
+       "scale": 0.6
+      },
+      {
+       "scene": "nature/DeadTree_1",
+       "scale": 0.6
+      }
+     ],
+     "random_rot": "any",
+     "scale_range": [
+      0.85,
+      1.1
+     ],
+     "tint": "#8d8378"
+    },
+    "tree_willow": {
+     "variants": [
+      {
+       "scene": "nature/DeadTree_5",
+       "scale": 0.8
+      },
+      {
+       "scene": "nature/DeadTree_3",
+       "scale": 0.8
+      }
+     ],
+     "random_rot": "any",
+     "scale_range": [
+      0.9,
+      1.1
+     ],
+     "tint": "#7f786e"
+    },
+    "tree_swamp": {
+     "variants": [
+      {
+       "scene": "nature/DeadTree_5",
+       "scale": 0.7
+      },
+      {
+       "scene": "nature/DeadTree_1",
+       "scale": 0.7
+      },
+      {
+       "scene": "nature/DeadTree_4",
+       "scale": 0.65
+      }
+     ],
+     "random_rot": "any",
+     "scale_range": [
+      0.85,
+      1.1
+     ],
+     "tint": "#6f6a62"
+    },
+    "tree_pine": {
+     "variants": [
+      {
+       "scene": "nature/Pine_1"
+      },
+      {
+       "scene": "nature/Pine_2"
+      },
+      {
+       "scene": "nature/Pine_3"
+      },
+      {
+       "scene": "nature/Pine_4"
+      },
+      {
+       "scene": "nature/Pine_5"
+      }
+     ],
+     "foliage": true,
+     "random_rot": "any",
+     "scale_range": [
+      0.95,
+      1.3
+     ],
+     "tint": "#aebfb4",
+     "jitter": 0.3
+    },
+    "bush": {
+     "scene": "nature/Bush_Common",
+     "tint": "#8a7458",
+     "foliage": true,
+     "random_rot": "any",
+     "scale_range": [
+      0.5,
+      0.8
+     ]
+    },
+    "boat": {
+     "proc": "barge",
+     "mount": "water"
+    },
+    "cart": {
+     "proc": "sledge"
+    },
+    "wagon": {
+     "proc": "sledge",
+     "arg": "big"
+    },
+    "supply_pile": {
+     "proc": "sledge",
+     "arg": "loaded"
+    },
+    "tent": {
+     "proc": "tent",
+     "arg": "snow"
+    },
+    "pavilion": {
+     "proc": "tent",
+     "arg": "pavilion_snow"
+    }
+   },
+   "building": {
+    "facade": "brick",
+    "snow": 1.0
+   },
+   "terrain": {
+    "snow": 1.0,
+    "scatter": [
+     {
+      "scenes": [
+       "nature/Grass_Wispy_Tall",
+       "nature/Grass_Wispy_Short",
+       "nature/Grass_Common_Tall"
+      ],
+      "on": [
+       "Grass",
+       "TallGrass"
+      ],
+      "density": 0.4,
+      "scale_range": [
+       0.35,
+       0.7
+      ],
+      "where": "playable",
+      "patchy": 0.72,
+      "tint": "#b9a67c"
+     },
+     {
+      "scenes": [
+       "nature/Pebble_Round_1",
+       "nature/Pebble_Round_3",
+       "nature/Pebble_Square_2",
+       "nature/Pebble_Square_5",
+       "nature/Pebble_Round_5"
+      ],
+      "on": [
+       "Dirt",
+       "Gravel",
+       "Cobble",
+       "Mud",
+       "Leaves"
+      ],
+      "density": 0.04,
+      "scale_range": [
+       0.6,
+       1.6
+      ],
+      "where": "playable",
+      "foliage": false,
+      "patchy": 0.5
+     },
+     {
+      "scenes": [
+       "nature/DeadTree_1",
+       "nature/DeadTree_2",
+       "nature/DeadTree_3",
+       "nature/DeadTree_4"
+      ],
+      "density": 0.03,
+      "scale_range": [
+       1.0,
+       1.5
+      ],
+      "where": "margin",
+      "patchy": 0.1,
+      "shadow": true,
+      "min_distance": 3.0,
+      "tint": "#8d8378"
+     },
+     {
+      "scenes": [
+       "nature/Pine_1",
+       "nature/Pine_2",
+       "nature/Pine_3",
+       "nature/Pine_4",
+       "nature/Pine_5"
+      ],
+      "density": 0.012,
+      "scale_range": [
+       1.0,
+       1.6
+      ],
+      "where": "margin",
+      "patchy": 0.1,
+      "shadow": true,
+      "min_distance": 4.0,
+      "tint": "#aebfb4"
+     },
+     {
+      "scenes": [
+       "nature/DeadTree_1",
+       "nature/DeadTree_2",
+       "nature/DeadTree_3",
+       "nature/DeadTree_4"
+      ],
+      "density": 0.03,
+      "scale_range": [
+       0.9,
+       1.2
+      ],
+      "where": "thicket",
+      "patchy": 0.1,
+      "shadow": true,
+      "min_distance": 0,
+      "tint": "#8d8378"
+     },
+     {
+      "scenes": [
+       "nature/Rock_Medium_1",
+       "nature/Rock_Medium_2",
+       "nature/Rock_Medium_3"
+      ],
+      "density": 0.006,
+      "scale_range": [
+       0.3,
+       0.9
+      ],
+      "where": "margin",
+      "foliage": false,
+      "patchy": 0.3,
+      "shadow": true
+     }
+    ]
+   }
+  }
  }
 }

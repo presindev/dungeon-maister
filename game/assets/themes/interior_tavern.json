@@ -125,7 +125,9 @@
   "jitter": 0.015,
   "bevel": 0.08,
   "trim": true,
-  "macro": 0.2
+  "macro": 0.2,
+  "thickness": 0.5,
+  "timber": true
  },
  "water": {
   "shallow": "#3f8a8a",

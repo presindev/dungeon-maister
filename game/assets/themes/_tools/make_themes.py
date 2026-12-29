@@ -107,7 +107,7 @@ T["cave"] = {
         {"scenes": ["nature/Pebble_Round_1", "nature/Pebble_Square_2", "nature/Pebble_Square_5", "nature/Pebble_Round_4"], "density": 0.09, "scale_range": [0.6, 1.5], "where": "playable", "foliage": False, "patchy": 0.6, "tint": "#6a6866"},
         {"scenes": ["nature/Mushroom_Common"], "on": ["Moss", "Dirt", "Mud"], "density": 0.2, "scale_range": [0.5, 1.0], "where": "playable", "foliage": False, "patchy": 0.7},
     ]},
-    "env": {"ambient": "#4f6676", "ambient_energy": 0.62, "fog_color": "#6f94a8", "fog_density": 1.3, "void": "#010203"},
+    "env": {"ambient": "#7c7a78", "ambient_energy": 1.0, "fog_color": "#56707e", "fog_density": 0.7, "void": "#010203", "exposure": 1.18},
 }
 
 T["mine"] = {
@@ -170,7 +170,7 @@ T["interior_tavern"] = {
     "aliases": ["timber_interior", "rowdy_tavern", "hovel", "arcane_shop"], "kinds": ["interior", "tavern", "house", "shop"], "family": "built",
     "surfaces": {**INDOOR_COMMON, "default": S("planks", 3.2, macro=0.2, rough=1.5, tint="#b8a48c"), "WoodPlanks": S("planks", 3.2, macro=0.2, rough=1.5, tint="#b8a48c"), "Stone": S("setts", 4, tint="#b0a290"),
                  "Flagstone": S("blocks", 3.4, tint="#b4a694"), "Cobble": S("cobble", 4), "Dirt": S("dirt_dark", 4), "Carpet": S("fabric", 1.6, tint="#7a2a2a", macro=0.1)},
-    "wall": S("plaster", 3.5, tint="#c8b898", b="wood", b_scale=2.5, b_tint="#6a4a34", blend=0.0, height=3.1, jitter=0.015, bevel=0.08, trim=True, macro=0.2),
+    "wall": S("plaster", 3.5, tint="#c8b898", b="wood", b_scale=2.5, b_tint="#6a4a34", blend=0.0, height=3.1, jitter=0.015, bevel=0.08, trim=True, macro=0.2, thickness=0.5, timber=True),
     "water": {"shallow": "#3f8a8a", "deep": "#0c3038"},
     "env": {"ambient": "#6a5f5a", "ambient_energy": 0.42, "fog_color": "#b09a80", "fog_density": 0.55, "void": "#030202"},
     "objects": {"door": {"proc": "door", "arg": "wood", "mount": "door"}},
@@ -180,7 +180,7 @@ T["interior_stone"] = {
     "aliases": ["stone_interior", "noble_interior", "haunted_manor", "wizard_tower", "watch_tower"], "kinds": ["manor", "tower"], "family": "built",
     "surfaces": {**INDOOR_COMMON, "default": S("flagstone", 4, tint="#b0a898"), "Stone": S("flagstone", 4, tint="#b0a898"), "Flagstone": S("slab_tiles", 4),
                  "WoodPlanks": S("planks_dark", 3.2), "Carpet": S("fabric", 1.6, tint="#5a2038", macro=0.1), "Cobble": S("cobble", 4)},
-    "wall": S("brick_wall", 4, tint="#b4aca0", height=3.4, jitter=0.03, bevel=0.12, trim=True),
+    "wall": S("brick_wall", 4, tint="#b4aca0", height=3.4, jitter=0.03, bevel=0.12, trim=True, thickness=0.6),
     "water": {"shallow": "#3f8a8a", "deep": "#0c3038"},
     "env": {"ambient": "#5f6480", "ambient_energy": 0.4, "fog_color": "#9a94a0", "fog_density": 0.7, "void": "#020203"},
 }
@@ -198,6 +198,58 @@ T["ruin"] = {
     ]},
     "env": {"fog_color": "#aab4b4", "fog_density": 1.0},
 }
+
+# ---- winter: deep-merged over the theme when ThemeKit asks for season "winter" (arrays replace, dicts merge) ------
+DEADGRASS = lambda d=0.5, on=(): {"scenes": ["nature/Grass_Wispy_Tall", "nature/Grass_Wispy_Short", "nature/Grass_Common_Tall"], "on": list(on), "density": d, "scale_range": [0.35, 0.7], "where": "playable", "patchy": 0.72, "tint": "#b9a67c"}
+SNOWPINES = lambda d, mind=0.0, scale=(1.0, 1.6), where="margin": TREES(PINES, d, mind, scale, "#aebfb4", where)
+BARE = lambda d, mind=0.0, scale=(0.9, 1.4), where="margin": TREES(DEAD, d, mind, scale, "#8d8378", where)
+WINTER_TREES = {
+    "tree_oak": {"variants": [{"scene": "nature/DeadTree_1", "scale": 1.0}, {"scene": "nature/DeadTree_2", "scale": 0.9}, {"scene": "nature/DeadTree_3", "scale": 0.8}, {"scene": "nature/DeadTree_4", "scale": 0.8}], "random_rot": "any", "scale_range": [0.9, 1.25], "tint": "#8d8378", "jitter": 0.3},
+    "tree_birch": {"variants": [{"scene": "nature/DeadTree_2", "scale": 0.8}, {"scene": "nature/DeadTree_4", "scale": 0.75}], "random_rot": "any", "scale_range": [0.85, 1.1], "tint": "#b8b0a4", "jitter": 0.3},
+    "tree_fruit": {"variants": [{"scene": "nature/DeadTree_3", "scale": 0.6}, {"scene": "nature/DeadTree_1", "scale": 0.6}], "random_rot": "any", "scale_range": [0.85, 1.1], "tint": "#8d8378"},
+    "tree_willow": {"variants": [{"scene": "nature/DeadTree_5", "scale": 0.8}, {"scene": "nature/DeadTree_3", "scale": 0.8}], "random_rot": "any", "scale_range": [0.9, 1.1], "tint": "#7f786e"},
+    "tree_swamp": {"variants": [{"scene": "nature/DeadTree_5", "scale": 0.7}, {"scene": "nature/DeadTree_1", "scale": 0.7}, {"scene": "nature/DeadTree_4", "scale": 0.65}], "random_rot": "any", "scale_range": [0.85, 1.1], "tint": "#6f6a62"},
+    "tree_pine": {"variants": [{"scene": "nature/Pine_1"}, {"scene": "nature/Pine_2"}, {"scene": "nature/Pine_3"}, {"scene": "nature/Pine_4"}, {"scene": "nature/Pine_5"}], "foliage": True, "random_rot": "any", "scale_range": [0.95, 1.3], "tint": "#aebfb4", "jitter": 0.3},
+    "bush": {"scene": "nature/Bush_Common", "tint": "#8a7458", "foliage": True, "random_rot": "any", "scale_range": [0.5, 0.8]},
+    "boat": {"proc": "barge", "mount": "water"},
+    "cart": {"proc": "sledge"}, "wagon": {"proc": "sledge", "arg": "big"}, "supply_pile": {"proc": "sledge", "arg": "loaded"},
+    "tent": {"proc": "tent", "arg": "snow"}, "pavilion": {"proc": "tent", "arg": "pavilion_snow"},
+}
+ICE = {"frozen": True, "shallow": "#aab9c0", "deep": "#1c2b33", "caustics": 0.0, "foam_amount": 0.0}
+WINTER_ENV = {"fog_color": "#c4d0dc", "fog_density": 1.25}
+PATHS = ("Dirt", "Gravel", "Cobble", "Mud", "Leaves")
+
+T["wild_forest"]["seasons"] = {"winter": {
+    "water": ICE, "env": WINTER_ENV, "objects": WINTER_TREES,
+    "terrain": {"snow": 1.0, "scatter": [
+        DEADGRASS(0.55, ("Grass", "TallGrass")), DEADGRASS(1.2, ("TallGrass",)), PEBBLES(0.05, PATHS),
+        SNOWPINES(0.032, 1.0), BARE(0.022, 1.0), SNOWPINES(0.02, 0, (0.9, 1.3), "thicket"), BARE(0.022, 0, (0.8, 1.2), "thicket"), ROCKS(0.012),
+    ]},
+}}
+T["timber_village"]["seasons"] = {"winter": {
+    "water": ICE, "env": WINTER_ENV, "objects": WINTER_TREES,
+    "building": {"facade": "brick", "snow": 1.0},
+    "terrain": {"snow": 1.0, "scatter": [
+        DEADGRASS(0.4, ("Grass", "TallGrass")), PEBBLES(0.04, PATHS),
+        BARE(0.03, 3.0, (1.0, 1.5)), SNOWPINES(0.012, 4.0), BARE(0.03, 0, (0.9, 1.2), "thicket"), ROCKS(0.006),
+    ]},
+}}
+T["swamp"]["seasons"] = {"winter": {
+    "water": {**ICE, "shallow": "#9fb0b4", "deep": "#10191d"}, "env": {"fog_color": "#aebac4", "fog_density": 1.3}, "objects": WINTER_TREES,
+    "terrain": {"snow": 0.85, "scatter": [
+        {"scenes": ["nature/Grass_Wispy_Tall", "nature/Grass_Common_Tall"], "on": ["Mud", "Moss", "Dirt", "Leaves", "Grass", "TallGrass"], "density": 1.6, "scale_range": [0.55, 1.0], "where": "playable", "patchy": 0.55, "tint": "#b49f72"},
+        {"scenes": ["nature/Grass_Wispy_Tall", "nature/Grass_Common_Tall"], "density": 1.0, "scale_range": [0.6, 1.1], "where": "margin", "patchy": 0.45, "tint": "#a8946a"},
+        BARE(0.03, 0.5, (0.5, 0.9)), BARE(0.03, 0, (0.4, 0.7), "thicket"),
+    ]},
+}}
+T["ruin"]["seasons"] = {"winter": {
+    "water": ICE, "env": WINTER_ENV, "objects": WINTER_TREES,
+    "wall": {"b": "snow", "b_tint": "#e8eef6", "blend": 0.55, "blend_up": 1.0, "blend_low": 0.0},
+    "terrain": {"snow": 0.95, "scatter": [
+        DEADGRASS(0.6, ("Grass", "TallGrass", "Moss")), PEBBLES(0.25, ("Stone", "Flagstone", "Cobble", "Dirt", "Gravel")),
+        BARE(0.03, 2.0, (1.0, 1.5)), SNOWPINES(0.01, 3.0), BARE(0.03, 0, (0.9, 1.2), "thicket"), ROCKS(0.012),
+    ]},
+}}
 
 for name, t in T.items():
     with open(os.path.join(OUT, name + ".json"), "w") as f:

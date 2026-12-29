@@ -157,6 +157,14 @@ internal sealed class GenContext
 
     public void SetWater(GridPos p, bool deep)
     {
+        // Water never rises under something that could not have been placed on it (see AllowedOnWater).
+        if (In(p) && Layers[I(p)] != 0)
+            foreach (var o in Map.Objects)
+            {
+                if (o.Tags.Contains("in_wall") || o.Tags.Contains("door")) continue;
+                if (Catalog.FindObjectKind(o.Kind) is not { } od || AllowedOnWater(od)) continue;
+                foreach (var c in o.Cells()) if (c == p) return;
+            }
         ref Tile t = ref T(p);
         t.Kind = deep ? TileKind.DeepWater : TileKind.ShallowWater;
         t.Flags &= ~TileFlags.Hazard;
@@ -299,6 +307,25 @@ internal sealed class GenContext
     }
 
     /// <summary>Checks whether an object of this kind may go at pos/rot without stacking, leaving the map or cutting the map in two.</summary>
+    /// <summary>Object kinds that may be placed on water cells.</summary>
+    public static readonly HashSet<string> WaterKinds = new(StringComparer.Ordinal)
+    {
+        "boat", "lily_pads", "stepping_stones", "reeds", "dock_post", "fishing_net", "bridge", "rope_bridge", "raft", "cattails",
+    };
+
+    /// <summary>
+    /// Indoors nothing but water kinds goes on water. Outdoors natural things (logs, dead trees, rocks) may stand in
+    /// the shallows, but made things (furniture, containers, lights, signs, wall fittings) may not.
+    /// </summary>
+    public bool AllowedOnWater(ObjectKindDef def)
+    {
+        if (WaterKinds.Contains(def.Key)) return true;
+        if (!Kind.Outdoors) return false;
+        foreach (var t in def.Tags)
+            if (t is "furniture" or "container" or "light" or "fire" or "wall_mounted" or "text" or "cloth" or "floor_cover") return false;
+        return true;
+    }
+
     public bool CanPlace(ObjectKindDef def, GridPos pos, int rot, ZonePlan? zone = null, bool allowKeep = false)
     {
         int layer = LayerOf(def);
@@ -316,6 +343,8 @@ internal sealed class GenContext
             }
             if (!Map.Tiles[i].Walkable) return false;
             if (DoorCell[i]) return false;
+            // Furniture, statues, crates and wall fittings never stand in (or hang over) water; only things made for it do.
+            if (Map.Tiles[i].Kind is TileKind.ShallowWater or TileKind.DeepWater && !AllowedOnWater(def)) return false;
             if (zone != null && Map.Tiles[i].Zone != zone.Index) return false;
             if (def.BlocksMove)
             {

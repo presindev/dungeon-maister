@@ -1,0 +1,480 @@
+using System.Text;
+using System.Text.Json;
+using Dm.Core.Campaign;
+using Dm.Core.Common;
+using Dm.Core.Llm;
+using Dm.Core.Story.Memory;
+
+namespace Dm.Core.Director;
+
+/// <summary>
+/// The fast stages of a turn. Measured (docs/research/dm-latency.md): the wait for first text is the model
+/// deliberating, and it deliberates in proportion to what one call is asked to decide. So a turn is split:
+/// a lean call answers plain talk or writes the lead-in; the ruling call fixes stakes and one binding consequence
+/// per outcome; after the roll a lean call tells the outcome the dice chose, bound by that consequence.
+/// </summary>
+public sealed partial class TurnDirector
+{
+    /// <summary>Serialises validation (which reads and mints against live state) when two stages run side by side.</summary>
+    private readonly object _stateLock = new();
+
+    private List<string>? _leanPrefix;
+
+    /// <summary>Charter sections a lean call does not need: how to rule and how to change the world.</summary>
+    private static readonly string[] RulingSections = { "## Deciding the outcome", "## Changing the world" };
+
+    /// <summary>The charter without the ruling procedure, the effect vocabulary and the policy pack: who you are, how to read the player, what characters know, how to tell it.</summary>
+    internal List<string> LeanPrefix()
+    {
+        if (_leanPrefix is not null) return _leanPrefix;
+        var kept = new StringBuilder();
+        foreach (string section in System.Text.RegularExpressions.Regex.Split(Packs.Charter.Trim(), @"\n(?=## )"))
+            if (!RulingSections.Any(h => section.StartsWith(h, StringComparison.Ordinal))) kept.Append(section.TrimEnd()).Append("\n\n");
+        return _leanPrefix = new List<string> { kept.ToString().Trim() };
+    }
+
+    private sealed class LeanAnswer
+    {
+        public bool Ok;
+        public string Route = "ruling";
+        public string Narration = "";
+        public List<SpokenLine> Speech = new();
+        public string Notes = "";
+        public bool Streamed;
+        public string Raw = "";
+        public List<string> Problems = new();
+        public List<string> Codes = new();
+        public string Model = "";
+    }
+
+    /// <summary>Holds updates from a stage running beside another until the first stage has finished speaking.</summary>
+    private sealed class GatedEmit(Action<TurnUpdate> inner)
+    {
+        private readonly List<TurnUpdate> _held = new();
+        private bool _open;
+        public void Emit(TurnUpdate u)
+        {
+            lock (_held)
+            {
+                if (_open) inner(u); else _held.Add(u);
+            }
+        }
+        public void Open()
+        {
+            lock (_held)
+            {
+                foreach (var u in _held) inner(u);
+                _held.Clear();
+                _open = true;
+            }
+        }
+    }
+
+    private void AddStage(TurnTrace trace, string stage, ModelResponse? response, long startedMs, long firstTextMs)
+    {
+        var timing = new StageTiming
+        {
+            Stage = stage, Model = response?.Model ?? "", StartMs = startedMs, Ms = trace.Clock.ElapsedMilliseconds - startedMs, FirstTextMs = firstTextMs,
+            OutputTokens = response?.Usage.OutputTokens ?? 0, ThinkingTokens = response?.Usage.ThinkingTokens ?? 0,
+            InputTokens = (response?.Usage.InputTokens ?? 0) + (response?.Usage.CacheReadTokens ?? 0) + (response?.Usage.CacheCreationTokens ?? 0),
+            CacheReadTokens = response?.Usage.CacheReadTokens ?? 0, Ok = response?.Ok ?? false,
+        };
+        lock (trace.Stages) trace.Stages.Add(timing);
+    }
+
+    private Func<string, bool> OrdinaryWords(IEnumerable<string> promptTexts, IEnumerable<string> planTexts)
+    {
+        _prefixWords ??= PlanValidator.LowerCaseWords(StablePrefix());
+        var packetWords = PlanValidator.LowerCaseWords(promptTexts);
+        var planWords = PlanValidator.LowerCaseWords(planTexts);
+        foreach (var skill in _g.Packs.Rules.Skills.Keys) planWords.Add(skill.Replace('_', ' ').Split(' ')[0]);
+        return w => PlanValidator.IsOrdinary(_prefixWords, w) || PlanValidator.IsOrdinary(packetWords, w) || PlanValidator.IsOrdinary(planWords, w);
+    }
+
+    /// <summary>
+    /// One lean call (talk or lead-in), streamed: narration deltas go to the client as they arrive. The answer is
+    /// validated as a plan without effects or proposals. Never throws except for cancellation.
+    /// </summary>
+    private async Task<LeanAnswer> RunLeanAsync(TurnPacket packet, string schema, string stage, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct)
+    {
+        var answer = new LeanAnswer();
+        long started = trace.Clock.ElapsedMilliseconds, first = -1;
+        var request = new ModelRequest
+        {
+            Role = "dm_lean", System = SystemLine, StablePrefix = packet.StablePrefix, User = packet.User, JsonSchema = schema,
+            MaxOutputTokens = 700, Timeout = TimeSpan.FromSeconds(60),
+        };
+        var acc = new StringBuilder();
+        int shown = 0;
+        ModelResponse? final = null;
+        try
+        {
+            await foreach (var chunk in _g.Model.StreamAsync(request, ct).ConfigureAwait(false))
+            {
+                if (chunk.TextDelta is { Length: > 0 } delta)
+                {
+                    acc.Append(delta);
+                    string? narration = PartialJson.ReadStringField(acc.ToString(), "narration");
+                    if (narration is not null)
+                    {
+                        int brace = narration.IndexOf('{');
+                        if (brace >= 0) narration = narration[..brace];
+                        if (narration.Length > shown)
+                        {
+                            if (first < 0) first = trace.Clock.ElapsedMilliseconds;
+                            if (trace.FirstTextMs < 0) trace.FirstTextMs = first;
+                            answer.Streamed = true;
+                            emit(TurnUpdate.Of(TurnUpdateKind.NarrationDelta, narration[shown..]));
+                            shown = narration.Length;
+                        }
+                    }
+                }
+                if (chunk.Final is { } f) final = f;
+            }
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception e) { answer.Problems.Add("[MODEL_UNAVAILABLE] " + e.Message); }
+        AddStage(trace, stage, final, started, first);
+        if (final is null || !final.Ok) { answer.Codes.Add("LEAN_UNAVAILABLE"); return answer; }
+        answer.Raw = final.Text;
+        answer.Model = final.Model;
+        if (final.FromFallback && !trace.Degraded) { trace.Degraded = true; emit(TurnUpdate.Of(TurnUpdateKind.Degraded)); }
+        JsonElement root;
+        if (final.Structured is { } st) root = st;
+        else if (!JsonExtractor.TryExtractObject(final.Text, out root)) { answer.Codes.Add("JSON_INVALID"); return answer; }
+        try
+        {
+            answer.Route = root.TryGetProperty("route", out var r) && r.ValueKind == JsonValueKind.String ? (r.GetString() ?? "ruling").Trim().ToLowerInvariant() : "ruling";
+            answer.Narration = root.TryGetProperty("narration", out var n) && n.ValueKind == JsonValueKind.String ? (n.GetString() ?? "").Trim() : "";
+            answer.Notes = root.TryGetProperty("dm_notes", out var dn) && dn.ValueKind == JsonValueKind.String ? (dn.GetString() ?? "").Trim() : "";
+            if (root.TryGetProperty("speech", out var sp) && sp.ValueKind == JsonValueKind.Array)
+                answer.Speech = sp.Deserialize<List<SpokenLine>>(Json.Options) ?? new();
+        }
+        catch (JsonException) { answer.Codes.Add("JSON_INVALID"); return answer; }
+        if (stage == "leadin") answer.Route = "ruling";
+        if (answer.Route != "talk") answer.Speech.Clear();
+
+        var probe = new TurnPlan { Narration = answer.Narration, Speech = answer.Speech.ToList() };
+        if (answer.Route == "talk")
+            probe.Interpretation.Acts.Add(new PlanAct { Kind = answer.Speech.Count > 0 ? "say" : "ask_dm", ActorId = State.PlayerId });
+        PlanValidator.Normalise(probe);
+        PlanProblems problems;
+        lock (_stateLock)
+            problems = PlanValidator.Validate(_g, probe, packet.SuppliedIds, combat: false, dmInitiated: answer.Route != "talk",
+                ordinaryWord: OrdinaryWords(new[] { packet.User }, answer.Speech.Select(l => l.Text ?? "").Append(answer.Narration)));
+        if (answer.Route != "talk" && (answer.Narration.Length == 0 || answer.Narration.Length > 700)) problems.Add("LEADIN_SHAPE", "The lead-in must be one or two sentences.");
+        answer.Problems.AddRange(problems.Messages);
+        answer.Codes.AddRange(problems.Codes);
+        answer.Ok = problems.Ok;
+        return answer;
+    }
+
+    /// <summary>
+    /// A non-combat player turn with the lean stage first. Plain talk is answered by the lean call alone. Anything
+    /// that needs a ruling gets its lead-in from the lean call and its plan from the ruling call: one after the
+    /// other, or side by side when the keyword router already sees an attempt.
+    /// </summary>
+    private async Task<(TurnPacket Packet, TurnPlan? Plan)> RunLeanFirstAsync(string text, string? addressee, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct)
+    {
+        string schema = _g.Options.LazyOutcomes ? TurnPlanSchema.JsonLazy() : TurnPlanSchema.Json();
+        if (_g.Options.ParallelLeadIn && LooksLikeAttempt(text))
+        {
+            trace.Path = "leadin|ruling";
+            var leadPacket = BuildPacket("leadin", text, addressee, null, lean: true);
+            var fullPacket = BuildPacket("dm_turn", text, addressee, null, leadInElsewhere: true);
+            var gate = new GatedEmit(emit);
+            var fullTask = Task.Run(() => ObtainPlanAsync(fullPacket, gate.Emit, trace, dmInitiated: false, ct, schema: schema, leadIn: LeadInPlaceholder), CancellationToken.None);
+            LeanAnswer lead;
+            try { lead = await RunLeanAsync(leadPacket, TurnPlanSchema.LeadIn, "leadin", emit, trace, ct).ConfigureAwait(false); }
+            catch (OperationCanceledException)
+            {
+                try { await fullTask.ConfigureAwait(false); } catch (Exception) { /* cancelled with us */ }
+                throw;
+            }
+            string leadIn = SettleLeadIn(lead, emit, trace);
+            LogStage(leadPacket, trace, lead, "leadin");
+            gate.Open();
+            var plan = await fullTask.ConfigureAwait(false);
+            if (plan is not null) plan.LeadIn = leadIn;
+            return (fullPacket, plan);
+        }
+
+        var leanPacket = BuildPacket("talk", text, addressee, null, lean: true);
+        var answer = await RunLeanAsync(leanPacket, TurnPlanSchema.Lean, "talk", emit, trace, ct).ConfigureAwait(false);
+        if (answer.Ok && answer.Route == "talk")
+        {
+            trace.Path = "talk";
+            // Talk takes time too: a minute an exchange, so a long conversation moves the clock.
+            var talk = new TurnPlan { Narration = answer.Narration, Speech = answer.Speech, Resolution = "none", DmNotes = answer.Notes, TimeMinutes = 1 };
+            talk.Interpretation.Summary = text.Length > 160 ? text[..160] : text;
+            talk.Interpretation.Acts.Add(new PlanAct
+            {
+                Kind = answer.Speech.Count > 0 ? "say" : "ask_dm", ActorId = State.PlayerId,
+                TargetIds = answer.Speech.Select(l => l.SpeakerId).Distinct().ToList(),
+            });
+            PlanValidator.Normalise(talk);
+            trace.Attempts.Add(new Attempt { Raw = answer.Raw, Ms = trace.Clock.ElapsedMilliseconds, Model = answer.Model });
+            return (leanPacket, talk);
+        }
+
+        trace.Path = "leadin+ruling";
+        string told = answer.Route == "talk" ? SettleLeadIn(null, emit, trace, answer.Streamed) : SettleLeadIn(answer, emit, trace);
+        trace.Rejections.AddRange(answer.Codes.Where(c => c is not "LEADIN_SHAPE"));
+        LogStage(leanPacket, trace, answer, answer.Route == "talk" ? "talk_rejected" : "leadin");
+        emit(TurnUpdate.Of(TurnUpdateKind.Thinking));
+        var packet = BuildPacket("dm_turn", text, addressee, null, leadIn: told);
+        var ruled = await ObtainPlanAsync(packet, emit, trace, dmInitiated: false, ct, schema: schema, leadIn: told).ConfigureAwait(false);
+        return (packet, ruled);
+    }
+
+    /// <summary>Intents that are questions or recollection rather than something attempted: the lean call answers those.</summary>
+    private static readonly HashSet<string> AskingIntents = new() { "recall_lore", "ask_rule", "perceive", "read_person" };
+
+    /// <summary>
+    /// The keyword router's guess that this text is an attempt needing a ruling (so the lead-in and the ruling can
+    /// start side by side). A wrong guess costs nothing but a slower answer: the ruling call can still answer talk.
+    /// </summary>
+    public static bool LooksLikeAttempt(string text)
+    {
+        var intents = IntentGuess.Guess(text);
+        if (intents.Count == 0 || intents.All(AskingIntents.Contains)) return false;
+        string t = text.Trim();
+        // A bare question ("could I climb that?", "what if I bribed him?") is not an attempt.
+        if (t.EndsWith('?') && !t.Contains('.') && !t.Contains('"')) return false;
+        return true;
+    }
+
+    private const string LeadInPlaceholder = "\u2026";
+
+    /// <summary>A valid lead-in becomes a final paragraph for the client; an invalid one is withdrawn. Returns what stands.</summary>
+    private string SettleLeadIn(LeanAnswer? lead, Action<TurnUpdate> emit, TurnTrace trace, bool streamed = false)
+    {
+        if (lead is { Ok: true, Narration.Length: > 0 })
+        {
+            trace.Streamed = false;   // the paragraph is final; a later repair must not withdraw it
+            emit(TurnUpdate.Of(TurnUpdateKind.Narration, lead.Narration));
+            return lead.Narration;
+        }
+        if (lead?.Streamed == true || streamed) emit(TurnUpdate.Of(TurnUpdateKind.NarrationReset));
+        return "";
+    }
+
+    private void LogStage(TurnPacket packet, TurnTrace trace, LeanAnswer answer, string outcome)
+    {
+        if (!_g.Options.LogTurns) return;
+        try
+        {
+            var validation = new { outcome, route = answer.Route, ok = answer.Ok, problems = answer.Problems, stages = trace.Stages.ToList() };
+            _g.Store.LogTurn(State.Meta.CampaignId, State.Meta.BranchId, State.Revision, packet.Task, Json.Serialize(packet.Manifest), packet.User, answer.Raw, Json.Serialize(validation, true));
+        }
+        catch (Exception) { /* the log is for debugging */ }
+    }
+
+    // ------------------------------------------------------------------ outcome narration (after the roll)
+
+    private sealed class OutcomeText
+    {
+        public string Narration { get; set; } = "";
+        public List<SpokenLine> Speech { get; set; } = new();
+    }
+
+    private sealed class Pregenerated
+    {
+        public string Key = "";
+        public CancellationTokenSource Cts = new();
+        public Task<(Dictionary<string, OutcomeText>? Texts, ModelResponse? Response)> Task = null!;
+        public string Prompt = "";
+    }
+
+    private Pregenerated? _pregen;
+
+    private static string BranchLabel(string name) => name switch
+    {
+        "on_great_success" => "the roll succeeded by a wide margin",
+        "on_success" => "the roll succeeded",
+        "on_bad_failure" => "the roll failed by a wide margin",
+        _ => "the roll failed",
+    };
+
+    private ModelRequest OutcomeRequest(TurnPlan plan, IReadOnlyList<(string Name, OutcomeBranch Branch)> branches, string playerText, bool rolled, out TurnPacket packet)
+    {
+        var tail = new StringBuilder();
+        tail.Append("=== THE CHECK (stakes and consequences were fixed before the roll) ===\n");
+        if (playerText.Length > 0) tail.Append("The player's words: ").Append(playerText.Trim()).Append('\n');
+        string told = (plan.LeadIn + " " + plan.Narration).Trim();
+        if (told.Length > 0) tail.Append("Already told this turn: ").Append(told).Append('\n');
+        foreach (var l in plan.Speech) tail.Append($"Already said by [{l.SpeakerId}]: \"{l.Text}\"\n");
+        if (plan.Check is { } c) tail.Append($"The check: {CheckLabel(c.Ability, c.Skill)}, rolled by [{c.ActorId}]. Stakes as told: {c.Stakes}\n");
+        tail.Append(rolled ? "\nThe dice have been rolled. Write this outcome:\n" : "\nThe dice have not been rolled yet. Write every one of these outcomes, each as if it were the one that happens:\n");
+        foreach (var (name, b) in branches)
+        {
+            tail.Append($"- {(rolled ? "" : $"`{name}` — ")}{BranchLabel(name)}. Binding consequence: {b.Consequence}\n");
+            if (b.Effects.Count > 0) tail.Append("  Engine effects that will be applied: ").Append(Json.Serialize(b.Effects)).Append('\n');
+            var intro = b.Proposals.Concat(plan.Proposals).Where(p => p.Kind == ProposalKinds.IntroduceEntity && !string.IsNullOrWhiteSpace(p.Name)).ToList();
+            if (intro.Count > 0) tail.Append("  New this turn (may be named and may speak): ").AppendJoin("; ", intro.Select(p => $"{p.Name} [{p.EntityId}] — {p.OneLine}")).Append('\n');
+        }
+        packet = BuildPacket("outcome", null, null, null, lean: true, tail: tail.ToString());
+        string schema = rolled && branches.Count == 1
+            ? """{"type":"object","properties":{"narration":{"type":"string"},"speech":{"type":"array","items":{"type":"object","properties":{"speaker_id":{"type":"string"},"text":{"type":"string"}},"required":["speaker_id","text"],"additionalProperties":false}}},"required":["narration","speech"],"additionalProperties":false}"""
+            : TurnPlanSchema.Outcome(branches.Select(b => b.Name));
+        return new ModelRequest
+        {
+            Role = "dm_outcome", System = SystemLine, StablePrefix = packet.StablePrefix, User = packet.User, JsonSchema = schema,
+            MaxOutputTokens = 300 + 300 * branches.Count, Timeout = TimeSpan.FromSeconds(60),
+        };
+    }
+
+    private static Dictionary<string, OutcomeText>? ParseOutcomes(ModelResponse response, IReadOnlyList<string> names, bool flat)
+    {
+        if (!response.Ok) return null;
+        JsonElement root;
+        if (response.Structured is { } st) root = st;
+        else if (!JsonExtractor.TryExtractObject(response.Text, out root)) return null;
+        try
+        {
+            var result = new Dictionary<string, OutcomeText>();
+            if (flat)
+            {
+                var one = root.Deserialize<OutcomeText>(Json.Options);
+                if (one is not null) result[names[0]] = one;
+            }
+            else
+                foreach (string name in names)
+                    if (root.TryGetProperty(name, out var el) && el.ValueKind == JsonValueKind.Object && el.Deserialize<OutcomeText>(Json.Options) is { } t) result[name] = t;
+            foreach (var t in result.Values) { t.Narration = (t.Narration ?? "").Trim(); t.Speech ??= new(); }
+            return result;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    private static bool NeedsTelling(OutcomeBranch b) => b.Narration.Length == 0 && b.Consequence.Length > 0;
+
+    /// <summary>
+    /// While the player reads high stakes, write the telling of every outcome in the background, so the go-ahead
+    /// plays without a wait. Nothing here touches state: the texts are validated when one of them is used.
+    /// </summary>
+    private void StartPregeneration(string key, TurnPlan plan, string playerText)
+    {
+        CancelPregeneration();
+        if (!_g.Options.LazyOutcomes || !_g.Options.PregenerateOutcomes || plan.Check is null) return;
+        var branches = plan.Branches().Where(b => NeedsTelling(b.Branch)).ToList();
+        if (branches.Count == 0) return;
+        try
+        {
+            var request = OutcomeRequest(plan, branches, playerText, rolled: false, out _);
+            var names = branches.Select(b => b.Name).ToList();
+            var pre = new Pregenerated { Key = key, Prompt = request.User };
+            var model = _g.Model;
+            var token = pre.Cts.Token;
+            pre.Task = Task.Run(async () =>
+            {
+                try
+                {
+                    var response = await model.CompleteAsync(request, token).ConfigureAwait(false);
+                    return (ParseOutcomes(response, names, flat: false), (ModelResponse?)response);
+                }
+                catch (Exception) { return ((Dictionary<string, OutcomeText>?)null, (ModelResponse?)null); }
+            }, CancellationToken.None);
+            _pregen = pre;
+        }
+        catch (Exception) { _pregen = null; }
+    }
+
+    private void CancelPregeneration()
+    {
+        if (_pregen is not { } p) return;
+        _pregen = null;
+        try { p.Cts.Cancel(); } catch (Exception) { /* already gone */ }
+    }
+
+    /// <summary>
+    /// Fills in the telling of the branch the dice chose. The consequence and effects are already fixed and
+    /// validated; this can only choose words. If the words fail validation or the model is away, the consequence
+    /// sentence itself is told. Never throws.
+    /// </summary>
+    private async Task FillOutcomeAsync(TurnPlan plan, string name, OutcomeBranch branch, IReadOnlySet<string> supplied, string playerText, string? pregenKey,
+        Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct)
+    {
+        long started = trace.Clock.ElapsedMilliseconds, first = -1;
+        OutcomeText? text = null;
+        ModelResponse? response = null;
+        string prompt = "";
+        bool streamed = false;
+        string stage = "outcome";
+        try
+        {
+            if (_pregen is { } pre && pregenKey is not null && pre.Key == pregenKey)
+            {
+                _pregen = null;
+                stage = "outcome_pregen";
+                prompt = pre.Prompt;
+                try
+                {
+                    var (texts, resp) = await pre.Task.WaitAsync(TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
+                    response = resp;
+                    texts?.TryGetValue(name, out text);
+                }
+                catch (TimeoutException) { try { pre.Cts.Cancel(); } catch (Exception) { } }
+            }
+            if (text is null && _g.Options.LazyOutcomes)
+            {
+                stage = "outcome";
+                var request = OutcomeRequest(plan, new[] { (name, branch) }, playerText, rolled: true, out var packet);
+                prompt = packet.User;
+                var acc = new StringBuilder();
+                int shown = 0;
+                await foreach (var chunk in _g.Model.StreamAsync(request, ct).ConfigureAwait(false))
+                {
+                    if (chunk.TextDelta is { Length: > 0 } delta)
+                    {
+                        acc.Append(delta);
+                        string? narration = PartialJson.ReadStringField(acc.ToString(), "narration");
+                        if (narration is not null && narration.Length > shown && narration.IndexOf('{') < 0)
+                        {
+                            if (first < 0) first = trace.Clock.ElapsedMilliseconds;
+                            streamed = true;
+                            emit(TurnUpdate.Of(TurnUpdateKind.NarrationDelta, narration[shown..]));
+                            shown = narration.Length;
+                        }
+                    }
+                    if (chunk.Final is { } f) response = f;
+                }
+                if (response is not null) ParseOutcomes(response, new[] { name }, flat: true)?.TryGetValue(name, out text);
+            }
+        }
+        catch (Exception) { text = null; }   // cancellation included: the roll has happened, the turn must be committed
+        AddStage(trace, stage, response, started, first);
+
+        bool ok = false;
+        if (text is { Narration.Length: > 0 })
+        {
+            var probe = new TurnPlan
+            {
+                Narration = text.Narration, Speech = text.Speech,
+                Proposals = plan.Proposals.Concat(branch.Proposals).Where(p => p.Kind == ProposalKinds.IntroduceEntity).ToList(),
+                // Whoever the plan itself brings into the scene may be described and may speak.
+                Effects = plan.Effects.Concat(branch.Effects).Where(e => e.Type is "move_creature" or "spawn_creature").ToList(),
+            };
+            PlanValidator.Normalise(probe);
+            PlanProblems problems;
+            lock (_stateLock)
+                problems = PlanValidator.Validate(_g, probe, supplied, combat: false, dmInitiated: true,
+                    ordinaryWord: OrdinaryWords(new[] { prompt }, text.Speech.Select(l => l.Text ?? "").Append(text.Narration).Append(branch.Consequence).Append(plan.Narration).Append(plan.LeadIn)));
+            if (text.Narration.Length > 900) problems.Add("NARRATION_TOO_LONG", "The outcome narration is too long.");
+            ok = problems.Ok;
+            if (!ok) trace.Rejections.AddRange(problems.Codes.Select(c => "OUTCOME_" + c));
+            trace.OutcomeProblems.AddRange(problems.Messages);
+        }
+        if (ok)
+        {
+            branch.Narration = text!.Narration;
+            branch.Speech = text.Speech;
+        }
+        else
+        {
+            if (streamed) emit(TurnUpdate.Of(TurnUpdateKind.NarrationReset));
+            if (!trace.Rejections.Any(r => r.StartsWith("OUTCOME_", StringComparison.Ordinal))) trace.Rejections.Add("OUTCOME_UNAVAILABLE");
+            branch.Narration = branch.Consequence;   // fixed before the roll: an honest, if plain, telling
+        }
+    }
+}

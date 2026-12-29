@@ -44,6 +44,7 @@ public static class PlanValidator
     public static void Normalise(TurnPlan plan)
     {
         plan.Narration = (plan.Narration ?? "").Trim();
+        plan.LeadIn = (plan.LeadIn ?? "").Trim();
         plan.Speech ??= new();
         plan.Interpretation ??= new();
         plan.Interpretation.Acts ??= new();
@@ -75,12 +76,13 @@ public static class PlanValidator
             c.RuleIds ??= new();
             c.OnSuccess ??= new(); c.OnFailure ??= new();
             // An empty optional branch is the same as none.
-            if (c.OnGreatSuccess is { } g && string.IsNullOrWhiteSpace(g.Narration)) c.OnGreatSuccess = null;
-            if (c.OnBadFailure is { } b && string.IsNullOrWhiteSpace(b.Narration)) c.OnBadFailure = null;
+            if (c.OnGreatSuccess is { } g && string.IsNullOrWhiteSpace(g.Narration) && string.IsNullOrWhiteSpace(g.Consequence)) c.OnGreatSuccess = null;
+            if (c.OnBadFailure is { } b && string.IsNullOrWhiteSpace(b.Narration) && string.IsNullOrWhiteSpace(b.Consequence)) c.OnBadFailure = null;
         }
         foreach (var (_, branch) in plan.Branches())
         {
             branch.Narration = (branch.Narration ?? "").Trim();
+            branch.Consequence = (branch.Consequence ?? "").Trim();
             branch.Speech ??= new(); branch.Effects ??= new(); branch.Proposals ??= new();
         }
         foreach (var e in AllEffects(plan))
@@ -189,6 +191,7 @@ public static class PlanValidator
         void SubBranch(OutcomeBranch b)
         {
             b.Narration = Sub(b.Narration);
+            b.Consequence = Sub(b.Consequence);
             foreach (var l in b.Speech) l.Text = Sub(l.Text);
             SubProposals(b.Proposals);
         }
@@ -224,7 +227,7 @@ public static class PlanValidator
         // ---- structure -------------------------------------------------------------------------------
         if (Array.IndexOf(PlanVocabulary.Resolutions, plan.Resolution) < 0)
             problems.Add("RESOLUTION_UNKNOWN", $"resolution '{plan.Resolution}' must be one of: {string.Join(", ", PlanVocabulary.Resolutions)}.");
-        if (plan.Narration.Length == 0 && plan.Speech.Count == 0)
+        if (plan.Narration.Length == 0 && plan.Speech.Count == 0 && plan.LeadIn.Length == 0)
             problems.Add("NARRATION_EMPTY", "narration is empty. Say what the player perceives (or give a speech line).");
         if (plan.Narration.Length > 1600)
             problems.Add("NARRATION_TOO_LONG", "narration is far too long. Keep it to 2-5 sentences.");
@@ -318,8 +321,11 @@ public static class PlanValidator
                 problems.Add("RISK_UNKNOWN", "check.risk must be low or high.");
             if (c.Stakes.Length < 8)
                 problems.Add("STAKES_MISSING", "check.stakes is required: say what success gets and what failure risks, before the roll.");
-            if (c.OnSuccess.Narration.Length == 0 || c.OnFailure.Narration.Length == 0)
-                problems.Add("BRANCH_MISSING", "Both check.on_success and check.on_failure need narration. The outcomes are fixed before the dice are rolled.");
+            if ((c.OnSuccess.Narration.Length == 0 && c.OnSuccess.Consequence.Length < 12) || (c.OnFailure.Narration.Length == 0 && c.OnFailure.Consequence.Length < 12))
+                problems.Add("BRANCH_MISSING", "Both check.on_success and check.on_failure must say what happens (consequence). The outcomes are fixed before the dice are rolled.");
+            foreach (var (name, b) in plan.Branches())
+                if (b.Consequence.Length > 500)
+                    problems.Add("CONSEQUENCE_TOO_LONG", $"check.{name}.consequence is too long: one binding sentence, not the telling.");
             foreach (var id in c.RuleIds.ToList())
                 if (g.Packs.Knowledge is not null && !suppliedIds.Contains(id)) c.RuleIds.Remove(id);   // not an error: just not citable
         }
@@ -453,6 +459,7 @@ public static class PlanValidator
         foreach (var (name, b) in plan.Branches())
         {
             yield return ($"check.{name}.narration", b.Narration);
+            if (b.Consequence.Length > 0) yield return ($"check.{name}.consequence", b.Consequence);
             foreach (var l in b.Speech) yield return ($"check.{name}.speech", l.Text ?? "");
         }
     }
@@ -477,12 +484,14 @@ public static class PlanValidator
     /// <summary>What the story layer sees for one path: narration, lines and proposals of the top level plus the branch taken.</summary>
     public static DmResponse Compose(TurnPlan plan, OutcomeBranch? branch)
     {
-        var r = new DmResponse { Narration = plan.Narration, CitedIds = plan.CitedIds.ToList() };
+        var r = new DmResponse { Narration = plan.LeadIn.Length > 0 ? plan.LeadIn + "\n" + plan.Narration : plan.Narration, CitedIds = plan.CitedIds.ToList() };
         if (plan.Check is { } c && c.Stakes.Length > 0) r.Narration += "\n" + c.Stakes;
         r.Lines.AddRange(plan.Speech);
         r.Proposals.AddRange(plan.Proposals);
         if (branch is not null)
         {
+            // The consequence is binding text fixed before the roll; a quote may rest on it as well as on the telling.
+            if (branch.Consequence.Length > 0) r.Narration += "\n" + branch.Consequence;
             if (branch.Narration.Length > 0) r.Narration += "\n" + branch.Narration;
             r.Lines.AddRange(branch.Speech);
             r.Proposals.AddRange(branch.Proposals);

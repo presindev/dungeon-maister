@@ -906,4 +906,33 @@ public class MapGeneratorTests
             Assert.All(monsters, m => Assert.True(party.Min(p => p.DistanceTo(m.Pos)) >= 2));
         }
     }
+
+    [Theory]
+    [InlineData("dungeon", "water_channel")]
+    [InlineData("dungeon", "underground_stream")]
+    [InlineData("crypt", "flooded")]
+    [InlineData("cave", "pools")]
+    [InlineData("temple", "water_channel")]
+    public void Indoor_objects_never_stand_on_or_hang_over_water(string kind, string feature)
+    {
+        int water = 0;
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            var spec = WorldTestKit.Spec(kind, "medium", ("a", "hall"), ("b", "storage"), ("c", "guard_post"), ("d", "shrine"));
+            spec.Features.Add(feature);
+            var (map, _) = WorldTestKit.Gen(spec, seed);
+            foreach (var o in map.Objects)
+            {
+                if (o.Kind is "boat" or "lily_pads" or "stepping_stones" or "reeds" or "dock_post" or "fishing_net" or "bridge" or "rope_bridge" || o.Tags.Contains("in_wall") || o.Tags.Contains("door")) continue;
+                foreach (var c in o.Cells())
+                {
+                    if (!map.InBounds(c)) continue;
+                    var t = map.Tiles[map.Index(c)];
+                    Assert.False(t.Kind is TileKind.ShallowWater or TileKind.DeepWater, $"{o.Kind} at {c.X},{c.Y} stands on {t.Kind} (seed {seed})");
+                }
+            }
+            foreach (var t in map.Tiles) if (t.Kind is TileKind.ShallowWater or TileKind.DeepWater) water++;
+        }
+        Assert.True(water > 0, "the feature produced no water at all, so the test proved nothing");
+    }
 }

@@ -22,6 +22,8 @@ public sealed class TaskContract
     public bool SceneSummary { get; set; }
     public bool PreviousScenes { get; set; }
     public bool Recap { get; set; }
+    /// <summary>Older scene summaries that share distinctive words with the player's utterance.</summary>
+    public bool Recall { get; set; }
     public bool Director { get; set; }
     public bool AllClocksAndThreads { get; set; }
     public int MaxSeeds { get; set; } = 4;
@@ -29,8 +31,8 @@ public sealed class TaskContract
     public static TaskContract For(ContextTask task) => task switch
     {
         ContextTask.InterpretInput => new() { Task = task, Viewer = Viewer.Party, SeedCards = true, RecentExchanges = true },
-        ContextTask.AdjudicateAction => new() { Task = task, Brief = true, DmOnly = true, SeedCards = true, Hops = true, DueAndThreads = true, SceneSummary = true, Director = true },
-        ContextTask.NarrateOutcome => new() { Task = task, Brief = true, DmOnly = true, SeedCards = true, Hops = true, DueAndThreads = true, SceneSummary = true, Director = true },
+        ContextTask.AdjudicateAction => new() { Task = task, Brief = true, DmOnly = true, SeedCards = true, Hops = true, DueAndThreads = true, SceneSummary = true, PreviousScenes = true, Recap = true, Recall = true, Director = true },
+        ContextTask.NarrateOutcome => new() { Task = task, Brief = true, DmOnly = true, SeedCards = true, Hops = true, DueAndThreads = true, SceneSummary = true, PreviousScenes = true, Recap = true, Recall = true, Director = true },
         ContextTask.NpcReply => new() { Task = task, Viewer = Viewer.Npc, SeedCards = true },
         ContextTask.OpenScene => new() { Task = task, Brief = true, DmOnly = true, SeedCards = true, Hops = true, DueAndThreads = true, PreviousScenes = true, Director = true, AllClocksAndThreads = true },
         ContextTask.CombatNarration => new() { Task = task, Viewer = Viewer.Dm, RecentExchanges = true },
@@ -44,7 +46,7 @@ public sealed class TaskContract
 /// <summary>Token budgets per layer (tokens are estimated as characters / 4). Defaults follow the research; every number is configuration.</summary>
 public sealed class ContextBudgets
 {
-    public int Brief { get; set; } = 1200;
+    public int Brief { get; set; } = 2200;
     public int Cards { get; set; } = 2500;
     public int MaxFullCards { get; set; } = 8;
     /// <summary>npc_reply only: facts the speaker knows about other things.</summary>
@@ -53,7 +55,9 @@ public sealed class ContextBudgets
     public int RecentExchanges { get; set; } = 1500;
     public int MaxRecentExchanges { get; set; } = 12;
     public int SceneSummary { get; set; } = 300;
-    public int PreviousScenes { get; set; } = 400;
+    public int PreviousScenes { get; set; } = 700;
+    /// <summary>Older scenes brought back because the player's words point at them.</summary>
+    public int Recall { get; set; } = 400;
     public int Recap { get; set; } = 300;
     public int Director { get; set; } = 300;
 }

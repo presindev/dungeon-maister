@@ -689,6 +689,34 @@
       ]
     }
   },
+  "defeat": {
+    "status": "research-provisional",
+    "basis": "docs/expert-review/research-answers-dm-craft.md, 'Keeping death heavy without being cruel' point 6; SRD 5.2.1 death saving throws and Knocking Out a Creature.",
+    "principles": [
+      "Losing a fight always costs something real. Waking up as if nothing happened is not an outcome.",
+      "Whether the fallen live is decided by who beat them and by the stakes already stated, never by a quiet rescue.",
+      "Victors who have a use for the living (people with wants: a ransom, a debt, a question, a law, a grudge short of murder) spare the fallen and take their price.",
+      "Victors with no use for the living (beasts that feed, the mindless, the sworn to kill) leave the fallen to their death saving throws. The dice decide; whoever stabilises wakes later, alone, with time lost.",
+      "The price comes from this fiction: what these victors want, what the party was carrying, which danger was already advancing, who was with them."
+    ],
+    // Creature types whose victory leaves no mercy: the fallen make their death saving throws to the end.
+    "merciless_types": ["beast", "undead", "ooze", "construct", "plant", "monstrosity", "elemental", "aberration"],
+    // Below this Intelligence a victor has no plans for prisoners, whatever its type.
+    "mercy_min_intelligence": 6,
+    // In-world hours that pass before the fallen come round.
+    "hours_lost": 3,
+    "min_costs": 1,
+    "max_costs": 2,
+    "costs": [
+      { "id": "captured", "when": "the victors hold people: bandits, guards, cultists, a household", "how": "the party wakes bound or locked in at a place the victors control; use `travel_to` if that place is another location, or `condition` restrained and the victors standing over them; say what the captors want" },
+      { "id": "robbed", "when": "the victors want goods more than people", "how": "`transfer_coins` and `take_item` from the party to the victors (or dropped and gone): coin, a weapon, the thing they were carrying for someone" },
+      { "id": "clock_advances", "when": "a danger was already moving while the party lay there", "how": "`request_clock_tick` +1 on the clock this defeat feeds, and show its portent" },
+      { "id": "companion_taken", "when": "a companion was with the party and the victors have a reason to keep one of them", "how": "`companion_leave` with the reason; they are held, not dead, and can be won back" },
+      { "id": "debt", "when": "the victors let the party walk for a promise", "how": "`make_promise` by the protagonist to the victors with terms and a due time, or `open_thread` of type debt" },
+      { "id": "marked", "when": "the victors are the law or have a name to protect", "how": "`adjust_attitude` −1 or `adjust_relationship` (respect or trust −1) with those who hear of it, and a party-visible fact saying what is now told about the protagonist" }
+    ]
+  },
+
   "freedom_evidence_tests": [
     {"id": "divergence", "pass": "Different approaches from the same start produce different state, not just different wording."},
     {"id": "off_path", "pass": "Ignoring the hook still yields a coherent adventure, and the ignored thing progresses offscreen."},

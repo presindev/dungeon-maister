@@ -17,6 +17,8 @@ public enum LookVariant
     Ghost,
     /// <summary>No skin, everything metal, glowing eyes (animated armor).</summary>
     HollowArmor,
+    /// <summary>No flesh: a sculpted skeleton on the shared rig (see <see cref="BoneBody"/>).</summary>
+    Skeleton,
 }
 
 /// <summary>
@@ -68,6 +70,13 @@ public sealed record ActorLook
     public float ArmLength { get; init; } = 1f;
     public float LimbThickness { get; init; } = 1f;
     public float HandSize { get; init; } = 1f;
+    /// <summary>Carriage, degrees, applied after animation: forward bend of the spine and forward thrust of the neck.</summary>
+    public float Hunch { get; init; }
+    public float HeadForward { get; init; }
+    /// <summary>Opt out of the linen chemise that covers the female peasant top's neckline and midriff.</summary>
+    public bool BareMidriff { get; init; }
+    /// <summary>Winter: a visible breath puff while alive (also settable at runtime on the ActorView).</summary>
+    public bool Breath { get; init; }
 
     /// <summary>Comma list of procedural add-ons, see <see cref="AddOns"/>: ears_goblin, ears_long, tusks, nose_long,
     /// snout, tail, horns, wizard_hat, robe, tabard, apron, cape, helmet1..3, shoulderpads, holy_symbol, crown, mask.</summary>
@@ -98,6 +107,7 @@ public sealed record ActorLook
         A("mainHand", MainHand); A("offHand", OffHand);
         F("scale", Scale); F("head", Head); F("torsoW", TorsoWidth); F("torsoH", TorsoHeight); F("torsoD", TorsoDepth); F("armLen", ArmLength); F("limbThick", LimbThickness); F("hand", HandSize);
         A("addOns", AddOns); A("variant", Variant.ToString()); A("gait", Gait); A("twoHanded", TwoHanded ? "1" : "0");
+        F("hunch", Hunch); F("headForward", HeadForward); A("bareMidriff", BareMidriff ? "1" : "0"); A("breath", Breath ? "1" : "0");
         return sb.ToString();
     }
 
@@ -128,6 +138,7 @@ public sealed record ActorLook
             ArmLength = F("armLen", 1), LimbThickness = F("limbThick", 1), HandSize = F("hand", 1),
             AddOns = S("addOns", ""), Variant = Enum.TryParse<LookVariant>(S("variant", "Normal"), out var v2) ? v2 : LookVariant.Normal,
             Gait = S("gait", "human"), TwoHanded = B("twoHanded", false),
+            Hunch = F("hunch", 0), HeadForward = F("headForward", 0), BareMidriff = B("bareMidriff", false), Breath = B("breath", false),
         };
     }
 

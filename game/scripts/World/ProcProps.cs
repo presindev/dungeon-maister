@@ -1080,29 +1080,40 @@ public static partial class ProcProps
 
     public static void StalagmiteShape(MeshBuilder r, Vector3 p, float h, float rad, uint seed)
     {
-        int rings = 6, sides = 8;
+        // A dripstone cone: flared foot, a couple of flowstone bulges, blunt tip. Faces wind outward.
+        int rings = 9, sides = 10;
         int start = r.V.Count;
+        float ph = Hash.F(seed ^ 0x51u) * 6f;
+        var lean = new Vector3(Hash.F(seed ^ 0x52u) - 0.5f, 0, Hash.F(seed ^ 0x53u) - 0.5f) * 0.1f * h;
         for (int k = 0; k <= rings; k++)
         {
-            float t = (float)k / rings; float rr = rad * Mathf.Pow(1 - t, 0.85f) * (1f + 0.22f * Mathf.Sin(t * 9f + seed % 7)) + 0.02f * (1 - t);
-            float bend = t * t * 0.12f * h;
+            float t = (float)k / rings;
+            float profile = Mathf.Pow(1 - t, 1.15f) * 0.82f + 0.18f * Mathf.Pow(1 - t, 5f) * 2.2f;   // cone + flared foot
+            float bulge = 1f + 0.16f * Mathf.Sin(t * 11f + ph) * (1 - t);
+            float rr = rad * profile * bulge + 0.035f * (1 - t * 0.6f);
             for (int s = 0; s <= sides; s++)
             {
-                float a = Mathf.Tau * s / sides; float lump = 1f + 0.22f * (Hash.F(k, s % sides, seed) - 0.5f);
+                float a = Mathf.Tau * s / sides; float lump = 1f + 0.2f * (Hash.F(k, s % sides, seed) - 0.5f) * (1 - t * 0.5f);
                 var dir = V(Mathf.Cos(a), 0, Mathf.Sin(a));
-                r.Add(p + dir * rr * lump + V(bend * ((seed & 1) == 0 ? 1 : -1), t * h, bend * 0.4f), (dir + Vector3.Up * 0.35f).Normalized());
+                r.Add(p + dir * rr * lump + lean * (t * t) + V(0, t * h, 0), (dir + Vector3.Up * (rad / Mathf.Max(h, 0.1f) + 0.15f)).Normalized());
             }
         }
         int w = sides + 1;
-        for (int k = 0; k < rings; k++) for (int s = 0; s < sides; s++) { int a = start + k * w + s, b2 = a + 1, c = a + w, d = c + 1; r.Tri(a, c, b2); r.Tri(b2, c, d); }
+        for (int k = 0; k < rings; k++) for (int s = 0; s < sides; s++) { int a = start + k * w + s, b2 = a + 1, c = a + w, d = c + 1; r.Tri(a, b2, c); r.Tri(b2, d, c); }
     }
 
     private static void Stalagmite(PropBuilder b)
     {
-        var r = b.M("rock_wet"); bool many = true;
-        StalagmiteShape(r, V(0, -0.05f, 0), b.Range(1.2f, 1.9f, 1), b.Range(0.36f, 0.5f, 2), b.Seed);
-        if (many) for (int k = 0; k < 3; k++)
-            StalagmiteShape(r, V(b.Range(-0.6f, 0.6f, 10 + k), -0.05f, b.Range(-0.6f, 0.6f, 20 + k)), b.Range(0.35f, 0.9f, 30 + k), b.Range(0.16f, 0.26f, 40 + k), b.Seed + (uint)k * 3 + 1);
+        var r = b.M("rock_wet");
+        StalagmiteShape(r, V(b.Range(-0.15f, 0.15f, 5), -0.08f, b.Range(-0.15f, 0.15f, 6)), b.Range(1.3f, 2.2f, 1), b.Range(0.34f, 0.46f, 2), b.Seed);
+        int n = 3 + (int)(b.R(3) * 3);
+        for (int k = 0; k < n; k++)
+        {
+            float a = b.R(10 + k) * Mathf.Tau, d = b.Range(0.38f, 0.78f, 20 + k);
+            float h = b.Range(0.3f, 1.05f, 30 + k);
+            StalagmiteShape(r, V(Mathf.Cos(a) * d, -0.06f, Mathf.Sin(a) * d), h, 0.1f + h * 0.17f, b.Seed + (uint)k * 3 + 1);
+        }
+        r.Rock(V(0, 0.02f, 0), V(0.75f, 0.12f, 0.7f), b.Seed ^ 0x77u, 0.25f);
     }
 
     private static void Crystal(PropBuilder b)
@@ -1134,7 +1145,7 @@ public static partial class ProcProps
     {
         string a = b.Arg ?? "cluster"; bool glow = a == "glow", giant = a == "giant";
         string col = b.Object?.LightColor ?? "#58f0c0";
-        string cap = glow ? $"shroom:{col}:1.7" : giant ? "tint:fabric:#a8503a" : (b.R(1) > 0.5f ? "tint:fabric:#b8683a" : "tint:fabric:#c8b090");
+        string cap = glow ? $"shroom:{col}:0.9" : giant ? "tint:fabric:#a8503a" : (b.R(1) > 0.5f ? "tint:fabric:#b8683a" : "tint:fabric:#c8b090");
         var st = b.M(glow ? $"shroom:{col}:0.5" : "tint:plaster:#e0d8c0"); var cp = b.M(cap);
         int n = giant ? 3 : 6 + (int)(b.R(2) * 5);
         for (int k = 0; k < n; k++)

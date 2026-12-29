@@ -86,7 +86,7 @@ public sealed partial class LevelBuilder
         BuildWater();
         BuildBridges();
         string skip = OS.GetEnvironment("DM_LAB_SKIP"); // lab profiling aid: comma list of objects,scatter
-        if (!skip.Contains("objects")) PlaceObjects();
+        if (!skip.Contains("objects")) { PlaceObjects(); if (!skip.Contains("dressing")) DressInterior(); }
         if (!skip.Contains("scatter")) BuildScatter();
         BuildFogVolumes();
         foreach (var m in _view.CutMaterials) m.SetShaderParameter("cut_amount", 1f);
@@ -244,6 +244,7 @@ public sealed partial class LevelBuilder
 
     private void BuildBuiltFloors()
     {
+        if (ThinWall > 0) ClassifyThinWalls();
         _view.CellY = new float[W * H];
         for (int y = 0; y < H; y++)
             for (int x = 0; x < W; x++) _view.CellY[y * W + x] = BuiltCellY(x, y);
@@ -345,6 +346,7 @@ public sealed partial class LevelBuilder
                     AddRiser(B(sname), x, y, d, cy, nyy, nyy < -8f);
                 }
             }
+        if (ThinWall > 0) AddFloorUnderThinWalls(B);
         var mesh = new ArrayMesh();
         foreach (var (sname, b) in parts)
             b.Commit(mesh, SurfaceMaterial(_theme.SurfaceFor(sname), cut: false));
@@ -471,6 +473,7 @@ public sealed partial class LevelBuilder
     {
         var art = _theme.Wall;
         bool outdoor = _theme.Family == "outdoor";
+        if (ThinWall > 0) { BuildThinWalls(); return; }
         bool Mine(int x, int y) => IsMasonryWall(x, y);
         var side = new MeshBuilder { UseCustom = true };
         var top = new MeshBuilder { UseCustom = true };

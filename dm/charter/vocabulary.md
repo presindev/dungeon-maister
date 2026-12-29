@@ -35,7 +35,9 @@ People and creatures:
   Someone listed under "Who is here" as NOT SEEN cannot speak or be described until they arrive: bring them with
   `where: "near:<party member id>"` in the same plan, and then they may speak in it.
 - `set_attitude` — `target_ids`, `attitude` (hostile | indifferent | friendly). One step at a time unless it is the
-  outcome of a check.
+  outcome of a check. `hostile` means an enemy: someone who will fight or actively hunt the party, and the engine treats
+  them so (movement stops when they come into view, a fight can start). Someone who is merely offended, suspicious or
+  unhelpful stays `indifferent`: show the chill with `adjust_relationship` (trust or respect −1) instead.
 - `companion_join` / `companion_leave` — `companion_id` (+ `reason` when leaving). Only companion candidates of this
   adventure can join, and only when their own conditions are met.
 

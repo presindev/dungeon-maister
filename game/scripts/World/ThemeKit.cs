@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Godot;
 
@@ -43,6 +45,11 @@ public sealed class WallArt : SurfaceArt
     public bool Trim { get; set; } = true;
     /// <summary>0..1: how ragged/broken the wall tops are (ruins).</summary>
     public float Ruin { get; set; }
+    /// <summary>Built interiors: draw wall cells as a slab this thick (metres) on the cell centre line; 0 = fill the cell.</summary>
+    public float Thickness { get; set; }
+    /// <summary>Thin walls only: dark timber posts, dado rail and top plate over the wall surface.</summary>
+    public bool Timber { get; set; }
+    public string? TimberTint { get; set; }
 }
 
 public sealed class ObjectArt
@@ -99,6 +106,8 @@ public sealed class WaterArt
     public string CausticColor { get; set; } = "#9fd8ff";
     /// <summary>Murk: 0 clear spring … 1 swamp soup.</summary>
     public float Murk { get; set; } = 0.15f;
+    /// <summary>Winter: the surface is ice (Shallow = cloudy ice colour, Deep = black ice over deep water).</summary>
+    public bool Frozen { get; set; }
 }
 
 public sealed class ScatterArt
@@ -133,6 +142,8 @@ public sealed class TerrainArt
     public List<ScatterArt> Scatter { get; set; } = new();
     /// <summary>"cliff" (rise in the terrain), "ruin" (broken masonry), "building" is automatic for roofed zones.</summary>
     public string WallAs { get; set; } = "cliff";
+    /// <summary>0..1 snow cover on the ground (winter variants).</summary>
+    public float Snow { get; set; }
 }
 
 public sealed class BuildingArt
@@ -140,6 +151,8 @@ public sealed class BuildingArt
     /// <summary>"plaster" or "brick": which Medieval Village wall family to use for facades.</summary>
     public string Facade { get; set; } = "plaster";
     public bool Roofs { get; set; } = true;
+    /// <summary>0..1 snow lying on the roofs.</summary>
+    public float Snow { get; set; }
     public SurfaceArt Inner { get; set; } = new() { A = "plaster", Scale = 3f, Tint = "#cfc3ac" };
 }
 
@@ -174,6 +187,15 @@ public sealed class ThemeKit
     public BuildingArt Building { get; set; } = new();
     public EnvArt Env { get; set; } = new();
     public Dictionary<string, ObjectArt> Objects { get; set; } = new();
+    /// <summary>"" (the theme as authored) or a season variant, currently "winter" (snow cover, frozen water, bare trees).</summary>
+    public string Season { get; set; } = "";
+    public bool Winter => Season == "winter";
+
+    /// <summary>
+    /// Season applied by <see cref="For"/> when the caller does not ask for one. The game sets this once per
+    /// campaign (for example from <see cref="SeasonFromText"/> over the adventure premise); "" means none.
+    /// </summary>
+    public static string DefaultSeason { get; set; } = "";
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -206,30 +228,86 @@ public sealed class ThemeKit
         return _ids;
     }
 
-    public static ThemeKit Load(string id)
+    public static ThemeKit Load(string id) => Load(id, "");
+
+    /// <summary>
+    /// Loads a theme, optionally in a season variant. A variant is the theme's own JSON with its
+    /// <c>"seasons": { "&lt;season&gt;": { … } }</c> block deep-merged on top (objects merge, values and arrays replace),
+    /// so a theme without that block simply comes back unchanged apart from <see cref="Season"/>.
+    /// </summary>
+    public static ThemeKit Load(string id, string? season)
     {
-        if (Cache.TryGetValue(id, out var t)) return t;
+        season ??= "";
+        string key = season == "" ? id : id + "@" + season;
+        if (Cache.TryGetValue(key, out var t)) return t;
+        var opts = new JsonNodeOptions { PropertyNameCaseInsensitive = true };
+        var doc = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
         _baseObjects ??= JsonSerializer.Deserialize<Dictionary<string, ObjectArt>>(ReadText(ThemeDir + "_objects.json"), Json)!;
-        t = JsonSerializer.Deserialize<ThemeKit>(ReadText(ThemeDir + id + ".json"), Json)!;
+        var node = JsonNode.Parse(ReadText(ThemeDir + id + ".json"), opts, doc)!.AsObject();
+        var seasons = node["seasons"] as JsonObject;
+        node.Remove("seasons");
+        if (season != "" && seasons?[season] is JsonObject patch) Merge(node, patch);
+        t = node.Deserialize<ThemeKit>(Json)!;
         t.Id = id;
+        t.Season = season;
         foreach (var (k, v) in _baseObjects)
             if (!t.Objects.ContainsKey(k)) t.Objects[k] = v;
-        Cache[id] = t;
+        Cache[key] = t;
         return t;
     }
 
-    /// <summary>Finds the theme for a map: exact id, then an alias, then the default for the map kind, then stone_dungeon.</summary>
-    public static ThemeKit For(string? theme, string? kind)
+    private static void Merge(JsonObject into, JsonObject patch)
+    {
+        foreach (var (k, v) in patch.ToList())
+        {
+            if (v is JsonObject po && into[k] is JsonObject io) Merge(io, po);
+            else into[k] = v?.DeepClone();
+        }
+    }
+
+    /// <summary>This theme in another season ("" for the plain theme). Cached.</summary>
+    public ThemeKit WithSeason(string? season) => (season ?? "") == Season ? this : Load(Id, season);
+
+    /// <summary>Finds the theme for a map: exact id, then an alias, then the default for the map kind, then stone_dungeon. Uses <see cref="DefaultSeason"/>.</summary>
+    public static ThemeKit For(string? theme, string? kind) => For(theme, kind, DefaultSeason);
+
+    /// <summary>As <see cref="For(string?, string?)"/> with an explicit season ("" or "winter").</summary>
+    public static ThemeKit For(string? theme, string? kind, string? season)
     {
         var ids = AllIds();
         if (!string.IsNullOrEmpty(theme))
         {
-            foreach (var id in ids) if (id == theme) return Load(id);
-            foreach (var id in ids) if (Load(id).Aliases.Contains(theme!)) return Load(id);
+            foreach (var id in ids) if (id == theme) return Load(id, season);
+            foreach (var id in ids) if (Load(id).Aliases.Contains(theme!)) return Load(id, season);
         }
         if (!string.IsNullOrEmpty(kind))
-            foreach (var id in ids) if (Load(id).Kinds.Contains(kind!)) return Load(id);
-        return Load("stone_dungeon");
+            foreach (var id in ids) if (Load(id).Kinds.Contains(kind!)) return Load(id, season);
+        return Load("stone_dungeon", season);
+    }
+
+    /// <summary>Theme for a map. Snowy weather outdoors always gives the winter variant; otherwise <paramref name="season"/> or <see cref="DefaultSeason"/>.</summary>
+    public static ThemeKit ForMap(Dm.Core.World.LocationMap map, string? season = null)
+    {
+        season ??= DefaultSeason;
+        if (map.Ambience.Weather == "snow") season = "winter";
+        return For(map.Theme, map.Kind, season);
+    }
+
+    /// <summary>
+    /// Presentation-only guess of the season from free text (an adventure premise, location descriptions):
+    /// "winter" when it talks about ice, snow or frost, else "". Never feeds back into rules or the map.
+    /// </summary>
+    public static string SeasonFromText(params string?[] texts)
+    {
+        string[] words = { "winter", "snow", "frozen", "ice-bound", "icebound", "frost", "icicle", "blizzard", " ice ", "sledge", "midwinter" };
+        int hits = 0;
+        foreach (var t in texts)
+        {
+            if (string.IsNullOrEmpty(t)) continue;
+            string low = " " + t.ToLowerInvariant() + " ";
+            foreach (var w in words) if (low.Contains(w)) hits++;
+        }
+        return hits >= 2 ? "winter" : "";
     }
 
     /// <summary>Art for a surface name (a <c>Surface</c> enum name, "default", or "channel:&lt;Surface&gt;" for water beds).</summary>

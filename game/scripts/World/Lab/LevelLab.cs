@@ -24,6 +24,8 @@ namespace DmGame.World.Lab;
 ///   DM_LAB_FOG      1 = fog-of-war demo around the focus      DM_LAB_OVERLAY 1 = grid overlay demo
 ///   DM_LAB_PROPS    1 = prop sheet (every object kind on a floor) ; DM_LAB_PROPS_FROM / _COUNT to page
 ///   DM_LAB_BENCH    1 = measure frame time for each quality preset and print "BENCH ..." lines
+///   DM_LAB_BIBLE    adventure json (e.g. docs/showcase/adventure-wow-001.json) + DM_LAB_LOC location id or index:
+///                   renders that location's real spec; DM_LAB_SEASON winter|none overrides the season guessed from the text
 ///   DM_SCREENSHOT   path: save a PNG after warm-up and quit
 /// Keys when run by hand: 1/2/3 quality, T time of day, R weather, F fog of war, G overlay, C cutaway, N new seed.
 /// </summary>
@@ -41,7 +43,7 @@ public partial class LevelLab : Node3D
         ["swamp"] = new("swamp", "mire", "medium", "dusk", "fog", "eerie", new[] { "pools", "fog_bank", "fallen_trees" }, new[] { "clearing", "pool", "shrine" }, 9, "zone:pool", "20,32,54", "-40,14,17,40"),
         ["village_day"] = new("village", "timber_village", "medium", "day", "clear", "festive", new[] { "well", "market_stalls", "fences" }, new[] { "well_square", "market", "tavern_common_room", "smithy", "house", "house", "shrine" }, 4, "zone:well_square", "20,36,54", "50,16,17,40"),
         ["village_night"] = new("village", "timber_village", "medium", "night", "clear", "neutral", new[] { "well", "market_stalls", "fences" }, new[] { "well_square", "market", "tavern_common_room", "smithy", "house", "house", "shrine" }, 4, "zone:well_square", "20,36,54", "50,16,17,40"),
-        ["tavern"] = new("tavern", "rowdy_tavern", "medium", "night", "clear", "warm", Array.Empty<string>(), new[] { "tavern_common_room+round_table+round_table+long_table+bench+bench+chandelier+chandelier+rug+keg+candles+candles+stool+stool+trophy_mount", "kitchen", "storage", "bedroom", "bedroom" }, 2, "zone:tavern_common_room", "290,24,54", "290,13,26,42"),
+        ["tavern"] = new("tavern", "rowdy_tavern", "medium", "night", "clear", "warm", Array.Empty<string>(), new[] { "tavern_common_room+long_table+bench+bench+rug+keg+candles+trophy_mount", "kitchen", "storage", "bedroom", "bedroom" }, 2, "zone:tavern_common_room", "25,23,54", "40,12.5,25,42"),
         ["ruins"] = new("ruin", "overgrown_ruin", "medium", "day", "rain", "desolate", new[] { "overgrown", "pillars", "statues", "rubble" }, new[] { "entrance", "ruined_room", "hall", "shrine", "ruined_room" }, 6, "zone:hall", "25,34,54", "135,16,18,40"),
         ["temple"] = new("temple", "marble_temple", "medium", "day", "clear", "sacred", new[] { "pillars", "statues" }, new[] { "entrance", "hall", "shrine", "study", "ritual_chamber" }, 8, "zone:shrine", "15,30,56", "30,13,24,42"),
         ["mine"] = new("mine", "timber_mine", "medium", "night", "clear", "oppressive", new[] { "rubble" }, new[] { "entrance", "mine_face", "storage", "cavern" }, 12, "zone:mine_face", "15,28,56", "30,13,24,42"),
@@ -104,9 +106,42 @@ public partial class LevelLab : Node3D
         if (shot != "" || bench) { _hud.Visible = false; _rig.InputEnabled = false; RunScripted(shot, bench); }
     }
 
+    /// <summary>
+    /// DM_LAB_BIBLE=&lt;adventure json&gt; + DM_LAB_LOC=&lt;location id or index&gt;: the location spec exactly as the story wrote it,
+    /// generated with the real MapGenerator. The season comes from DM_LAB_SEASON, else from the bible's text.
+    /// </summary>
+    private LocationSpec? BibleSpec()
+    {
+        string path = Env("DM_LAB_BIBLE");
+        if (path == "") return null;
+        if (!System.IO.Path.IsPathRooted(path)) path = System.IO.Path.Combine(ProjectSettings.GlobalizePath("res://"), "..", path);
+        var bible = Dm.Core.Common.Json.Deserialize<Dm.Core.Story.Bible.AdventureBible>(System.IO.File.ReadAllText(path));
+        string loc = Env("DM_LAB_LOC", "0");
+        var entry = int.TryParse(loc, out var li) ? bible.Locations[Math.Clamp(li, 0, bible.Locations.Count - 1)]
+            : bible.Locations.FirstOrDefault(l => l.Spec.Id == loc || l.Spec.Id == "loc:" + loc) ?? bible.Locations[0];
+        if (Env("DM_LAB_SEASON") == "")
+            _season = ThemeKit.SeasonFromText(new[] { Dm.Core.Common.Json.Serialize(bible.Premise) }.Concat(bible.Locations.Select(l => l.Spec.Description)).ToArray());
+        return entry.Spec;
+    }
+
+    private string _season = "";
+
     private LocationMap MakeMap()
     {
         if (Env("DM_LAB_PROPS") == "1") return PropSheet();
+        _season = Env("DM_LAB_SEASON") is "none" ? "" : Env("DM_LAB_SEASON");
+        if (BibleSpec() is { } bs)
+        {
+            var bmap = MapGenerator.Generate(bs, new Rng((ulong)_seed), WorldCatalog.LoadDefault(), out var brep);
+            foreach (var w in brep.Warnings.Take(8)) GD.Print("gen: " + w);
+            if (Env("DM_LAB_ASCII") == "1")
+            {
+                GD.Print(MapAscii.Render(bmap, null, true, false, true));
+                foreach (var z in bmap.Zones) GD.Print($"zone {z.Kind} {z.X},{z.Y} {z.W}x{z.H}");
+                foreach (var o in bmap.Objects) GD.Print($"object {o.Kind} at {o.Pos.X},{o.Pos.Y} {o.W}x{o.H} rot {o.Rot}");
+            }
+            return bmap;
+        }
         var spec = new LocationSpec
         {
             Id = "lab", Name = "Lab " + _shot.Kind, Kind = _shot.Kind, Theme = _shot.Theme == "" ? null : _shot.Theme, Size = _shot.Size,
@@ -117,7 +152,7 @@ public partial class LevelLab : Node3D
         {
             // "purpose" or "purpose+prop+prop" (extra props for that zone)
             var bits = zs.Split('+'); string z = bits[0];
-            spec.Zones.Add(new ZoneSpec { Id = $"z{i++}_{z}", Kind = z, Size = z is "hall" or "well_square" or "tavern_common_room" or "cavern" or "pool" ? "large" : "medium", Props = bits.Skip(1).ToList() });
+            spec.Zones.Add(new ZoneSpec { Id = $"z{i++}_{z}", Kind = z, Size = z is "hall" or "well_square" or "cavern" or "pool" ? "large" : "medium", Props = bits.Skip(1).ToList() });
         }
         var map = MapGenerator.Generate(spec, new Rng((ulong)_seed), WorldCatalog.LoadDefault(), out var report);
         foreach (var w in report.Warnings.Take(8)) GD.Print("gen: " + w);
@@ -193,7 +228,7 @@ public partial class LevelLab : Node3D
         _map = MakeMap();
         GD.Print($"LevelLab: generated ambience time={_map.Ambience.TimeOfDay} weather={_map.Ambience.Weather} mood={_map.Ambience.Mood} light={_map.Ambience.BaseLight} outdoors={_map.Ambience.Outdoors} fog={_map.Ambience.Fog}");
         if (Env("DM_LAB_TIME") != "") _map.Ambience.TimeOfDay = _shot.Time;
-        var theme = ThemeKit.For(_map.Theme, _map.Kind);
+        var theme = ThemeKit.ForMap(_map, _season);
         ulong t0 = Time.GetTicksMsec();
         _level = LevelBuilder.Build(_map, theme, _quality);
         AddChild(_level);

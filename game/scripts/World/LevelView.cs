@@ -61,6 +61,7 @@ public partial class LevelView : Node3D
         public Vector4 Sides;       // N, E, S, W: floor on that side of the supporting wall
         public float BaseY;
         public bool Fade;           // fade instead of lowering
+        public bool Hide;           // with Fade: vanish completely when the wall is cut (windows, wall decor) instead of ghosting
         public float CutScale = 1f;
         public List<GeometryInstance3D>? Geo;
     }
@@ -254,8 +255,8 @@ public partial class LevelView : Node3D
                     p.Geo = new List<GeometryInstance3D>();
                     CollectGeometry(p.Node, p.Geo);
                 }
-                float tr = w * 0.88f;
-                foreach (var g in p.Geo) g.Transparency = tr;
+                float tr = p.Hide ? Mathf.SmoothStep(0.05f, 0.6f, w) : w * 0.88f;
+                foreach (var g in p.Geo) { g.Transparency = tr; if (p.Hide) g.Visible = tr < 0.985f; }
             }
             else
             {

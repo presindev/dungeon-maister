@@ -33,7 +33,7 @@ public sealed partial class GameSession
         {
             // Most urgent first: the opening, then danger, then arrival, then the rest in queue order.
             int index = State.PendingBeats.FindIndex(b => b.Kind == "opening");
-            if (index < 0) index = State.PendingBeats.FindIndex(b => b.Kind == "combat_end");
+            if (index < 0) index = State.PendingBeats.FindIndex(b => b.Kind is "combat_end" or "defeat");
             if (index < 0) index = State.PendingBeats.FindIndex(b => b.Kind == "arrival");
             if (index < 0) index = State.PendingBeats.FindIndex(b => b.Kind == "hostile_noticed");
             if (index < 0) index = 0;

@@ -33,6 +33,8 @@ public sealed partial class TurnDirector
                 return !combat && beat.EntityIds.All(_g.IsPartyMember) && State.Revision - beat.Revision <= 3;
             case "combat_flavour": return combat;
             case "combat_end": return !combat;
+            case "after_rest": return !combat;
+            case "defeat": return !combat && !State.Player.Dead;
             case "ending": return !combat && Story.SatisfiedEndings().Count > 0;
             default: return !combat;
         }
@@ -75,6 +77,16 @@ public sealed partial class TurnDirector
             case "combat_end":
                 return $"The fight is over ({beat.Detail}). Narrate the aftermath in two or three sentences: what the place looks and sounds like now, what the survivors do. " +
                        "No new threats. If the party won, you may grant nothing extra: the engine has already awarded experience.";
+            case "defeat":
+                return DefeatInstruction(beat);
+            case "after_rest":
+            {
+                var open = Story.Trackers.OpenPromises().Select(p => $"{Story.Register.NameOf(p.By)} to {Story.Register.NameOf(p.To)}: {p.Terms}").Take(4).ToList();
+                return $"The party has just finished a long rest here: eight hours have passed and it is now {beat.Detail}. In 2-4 sentences say what the protagonist wakes to: the light and the hour, " +
+                       "what has visibly changed here meanwhile, and what became of anything arranged for the hours they slept through (someone who was to meet them, a count, a departure): it happened without them, or someone is waiting, annoyed. " +
+                       (open.Count > 0 ? "Open promises: " + string.Join("; ", open) + ". " : "") +
+                       "People present speak only if they have reason to. No new threat; do not decide anything for the protagonist.";
+            }
             case "ending":
                 return $"An ending condition of this adventure now holds: {beat.Detail}. If the story has truly reached that point, close it: narrate the ending and add the end_adventure effect with that ending_id. " +
                        "If one more scene is needed first, narrate the moment and leave it open.";
@@ -96,7 +108,8 @@ public sealed partial class TurnDirector
         string instruction = BeatInstruction(beat, out var interjection);
         string task = beat.Kind is "opening" or "arrival" ? "open_scene" : "beat";
         var packet = BuildPacket(task, null, null, instruction, interjection);
-        var plan = await ObtainPlanAsync(packet, emit, trace, dmInitiated: true, ct).ConfigureAwait(false);
+        var plan = await ObtainPlanAsync(packet, emit, trace, dmInitiated: true, ct,
+            extraCheck: beat.Kind == "defeat" && beat.Detail == "at_mercy" ? DefeatCostCheck : null).ConfigureAwait(false);
         var result = new TurnResult { Ok = true, Task = task };
         if (plan is null)
         {
@@ -114,6 +127,8 @@ public sealed partial class TurnDirector
                 var loc = Story.Bible.Location(State.CurrentLocationId);
                 Deliver(loc?.Summary is { Length: > 0 } s ? s : State.Map.Description, new List<SpokenLine>(), new Dictionary<string, string>(), emit, result);
             }
+            else if (beat.Kind == "defeat")
+                Deliver(DefeatFallback(beat), new List<SpokenLine>(), new Dictionary<string, string>(), emit, result);
             else if (beat.Kind == "hostile_noticed")
             {
                 // Hostiles that noticed the party do not wait for the DM to find its words.
@@ -139,8 +154,81 @@ public sealed partial class TurnDirector
         if (beat.Kind is "arrival" or "opening") Story.Drama.PendingSeed = null;
         Deliver(plan.Narration, plan.Speech, new Dictionary<string, string>(), emit, result, newSpeakers: false);
         result.Resolution = plan.Resolution;
-        ApplyPlan(plan, packet, null, null, emit, result, trace);
+        await ApplyPlanAsync(plan, packet, null, null, emit, result, trace, ct: ct).ConfigureAwait(false);
         Commit(result, null, emit, trace, packet, plan, "beat:" + beat.Kind);
+    }
+
+    // ------------------------------------------------------------------ defeat
+
+    private string DefeatInstruction(BeatTrigger beat)
+    {
+        var policy = Packs.Policy.Defeat;
+        string victors = string.Join(", ", beat.EntityIds.Where(State.Creatures.ContainsKey).Select(id => $"{State.Creatures[id].Name} [{id}]"));
+        var sb = new StringBuilder();
+        if (beat.Detail == "left_for_dead")
+        {
+            sb.Append($"The party lost the fight. The victors ({(victors.Length > 0 ? victors : "gone")}) had no use for the living and have left. Death saving throws were rolled by the engine; ");
+            sb.Append($"those listed in the party as alive stabilised and now come round at 1 hit point, alone, {policy.HoursLost} hours later (the engine has already advanced the time).\n");
+            sb.Append("Narrate the waking in 2-4 sentences: the cold, the light that has changed, what the lost hours did to the place. Nobody rescued them. ");
+            sb.Append("If a clock of this adventure plausibly moved while they lay there, add `request_clock_tick` +1 and show its portent. No consolation, no new threat.");
+            return sb.ToString();
+        }
+        sb.Append($"The party lost the fight and lies at the mercy of {(victors.Length > 0 ? victors : "the victors")}. They spared the fallen because they have a use for the living. ");
+        sb.Append($"{policy.HoursLost} hours have passed (already advanced by the engine); the survivors come round at 1 hit point.\n");
+        sb.Append("Table rule for defeat (research-provisional):\n");
+        foreach (string p in policy.Principles) sb.Append("- ").Append(p).Append('\n');
+        sb.Append($"Choose {policy.MinCosts}{(policy.MaxCosts > policy.MinCosts ? $" or {policy.MaxCosts}" : "")} of these costs, the ones these victors would really exact, and make each real with the effect or proposal named (narration alone costs nothing):\n");
+        foreach (var c in policy.Costs) sb.Append($"- {c.Id}: when {c.When}. How: {c.How}.\n");
+        sb.Append("Narrate the waking in 3-5 sentences: where, who is standing over them, what is gone or owed, in the victors' own voice if they speak. Do not console and do not rescue.");
+        return sb.ToString();
+    }
+
+    /// <summary>A defeat at the victors' mercy must carry at least the policy's minimum number of real costs.</summary>
+    private void DefeatCostCheck(TurnPlan plan, PlanProblems problems)
+    {
+        var policy = Packs.Policy.Defeat;
+        var found = new HashSet<string>();
+        foreach (var e in plan.Effects)
+        {
+            if (e.Type is "take_item" or "transfer_coins" or "give_item" && e.FromId is not null && _g.IsPartyMember(e.FromId)) found.Add("robbed");
+            if (e.Type == "travel_to" || (e.Type == "condition" && e.TargetIds.Any(_g.IsPartyMember))) found.Add("captured");
+            if (e.Type == "companion_leave") found.Add("companion_taken");
+        }
+        foreach (var p in plan.Proposals)
+        {
+            if (p.Kind == ProposalKinds.RequestClockTick && (p.Delta ?? 0) > 0) found.Add("clock_advances");
+            if (p.Kind == ProposalKinds.MakePromise && p.By is not null && _g.IsPartyMember(p.By)) found.Add("debt");
+            if (p.Kind == ProposalKinds.OpenThread && p.ThreadType is "debt" or "threat") found.Add("debt");
+            if (p.Kind is ProposalKinds.AdjustAttitude or ProposalKinds.AdjustRelationship && (p.Delta ?? 0) < 0) found.Add("marked");
+        }
+        if (found.Count < policy.MinCosts)
+            problems.Add("DEFEAT_NO_COST", $"Losing this fight must cost something real: {policy.MinCosts} of [{string.Join(", ", policy.Costs.Select(c => c.Id))}], expressed as the effect or proposal each one names. " +
+                $"Found: {(found.Count == 0 ? "none" : string.Join(", ", found))}. Narration alone costs nothing.");
+    }
+
+    /// <summary>When the DM model cannot tell the defeat, the engine exacts a plain price itself so that losing is never free.</summary>
+    private string DefeatFallback(BeatTrigger beat)
+    {
+        bool es = _g.Lang == "es";
+        if (beat.Detail == "at_mercy")
+        {
+            var clock = Story.Trackers.Clocks.Where(c => c.Filled < c.Segments).OrderByDescending(c => (double)c.Filled / Math.Max(1, c.Segments)).FirstOrDefault();
+            if (clock is not null)
+            {
+                var tick = Story.Trackers.TickClock(clock.Id, 1, "the party lost a fight", _g.NewEventId(), State.WorldMinutes, Story.Scene.Number);
+                EmitClockTick(tick);
+            }
+            else if (State.Player.CoinsCp > 1)
+            {
+                var taken = State.Player.CoinsCp / 2;
+                State.Player.CoinsCp -= taken;
+                _g.Emit(new GameEvent(SessionEvents.CoinsTransferred, $"{State.Player.Name} loses {GameSession.FormatCoins(taken)}.", State.PlayerId).With("coins_cp", -taken).With("why", "defeat"));
+            }
+            return es ? "Vuelves en ti horas después, con el cuerpo molido. Te han dejado vivir, y eso tiene un precio: el mundo no ha esperado mientras yacías ahí."
+                      : "You come round hours later, every joint aching. They let you live, and that has a price: the world did not wait while you lay there.";
+        }
+        return es ? "Vuelves en ti horas después, a solas y con frío. Nadie vino. La luz ha cambiado y el tiempo perdido no vuelve."
+                  : "You come round hours later, alone and cold. Nobody came. The light has changed, and the lost hours will not come back.";
     }
 
     // ------------------------------------------------------------------ fast paths
@@ -247,6 +335,7 @@ public sealed partial class TurnDirector
         State.TurnCount++;
         var packet = new TurnPacket { Task = "npc_minor", User = sb.ToString(), SuppliedIds = supplied };
         trace.Attempts.Add(new Attempt { Raw = response.Text, Ms = trace.Clock.ElapsedMilliseconds, Model = response.Model });
+        trace.Path = "npc_minor";
         Commit(result, sha, emit, trace, packet, plan, "npc_minor");
         return true;
     }

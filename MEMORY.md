@@ -27,6 +27,11 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   `dm/policy/dm-policy.research-v1.json`. Decision: official errata go in `rulepack/srd-5.2.1/rules_patches.json`.
 - Art direction: Quaternius megakits + ambientCG/Poly Haven PBR; 1 grid cell (5 ft) = 2 m. Raw downloads are
   local only (`game/assets/third_party`, 1 GB); used files are copied to `game/assets/kits`.
+- The Godot game is wired end to end (`game/scripts/Game/`, see the Game section of `game/README.md`): title →
+  ready-made "The Frozen Canal" or forge → world (click-to-move, verbs, exits, free text, stakes → d20 → outcome,
+  speech bubbles, combat with ribbon/action bar/targeting, sheet, inventory, journal, map, camp, pause, checkpoints,
+  ending). `tools/autoplay.sh <script> [scripted|live]` drives it silently on `var/dev/` databases;
+  `DM_MODEL=scripted` is an offline stand-in DM. Gallery: `docs/gallery/game-*.png`.
 - In progress: 3D level renderer; characters, animation, VFX.
 - Not yet exercised live or in tests: `npc_minor` fast path, `dm_fast` combat flavour, hero from free text, long
   sessions (summaries, companions joining, endings).

@@ -34,6 +34,20 @@ uniform float emission_energy = 0.0;
 uniform float fuzz = 0.0;     // cloth/fur sheen at grazing angles
 uniform int hide_mask = 0;    // bit per body region (vertex COLOR.r * 255 = region id)
 uniform bool use_regions = false;
+// Undershirt painted over skin: where COLOR.g (baked "below the neckline" flag) is set and the region bit is in
+// cover_mask, the skin renders as cloth of cover_color (modest female peasant top).
+uniform int cover_mask = 0;
+uniform vec3 cover_color : source_color = vec3(0.82, 0.78, 0.68);
+// Sculpted procedural meshes (Sculpt.cs): COLOR.rgb is the paint, 1 - COLOR.a glows, rest position is in UV/UV2.
+uniform bool vertex_paint = false;
+uniform float paint_glow = 3.0;
+uniform float fur = 0.0;      // streaky albedo breakup for fur and hide
+uniform float fur_scale = 60.0;
+uniform float bone_wear = 0.0; // pitted, stained old bone
+
+// Scene-wide actor rim light (rgb colour, a strength), registered at runtime by CharMaterials and set through
+// ActorView.SceneRimColor / SceneRimStrength so the level can tint it per environment.
+global uniform vec4 actor_scene_rim;
 
 // Per-actor state (set with GeometryInstance3D.SetInstanceShaderParameter)
 instance uniform vec4 rim_color : source_color = vec4(0.0);     // rgb colour, a strength
@@ -44,6 +58,8 @@ instance uniform vec4 dissolve_edge : source_color = vec4(1.0, 0.55, 0.15, 1.0);
 
 varying float v_region;
 varying vec3 v_local;
+varying vec4 v_paint;
+varying vec3 v_wnormal;
 
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -67,7 +83,9 @@ float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 void vertex() {
 	v_region = COLOR.r * 255.0;
-	v_local = VERTEX;
+	v_paint = COLOR;
+	v_local = vertex_paint ? vec3(UV, UV2.x) : VERTEX;
+	v_wnormal = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 
 void fragment() {
@@ -93,7 +111,30 @@ void fragment() {
 	if (orm_mode == 1) { ao = orm.r; rough = orm.g; metal = orm.b; }
 	else if (orm_mode == 2) { rough = orm.g; }
 
-	if (recolor_mode == 1) {
+	bool covered = false;
+	if (vertex_paint) {
+		col *= v_paint.rgb;
+		if (fur > 0.0) {
+			vec3 q = v_local * fur_scale;
+			float n = vnoise(q * vec3(1.0, 0.35, 1.0)) * 0.6 + vnoise(q * vec3(2.7, 0.9, 2.7) + 3.1) * 0.4;
+			col *= mix(1.0, 0.62 + 0.75 * n, fur);
+		}
+		if (bone_wear > 0.0) {
+			float n = vnoise(v_local * 55.0) * 0.5 + vnoise(v_local * 140.0) * 0.5;
+			col *= mix(1.0, 0.72 + 0.5 * n, bone_wear);
+			col = mix(col, col * vec3(0.78, 0.66, 0.46), bone_wear * smoothstep(0.45, 0.8, vnoise(v_local * 17.0 + 9.0)));
+			rough = mix(rough, 0.55 + 0.4 * n, bone_wear);
+		}
+	}
+	if (use_regions && cover_mask != 0) {
+		int r = int(v_region + 0.5);
+		covered = ((cover_mask >> r) & 1) == 1 && v_paint.g > 0.5;
+	}
+	if (covered) {
+		float weave = vnoise(v_local * vec3(260.0, 260.0, 260.0));
+		col = cover_color * (0.9 + 0.14 * weave) * (0.72 + 0.28 * luma(tex.rgb) / 0.45);
+		rough = 0.92;
+	} else if (recolor_mode == 1) {
 		col = col / max(skin_ref, vec3(0.02)) * tint_a;
 	} else if (recolor_mode == 2 || recolor_mode == 3) {
 		vec3 hsv = rgb2hsv(col);
@@ -127,24 +168,33 @@ void fragment() {
 		rough = mix(rough, 0.95, grime * 0.5);
 	}
 	col = clamp(col, vec3(0.0), vec3(1.0));
-	col = mix(col, overlay.rgb, overlay.a * 0.6);
+	col = mix(col, overlay.rgb, overlay.a * 0.45);
 
 	ALBEDO = col;
 	ROUGHNESS = clamp(rough * roughness_scale, 0.04, 1.0);
 	METALLIC = metal;
 	AO = ao;
 	AO_LIGHT_AFFECT = 0.35;
-	NORMAL_MAP = texture(normal_tex, UV).rgb;
-	NORMAL_MAP_DEPTH = normal_strength;
-	if (sss > 0.0) {
+	if (!vertex_paint) {
+		NORMAL_MAP = texture(normal_tex, UV).rgb;
+		NORMAL_MAP_DEPTH = covered ? normal_strength * 0.35 : normal_strength;
+	}
+	if (sss > 0.0 && !covered) {
 		SSS_STRENGTH = sss;
 	}
 	float ndv = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	float fres = pow(1.0 - ndv, 3.0);
 	vec3 em = emission_color * emission_energy;
-	em += col * fuzz * fres * 0.6;
+	if (vertex_paint) em += v_paint.rgb * (1.0 - v_paint.a) * paint_glow;
+	// cloth / fur sheen: lit rim (follows the lights, so it does not glow in the dark)
+	float fz = covered ? 0.5 : fuzz;
+	RIM = clamp(fz * 0.55, 0.0, 1.0);
+	RIM_TINT = 0.85;
+	// scene rim light: a soft sky-side edge so actors separate from dark floors; negligible in daylight
+	float up = smoothstep(-0.35, 0.55, normalize(v_wnormal).y);
+	em += actor_scene_rim.rgb * actor_scene_rim.a * pow(1.0 - ndv, 3.2) * (0.25 + 0.75 * up) * (0.35 + 0.65 * luma(col) * 2.0);
 	em += rim_color.rgb * rim_color.a * pow(1.0 - ndv, 2.2) * 2.2;
-	em += overlay.rgb * overlay.a * overlay.a * (0.6 + 2.0 * fres); // quadratic: faint condition tints stay tints, hit flashes still pop
+	em += overlay.rgb * overlay.a * overlay.a * (0.35 + 1.6 * fres); // quadratic: faint condition tints stay tints; flashes read as a rim
 	if (dissolve > 0.001) {
 		em += dissolve_edge.rgb * dissolve_edge.a * 6.0 * (1.0 - smoothstep(dissolve, dissolve + 0.07, dn));
 	}

@@ -45,6 +45,20 @@ uniform float caustics = 0.0;
 uniform vec3 caustic_color : source_color = vec3(0.55, 0.85, 1.0);
 uniform float water_level = -0.2;
 
+// Winter: a snow layer over everything that faces up. `snow_cover` is per splat layer (1 untouched ground,
+// lower = trodden path: thinner, greyer, packed); `melt` are fire rings (xz, radius) that stay bare and wet.
+uniform float snow = 0.0;
+uniform sampler2D albedo_s : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_s : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D orm_s : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float scale_s = 0.2;
+uniform vec4 snow_cover = vec4(1.0);
+uniform vec3 snow_tint : source_color = vec3(0.9, 0.93, 0.98);
+uniform float snow_thin = 0.35;
+uniform float sparkle = 0.4;
+uniform vec4 melt[8];
+uniform int melt_count = 0;
+
 varying vec3 wpos;
 varying vec3 tri_w;
 varying vec3 wnormal;
@@ -126,12 +140,42 @@ void fragment() {
 	float rough = orm.g;
 	vec2 muv = (wpos.xz - map_rect.xy) / map_rect.zw;
 	float wmap = texture(water_map, muv).r;
+
+	float snow_amt = 0.0;
+	float melted = 0.0;
+	float glint = 0.0;
+	if (snow > 0.001) {
+		float cover = min(dot(w, snow_cover), 1.0);
+		float sn = n2 * 0.55 + n3 * 0.45;
+		float base = snow * (0.5 + 0.5 * cover) - snow_thin * smoothstep(0.55, 0.85, n1 * 0.6 + n2 * 0.4) * (1.5 - cover);
+		for (int i = 0; i < melt_count; i++) {
+			float d = length(wpos.xz - melt[i].xy) / max(melt[i].z, 0.1) + (n3 - 0.5) * 0.35;
+			melted = max(melted, 1.0 - smoothstep(0.45, 1.0, d));
+		}
+		base -= melted * 1.6;
+		float slope = smoothstep(0.6, 0.84, wnormal.y + (n3 - 0.5) * 0.14);
+		snow_amt = smoothstep(0.34, 0.6, base + (sn - 0.5) * 0.5 + (0.5 - orm.b) * 0.45) * slope;
+		float trodden = clamp(1.0 - cover, 0.0, 1.0);
+		vec2 suv = uv * scale_s;
+		vec3 salb = texture(albedo_s, suv).rgb * snow_tint * (0.93 + 0.1 * n1);
+		salb = mix(salb, salb * vec3(0.72, 0.7, 0.68), trodden * (0.5 + 0.5 * n3));
+		vec3 sorm = texture(orm_s, suv).rgb;
+		albedo = mix(albedo * mix(1.0, 0.8, snow), salb, snow_amt);
+		nrm = mix(nrm, mix(texture(normal_s, suv).rgb, vec3(0.5, 0.5, 1.0), 0.35), snow_amt);
+		orm = mix(orm, vec3(mix(sorm.r, 1.0, 0.6), mix(0.62, 0.8, sorm.g), sorm.b), snow_amt);
+		rough = orm.g;
+		wet *= 1.0 - snow_amt;
+		float sp = texture(noise_tex, uv * 1.7 + VIEW.xy * 0.21).a * texture(noise_tex, uv * 4.3 - VIEW.xy * 0.37).r;
+		glint = smoothstep(0.5, 0.62, sp) * snow_amt * (1.0 - trodden);
+		rough = mix(rough, 0.12, glint * 0.8);
+	}
 	float wetness = 0.0;
 	if (wet > 0.001) {
 		float wn = n2 * 0.7 + n3 * 0.3;
 		wetness = smoothstep(0.62 - wet * 0.35, 0.8 - wet * 0.3, wn + (0.5 - orm.b) * 0.3) * wet * max(wnormal.y, 0.0);
 	}
-	wetness = max(wetness, smoothstep(0.05, 0.6, wmap) * (1.0 - smoothstep(water_level + 0.05, water_level + 0.55, wpos.y)));
+	wetness = max(wetness, smoothstep(0.05, 0.6, wmap) * (1.0 - smoothstep(water_level + 0.05, water_level + 0.55, wpos.y)) * (1.0 - snow));
+	wetness = max(wetness, melted * 0.75 * (1.0 - snow_amt));
 	albedo *= mix(1.0, 0.5, wetness);
 	rough = mix(rough, 0.1, wetness * 0.9);
 	nrm = mix(nrm, vec3(0.5, 0.5, 1.0), wetness * 0.5);
@@ -145,6 +189,11 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.3;
 	NORMAL_MAP = nrm;
 	NORMAL_MAP_DEPTH = normal_strength;
+	if (snow_amt > 0.001) {
+		// light bleeding through the snow pack: shadowed sides of drifts pick up a cold blue
+		BACKLIGHT = vec3(0.1, 0.17, 0.3) * snow_amt * shade;
+		EMISSION = vec3(0.8, 0.9, 1.0) * glint * sparkle * shade;
+	}
 
 	if (caustics > 0.001 && wmap > 0.02) {
 		float below = 1.0 - smoothstep(water_level - 0.02, water_level + 0.1, wpos.y);

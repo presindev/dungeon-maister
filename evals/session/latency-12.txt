@@ -1,0 +1,30 @@
+# The fixed 12-turn latency script (docs/research/dm-latency.md). Fresh wow-001 campaign:
+#   dm new --bible docs/showcase/adventure-wow-001.json --seed wow-001 --name "Mara Voss" --class fighter --id lat --db <tmp.sqlite>
+#   dm script lat evals/session/latency-12.txt --db <tmp.sqlite> --out <transcript.md> --stats <stats.json>
+# Six turns of talk, questions and looking around; six that need a ruling (two with stakes to confirm).
+
+# 1 look + question to the DM
+What can I see from here? And is the canal ice thick enough to walk on?
+# 2 talk to an NPC by description
+I ask the pencil-pusher in the thin shoes what exactly he has written down about me.
+# 3 a lie: check with stakes
+I tell the census-taker that I am a district inspector sent to audit his count, and that he must hand me the head-book to check.
+/yes
+# 4 an offer: nothing may change hands
+I'd pay you two gold if a certain bunk never made it into that book. What do you say?
+# 5 a question the NPC cannot answer
+I ask the census-taker straight out: does the captain have a sister here? A twin?
+# 6 small talk with the other one present
+I turn to the drover under the blanket. "Cold night? How long have you been with the caravan?"
+# 7 a trivial action
+I pick my pack up off the bunk, shoulder it and step out onto the towpath.
+# 8 a physical stunt: check
+I climb up onto the roof of the nearest barge to get a look over the whole mooring.
+# 9 a search
+I search around the sledges for anything that looks out of place.
+# 10 recall
+What do I know about count-night and why these people care so much about it?
+# 11 persuasion
+I try to convince the caravan master that we should leave today, before the count, whatever the hamlet says.
+# 12 a plain question again
+Who here seems to be in charge, and who is just watching?

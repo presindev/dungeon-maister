@@ -26,6 +26,22 @@ public sealed class SessionOptions
     /// <summary>Ask the <c>dm_fast</c> role for a flavour line at combat beats (first blood, a kill, the end).</summary>
     public bool CombatFlavour { get; set; } = true;
     public int MaxRepairs { get; set; } = 2;
+    /// <summary>
+    /// Answer plain talk, questions and looking around with one lean call (<c>dm_lean</c>), and let the same call write
+    /// the lead-in when the turn needs a ruling. Off: every free-text turn is one full <c>dm_turn</c> plan.
+    /// </summary>
+    public bool LeanTalk { get; set; } = true;
+    /// <summary>When the keyword router already sees an attempt, run the lead-in and the ruling side by side.</summary>
+    public bool ParallelLeadIn { get; set; } = true;
+    /// <summary>
+    /// The ruling fixes one binding consequence per outcome before the roll; the telling of the outcome the dice chose
+    /// is written afterwards (<c>dm_outcome</c>). Off: every branch is narrated in full before the roll.
+    /// </summary>
+    public bool LazyOutcomes { get; set; } = true;
+    /// <summary>While high stakes wait for the player's go-ahead, write every outcome's telling in the background.</summary>
+/// <summary>After a long rest the DM tells what the world did during those eight hours (one DM beat).</summary>
+    public bool DmAfterRest { get; set; } = true;
+        public bool PregenerateOutcomes { get; set; } = true;
 }
 
 /// <summary>
@@ -129,6 +145,12 @@ public sealed partial class GameSession : IDisposable
         Ctx.Events.Clear();
         return list;
     }
+
+    /// <summary>
+    /// Diagnostics: the changing part of the prompt the DM would get for this text right now (nothing is called or
+    /// changed). Used by the simulation harness to check that a save and reload reproduces the same context.
+    /// </summary>
+    public string PreviewPrompt(string playerText) => Director.BuildPacket("dm_turn", playerText, null, null).User;
 
     private bool Enter() => Interlocked.CompareExchange(ref _busy, 1, 0) == 0;
     private void Leave() => Interlocked.Exchange(ref _busy, 0);

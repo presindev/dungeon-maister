@@ -115,7 +115,8 @@
   "height": 3.4,
   "jitter": 0.03,
   "bevel": 0.12,
-  "trim": true
+  "trim": true,
+  "thickness": 0.6
  },
  "water": {
   "shallow": "#3f8a8a",

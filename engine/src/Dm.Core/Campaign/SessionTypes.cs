@@ -128,6 +128,24 @@ public sealed class SpokenText
 }
 
 /// <summary>The summary of one finished free-text or DM-initiated turn. Stored for idempotent retries.</summary>
+/// <summary>Timing of one model call inside a turn.</summary>
+public sealed class StageTiming
+{
+    /// <summary>talk | leadin | ruling | repair | outcome | outcome_pregen</summary>
+    public string Stage { get; set; } = "";
+    public string Model { get; set; } = "";
+    public bool Ok { get; set; }
+    /// <summary>When the call started, in milliseconds from the start of the turn.</summary>
+    public long StartMs { get; set; }
+    public long Ms { get; set; }
+    /// <summary>First narration text of this call, from the start of the turn; -1 if none was streamed.</summary>
+    public long FirstTextMs { get; set; } = -1;
+    public int InputTokens { get; set; }
+    public int CacheReadTokens { get; set; }
+    public int OutputTokens { get; set; }
+    public int ThinkingTokens { get; set; }
+}
+
 public sealed class TurnResult
 {
     public string RequestId { get; set; } = "";
@@ -158,6 +176,12 @@ public sealed class TurnResult
     public long Revision { get; set; }
     public long LatencyMs { get; set; }
     public long FirstTextMs { get; set; }
+    /// <summary>How the turn was routed: "talk" (lean call only), "leadin+ruling", "leadin|ruling" (side by side), "full", or "".</summary>
+    public string Path { get; set; } = "";
+    /// <summary>Milliseconds from submission to the roll (or to the stakes being offered); -1 when nothing was rolled.</summary>
+    public long RollAtMs { get; set; } = -1;
+    /// <summary>One entry per model call of this turn, for diagnostics and tuning.</summary>
+    public List<StageTiming> Stages { get; set; } = new();
     public bool HasPendingBeats { get; set; }
     /// <summary>The view after the turn. Not stored with the request; rebuilt on replay.</summary>
     [JsonIgnore] public SceneView? View { get; set; }

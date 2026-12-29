@@ -274,22 +274,37 @@ internal static class Furnisher
                     foreach (var c in o.Cells())
                         if (ctx.In(c) && ctx.T(c).Zone == zone.Index) anchors.Add(c);
             if (anchors.Count == 0) return PlaceByRule(ctx, zone, kind, count, def.Place.StartsWith("near:", StringComparison.Ordinal) ? "scattered" : def.Place == rule ? "scattered" : def.Place);
+            // Seats gather round their table: orthogonal neighbours first, and the anchor with the fewest
+            // companions so far gets the next one, so every table ends up with chairs instead of one crowd.
+            var served = new Dictionary<GridPos, int>();
             for (int n = 0; n < count; n++)
             {
                 List<Spot> best = new();
                 foreach (int reach in new[] { 1, 2 })
                 {
+                    int bestRank = int.MaxValue;
                     foreach (var s in Anywhere(ctx, zone, def))
                     {
                         var fc = FootCentre(def, s);
-                        int nearest = int.MaxValue;
-                        foreach (var a in anchors) nearest = Math.Min(nearest, a.DistanceTo(fc));
-                        if (nearest == reach) best.Add(s);
+                        int nearest = int.MaxValue; GridPos near = default;
+                        foreach (var a in anchors) { int d = a.DistanceTo(fc); if (d < nearest) { nearest = d; near = a; } }
+                        if (nearest != reach) continue;
+                        bool ortho = near.X == fc.X || near.Y == fc.Y;
+                        int rank = served.GetValueOrDefault(near) * 2 + (ortho ? 0 : 1);
+                        if (rank < bestRank) { bestRank = rank; best.Clear(); }
+                        if (rank == bestRank) best.Add(s);
                     }
                     if (best.Count > 0) break;
                 }
                 if (best.Count == 0) break;
-                Put(rng.Pick(best));
+                var pick = rng.Pick(best);
+                if (Put(pick) != null)
+                {
+                    var pc = FootCentre(def, pick);
+                    int nd = int.MaxValue; GridPos na = default;
+                    foreach (var a in anchors) { int d = a.DistanceTo(pc); if (d < nd) { nd = d; na = a; } }
+                    served[na] = served.GetValueOrDefault(na) + 1;
+                }
             }
             return placed;
         }
@@ -493,6 +508,10 @@ internal static class Furnisher
             // Small rooms take fewer optional props; the minimum is honoured where physically possible.
             int cap = Math.Max(rule.Min, area / 6);
             n = Math.Min(n, Math.Max(cap, 1));
+            // Big rooms take proportionally more of the things that come in groups (tables and their seats,
+            // crates, beds in rows), so a large common room is not a bare hall with four chairs.
+            if (area > 70 && rule.Max >= 2 && (rule.Place is null or "scattered" or "rows" or "against_wall" || rule.Place.StartsWith("near:", StringComparison.Ordinal)))
+                n = Math.Min(n * 3, (int)Math.Round(n * (area / 70.0)));
             if (n <= 0) continue;
             PlaceByRule(ctx, zone, rule.Kind, n, rule.Place);
         }

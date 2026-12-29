@@ -12,7 +12,47 @@ public static class CharMaterials
     static Shader? _surface, _ghost;
     static readonly Dictionary<string, ShaderMaterial> Cache = new();
 
-    public static Shader Surface => _surface ??= GD.Load<Shader>(SurfaceShaderPath);
+    public const string SceneRimParam = "actor_scene_rim";
+    static bool _globals;
+    static Color _sceneRim = new(0.62f, 0.72f, 0.95f, 0.5f);
+
+    /// <summary>Scene rim light for every actor: rgb colour, alpha strength. Default is a faint cool edge.</summary>
+    public static Color SceneRim
+    {
+        get => _sceneRim;
+        set { _sceneRim = value; EnsureGlobals(); RenderingServer.GlobalShaderParameterSet(SceneRimParam, value); }
+    }
+
+    /// <summary>Registers the global shader parameters the character shaders read (must precede shader load).</summary>
+    public static void EnsureGlobals()
+    {
+        if (_globals) return;
+        _globals = true;
+        bool has = false;
+        foreach (var n in RenderingServer.GlobalShaderParameterGetList()) if (n.ToString() == SceneRimParam) has = true;
+        if (!has) RenderingServer.GlobalShaderParameterAdd(SceneRimParam, RenderingServer.GlobalShaderParameterType.Color, _sceneRim);
+    }
+
+    public static Shader Surface { get { EnsureGlobals(); return _surface ??= GD.Load<Shader>(SurfaceShaderPath); } }
+
+    /// <summary>Material for <see cref="Sculpt"/> meshes: vertex-painted, optional fur streaks or worn bone.</summary>
+    public static ShaderMaterial Painted(float roughness = 0.8f, float fuzz = 0f, float fur = 0f, float boneWear = 0f, float glow = 3f, float grime = 0f, float furScale = 60f)
+    {
+        string key = $"paint|{roughness:0.00}|{fuzz:0.00}|{fur:0.00}|{boneWear:0.00}|{glow:0.0}|{grime:0.00}|{furScale:0.0}";
+        return Cached(key, () =>
+        {
+            var m = NewSurface();
+            m.SetShaderParameter("vertex_paint", true);
+            m.SetShaderParameter("roughness", roughness);
+            m.SetShaderParameter("fuzz", fuzz);
+            m.SetShaderParameter("fur", fur);
+            m.SetShaderParameter("fur_scale", furScale);
+            m.SetShaderParameter("bone_wear", boneWear);
+            m.SetShaderParameter("paint_glow", glow);
+            m.SetShaderParameter("grime", grime);
+            return m;
+        });
+    }
     public static Shader Ghost => _ghost ??= GD.Load<Shader>(GhostShaderPath);
 
     public static ShaderMaterial Cached(string key, System.Func<ShaderMaterial> make)

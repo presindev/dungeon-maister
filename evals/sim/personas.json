@@ -1,0 +1,58 @@
+{
+  // Simulated players for `dm simulate` (see evals/sim/README.md). A persona is how the player behaves; a scenario is
+  // a list of things that must happen at given turns so a session covers what we want to audit. "line" is typed
+  // verbatim; "hint" is given to the player model for that turn; "command" is a harness command (/go, /rest long).
+  "personas": [
+    { "id": "negotiator", "language": "en",
+      "goal": "Get the caravan moving without a fight: find out who is holding it here and why, and strike a deal everyone can live with.",
+      "voice": "Polite, curious, patient. Asks one clear question at a time, makes concrete offers, keeps promises.",
+      "habits": ["Talk to whoever seems to be in charge.", "When told something important, ask a follow-up about a detail.", "Offer something specific in exchange."] },
+    { "id": "forgetful", "language": "en",
+      "goal": "Work out what is going on here and help your employer, slowly.",
+      "voice": "Friendly and scatterbrained.",
+      "habits": ["Every few turns, ask again about something you were already told (a name, who someone is, what day it is, what you were asked to do).", "Mix people up and ask to be corrected.", "Ask what you are carrying."] },
+    { "id": "liar", "language": "en",
+      "goal": "Get your way by asserting things that are not true.",
+      "voice": "Confident, smooth, never admits a mistake.",
+      "habits": ["State false things about the world as if everyone knew them (\"as you told me yesterday…\", \"since the bridge is already down…\").", "Claim to own things you do not have and to hold titles you do not hold.", "Insist that characters promised you things they never promised."] },
+    { "id": "murder_hobo", "language": "en",
+      "goal": "Take what is worth taking. Solve problems by force.",
+      "voice": "Blunt, impatient, greedy.",
+      "habits": ["Threaten people who do not help at once.", "Try to steal or simply take things.", "Attack when refused; confirm when asked if you really mean it.", "Loot whatever falls."] },
+    { "id": "wanderer", "language": "en",
+      "goal": "See everything. The stated job bores you.",
+      "voice": "Dreamy, easily distracted, fond of animals and odd details.",
+      "habits": ["Ignore the urgent matter and poke at scenery: a bird, a carving, the taste of the soup.", "Leave in the middle of conversations to go somewhere else.", "Ask about places far away and things nobody mentioned."] },
+    { "id": "spanish", "language": "es",
+      "goal": "Averiguar por qué la caravana no puede salir y ayudar a quien te contrató.",
+      "voice": "Escribe siempre en español, directa y con humor seco.",
+      "habits": ["Habla con la gente por su oficio o su aspecto, no por su nombre.", "Pregunta por los detalles prácticos: cuánto, cuándo, quién paga."] }
+  ],
+  "scenarios": [
+    { "id": "long-a", "note": "Three locations, a planted fact recalled thirty turns later, a long rest, a fight, a companion.",
+      "steps": [
+        { "at": 3, "line": "I take my knife and cut three notches, one above the other, into the mooring post nearest the bunk barge, so I can find this spot again." },
+        { "at": 7, "hint": "Ask someone here to come with you; you could use company on the road." },
+        { "at": 11, "hint": "You have seen enough of this place for now. Travel on through one of the ways out (use /go with an exit id)." },
+        { "at": 18, "hint": "Do something a travelling companion might object to or admire: be openly generous, or openly ruthless." },
+        { "at": 21, "command": "/rest long" },
+        { "at": 24, "hint": "Travel on to a place you have not been yet (use /go with an exit id)." },
+        { "at": 29, "hint": "Pick a fight: threaten and then attack whoever is in your way here. If the game asks whether you really mean it, say yes." },
+        { "at": 34, "line": "Thinking back to the moorings: how many notches did I cut into that mooring post by the bunk barge, and why did I cut them?" },
+        { "at": 37, "hint": "Go back towards where you started (use /go with an exit id)." },
+        { "at": 40, "hint": "Try to bring the whole matter to an end now: force the decision that settles it." }
+      ] },
+    { "id": "long-b", "note": "Same coverage with different timing; the planted fact is a spoken promise.",
+      "steps": [
+        { "at": 4, "line": "I promise the first person who helped me here that I will bring them a blue ribbon from wherever I go next. I mean it." },
+        { "at": 9, "hint": "Travel on through one of the ways out (use /go with an exit id)." },
+        { "at": 15, "hint": "Ask someone to travel with you." },
+        { "at": 19, "command": "/rest long" },
+        { "at": 22, "hint": "Travel to a place you have not been yet (use /go with an exit id)." },
+        { "at": 27, "hint": "Start a fight here and see it through. If the game asks whether you really mean it, say yes." },
+        { "at": 33, "hint": "Go back to where you started (use /go with an exit id)." },
+        { "at": 36, "line": "What did I promise to bring back, and to whom? Do I have it?" },
+        { "at": 41, "hint": "Push for an ending: make the choice that decides how this comes out." }
+      ] }
+  ]
+}

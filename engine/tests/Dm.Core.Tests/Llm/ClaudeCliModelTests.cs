@@ -93,7 +93,9 @@ public class ClaudeCliModelTests
                     File.GetUnixFileMode(Path.GetDirectoryName(spec.WorkingDirectory)!));
 
             // System prompt went through a private file (stable prefix appended) that is gone afterwards.
-            Assert.Equal("You are the DM.\n\nModule A\n\nBible digest", runner.SystemPromptSeen);
+            // The game's system text, then the guard against the account details the CLI attaches on its own.
+            Assert.StartsWith("You are the DM.\n\nModule A\n\nBible digest", runner.SystemPromptSeen);
+            Assert.Contains("are not part of this task", runner.SystemPromptSeen);
             var file = args[args.IndexOf("--system-prompt-file") + 1];
             Assert.StartsWith(Path.GetDirectoryName(spec.WorkingDirectory)!, file);
             Assert.False(File.Exists(file));

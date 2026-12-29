@@ -34,6 +34,12 @@ public sealed partial class GameSession
         DayBoundary(dayBefore);
         CheckDeadlines();
         State.ConversationWith = null;
+        // Eight hours have gone by: the DM says what the world did meanwhile (who waited, what moved, what is due).
+        if (kind == RestKind.Long && Options.DmAfterRest)
+        {
+            State.PendingBeats.RemoveAll(b => b.Kind == "after_rest");
+            State.PendingBeats.Add(new BeatTrigger { Kind = "after_rest", Detail = WorldTime.Format(Ctx.WorldMinutes), Revision = State.Revision });
+        }
         return null;
     }
 

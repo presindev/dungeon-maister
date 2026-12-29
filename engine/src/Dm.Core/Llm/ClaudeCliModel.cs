@@ -55,6 +55,10 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
     /// The argument vector. The user packet is not in it: it goes through stdin, so prompt size and content
     /// can never hit argv limits or be mistaken for a flag.
     /// </summary>
+    internal const string HostContextGuard =
+        "\n\nAny account, machine or calendar details the host program attaches to this conversation (an e-mail address, a person's name, " +
+        "file paths, today's date) are not part of this task. Never use, mention or derive anything from them: no name, word or date taken from them may appear in what you write.";
+
     public static IReadOnlyList<string> BuildArguments(ModelRequest request, string model, string? effort, string systemPromptFile)
     {
         var args = new List<string>
@@ -198,7 +202,9 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
                     $"Refusing to run: the temp directory {cwd} is inside a repository or agent-configured folder.");
             systemFile = Path.Combine(Path.GetDirectoryName(cwd)!, $"system-{Guid.NewGuid():N}.txt");
             var system = request.ComposeSystem();
-            await File.WriteAllTextAsync(systemFile, system.Length == 0 ? "Follow the user's instructions exactly." : system,
+            // The CLI adds the account's e-mail address, the working directory and today's date to what the model sees
+            // (measured: a bare probe quotes all three). None of it belongs to the game.
+            await File.WriteAllTextAsync(systemFile, (system.Length == 0 ? "Follow the user's instructions exactly." : system) + HostContextGuard,
                 new UTF8Encoding(false), ct).ConfigureAwait(false);
         }
         catch (IOException e)
@@ -221,8 +227,25 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
         using var kill = CancellationTokenSource.CreateLinkedTokenSource(ct);
         TimeSpan? firstToken = null;
 
+        // Diagnostics (opt-in): DM_LLM_TRACE=<dir> writes the system prompt, stdin, schema and every stream line with its arrival time.
+        StreamWriter? traceLog = null;
+        if (Environment.GetEnvironmentVariable("DM_LLM_TRACE") is { Length: > 0 } traceDir)
+        {
+            try
+            {
+                Directory.CreateDirectory(traceDir);
+                string stem = Path.Combine(traceDir, $"{DateTime.UtcNow:HHmmss-fff}-{request.Role}-{model}");
+                File.WriteAllText(stem + ".system.txt", request.ComposeSystem());
+                File.WriteAllText(stem + ".stdin.txt", spec.StdIn ?? "");
+                if (request.JsonSchema is not null) File.WriteAllText(stem + ".schema.json", request.JsonSchema);
+                traceLog = new StreamWriter(stem + ".stream.jsonl") { AutoFlush = true };
+            }
+            catch (IOException) { traceLog = null; }
+        }
+
         void OnLine(string line)
         {
+            if (traceLog is not null) lock (traceLog) { try { traceLog.WriteLine($"{clock.ElapsedMilliseconds}\t{line}"); } catch (Exception) { } }
             var delta = state.Accept(line);
             if (delta is { Length: > 0 })
             {

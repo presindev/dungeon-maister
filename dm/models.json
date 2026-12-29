@@ -8,11 +8,27 @@
   "default_role": "dm_turn",
 
   "roles": {
-    // The turn plan: structured, streamed (narration first). ~10-15 s complete, first text after ~5-8 s.
+    // The ruling: stakes, DC and one binding consequence per outcome, validated before the roll. 10-18 s.
+    // ("thinking": false has no effect on Sonnet 5.6: the API refuses to disable it; effort low is the floor.)
     "dm_turn": [
       { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 75 },
       { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "timeout_s": 45 },
       { "provider": "ollama", "model": "qwen3:14b", "max_output_tokens": 900, "timeout_s": 120 }
+    ],
+
+    // The lean stage of a turn: answers plain talk, questions and looking around, or writes the lead-in of a turn
+    // that needs a ruling. Sonnet with a lean contract deliberates ~2 s instead of 6-14 s (docs/research/dm-latency.md).
+    "dm_lean": [
+      { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 45 },
+      { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "timeout_s": 30 },
+      { "provider": "ollama", "model": "qwen3:14b", "max_output_tokens": 400, "timeout_s": 90 }
+    ],
+
+    // The telling of a check's outcome after the roll, bound by the consequence fixed before it.
+    "dm_outcome": [
+      { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 45 },
+      { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "timeout_s": 30 },
+      { "provider": "ollama", "model": "qwen3:14b", "max_output_tokens": 300, "timeout_s": 60 }
     ],
 
     // Short reactive narration and major-NPC speech where first text within ~1.5 s matters more than depth.
@@ -37,6 +53,14 @@
     "summary": [
       { "provider": "ollama", "model": "qwen3:14b", "timeout_s": 120 },
       { "provider": "claude", "model": "haiku", "effort": "low", "timeout_s": 60 }
+    ],
+    // Evaluation only (`dm simulate`, `dm audit --judge`); never used while playing. The simulated player is
+    // Haiku rather than the local model so that a long run does not keep the machine's GPU busy.
+    "sim_player": [
+      { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "temperature": 0.9, "timeout_s": 45 }
+    ],
+    "judge": [
+      { "provider": "claude", "model": "sonnet", "effort": "medium", "timeout_s": 360 }
     ],
     "critic": [
       { "provider": "ollama", "model": "qwen3:14b", "temperature": 0, "timeout_s": 120 },

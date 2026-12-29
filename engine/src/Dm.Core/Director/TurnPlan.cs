@@ -25,6 +25,12 @@ public sealed class PlanInterpretation
 /// <summary>What happens on one side of a roll. Written, validated and stored before the dice are thrown.</summary>
 public sealed class OutcomeBranch
 {
+    /// <summary>
+    /// One binding sentence fixed before the roll: exactly what this outcome means. With lazy outcomes the narration
+    /// is written from it after the roll and may not go beyond it; if that fails, this sentence is what is told.
+    /// </summary>
+    public string Consequence { get; set; } = "";
+    /// <summary>The telling of this outcome: written before the roll (eager plans) or after it from <see cref="Consequence"/>.</summary>
     public string Narration { get; set; } = "";
     public List<SpokenLine> Speech { get; set; } = new();
     public List<DmEffect> Effects { get; set; } = new();
@@ -62,6 +68,11 @@ public sealed class CheckPlan
 /// </summary>
 public sealed class TurnPlan
 {
+    /// <summary>
+    /// Narration the lead-in call already told the player this turn (not written by the ruling call). It stands:
+    /// the plan's own <see cref="Narration"/> continues from it.
+    /// </summary>
+    public string LeadIn { get; set; } = "";
     public string Narration { get; set; } = "";
     public List<SpokenLine> Speech { get; set; } = new();
     public PlanInterpretation Interpretation { get; set; } = new();
@@ -100,11 +111,40 @@ public static class PlanVocabulary
 /// <summary>Builds the JSON Schema for <see cref="TurnPlan"/> (the subset the providers and <c>JsonSchemaValidator</c> enforce).</summary>
 public static class TurnPlanSchema
 {
-    private static readonly Lazy<string> Full = new(() => Build(combat: false).ToJsonString());
-    private static readonly Lazy<string> Combat = new(() => Build(combat: true).ToJsonString());
+    private static readonly Lazy<string> Full = new(() => Build(combat: false, lazy: false).ToJsonString());
+    private static readonly Lazy<string> Combat = new(() => Build(combat: true, lazy: false).ToJsonString());
+    private static readonly Lazy<string> LazyFull = new(() => Build(combat: false, lazy: true).ToJsonString());
 
     /// <summary>The schema text. Stable across calls so the provider's prompt cache keeps working.</summary>
     public static string Json(bool combat = false) => combat ? Combat.Value : Full.Value;
+
+    /// <summary>
+    /// The ruling schema with lazy outcomes: each branch carries one binding <c>consequence</c> sentence, its effects
+    /// and proposals; the outcome narration is written after the roll.
+    /// </summary>
+    public static string JsonLazy() => LazyFull.Value;
+
+    /// <summary>The lean talk schema: <c>route</c> first (talk | ruling), then narration and speech.</summary>
+    public static readonly string Lean = Obj(new JsonObject
+    {
+        ["route"] = Str("talk = you answer this turn completely here. ruling = it needs the full Dungeon Master (see the task).", new[] { "talk", "ruling" }),
+        ["narration"] = Str("What the protagonist perceives. With ruling: only the lead-in."),
+        ["speech"] = Speech(),
+        ["dm_notes"] = Str("Optional: one or two private lines for next turn."),
+    }, "route", "narration", "speech").ToJsonString();
+
+    /// <summary>The lead-in schema: narration only.</summary>
+    public static readonly string LeadIn = Obj(new JsonObject { ["narration"] = Str("The lead-in: 1-2 sentences.") }, "narration").ToJsonString();
+
+    /// <summary>The outcome-narration schema for the named branches (<c>on_success</c>, <c>on_failure</c>, …).</summary>
+    public static string Outcome(IEnumerable<string> branchNames)
+    {
+        var props = new JsonObject();
+        var names = branchNames.ToArray();
+        foreach (string n in names)
+            props[n] = Obj(new JsonObject { ["narration"] = Str("1-3 sentences telling this outcome."), ["speech"] = Speech() }, "narration", "speech");
+        return Obj(props, names).ToJsonString();
+    }
 
     private static JsonObject Str(string? description = null, string[]? oneOf = null)
     {
@@ -212,6 +252,18 @@ public static class TurnPlanSchema
         ["alias"] = Str(), ["flag"] = Str(),
     }, "kind");
 
+    private static JsonObject LazyBranch(string description)
+    {
+        var o = Obj(new JsonObject
+        {
+            ["consequence"] = Str("One binding sentence: exactly what this outcome means in the fiction (who does what, what is gained or lost). The telling is written from it after the roll and may not go beyond it."),
+            ["effects"] = Arr(Effect()),
+            ["proposals"] = Arr(ProposalSchema()),
+        }, "consequence");
+        o["description"] = description;
+        return o;
+    }
+
     private static JsonObject Branch(string description)
     {
         var o = Obj(new JsonObject
@@ -225,8 +277,9 @@ public static class TurnPlanSchema
         return o;
     }
 
-    private static JsonObject Build(bool combat)
+    private static JsonObject Build(bool combat, bool lazy)
     {
+        Func<string, JsonObject> branch = lazy ? LazyBranch : Branch;
         var check = Obj(new JsonObject
         {
             ["actor_id"] = Str("The party member who rolls."),
@@ -234,19 +287,21 @@ public static class TurnPlanSchema
             ["skill"] = Str("Rulepack skill id, or empty."),
             ["dc"] = Int("On the ladder: 5, 10, 15, 20, 25, 30."),
             ["advantage"] = Str(null, PlanVocabulary.AdvantageStates),
-            ["basis"] = Str("Why this DC and advantage: scene facts, attitude, precedent."),
+            ["basis"] = Str("Why this DC and advantage, in one short clause: scene fact, attitude, precedent."),
             ["rule_ids"] = Arr(Str()),
             ["stakes"] = Str("Said aloud before the roll: what success gets, what failure risks."),
             ["risk"] = Str("high = failure could mean combat, serious harm, a lost ally or item, or a closed path.", PlanVocabulary.Risks),
-            ["on_success"] = Branch("Applied when the roll meets the DC."),
-            ["on_failure"] = Branch("Applied when the roll misses. Must change the situation."),
-            ["on_great_success"] = Branch("Optional: beat the DC by 5 or more."),
-            ["on_bad_failure"] = Branch("Optional: miss the DC by 5 or more."),
-        }, "actor_id", "ability", "skill", "dc", "advantage", "basis", "stakes", "risk", "on_success", "on_failure");
+            ["on_success"] = branch("Applied when the roll meets the DC."),
+            ["on_failure"] = branch("Applied when the roll misses. Must change the situation."),
+            ["on_great_success"] = branch("Optional: beat the DC by 5 or more."),
+            ["on_bad_failure"] = branch("Optional: miss the DC by 5 or more."),
+        }, "actor_id", "ability", "skill", "dc", "advantage", "stakes", "risk", "on_success", "on_failure");
 
         var props = new JsonObject
         {
-            ["narration"] = Str("Shown to the player at once. What happens up to the point of uncertainty. Typically 2-5 sentences."),
+            ["narration"] = Str(lazy
+                ? "Shown to the player at once: what happens, up to the point of uncertainty if there is a check. If a lead-in was already told, only what follows it (empty for a check)."
+                : "Shown to the player at once. What happens up to the point of uncertainty. Typically 2-5 sentences."),
             ["speech"] = Speech(),
             ["interpretation"] = Obj(new JsonObject
             {
@@ -255,7 +310,7 @@ public static class TurnPlanSchema
                 {
                     ["kind"] = Str(null, PlanVocabulary.ActKinds),
                     ["actor_id"] = Str(), ["goal"] = Str(), ["approach"] = Str(), ["target_ids"] = Arr(Str()),
-                }, "kind", "actor_id", "goal", "approach", "target_ids")),
+                }, "kind")),
                 ["act_tags"] = Arr(Str(null, ActTags.All), "Moral colour of what the protagonist actually did, if any."),
             }, "summary", "acts"),
             ["resolution"] = Str(null, PlanVocabulary.Resolutions),
@@ -266,9 +321,12 @@ public static class TurnPlanSchema
         props["effects"] = Arr(Effect(), "Engine effects applied now, without a roll.");
         props["proposals"] = Arr(ProposalSchema(), "Story changes applied now.");
         props["time_minutes"] = Int("In-world minutes this takes (0 for talk and quick acts).");
-        props["cited_ids"] = Arr(Str(), "Ids of facts, entities and rule cards you relied on.");
-        props["dm_notes"] = Str("Private plan for next turn. Never shown to the player.");
-        var required = new List<string> { "narration", "speech", "interpretation", "resolution", "effects", "proposals", "time_minutes", "cited_ids", "dm_notes" };
+        if (!lazy) props["cited_ids"] = Arr(Str(), "Ids of facts, entities and rule cards you relied on.");
+        props["dm_notes"] = Str("Private plan for next turn, two or three lines. Never shown to the player.");
+        // Only what the engine cannot default is required: an absent list is an empty list, absent minutes are 0.
+        var required = lazy
+            ? new List<string> { "narration", "speech", "interpretation", "resolution" }
+            : new List<string> { "narration", "speech", "interpretation", "resolution", "effects", "proposals", "time_minutes", "cited_ids", "dm_notes" };
         if (combat) required.Add("cost");
         return Obj(props, required.ToArray());
     }

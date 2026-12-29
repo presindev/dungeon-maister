@@ -204,7 +204,7 @@ public sealed partial class LevelBuilder
                     if (IsSolid(o.Pos.X + Dirs[d].X, o.Pos.Y + Dirs[d].Y)) dir = d;
                 }
                 if (dir < 0) { holder.Position = new Vector3(cx, gy, cz); holder.Rotation = new Vector3(0, yaw, 0); break; }
-                float wallFace = S * 0.5f - 0.02f;
+                float wallFace = S - WallHalf - 0.02f;
                 holder.Position = new Vector3(cx + Dirs[dir].X * wallFace, gy, cz + Dirs[dir].Y * wallFace);
                 holder.Rotation = new Vector3(0, YawFacingAwayFrom(dir) + Mathf.DegToRad(art.Rot), 0);
                 int wx = o.Pos.X + Dirs[dir].X, wy = o.Pos.Y + Dirs[dir].Y;
@@ -222,14 +222,14 @@ public sealed partial class LevelBuilder
                 foreach (int d in faces)
                 {
                     var face = new Node3D { Name = "Face" + d };
-                    face.Position = new Vector3(Dirs[d].X, 0, Dirs[d].Y) * (S * 0.5f + 0.015f);
+                    face.Position = new Vector3(Dirs[d].X, 0, Dirs[d].Y) * (WallHalf + 0.015f);
                     face.Rotation = new Vector3(0, YawFacingAwayFrom((d + 2) % 4), 0);
                     holder.AddChild(face);
                     BuildVisual(o, art, face, os, null);
                 }
                 _objectRoot.AddChild(holder);
                 _view.ObjectNodes[o.Id] = holder;
-                _view.CutProps.Add(new LevelView.CutProp { Node = holder, Sides = cutSides, BaseY = holder.Position.Y, Fade = true });
+                _view.CutProps.Add(new LevelView.CutProp { Node = holder, Sides = cutSides, BaseY = holder.Position.Y, Fade = true, Hide = true });
                 return;
             }
             case "water":

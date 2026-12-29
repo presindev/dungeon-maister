@@ -39,7 +39,7 @@ public static class CharacterFactory
     static readonly Dictionary<string, ArrayMesh> RegionMeshes = new();
 
     // body regions (vertex colour id) used to hide skin under clothing
-    public const int RHead = 0, RTorso = 1, RUpperArm = 2, RForearm = 3, RHand = 4, RThigh = 5, RCalf = 6, RFoot = 7;
+    public const int RHead = 0, RTorso = 1, RUpperArm = 2, RForearm = 3, RHand = 4, RThigh = 5, RCalf = 6, RFoot = 7, RNeck = 8;
 
     static PackedScene? Scene(string path)
     {
@@ -61,7 +61,8 @@ public static class CharacterFactory
 
     static int RegionOfBone(string bone)
     {
-        if (bone is "Head" or "neck_01") return RHead;
+        if (bone == "Head") return RHead;
+        if (bone == "neck_01") return RNeck;
         if (bone.StartsWith("upperarm")) return RUpperArm;
         if (bone.StartsWith("lowerarm")) return RForearm;
         if (bone.StartsWith("hand") || bone.StartsWith("index") || bone.StartsWith("middle") || bone.StartsWith("ring") || bone.StartsWith("pinky") || bone.StartsWith("thumb")) return RHand;
@@ -85,7 +86,7 @@ public static class CharacterFactory
         var skin = mi.Skin;
         for (int v = 0; v < verts.Length; v++)
         {
-            var acc = new float[8];
+            var acc = new float[9];
             for (int k = 0; k < per; k++)
             {
                 float w = weights[v * per + k];
@@ -93,8 +94,11 @@ public static class CharacterFactory
                 acc[RegionOfBone(skin.GetBindName(bones[v * per + k]).ToString())] += w;
             }
             int best = 0;
-            for (int r = 1; r < 8; r++) if (acc[r] > acc[best]) best = r;
-            colors[v] = new Color(best / 255f, 0, 0, 1);
+            for (int r = 1; r < 9; r++) if (acc[r] > acc[best]) best = r;
+            // green flags "below the neckline" (rest pose): the shader can paint an undershirt there
+            var p = verts[v];
+            float neckline = 1.375f + 0.42f * Mathf.Abs(p.X) + (p.Z < 0 ? 0.06f : 0f);
+            colors[v] = new Color(best / 255f, p.Y < neckline ? 1f : 0f, 0, 1);
         }
         arrays[(int)Mesh.ArrayType.Color] = colors;
         for (int c = (int)Mesh.ArrayType.Custom0; c <= (int)Mesh.ArrayType.Custom3; c++) arrays[c] = default;
@@ -176,6 +180,8 @@ public static class CharacterFactory
         rig.RestHeight = sk.GetBoneGlobalRest(headTop).Origin.Y + 0.215f;
 
         bool helmet = look.AddOns.Contains("helmet");
+        bool sculptHead = look.AddOns.Contains("head_");
+        bool bones = look.Variant == LookVariant.Skeleton;
         bool headCovered = look.Hood || helmet;
 
         // --- which skin regions are covered by clothing
@@ -187,6 +193,10 @@ public static class CharacterFactory
         if (look.Feet != "") hide |= (1 << RFoot) | (1 << RCalf);
         if (look.Torso == "Peasant" && look.Arms == "") hide |= 0; // sleeves end mid upper arm: keep skin
         if (look.HasAddOn("robe") && !ghost) hide |= (1 << RThigh) | (1 << RCalf);
+        if (sculptHead) hide |= 1 << RHead;
+        // modest default: the female peasant bodice gets a linen chemise painted over the skin it leaves bare
+        int cover = look.Torso == "Peasant" && !male && !look.BareMidriff ? 1 << RTorso : 0;
+        var chemise = new Color("d9d2bd").Lerp(look.Cloth, 0.18f);
 
         // --- body, eyes, brows
         foreach (var mi in sk.GetChildren().OfType<MeshInstance3D>().ToList())
@@ -195,12 +205,13 @@ public static class CharacterFactory
             var src = mi.Mesh.SurfaceGetMaterial(0);
             if (n.StartsWith("Eyebrows"))
             {
-                if (hollow || ghost) { mi.Visible = false; continue; }
+                if (hollow || ghost || sculptHead || bones) { mi.Visible = false; continue; }
                 mi.SetSurfaceOverrideMaterial(0, HairMaterial(src, look.HairColor.Darkened(0.25f)));
             }
             else if (n.StartsWith("Eyes"))
             {
                 bool glow = look.EyeGlowEnergy > 0f;
+                if (sculptHead || bones) { mi.Visible = false; continue; }
                 if (ghost || hollow)
                     mi.SetSurfaceOverrideMaterial(0, CharMaterials.Flat(look.EyeGlow, 0.3f, 0f, 0f, look.EyeGlow, Mathf.Max(look.EyeGlowEnergy, 2f)));
                 else
@@ -212,11 +223,11 @@ public static class CharacterFactory
             }
             else
             {
-                if (hollow) { mi.Visible = false; continue; }
+                if (hollow || bones) { mi.Visible = false; continue; }
                 if (ghost) { mi.SetSurfaceOverrideMaterial(0, GhostFor(look)); continue; }
                 mi.Mesh = RegionMesh(mi, male ? "male" : "female");
                 int h = hide;
-                mi.SetSurfaceOverrideMaterial(0, CharMaterials.FromStandard(src, $"skin|{look.Skin.ToHtml()}|{look.Grime:0.00}|{h}", m =>
+                mi.SetSurfaceOverrideMaterial(0, CharMaterials.FromStandard(src, $"skin|{look.Skin.ToHtml()}|{look.Grime:0.00}|{h}|{cover}|{chemise.ToHtml()}", m =>
                 {
                     m.SetShaderParameter("recolor_mode", 1);
                     m.SetShaderParameter("tint_a", look.Skin);
@@ -225,6 +236,8 @@ public static class CharacterFactory
                     m.SetShaderParameter("grime", look.Grime * 0.5f);
                     m.SetShaderParameter("use_regions", true);
                     m.SetShaderParameter("hide_mask", h);
+                    m.SetShaderParameter("cover_mask", cover);
+                    m.SetShaderParameter("cover_color", chemise);
                 }));
             }
         }
@@ -246,7 +259,7 @@ public static class CharacterFactory
         if (look.Kneepads) Part("Ranger", "Feet_Kneepads", "feet");
 
         // --- hair
-        if (!ghost && !hollow)
+        if (!ghost && !hollow && !sculptHead && !bones)
         {
             if (look.Hair != "" && !headCovered)
                 Adopt(sk, $"{Kit}body/Hair_{look.Hair}.gltf", src => HairMaterial(src, look.HairColor));
@@ -263,6 +276,16 @@ public static class CharacterFactory
             AddOns.Build(id, rig);
         if (ghost)
             CharMaterials.ForEachMesh(root, mi => { if (mi.MaterialOverride != null && !mi.Name.ToString().StartsWith("Eyes")) mi.MaterialOverride = GhostFor(look); });
+
+        // --- carriage (hunch, forward head) layered after animation
+        if (look.Hunch != 0f || look.HeadForward != 0f)
+        {
+            var posture = new PostureModifier { Name = "Posture" };
+            sk.AddChild(posture);
+            posture.Setup(sk, ("spine_01", look.Hunch * 0.3f), ("spine_02", look.Hunch * 0.35f), ("spine_03", look.Hunch * 0.35f),
+                ("neck_01", look.HeadForward), ("Head", -(look.Hunch * 0.85f + look.HeadForward * 0.9f)),
+                ("clavicle_l", -look.Hunch * 0.25f), ("clavicle_r", -look.Hunch * 0.25f));
+        }
 
         // --- hands
         rig.HandR = AddOns.Attach(sk, "hand_r", "HandR");

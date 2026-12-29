@@ -22,6 +22,8 @@ public static class Program
             case "play": return await Game.Play(args.Skip(1).ToArray());
             case "script": return await Game.Script(args.Skip(1).ToArray());
             case "list": return Game.List(args.Skip(1).ToArray());
+            case "simulate": return await Sim.Simulate(args.Skip(1).ToArray());
+            case "audit": return await Sim.Audit(args.Skip(1).ToArray());
             default:
                 Console.WriteLine("""
                     dm new    [--bible FILE --seed S | --forge [--premise TEXT]] --hero "free text" [--name N] [--species S] [--class C]
@@ -29,6 +31,9 @@ public static class Program
                     dm play   <campaign> [--branch B] [--db FILE]        interactive session (free text; /help for commands)
                     dm script <campaign> <file> [--out FILE.md] [--db FILE]   run a file of inputs and print the transcript
                     dm list   [--db FILE]                                saved campaigns
+                    dm simulate <campaign> --persona P [--scenario S] [--turns N] [--reload-at T] [--out FILE.md] [--stats FILE.json] [--db FILE]
+                              a model plays a persona against the real DM (personas: evals/sim/personas.json)
+                    dm audit  <campaign> [--judge] [--out FILE.md] [--db FILE]   coherence audit of a played campaign
                     dm forge  [--seed S] [--premise TEXT] [--lang en|es] [--out FILE]   generate an adventure bible only
                     Saves live in var/campaigns.sqlite unless --db is given. The DM model is configured in dm/models.json.
                     """);

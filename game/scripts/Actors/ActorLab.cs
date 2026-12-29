@@ -117,6 +117,7 @@ public partial class ActorLab : Node3D
                     case "skirmish": await Skirmish(); break;
                     case "perf": await Perf(); break;
                     case "clip": await Clip(); break;
+                    case "bones": await Bones(); break;
                 }
             }
         }
@@ -174,5 +175,28 @@ public partial class ActorLab : Node3D
         Look(new Vector3(0, 3.5f, 8.5f), new Vector3(0, 1.0f, -3.6f), 40);
         await Frames(20);
         await Shot("lab-items");
+    }
+
+    /// <summary>DM_BONES=res://path.glb[,…]: prints skeleton bones (parent, global rest origin and axes) and clips.</summary>
+    async Task Bones()
+    {
+        foreach (var path in OS.GetEnvironment("DM_BONES").Split(','))
+        {
+            var inst = GD.Load<PackedScene>(path).Instantiate<Node3D>();
+            _stage.AddChild(inst);
+            await Frames(2);
+            var sk = inst.FindChildren("*", "Skeleton3D", true, false).OfType<Skeleton3D>().First();
+            GD.Print($"== {path} skeleton global {sk.GlobalTransform}");
+            for (int i = 0; i < sk.GetBoneCount(); i++)
+            {
+                var g = sk.GetBoneGlobalRest(i);
+                GD.Print($"{i} {sk.GetBoneName(i)} parent={sk.GetBoneParent(i)} o={g.Origin} x={g.Basis.X.Normalized()} y={g.Basis.Y.Normalized()} z={g.Basis.Z.Normalized()}");
+            }
+            foreach (var mi in inst.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>())
+                GD.Print($"mesh {mi.Name} aabb={mi.Mesh.GetAabb()} surfaces={mi.Mesh.GetSurfaceCount()} xf={mi.GlobalTransform}");
+            var ap = inst.FindChildren("*", "AnimationPlayer", true, false).OfType<AnimationPlayer>().FirstOrDefault();
+            if (ap != null) GD.Print("clips: ", string.Join(", ", ap.GetAnimationList()));
+            inst.QueueFree();
+        }
     }
 }

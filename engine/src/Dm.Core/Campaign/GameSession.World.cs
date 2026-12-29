@@ -389,21 +389,65 @@ public sealed partial class GameSession
                 }
             }
         if (outcome == "victory") Drama.Observe(Story, DramaSignal.Of(SignalKind.ThreatRemoved, eventId: ev));
+        string beatKind = "combat_end", beatDetail = outcome;
+        var beatIds = new List<string>();
         if (outcome == "defeat")
         {
-            // The party is down. The protagonist's death ends the adventure; otherwise they come round later, at the DM's mercy.
+            // The party is down. The protagonist's death ends the adventure. Otherwise who beat them decides what follows
+            // (policy pack, section "defeat"): victors with a use for the living take a price; victors without one
+            // leave the fallen to their death saving throws.
+            if (!State.Player.Dead) (beatKind, beatDetail, beatIds) = ResolveDefeat(enc);
             if (State.Player.Dead)
+            {
                 State.Ended = new EndingInfo { EndingId = "end:fallen", Label = Lang == "es" ? "La protagonista ha caído" : "The protagonist has fallen", Reason = "defeat", WorldMinutes = Ctx.WorldMinutes };
-            else
-                foreach (var p in State.Party.Where(p => !p.Dead && p.Hp <= 0))
-                {
-                    p.Stable = true;
-                    Health.Heal(Ctx, p, 1, null, "recovery");
-                }
+                beatKind = "combat_end"; beatDetail = outcome; beatIds.Clear();
+            }
         }
         State.PendingBeats.RemoveAll(b => b.Kind is "combat_flavour" or "hostile_noticed");
-        State.PendingBeats.Add(new BeatTrigger { Kind = "combat_end", Detail = outcome, Revision = State.Revision });
+        State.PendingBeats.Add(new BeatTrigger { Kind = beatKind, Detail = beatDetail, EntityIds = beatIds, Revision = State.Revision });
         TouchVisibility();
+    }
+
+    /// <summary>
+    /// A lost fight the protagonist has so far survived. Returns the beat the DM must now tell: <c>at_mercy</c> (the
+    /// victors spare the fallen and the DM must name a real price) or <c>left_for_dead</c> (the dice were rolled to
+    /// the end and whoever stabilised wakes alone, hours later).
+    /// </summary>
+    private (string Kind, string Detail, List<string> Ids) ResolveDefeat(Encounter? enc)
+    {
+        var policy = Packs.Policy.Defeat;
+        var victors = new List<Creature>();
+        if (enc is not null)
+            foreach (var cb in enc.Combatants)
+            {
+                if (cb.Fled || cb.Surrendered) continue;
+                var c = Ctx.Find(cb.CreatureId);
+                if (c is null || IsPartyMember(c.Id) || c.Dead || c.Hp <= 0 || cb.Side == Sides.Party || cb.Side == Sides.Neutral) continue;
+                victors.Add(c);
+            }
+        bool mercy = victors.Any(v => !policy.MercilessTypes.Contains(v.CreatureType.ToLowerInvariant()) && v.Abilities.Int >= policy.MercyMinIntelligence);
+        string mode = mercy ? "at_mercy" : "left_for_dead";
+        if (!mercy)
+        {
+            // Nobody will bind their wounds: every fallen member rolls death saving throws until stable, revived or dead.
+            foreach (var p in State.Party.Where(p => !p.Dead && p.Hp <= 0).ToList())
+                for (int n = 0; n < 12 && Health.IsDying(p); n++) Health.DeathSave(Ctx, p);
+            if (State.Player.Dead) return ("combat_end", "defeat", new List<string>());
+            // The victors have no further business here.
+            foreach (var v in victors)
+            {
+                v.LocationId = "";
+                Story.LeaveScene(v.Id);
+                Emit(new GameEvent(SessionEvents.CreatureLeft, $"{v.Name} is gone.", v.Id).With("reason", "left_the_fallen"));
+            }
+        }
+        foreach (var p in State.Party.Where(p => !p.Dead && p.Hp <= 0))
+        {
+            p.Stable = true;
+            Health.Heal(Ctx, p, 1, null, "recovery");
+        }
+        if (policy.HoursLost > 0) AdvanceTime(policy.HoursLost * 60, "defeat");
+        return ("defeat", mode, victors.Select(v => v.Id).ToList());
     }
 
     // ------------------------------------------------------------------ companions

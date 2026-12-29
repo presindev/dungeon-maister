@@ -47,6 +47,11 @@ public sealed partial class TurnDirector
         public bool ResetSent;
         public bool Streamed;
         public ModelUsage Usage = ModelUsage.Empty;
+        public int Repairs;
+        public string Path = "";
+        public long RollAtMs = -1;
+        public List<StageTiming> Stages = new();
+        public List<string> OutcomeProblems = new();
     }
 
     private static readonly HashSet<string> GoWords = new(StringComparer.OrdinalIgnoreCase)
@@ -105,7 +110,7 @@ public sealed partial class TurnDirector
         var result = new TurnResult
         {
             RequestId = input.RequestId ?? "", Ok = false, Error = message, KeepDraft = input.Kind == "player", Degraded = trace.Degraded,
-            Repairs = Math.Max(0, trace.Attempts.Count - 1), Rejections = trace.Rejections.Distinct().ToList(), Revision = State.Revision,
+            Repairs = trace.Repairs, Rejections = trace.Rejections.Distinct().ToList(), Revision = State.Revision,
             LatencyMs = trace.Clock.ElapsedMilliseconds, FirstTextMs = trace.FirstTextMs, HasPendingBeats = _g.HasPendingBeats, View = _g.BuildView(),
         };
         if (code != "cancelled" && !result.Rejections.Contains(code)) result.Rejections.Add(code);
@@ -160,8 +165,17 @@ public sealed partial class TurnDirector
 
         if (!combat && _g.Options.MinorNpcFastPath && await TryMinorNpcAsync(input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false)) return;
 
-        var packet = BuildPacket(combat ? "combat_turn" : "dm_turn", text, addressee, null);
-        var plan = await ObtainPlanAsync(packet, emit, trace, dmInitiated: false, ct).ConfigureAwait(false);
+        TurnPacket packet;
+        TurnPlan? plan;
+        if (!combat && _g.Options.LeanTalk && State.Pending.Question is null)
+            (packet, plan) = await RunLeanFirstAsync(text, addressee, emit, trace, ct).ConfigureAwait(false);
+        else
+        {
+            trace.Path = "full";
+            packet = BuildPacket(combat ? "combat_turn" : "dm_turn", text, addressee, null);
+            plan = await ObtainPlanAsync(packet, emit, trace, dmInitiated: false, ct,
+                schema: !combat && _g.Options.LazyOutcomes ? TurnPlanSchema.JsonLazy() : null).ConfigureAwait(false);
+        }
         if (plan is null)
         {
             // Safe fallback: nothing risky happens and the player's words stay in the composer.
@@ -172,17 +186,18 @@ public sealed partial class TurnDirector
             FinishFailed(emit, trace, fallback);
             return;
         }
-        await ResolvePlanAsync(plan, packet, input, text, addressee, sha, emit, trace).ConfigureAwait(false);
+        await ResolvePlanAsync(plan, packet, input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false);
     }
 
     private void FinishFailed(Action<TurnUpdate> emit, TurnTrace trace, TurnResult result)
     {
         result.Degraded = trace.Degraded;
-        result.Repairs = Math.Max(0, trace.Attempts.Count - 1);
+        result.Repairs = trace.Repairs;
         result.Rejections = trace.Rejections.Distinct().ToList();
         result.Revision = State.Revision;
         result.LatencyMs = trace.Clock.ElapsedMilliseconds;
         result.FirstTextMs = trace.FirstTextMs;
+        result.Path = trace.Path; result.RollAtMs = trace.RollAtMs; result.Stages = trace.Stages.ToList();
         result.HasPendingBeats = _g.HasPendingBeats;
         result.View = _g.BuildView();
         emit(new TurnUpdate { Kind = TurnUpdateKind.Failed, Text = result.Error, Result = result });
@@ -191,11 +206,12 @@ public sealed partial class TurnDirector
     private void Complete(Action<TurnUpdate> emit, TurnTrace trace, TurnResult result)
     {
         result.Degraded = trace.Degraded;
-        result.Repairs = Math.Max(0, trace.Attempts.Count - 1);
+        result.Repairs = trace.Repairs;
         result.Rejections = trace.Rejections.Distinct().ToList();
         result.Revision = State.Revision;
         result.LatencyMs = trace.Clock.ElapsedMilliseconds;
         result.FirstTextMs = trace.FirstTextMs;
+        result.Path = trace.Path; result.RollAtMs = trace.RollAtMs; result.Stages = trace.Stages.ToList();
         result.HasPendingBeats = _g.HasPendingBeats;
         result.View = _g.BuildView();
         emit(new TurnUpdate { Kind = TurnUpdateKind.Completed, Result = result });
@@ -206,6 +222,7 @@ public sealed partial class TurnDirector
         var pending = State.Pending.Check;
         if (pending is null) return;
         State.Pending.Check = null;
+        CancelPregeneration();
         _g.Emit(new GameEvent(SessionEvents.StakesWithdrawn, "The attempt is withdrawn.", pending.ActorId));
         State.Rulings.Add(new RulingRecord
         {
@@ -244,19 +261,20 @@ public sealed partial class TurnDirector
     /// Calls the model (streamed), validates the plan and asks for up to <c>MaxRepairs</c> corrections. Returns the
     /// valid, name-substituted plan, or null when the model was unavailable or never produced a valid plan.
     /// </summary>
-    private async Task<TurnPlan?> ObtainPlanAsync(TurnPacket packet, Action<TurnUpdate> emit, TurnTrace trace, bool dmInitiated, CancellationToken ct, string role = "dm_turn")
+    private async Task<TurnPlan?> ObtainPlanAsync(TurnPacket packet, Action<TurnUpdate> emit, TurnTrace trace, bool dmInitiated, CancellationToken ct, string role = "dm_turn",
+        string? schema = null, string? leadIn = null, Action<TurnPlan, PlanProblems>? extraCheck = null)
     {
         var request = new ModelRequest
         {
-            Role = role, System = SystemLine, StablePrefix = packet.StablePrefix, User = packet.User, JsonSchema = TurnPlanSchema.Json(packet.Combat),
+            Role = role, System = SystemLine, StablePrefix = packet.StablePrefix, User = packet.User, JsonSchema = schema ?? TurnPlanSchema.Json(packet.Combat),
             MaxOutputTokens = 2400, Timeout = TimeSpan.FromSeconds(150),
         };
         var minted = new Dictionary<string, MintedName>();
-        HashSet<string>? packetWords = null;
         var acc = new System.Text.StringBuilder();
         int shown = 0;
         ModelResponse? final = null;
-        long started = trace.Clock.ElapsedMilliseconds;
+        long started = trace.Clock.ElapsedMilliseconds, stageFirst = -1;
+        string stageName = packet.Task is "dm_turn" or "combat_turn" ? "ruling" : packet.Task;
         await foreach (var chunk in _g.Model.StreamAsync(request, ct).ConfigureAwait(false))
         {
             if (chunk.FromFallback && !trace.Degraded)
@@ -276,6 +294,7 @@ public sealed partial class TurnDirector
                     if (narration.Length > shown)
                     {
                         if (trace.FirstTextMs < 0) trace.FirstTextMs = trace.Clock.ElapsedMilliseconds;
+                        if (stageFirst < 0) stageFirst = trace.Clock.ElapsedMilliseconds;
                         trace.Streamed = true;
                         emit(TurnUpdate.Of(TurnUpdateKind.NarrationDelta, narration[shown..]));
                         shown = narration.Length;
@@ -284,6 +303,7 @@ public sealed partial class TurnDirector
             }
             if (chunk.Final is { } f) final = f;
         }
+        AddStage(trace, stageName, final, started, stageFirst);
         if (final is null) { trace.Rejections.Add("MODEL_UNAVAILABLE"); return null; }
         if (final.FromFallback && !trace.Degraded) { trace.Degraded = true; emit(TurnUpdate.Of(TurnUpdateKind.Degraded)); }
         trace.Usage = final.Usage;
@@ -304,16 +324,19 @@ public sealed partial class TurnDirector
             else plan = Parse(response, record.Problems);
             if (plan is not null)
             {
-                PlanValidator.Normalise(plan);
-                PlanValidator.MintAndSubstitute(_g, plan, minted);
-                _prefixWords ??= PlanValidator.LowerCaseWords(packet.StablePrefix);
-                packetWords ??= PlanValidator.LowerCaseWords(new[] { packet.User });
-                var planWords = PlanValidator.LowerCaseWords(plan.Branches().SelectMany(b => b.Branch.Speech.Select(l => l.Text ?? "").Append(b.Branch.Narration))
-                    .Concat(plan.Speech.Select(l => l.Text ?? "")).Append(plan.Narration).Append(plan.Check?.Stakes ?? "").Append(plan.Question ?? ""));
-                foreach (var skill in _g.Packs.Rules.Skills.Keys) planWords.Add(skill.Replace('_', ' ').Split(' ')[0]);
-                var problems = PlanValidator.Validate(_g, plan, packet.SuppliedIds, packet.Combat, dmInitiated,
-                    ordinaryWord: w => PlanValidator.IsOrdinary(_prefixWords, w) || PlanValidator.IsOrdinary(packetWords, w) || PlanValidator.IsOrdinary(planWords, w));
-                if (packet.Combat) CombatCostProblems(plan, problems);
+                PlanProblems problems;
+                lock (_stateLock)
+                {
+                    PlanValidator.Normalise(plan);
+                    if (leadIn is { Length: > 0 }) plan.LeadIn = leadIn;
+                    PlanValidator.MintAndSubstitute(_g, plan, minted);
+                    var ordinary = OrdinaryWords(new[] { packet.User },
+                        plan.Branches().SelectMany(b => b.Branch.Speech.Select(l => l.Text ?? "").Append(b.Branch.Narration).Append(b.Branch.Consequence))
+                            .Concat(plan.Speech.Select(l => l.Text ?? "")).Append(plan.Narration).Append(plan.LeadIn).Append(plan.Check?.Stakes ?? "").Append(plan.Question ?? ""));
+                    problems = PlanValidator.Validate(_g, plan, packet.SuppliedIds, packet.Combat, dmInitiated, ordinaryWord: ordinary);
+                    if (packet.Combat) CombatCostProblems(plan, problems);
+                    extraCheck?.Invoke(plan, problems);
+                }
                 if (problems.Ok) return plan;
                 record.Problems.AddRange(problems.Messages);
                 trace.Rejections.AddRange(problems.Codes);
@@ -324,7 +347,9 @@ public sealed partial class TurnDirector
             if (trace.Streamed && !trace.ResetSent) { trace.ResetSent = true; emit(TurnUpdate.Of(TurnUpdateKind.NarrationReset)); }
             emit(TurnUpdate.Of(TurnUpdateKind.Thinking));
             started = trace.Clock.ElapsedMilliseconds;
+            trace.Repairs++;
             response = await _g.Model.CompleteAsync(request with { User = packet.User + StructuredRepair.RepairSuffix(response.Text, record.Problems) }, ct).ConfigureAwait(false);
+            AddStage(trace, "repair", response, started, -1);
             if (response.FromFallback && !trace.Degraded) { trace.Degraded = true; emit(TurnUpdate.Of(TurnUpdateKind.Degraded)); }
         }
     }
@@ -343,14 +368,15 @@ public sealed partial class TurnDirector
 
     // ------------------------------------------------------------------ resolving a valid plan
 
-    private async Task ResolvePlanAsync(TurnPlan plan, TurnPacket packet, TurnInput input, string? playerText, string? addressee, string sha, Action<TurnUpdate> emit, TurnTrace trace)
+    private async Task ResolvePlanAsync(TurnPlan plan, TurnPacket packet, TurnInput input, string? playerText, string? addressee, string sha, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct = default)
     {
-        await Task.CompletedTask.ConfigureAwait(false);
-        var result = new TurnResult { RequestId = input.RequestId ?? "", Ok = true, Task = packet.Task, Resolution = plan.Resolution };
+        var result = new TurnResult { RequestId = input.RequestId ?? "", Ok = true, Task = packet.Task == "talk" ? "dm_turn" : packet.Task, Resolution = plan.Resolution };
         bool combat = packet.Combat;
 
         // The player's words and the DM's lead-in are told whatever happens next.
         if (playerText is not null) RecordPlayer(playerText, addressee);
+        // The lead-in was shown as soon as it was written; here it only enters the record.
+        if (plan.LeadIn.Length > 0) Deliver(plan.LeadIn, new List<SpokenLine>(), new Dictionary<string, string>(), _ => { }, result);
         Deliver(plan.Narration, plan.Speech, new Dictionary<string, string>(), emit, result, newSpeakers: false);
 
         if (plan.Check is { } check && check.Risk == "high" && !combat && input.Kind != "beat")
@@ -368,13 +394,15 @@ public sealed partial class TurnDirector
             emit(new TurnUpdate { Kind = TurnUpdateKind.StakesOffered, Text = check.Stakes, Check = info });
             result.Check = info;
             result.AwaitingStakes = true;
-            State.DmNotes = plan.DmNotes;
+            if (plan.DmNotes.Length > 0) State.DmNotes = plan.DmNotes;
             State.TurnCount++;
+            trace.RollAtMs = trace.Clock.ElapsedMilliseconds;
             Commit(result, sha, emit, trace, packet, plan, "awaiting_stakes");
+            StartPregeneration(result.RequestId, plan, playerText ?? "");
             return;
         }
 
-        ApplyPlan(plan, packet, playerText, addressee, emit, result, trace);
+        await ApplyPlanAsync(plan, packet, playerText, addressee, emit, result, trace, ct: ct).ConfigureAwait(false);
         State.TurnCount++;
         Commit(result, sha, emit, trace, packet, plan, result.Outcome ?? plan.Resolution);
     }
@@ -422,7 +450,8 @@ public sealed partial class TurnDirector
     /// Rolls the check (if any), then applies the top level and the branch the dice chose: story proposals, engine
     /// effects, time, drama, the ruling ledger. Everything here was validated before the roll.
     /// </summary>
-    private void ApplyPlan(TurnPlan plan, TurnPacket packet, string? playerText, string? addressee, Action<TurnUpdate> emit, TurnResult result, TurnTrace trace, bool topAlreadyDelivered = true)
+    private async Task ApplyPlanAsync(TurnPlan plan, TurnPacket packet, string? playerText, string? addressee, Action<TurnUpdate> emit, TurnResult result, TurnTrace trace,
+        string? pregenKey = null, string? toldText = null, CancellationToken ct = default)
     {
         var ctx = _g.Ctx;
         bool combat = ctx.Encounter is { Over: false };
@@ -460,6 +489,7 @@ public sealed partial class TurnDirector
             };
             result.Roll = rollInfo;
             result.Outcome = band;
+            if (trace.RollAtMs < 0) trace.RollAtMs = trace.Clock.ElapsedMilliseconds;
             emit(new TurnUpdate { Kind = TurnUpdateKind.RollResult, Roll = rollInfo, Check = info });
             State.AddJournal("roll", actor.Id, actor.Name, $"{info.Label}: {roll.Total} — {(roll.Success ? (_g.Lang == "es" ? "éxito" : "success") : (_g.Lang == "es" ? "fallo" : "failure"))}");
             _g.Drama.Observe(Story, DramaSignal.Of(roll.Success ? SignalKind.CheckSucceeded : SignalKind.CheckFailed));
@@ -480,6 +510,12 @@ public sealed partial class TurnDirector
             });
         }
         if (State.Rulings.Count > 200) State.Rulings.RemoveRange(0, State.Rulings.Count - 200);
+
+        // The dice have spoken. With lazy outcomes the telling is written now, while the die is still on the table;
+        // consequence, effects and proposals were fixed and validated before the roll and are not touched.
+        if (branch is not null && NeedsTelling(branch))
+            await FillOutcomeAsync(plan, "on_" + band, branch, packet.SuppliedIds, playerText ?? toldText ?? "", pregenKey, emit, trace, ct).ConfigureAwait(false);
+        ctx = _g.Ctx;
 
         // Story first (introductions give real ids), then engine effects.
         var response = PlanValidator.Compose(plan, branch);
@@ -551,7 +587,7 @@ public sealed partial class TurnDirector
         else if (speaker is not null) State.ConversationWith = speaker;
         if (State.ConversationWith is { } cw && (!State.Creatures.TryGetValue(cw, out var partner) || partner.LocationId != State.CurrentLocationId || partner.Dead)) State.ConversationWith = null;
 
-        State.DmNotes = plan.DmNotes.Length > 1200 ? plan.DmNotes[..1200] : plan.DmNotes;
+        if (plan.DmNotes.Length > 0) State.DmNotes = plan.DmNotes.Length > 1200 ? plan.DmNotes[..1200] : plan.DmNotes;
 
         // An ending whose condition now holds is offered to the DM as its next beat; the DM closes the story, not a counter.
         if (State.Ended is null)
@@ -595,14 +631,16 @@ public sealed partial class TurnDirector
     /// <summary>Post-processes events, commits state + events + the stored result (for idempotent retries) and logs the turn.</summary>
     private void Commit(TurnResult result, string? sha, Action<TurnUpdate> emit, TurnTrace trace, TurnPacket? packet, TurnPlan? plan, string outcome)
     {
+        if (packet is not null && !packet.Combat && result.Ok) MarkPortentsShown(result);
         _g.ProcessEngineEvents();
         var events = _g.TakeEvents();
         result.Events = events;
         result.Degraded = trace.Degraded;
-        result.Repairs = Math.Max(0, trace.Attempts.Count - 1);
+        result.Repairs = trace.Repairs;
         result.Rejections = trace.Rejections.Distinct().ToList();
         result.LatencyMs = trace.Clock.ElapsedMilliseconds;
         result.FirstTextMs = trace.FirstTextMs;
+        result.Path = trace.Path; result.RollAtMs = trace.RollAtMs; result.Stages = trace.Stages.ToList();
         string? requestId = result.RequestId.Length > 0 ? result.RequestId : null;
         _g.Commit(events, requestId, requestId is null ? null : sha ?? "", requestId is null ? null : Json.Serialize(result));
         _g.AfterCommit();
@@ -620,6 +658,27 @@ public sealed partial class TurnDirector
         emit(new TurnUpdate { Kind = TurnUpdateKind.Completed, Result = result });
     }
 
+    /// <summary>
+    /// A portent the DM has just shown (its telling shares the portent's distinctive words) is delivered: it leaves
+    /// the director's note, so the same image is not asked for again every turn.
+    /// </summary>
+    private void MarkPortentsShown(TurnResult result)
+    {
+        string told = string.Join(" ", result.Narration.Concat(result.Speech.Select(l => l.Text)));
+        if (told.Length < 20) return;
+        var toldStems = Dm.Core.Story.Context.ContextAssembler.RecallStems(told);
+        foreach (var clock in Story.Trackers.Clocks)
+            foreach (var (segment, text) in clock.PendingPortents().ToList())
+            {
+                if (segment != clock.PortentsDelivered + 1) break;
+                var stems = Dm.Core.Story.Context.ContextAssembler.RecallStems(text);
+                int hits = stems.Count(toldStems.Contains);
+                if (stems.Count == 0 || hits < Math.Min(3, Math.Max(2, (stems.Count + 1) / 3))) break;
+                clock.PortentsDelivered = segment;
+                Story.Drama.QueuedPortents.RemoveAll(q => q.ClockId == clock.Id && q.Segment <= segment);
+            }
+    }
+
     private void LogTurn(TurnPacket packet, TurnTrace trace, TurnPlan? plan, string outcome)
     {
         if (!_g.Options.LogTurns) return;
@@ -627,7 +686,7 @@ public sealed partial class TurnDirector
         {
             var validation = new
             {
-                outcome, repairs = Math.Max(0, trace.Attempts.Count - 1), degraded = trace.Degraded, latency_ms = trace.Clock.ElapsedMilliseconds, first_text_ms = trace.FirstTextMs,
+                outcome, repairs = trace.Repairs, path = trace.Path, roll_at_ms = trace.RollAtMs, stages = trace.Stages.ToList(), outcome_problems = trace.OutcomeProblems, degraded = trace.Degraded, latency_ms = trace.Clock.ElapsedMilliseconds, first_text_ms = trace.FirstTextMs,
                 rejections = trace.Rejections.Distinct().ToList(),
                 usage = new { input = trace.Usage.InputTokens, output = trace.Usage.OutputTokens, cache_read = trace.Usage.CacheReadTokens, cache_write = trace.Usage.CacheCreationTokens },
                 attempts = trace.Attempts.Select(a => new { ms = a.Ms, model = a.Model, problems = a.Problems }).ToList(),
@@ -642,7 +701,6 @@ public sealed partial class TurnDirector
 
     private async Task AnswerStakesAsync(TurnInput input, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct)
     {
-        await Task.CompletedTask.ConfigureAwait(false);
         var pending = State.Pending.Check;
         if (pending is null) { Fail(emit, trace, input, "no_stakes", "Nothing is waiting for a go-ahead."); return; }
         var result = new TurnResult { RequestId = $"{pending.RequestId}:{(input.Proceed ? "go" : "withdraw")}", Ok = true, Task = "stakes" };
@@ -663,7 +721,7 @@ public sealed partial class TurnDirector
         var packet = new TurnPacket { Task = "dm_turn", SuppliedIds = new HashSet<string>(pending.SuppliedIds) };
         State.Pending.Check = null;
         result.Resolution = "check";
-        ApplyPlan(plan, packet, null, null, emit, result, trace);
+        await ApplyPlanAsync(plan, packet, null, null, emit, result, trace, pregenKey: pending.RequestId, toldText: pending.PlayerText, ct: ct).ConfigureAwait(false);
         Commit(result, sha, emit, trace, null, plan, result.Outcome ?? "check");
     }
 }

@@ -60,7 +60,7 @@ and, when `Ok`, has already been saved.
 | Method | When |
 |---|---|
 | `SubmitTextAsync(text, addresseeId?, ct, requestId?)` | The player typed something. With a `requestId`, an exact retry returns the stored result and applies nothing twice. |
-| `AnswerStakesAsync(proceed, ct)` | After a `StakesOffered`: go ahead (the engine rolls and applies the branch fixed beforehand; no model call) or withdraw (nothing happens). Typing "yes"/"no"/"sí"/"adelante" does the same; any other text or command withdraws. |
+| `AnswerStakesAsync(proceed, ct)` | After a `StakesOffered`: go ahead (the engine rolls and applies the branch fixed beforehand; the outcome's prose was written while the player was reading, or is streamed after the roll) or withdraw (nothing happens). Typing "yes"/"no"/"sí"/"adelante" does the same; any other text or command withdraws. |
 | `PendingDmBeatsAsync(ct)` | Call whenever `HasPendingBeats` is true (after a command, a turn, or on load). The DM speaks first: opening, arrival, a hostile noticed, an NPC with something to say, a companion's reaction, a portent, a promise come due, the end of a fight, the ending. |
 | `FlushBackgroundAsync()` | Wait for scene summaries before quitting. |
 
@@ -88,23 +88,56 @@ non-public events never leave the session. Tests: `Director/ValidationTests.cs`.
 
 ## One free-text turn
 
-1. **Prompt.** Stable prefix first (charter `dm/charter/dm-core.md`, engine vocabulary `dm/charter/vocabulary.md`,
-   policy pack, rulepack digest; about 34,000 tokens, served from the prompt cache after the first call). Then the
-   task contract (`dm/tasks/*.md`), the Story context packet (brief, entity cards, scene, director's note), the
-   spatial scene card as the party perceives it, who is here, exact party state, rule cards chosen by a keyword
-   intent guess, the rulings ledger, the last `dm_notes`, and the player's words marked as untrusted.
-2. **One model call** (`dm_turn`, streamed) returns a `TurnPlan`: narration first, speech, interpretation (acts of
-   kind attempt / say / ask_dm / ask_npc / offer / hypothetical / meta), resolution (`none`, `auto_success`,
-   `impossible`, `check`, `ask_player`), the check with **every outcome branch written before the roll**, effects,
-   proposals, minutes, cited ids, private notes for next turn.
+Outside combat a turn is up to three small model calls instead of one large one (measured reasons and numbers:
+`docs/research/dm-latency.md`). `TurnResult.Path` says which way a turn went.
+
+1. **Lean call** (`dm_lean`, task `talk`; charter without the ruling and effect sections, no policy pack, a four-field
+   schema). It either answers the turn (`route: "talk"`: narration and speech, nothing rolled, nothing changed) or
+   writes a one- or two-sentence **lead-in** and passes it on (`route: "ruling"`). Path `talk`: one call, first text
+   in about 2 s. An invalid lean answer is never repaired: the turn escalates to the ruling.
+2. **Ruling** (`dm_turn`, the full prefix and plan schema) whenever something is attempted, risky or changes the
+   world. When the player's words plainly describe an attempt (`TurnDirector.LooksLikeAttempt`: a keyword router,
+   questions and recollection excluded) the lead-in (task `leadin`) and the ruling are asked **side by side**, so the
+   player reads the lead-in while the ruling is thought through (path `leadin|ruling`); otherwise they run in sequence
+   (path `leadin+ruling`). The ruling fixes the stakes, the skill, the DC and, for every outcome branch, a one-line
+   binding **`consequence`** with its effects and proposals. It does not write the outcomes' prose (lazy branches).
 3. **Validation before anything is applied** (`PlanValidator`, `EffectOps.Validate`, Story `CanonValidator`), on every
    path through the plan. Problems go back to the model as precise repair instructions, at most twice. If it still
    fails, the player is told the DM lost the thread, nothing changes and the draft is kept.
-4. **Resolution.** `risk: "high"` pauses with `StakesOffered`. Otherwise the engine rolls with its own RNG, picks the
-   branch by margin (bad failure / failure / success / great success), and the model never sees the roll.
+4. **Resolution.** `risk: "high"` pauses with `StakesOffered`. Otherwise the engine rolls with its own RNG and picks
+   the branch by margin (bad failure / failure / success / great success).
 5. **Apply.** `CanonWriter` commits proposals; `EffectOps.Apply` runs the effects through the rules engine; time
-   advances; drama and clocks update; the ruling is recorded as precedent; state, events and the turn log are saved
-   in one transaction.
+   advances; drama and clocks update; the ruling is recorded as precedent.
+6. **Telling the outcome** (`dm_outcome`, task `outcome`): a small call writes the prose for the branch that happened.
+   It is shown the consequence and the engine's effects, may add speech, and may change nothing: its text passes the
+   same canon checks, and if it breaks a rule, is cut off or the model is away, the player is told the pre-roll
+   `consequence` sentence instead (`Rejections` then carries `OUTCOME_*`). While the player reads high stakes, the
+   tellings for all branches are **pregenerated**, so going ahead needs no model call.
+7. State, events and the turn log are saved in one transaction.
+
+What this keeps from the single-call design: stakes, DC and both outcomes are fixed and validated before the dice;
+the model that words the outcome cannot soften it, because the effects are already applied and its text is bound to
+the committed consequence. `SessionOptions.LeanTalk`, `ParallelLeadIn`, `LazyOutcomes` and `PregenerateOutcomes`
+(all on by default) switch each part off; with all off the turn is the old single `dm_turn` call (path `full`), which
+is also what combat, DM beats and answers to a DM question use.
+
+The prompt of a ruling: stable prefix first (charter `dm/charter/dm-core.md`, engine vocabulary
+`dm/charter/vocabulary.md`, policy pack, rulepack digest; about 34,000 tokens, served from the prompt cache after the
+first call), then the task contract (`dm/tasks/*.md`), the Story context packet (brief, entity cards, scene,
+director's note), the spatial scene card as the party perceives it, who is here, exact party state, rule cards chosen
+by a keyword intent guess, the rulings ledger, the last `dm_notes`, and the player's words marked as untrusted.
+
+**What a client must handle** (all additive; a client written for the single call keeps working):
+
+- A final `Narration` (the lead-in) can be followed by `Thinking` and more `NarrationDelta`s in the same turn.
+- `AnswerStakesAsync(true)` may stream `NarrationDelta`s **after** `RollResult` (the telling of the outcome) when the
+  pregenerated text was not ready.
+- After `Failed`, discard everything shown since the turn began, the lead-in included.
+- `TurnResult.Path` ("talk", "leadin+ruling", "leadin|ruling", "full", "npc_minor"), `TurnResult.RollAtMs`
+  (milliseconds until the dice or the stakes; -1 when nothing was rolled) and `TurnResult.Stages`
+  (`StageTiming` per model call: stage, model, start, duration, first text, tokens) are for HUD timing and logs.
+- `GameSession.PreviewPrompt(text)` returns the changing part of the prompt the DM would get now (diagnostics).
+- `DM_LLM_TRACE=<dir>` writes every Claude CLI call (system, stdin, schema, timed stream) for latency work.
 
 In combat the same loop runs with the `combat_turn` contract: free text becomes one improvised action with a cost
 (action, bonus action, free) that the rules engine charges. Ordinary blows are narrated from templates in the

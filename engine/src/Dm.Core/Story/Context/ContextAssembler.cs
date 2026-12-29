@@ -263,6 +263,28 @@ public static class ContextAssembler
             }
             AddSection(Layers.History, "PREVIOUS SCENES", sb.ToString().TrimEnd(), budgets.PreviousScenes);
         }
+        if (contract.Recall && !string.IsNullOrWhiteSpace(req.PlayerUtterance))
+        {
+            // What the player is asking about may lie further back than the last scenes: bring back the older scene
+            // summaries that share distinctive words with the utterance. Deterministic (no embedding call).
+            var shown = contract.PreviousScenes ? s.Summaries.PreviousScenes(3, s.Scene.SceneId, partyOnly).Select(x => x.Id).ToHashSet() : new HashSet<string>();
+            var asked = RecallStems(req.PlayerUtterance!);
+            var hits = s.Summaries.Items
+                .Where(x => x.Level == SummaryLevel.Scene && x.SceneId != s.Scene.SceneId && !shown.Contains(x.Id) && (!partyOnly || x.PartyVisible))
+                .Select(x => (Sum: x, Score: RecallStems(x.Text).Count(asked.Contains)))
+                .Where(x => x.Score >= 2).OrderByDescending(x => x.Score).ThenByDescending(x => x.Sum.ToSeq).Take(2).ToList();
+            var sb = new StringBuilder();
+            int used = 0;
+            foreach (var (sum, _) in hits)
+            {
+                string line = $"[{sum.Id}] {sum.SceneId} (events {sum.FromSeq}–{sum.ToSeq}): {sum.Text}";
+                int cost = TextNorm.EstimateTokens(line);
+                if (used > 0 && used + cost > budgets.Recall) break;
+                sb.Append(line).Append('\n');
+                used += cost;
+            }
+            AddSection(Layers.History, "EARLIER SCENES THE PLAYER'S WORDS POINT AT", sb.ToString().TrimEnd(), budgets.Recall);
+        }
         if (contract.SceneSummary && s.Summaries.ForScene(s.Scene.SceneId, partyOnly) is { } sceneSum)
         {
             string text = $"[{sceneSum.Id}] (events {sceneSum.FromSeq}–{sceneSum.ToSeq}) {sceneSum.Text}" + (sceneSum.OpenPoints.Count > 0 ? "\nopen points: " + string.Join("; ", sceneSum.OpenPoints) : "");
@@ -287,6 +309,26 @@ public static class ContextAssembler
 
         manifest.TotalTokens = packet.Sections.Sum(x => x.Tokens);
         return packet;
+    }
+
+    private static readonly HashSet<string> RecallStop = new(StringComparer.Ordinal)
+    {
+        "about", "after", "again", "before", "being", "could", "every", "first", "there", "their", "these", "thing", "think", "those", "where", "which", "while", "would", "should",
+        "thinking", "remember", "things", "something", "anything", "nothing", "because", "through", "people", "other", "another", "still", "going", "know", "what", "when", "with", "from",
+        "have", "that", "this", "they", "them", "then", "than", "were", "been", "into", "back", "many", "much", "some", "your", "will", "here", "just", "like", "said", "tell", "told",
+        "sobre", "antes", "después", "donde", "cuando", "porque", "como", "para", "pero", "este", "esta", "esto", "algo", "nada", "tiene", "tengo", "había", "pienso", "recuerdo",
+    };
+
+    /// <summary>Distinctive words of a text reduced to five-letter stems, for cheap lexical recall.</summary>
+    internal static HashSet<string> RecallStems(string text)
+    {
+        var set = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string raw in TextNorm.Fold(text).Split(new[] { ' ', ',', '.', ';', ':', '?', '!', '"', '\'', '(', ')', '-', '—', '\n', '¿', '¡', '“', '”', '’' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (raw.Length < 4 || RecallStop.Contains(raw)) continue;
+            set.Add(raw.Length > 5 ? raw[..5] : raw);
+        }
+        return set;
     }
 
     private static string Clip(string text, int tokenBudget, string id, ContextManifest manifest)

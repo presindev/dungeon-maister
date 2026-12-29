@@ -258,7 +258,12 @@ public sealed partial class TurnDirector
     }
 
     /// <summary>Builds the volatile part of the prompt for one call.</summary>
-    internal TurnPacket BuildPacket(string task, string? playerText, string? addresseeId, string? beatInstruction, Interjection? interjection = null)
+    /// <param name="lean">A lean call: the lean charter as prefix, no rule cards, precedents or ruling instructions.</param>
+    /// <param name="leadIn">Narration the lead-in call has already told the player this turn.</param>
+    /// <param name="leadInElsewhere">The lead-in is being written by another call at this moment.</param>
+    /// <param name="tail">A final instruction block (the outcome to tell).</param>
+    internal TurnPacket BuildPacket(string task, string? playerText, string? addresseeId, string? beatInstruction, Interjection? interjection = null,
+        bool lean = false, string? leadIn = null, bool leadInElsewhere = false, string? tail = null)
     {
         bool combat = _g.Ctx.Encounter is { Over: false };
         var packet = new TurnPacket { Task = task, Combat = combat };
@@ -289,7 +294,7 @@ public sealed partial class TurnDirector
         sb.Append($"Language: {(_g.Lang == "es" ? "Spanish (write all narration, speech, stakes and questions in Spanish)" : "English")}. If the player writes in another language, answer in the player's language.\n\n");
 
         var intents = playerText is null ? new List<string>() : IntentGuess.Guess(playerText);
-        if (Packs.Knowledge is not null && playerText is not null)
+        if (Packs.Knowledge is not null && playerText is not null && !lean)
         {
             try
             {
@@ -302,7 +307,7 @@ public sealed partial class TurnDirector
             }
             catch (Exception) { /* rule cards are help, not a dependency */ }
         }
-        string precedents = playerText is null ? "" : Precedents(intents, playerText);
+        string precedents = playerText is null || lean ? "" : Precedents(intents, playerText);
         if (precedents.Length > 0) sb.Append("# Precedents at this table (stay consistent with them)\n").Append(precedents).Append('\n');
         if (State.DmNotes.Length > 0) sb.Append("# Your private notes from last turn\n").Append(State.DmNotes.Trim()).Append("\n\n");
         if (State.Pending.Question is { } pq && playerText is not null)
@@ -318,9 +323,18 @@ public sealed partial class TurnDirector
         }
         if (beatInstruction is not null)
             sb.Append("=== THIS BEAT (the player has not typed anything; you speak first) ===\n").Append(beatInstruction.Trim()).Append('\n');
+        if (leadIn is { Length: > 0 })
+            sb.Append("=== LEAD-IN (already told to the player this turn; it stands: continue from it, never repeat or contradict it) ===\n").Append(leadIn.Trim()).Append('\n');
+        else if (leadInElsewhere)
+            sb.Append("=== LEAD-IN ===\nAnother narrator is, at this moment, telling the player the lead-in: the protagonist beginning this attempt and what they perceive in that instant, " +
+                      "with no reaction, reply or result. Do not write that part. Your `narration` holds only what follows it: the result for auto_success or impossible, the answer for none; for a check leave it empty.\n");
+        if (tail is { Length: > 0 }) sb.Append(tail.Trim()).Append('\n');
 
         packet.User = sb.ToString();
-        packet.StablePrefix = StablePrefix();
+        packet.StablePrefix = lean ? LeanPrefix() : StablePrefix();
+        // An id the prompt shows is an id the DM may cite: clue lines name their secret, portents their clock.
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(context.Render(), @"\b(sec|clue|clk|thr|prm):[a-z0-9_]+"))
+            supplied.Add(m.Value);
         packet.SuppliedIds = supplied;
         return packet;
     }

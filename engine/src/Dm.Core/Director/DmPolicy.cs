@@ -24,12 +24,15 @@ public sealed class DmPolicy
     /// <summary>Sections of the pack that are not instructions for play and stay out of the prompt.</summary>
     private static readonly HashSet<string> SkipSections = new()
     {
-        "id", "version", "provenance", "status", "review", "death_and_succession", "freedom_evidence_tests", "blockers", "known_source_disagreements",
+        "id", "version", "provenance", "status", "review", "death_and_succession", "defeat", "freedom_evidence_tests", "blockers", "known_source_disagreements",
     };
     private static readonly HashSet<string> SkipKeys = new()
     {
         "source_urls", "interview_q", "confidence", "basis", "why", "worked_example_ref", "step", "optional",
     };
+
+    /// <summary>What losing a fight costs (policy section <c>defeat</c>; research-provisional).</summary>
+    public DefeatPolicy Defeat { get; private set; } = new();
 
     public static DmPolicy Empty() => new() { PromptText = "" };
 
@@ -53,6 +56,26 @@ public sealed class DmPolicy
             sb.Append('\n');
         }
         p.PromptText = sb.ToString().TrimEnd();
+
+        if (root.TryGetProperty("defeat", out var defeat) && defeat.ValueKind == JsonValueKind.Object)
+        {
+            var d = new DefeatPolicy();
+            if (defeat.TryGetProperty("principles", out var pr) && pr.ValueKind == JsonValueKind.Array) d.Principles = pr.EnumerateArray().Select(x => x.GetString() ?? "").Where(x => x.Length > 0).ToList();
+            if (defeat.TryGetProperty("merciless_types", out var mt) && mt.ValueKind == JsonValueKind.Array) d.MercilessTypes = mt.EnumerateArray().Select(x => (x.GetString() ?? "").ToLowerInvariant()).ToHashSet();
+            if (defeat.TryGetProperty("mercy_min_intelligence", out var mi) && mi.TryGetInt32(out int miv)) d.MercyMinIntelligence = miv;
+            if (defeat.TryGetProperty("hours_lost", out var hl) && hl.TryGetInt32(out int hlv)) d.HoursLost = Math.Clamp(hlv, 0, 24);
+            if (defeat.TryGetProperty("min_costs", out var mn) && mn.TryGetInt32(out int mnv)) d.MinCosts = Math.Max(0, mnv);
+            if (defeat.TryGetProperty("max_costs", out var mx) && mx.TryGetInt32(out int mxv)) d.MaxCosts = Math.Max(d.MinCosts, mxv);
+            if (defeat.TryGetProperty("costs", out var costs) && costs.ValueKind == JsonValueKind.Array)
+                foreach (var c in costs.EnumerateArray())
+                    d.Costs.Add(new DefeatCost
+                    {
+                        Id = c.TryGetProperty("id", out var ci) ? ci.GetString() ?? "" : "",
+                        When = c.TryGetProperty("when", out var cw) ? cw.GetString() ?? "" : "",
+                        How = c.TryGetProperty("how", out var ch) ? ch.GetString() ?? "" : "",
+                    });
+            p.Defeat = d;
+        }
 
         if (root.TryGetProperty("adjudication", out var adj) && adj.TryGetProperty("dc_ladder", out var ladder) && ladder.ValueKind == JsonValueKind.Array)
         {
@@ -148,4 +171,26 @@ public sealed class DmPolicy
         JsonValueKind.False => "no",
         _ => e.GetRawText(),
     };
+}
+
+public sealed class DefeatCost
+{
+    public string Id { get; set; } = "";
+    public string When { get; set; } = "";
+    public string How { get; set; } = "";
+}
+
+/// <summary>
+/// What losing a fight costs. Whether the fallen live is decided by who beat them: victors with a use for the
+/// living take a price; victors without one leave the fallen to their death saving throws.
+/// </summary>
+public sealed class DefeatPolicy
+{
+    public List<string> Principles { get; set; } = new();
+    public HashSet<string> MercilessTypes { get; set; } = new() { "beast", "undead", "ooze", "construct", "plant" };
+    public int MercyMinIntelligence { get; set; } = 6;
+    public int HoursLost { get; set; } = 3;
+    public int MinCosts { get; set; } = 1;
+    public int MaxCosts { get; set; } = 2;
+    public List<DefeatCost> Costs { get; set; } = new();
 }

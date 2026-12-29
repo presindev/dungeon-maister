@@ -12,15 +12,15 @@ namespace Dm.Cli;
 /// <summary>Text-mode client of <see cref="GameSession"/>: `dm new`, `dm play`, `dm script`.</summary>
 public static class Game
 {
-    private static string? Opt(string[] args, string name)
+    internal static string? Opt(string[] args, string name)
     {
         int i = Array.IndexOf(args, name);
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
-    private static bool Flag(string[] args, string name) => Array.IndexOf(args, name) >= 0;
+    internal static bool Flag(string[] args, string name) => Array.IndexOf(args, name) >= 0;
 
-    private static List<string> Positional(string[] args)
+    internal static List<string> Positional(string[] args)
     {
         var list = new List<string>();
         string[] flags = { "--forge", "--no-opening", "--quiet", "--show-dc" };
@@ -32,7 +32,7 @@ public static class Game
         return list;
     }
 
-    private static (GamePacks Packs, CampaignStore Store, IChatModel Model) OpenAll(string[] args)
+    internal static (GamePacks Packs, CampaignStore Store, IChatModel Model) OpenAll(string[] args)
     {
         var packs = GamePacks.Load();
         string db = Opt(args, "--db") ?? packs.DefaultSavePath;
@@ -181,6 +181,9 @@ public sealed class TurnStat
     public string Resolution { get; set; } = "";
     public string? Outcome { get; set; }
     public List<string> Rejections { get; set; } = new();
+    public string Path { get; set; } = "";
+    public long RollAtMs { get; set; } = -1;
+    public List<StageTiming> Stages { get; set; } = new();
 }
 
 /// <summary>Prints a session to a text writer and turns typed lines into session calls.</summary>
@@ -290,8 +293,9 @@ public sealed class ConsoleView(GameSession session, TextWriter output, bool qui
                 {
                     Input = input, Task = r.Task, Ok = r.Ok && u.Kind == TurnUpdateKind.Completed, LatencyMs = r.LatencyMs > 0 ? r.LatencyMs : clock.ElapsedMilliseconds,
                     FirstTextMs = r.FirstTextMs, Repairs = r.Repairs, Degraded = r.Degraded, Resolution = r.Resolution, Outcome = r.Outcome, Rejections = r.Rejections,
+                    Path = r.Path, RollAtMs = r.RollAtMs, Stages = r.Stages,
                 });
-                if (Markdown) output.WriteLine($"<sub>{r.Task} · {r.LatencyMs / 1000.0:0.0}s{(r.FirstTextMs > 0 ? $" (first text {r.FirstTextMs / 1000.0:0.0}s)" : "")}{(r.Repairs > 0 ? $" · {r.Repairs} repair(s): {string.Join(", ", r.Rejections)}" : "")}{(r.Degraded ? " · fallback model" : "")}</sub>\n");
+                if (Markdown) output.WriteLine($"<sub>{r.Task}{(r.Path.Length > 0 ? $" [{r.Path}]" : "")} · {r.LatencyMs / 1000.0:0.0}s{(r.FirstTextMs > 0 ? $" (first text {r.FirstTextMs / 1000.0:0.0}s)" : "")}{(r.RollAtMs > 0 ? $" · roll/stakes at {r.RollAtMs / 1000.0:0.0}s" : "")}{(r.Repairs > 0 ? $" · {r.Repairs} repair(s): {string.Join(", ", r.Rejections)}" : "")}{(r.Degraded ? " · fallback model" : "")}</sub>\n");
                 clock.Restart();
             }
         }
@@ -563,13 +567,16 @@ public sealed class ConsoleView(GameSession session, TextWriter output, bool qui
 
     public string StatsMarkdown()
     {
-        var dm = Stats.Where(s => s.Task is "dm_turn" or "combat_turn" or "open_scene" or "beat").ToList();
+        var dm = Stats.Where(s => s.Task is "dm_turn" or "combat_turn" or "open_scene" or "beat" or "talk" or "stakes").ToList();
         if (dm.Count == 0) return "No DM turns.";
         var ok = dm.Where(s => s.Ok).ToList();
         long Median(IEnumerable<long> xs) { var l = xs.OrderBy(x => x).ToList(); return l.Count == 0 ? 0 : l[l.Count / 2]; }
         var sb = new StringBuilder();
         sb.Append($"**{dm.Count} DM calls**: {ok.Count} resolved, {dm.Count - ok.Count} failed; {dm.Count(s => s.Repairs > 0)} needed repair ({dm.Sum(s => s.Repairs)} repair calls); {dm.Count(s => s.Degraded)} on a fallback model.  \n");
         sb.Append($"Latency: median {Median(dm.Select(s => s.LatencyMs)) / 1000.0:0.0}s, max {dm.Max(s => s.LatencyMs) / 1000.0:0.0}s; first narration text median {Median(dm.Where(s => s.FirstTextMs > 0).Select(s => s.FirstTextMs)) / 1000.0:0.0}s.  \n");
+        foreach (var g in dm.Where(s => s.Ok).GroupBy(s => s.Path.Length > 0 ? s.Path : s.Task).OrderBy(g => g.Key))
+            sb.Append($"- {g.Key}: {g.Count()} turns, median {Median(g.Select(s => s.LatencyMs)) / 1000.0:0.0}s, first text median {Median(g.Where(s => s.FirstTextMs > 0).Select(s => s.FirstTextMs)) / 1000.0:0.0}s" +
+                      $"{(g.Any(s => s.RollAtMs > 0) ? $", roll/stakes at median {Median(g.Where(s => s.RollAtMs > 0).Select(s => s.RollAtMs)) / 1000.0:0.0}s" : "")}  \n");
         var codes = dm.SelectMany(s => s.Rejections).GroupBy(c => c).OrderByDescending(g => g.Count()).Select(g => $"{g.Key}×{g.Count()}").ToList();
         if (codes.Count > 0) sb.Append("Rejections: " + string.Join(", ", codes) + "\n");
         return sb.ToString();

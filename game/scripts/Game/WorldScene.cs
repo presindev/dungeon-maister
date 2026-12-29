@@ -294,7 +294,13 @@ public partial class WorldScene : Node3D
             await App.FadeTo(1f, 0.35f);
             RebuildLevel();
         }
-        else if (newObjects && Level != null) RebuildLevel();
+        else if (newObjects && Level != null)
+        {
+            // A revealed object is added in place; a full rebuild cost a visible hitch.
+            var map = ClientMap.Project(Host.Session.State.Map, View);
+            Level.SyncObjects(map.Objects);
+            foreach (var o in map.Objects) { _builtObjects.Add(o.Id); _objectState[o.Id] = StateKey(o); }
+        }
         if (Level == null) return;
 
         foreach (var o in v.Objects)

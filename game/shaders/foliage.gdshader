@@ -16,6 +16,11 @@ uniform vec3 backlight : source_color = vec3(0.45, 0.55, 0.15);
 uniform float normal_soften = 0.55;
 uniform float roughness = 0.8;
 uniform float hue_var = 0.12;
+uniform float snow = 0.0;            // winter: snow lying on whatever faces up
+#include "res://shaders/occlude.gdshaderinc"
+
+varying vec3 wpos_f;
+varying vec3 wnrm_f;
 
 varying float tone;
 
@@ -33,14 +38,33 @@ void vertex() {
 	float s2 = dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
 	VERTEX += (vec4(offs, 0.0) * MODEL_MATRIX).xyz / max(s2, 0.0001);
 	tone = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	wpos_f = wp;
+	wnrm_f = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+float snow_hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float snow_noise(vec3 p) {
+	vec3 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(snow_hash(i), snow_hash(i + vec3(1, 0, 0)), f.x), mix(snow_hash(i + vec3(0, 1, 0)), snow_hash(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(snow_hash(i + vec3(0, 0, 1)), snow_hash(i + vec3(1, 0, 1)), f.x), mix(snow_hash(i + vec3(0, 1, 1)), snow_hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
 void fragment() {
+	float occ = occ_fade(wpos_f);
+	if (occ > 0.0 && occ > occ_dither(FRAGCOORD.xy) * 0.96 + 0.02) discard;
 	vec4 t = texture(albedo_tex, UV);
 	vec3 c = t.rgb * tint;
 	c *= mix(vec3(1.0), COLOR.rgb, use_vertex_color);
 	c *= mix(vec3(1.0 - hue_var, 1.0 - hue_var * 0.5, 1.0 - hue_var), vec3(1.0 + hue_var, 1.0 + hue_var * 0.6, 1.0 - hue_var * 0.5), tone);
 	c = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.8) * 0.9;
+	float sn = 0.0;
+	if (snow > 0.001) {
+		float h = snow_noise(wpos_f * 2.6);
+		float big = snow_noise(wpos_f * 0.7 + 7.3);
+		sn = smoothstep(0.6, 0.9, abs(wnrm_f.y) * 0.75 + h * 0.3 + big * 0.25) * snow;
+		c = mix(c * mix(1.0, 0.7, snow), vec3(0.8, 0.85, 0.92), sn * 0.9);
+	}
 	ALBEDO = c;
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
@@ -49,5 +73,5 @@ void fragment() {
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = normalize(mix(n, up, normal_soften));
-	BACKLIGHT = backlight * c * 2.0;
+	BACKLIGHT = mix(backlight * c * 2.0, vec3(0.1, 0.16, 0.28), sn);
 }

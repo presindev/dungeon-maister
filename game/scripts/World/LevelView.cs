@@ -166,6 +166,48 @@ public partial class LevelView : Node3D
         return false;
     }
 
+    internal LevelBuilder? Builder;
+
+    /// <summary>Number of object lights the level owns.</summary>
+    public int LightCount => Lights.Count;
+
+    /// <summary>True when the object has a node in the level.</summary>
+    public bool HasObject(string objectId) => ObjectNodes.ContainsKey(objectId);
+
+    /// <summary>
+    /// Adds one object to the built level (something revealed or created during play) without a rebuild: its art,
+    /// light and wall cutaway behaviour, exactly as a full build would make them. Returns its node, or null when the
+    /// object has no visible art (still hidden) or is already there. Costs well under a frame for ordinary props.
+    /// </summary>
+    public Node3D? AddObject(MapObject o)
+    {
+        if (Builder == null || ObjectNodes.ContainsKey(o.Id)) return null;
+        var n = Builder.PlaceLater(o);
+        if (n != null) _lightTimer = 0;
+        return n;
+    }
+
+    /// <summary>Adds every object of <paramref name="objects"/> that the level does not show yet. Returns how many were added.</summary>
+    public int SyncObjects(IEnumerable<MapObject> objects)
+    {
+        int n = 0;
+        foreach (var o in objects)
+            if (!ObjectNodes.ContainsKey(o.Id) && AddObject(o) != null) n++;
+        return n;
+    }
+
+    /// <summary>Removes an object's node, light and cutaway entry (something destroyed or carried off). Returns false when it was not there.</summary>
+    public bool RemoveObject(string objectId)
+    {
+        if (!ObjectNodes.Remove(objectId, out var node)) return false;
+        // Dressing (a candle on the table, a rug under it) may hang off the object's node: it goes with it.
+        Lights.RemoveAll(l => l.ObjectId == objectId || !IsInstanceValid(l.Light) || l.Light == node || node.IsAncestorOf(l.Light));
+        CutProps.RemoveAll(c => c.Node == node || !IsInstanceValid(c.Node) || node.IsAncestorOf(c.Node));
+        if (IsInstanceValid(node)) node.QueueFree();
+        _lightTimer = 0;
+        return true;
+    }
+
     public Node3D? ObjectNode(string objectId) => ObjectNodes.TryGetValue(objectId, out var n) ? n : null;
 
     // ------------------------------------------------------------------ state reflection
@@ -232,10 +274,30 @@ public partial class LevelView : Node3D
             m.SetShaderParameter("cam_dir", _camDir);
             m.SetShaderParameter("cut_height", CutHeight);
         }
+        UpdateOcclusion(cam);
         UpdateCutProps();
         UpdateBuildings((float)delta);
         UpdateLights((float)delta, cam);
     }
+
+    /// <summary>Tree crowns, trunks and margin forest dissolve where they stand between the camera and <see cref="Focus"/>. On by default.</summary>
+    public bool OcclusionFade { get; set; } = true;
+
+    private void UpdateOcclusion(Camera3D? cam)
+    {
+        bool on = OcclusionFade && cam != null && Focus != null && Map.Ambience.Outdoors;
+        if (!on && !_occWasOn) return;
+        _occWasOn = on;
+        Vector3 c = cam?.GlobalPosition ?? Vector3.Zero, f = Focus ?? Vector3.Zero;
+        foreach (var m in LevelBuilder.OccludeMaterials)
+        {
+            m.SetShaderParameter("occ_on", on ? 1f : 0f);
+            if (!on) continue;
+            m.SetShaderParameter("occ_cam", c);
+            m.SetShaderParameter("occ_focus", f);
+        }
+    }
+    private bool _occWasOn;
 
     internal static float CutWeight(Vector4 sides, Vector2 cam)
     {

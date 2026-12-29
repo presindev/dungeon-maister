@@ -28,8 +28,8 @@ public static class CharMaterials
     {
         if (_globals) return;
         _globals = true;
-        bool has = false;
-        foreach (var n in RenderingServer.GlobalShaderParameterGetList()) if (n.ToString() == SceneRimParam) has = true;
+        // (GlobalShaderParameterGetList is editor-only and logs an error in the game; the project setting says the same.)
+        bool has = ProjectSettings.HasSetting("shader_globals/" + SceneRimParam);
         if (!has) RenderingServer.GlobalShaderParameterAdd(SceneRimParam, RenderingServer.GlobalShaderParameterType.Color, _sceneRim);
     }
 

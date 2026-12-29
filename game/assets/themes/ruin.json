@@ -490,7 +490,7 @@
     },
     "bush": {
      "scene": "nature/Bush_Common",
-     "tint": "#8a7458",
+     "tint": "#6b6a4a",
      "foliage": true,
      "random_rot": "any",
      "scale_range": [
@@ -500,6 +500,10 @@
     },
     "boat": {
      "proc": "barge",
+     "mount": "water"
+    },
+    "lily_pads": {
+     "proc": "snow_patch",
      "mount": "water"
     },
     "cart": {
@@ -550,7 +554,7 @@
       ],
       "where": "playable",
       "patchy": 0.72,
-      "tint": "#b9a67c"
+      "tint": "#8f7a4e"
      },
      {
       "scenes": [

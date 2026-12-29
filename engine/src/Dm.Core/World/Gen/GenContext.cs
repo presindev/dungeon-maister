@@ -367,6 +367,15 @@ internal sealed class GenContext
         return ok;
     }
 
+    /// <summary>True when any cell of the footprint is off the map or already holds something on the object's layer.</summary>
+    public bool Occupied(ObjectKindDef def, GridPos pos, int rot)
+    {
+        int layer = LayerOf(def);
+        foreach (var c in Footprint(def, pos, rot))
+            if (!In(c) || (Layers[I(c)] & layer) != 0) return true;
+        return false;
+    }
+
     /// <summary>Places an object if <see cref="CanPlace"/> allows it. Returns null otherwise.</summary>
     public MapObject? TryPlace(string kind, GridPos pos, int rot = 0, ZonePlan? zone = null, bool allowKeep = false)
     {

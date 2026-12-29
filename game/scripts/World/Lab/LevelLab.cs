@@ -237,6 +237,23 @@ public partial class LevelLab : Node3D
         _level.SyncReflectionEnvironment(_env.Env);
         ApplyDebug();
 
+        if (Env("DM_LAB_ADDTEST") == "1")
+        {
+            // Incremental object test: take every object out, put each back with AddObject, and time it.
+            var ids = _map.Objects.Where(o => _level.HasObject(o.Id)).ToList();
+            foreach (var o in ids) _level.RemoveObject(o.Id);
+            double worst = 0, total = 0; string worstKind = "";
+            foreach (var o in ids)
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                _level.AddObject(o);
+                double ms = sw.Elapsed.TotalMilliseconds; total += ms;
+                if (ms > worst) { worst = ms; worstKind = o.Kind; }
+            }
+            int back = ids.Count(o => _level.HasObject(o.Id));
+            GD.Print($"LevelLab: addtest re-added {back}/{ids.Count} objects, mean {total / Math.Max(1, ids.Count):0.00} ms, worst {worst:0.00} ms ({worstKind}), lights {_level.LightCount}");
+        }
+
         _focus = ResolveFocus(_shot.Focus);
         var off = ParseFloats(_shot.Offset);
         if (off.Length >= 2) _focus += new Vector3(off[0], 0, off[1]);

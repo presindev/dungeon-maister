@@ -186,7 +186,16 @@ public partial class EnvironmentDirector : Node3D
         env.FogHeight = 3f; env.FogHeightDensity = a.Outdoors ? 0.008f + (float)a.Fog * 0.03f : 0f;
 
         ApplyGrade(env, mood, a);
-        ApplyWeather(weather, q);
+        bool winter = theme?.Winter == true && a.Outdoors;
+        if (winter)
+        {
+            // cold air: a touch less saturation, blue in the shadows, a low breath of ground fog
+            env.AdjustmentSaturation *= 0.9f;
+            env.FogHeight = 1.6f; env.FogHeightDensity = Mathf.Max(env.FogHeightDensity, 0.035f);
+            env.FogLightColor = env.FogLightColor.Lerp(new Color(0.78f, 0.84f, 0.92f), 0.5f);
+            env.AmbientLightEnergy *= 1.12f;
+        }
+        ApplyWeather(winter && weather is "overcast" or "fog" or "clear" ? "flurry" : weather, q);
     }
 
     /// <summary>Colour grade per mood through the Environment adjustments (post-tonemap).</summary>
@@ -249,8 +258,9 @@ public partial class EnvironmentDirector : Node3D
             };
             AddChild(_rain);
         }
-        else if (weather == "snow")
+        else if (weather is "snow" or "flurry")
         {
+            bool flurry = weather == "flurry";
             var pm = new ParticleProcessMaterial
             {
                 EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(26, 0.5f, 26),
@@ -260,7 +270,7 @@ public partial class EnvironmentDirector : Node3D
             };
             _snow = new GpuParticles3D
             {
-                Name = "Snow", Amount = 2600, Lifetime = 9f, ProcessMaterial = pm, Preprocess = 9f,
+                Name = "Snow", Amount = flurry ? 700 : 2600, Lifetime = 9f, ProcessMaterial = pm, Preprocess = 9f,
                 DrawPass1 = new QuadMesh { Size = new Vector2(0.07f, 0.07f), Material = Fx.SpriteMaterial(ProcTextures.SoftDot, false, 1.6f, 0f) },
                 VisibilityAabb = new Aabb(new Vector3(-30, -30, -30), new Vector3(60, 40, 60)), AmountRatio = Mathf.Max(q.ParticleRatio, 0.4f),
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Layers = 1u << 3, UseFixedSeed = true, Seed = 9,

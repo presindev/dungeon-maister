@@ -157,7 +157,9 @@ void fragment() {
 		snow_amt = smoothstep(0.34, 0.6, base + (sn - 0.5) * 0.5 + (0.5 - orm.b) * 0.45) * slope;
 		float trodden = clamp(1.0 - cover, 0.0, 1.0);
 		vec2 suv = uv * scale_s;
-		vec3 salb = texture(albedo_s, suv).rgb * snow_tint * (0.93 + 0.1 * n1);
+		// wind-shaped drifts: broad crests catch the light, hollows sit a cold blue-grey
+		float drift = texture(noise_tex, wpos.xz * 0.013 + 0.21).g * 0.65 + texture(noise_tex, vec2(wpos.x * 0.05 + wpos.z * 0.02, wpos.z * 0.021)).r * 0.35;
+		vec3 salb = texture(albedo_s, suv).rgb * snow_tint * mix(vec3(0.78, 0.84, 0.94), vec3(1.04, 1.03, 1.0), smoothstep(0.3, 0.7, drift));
 		salb = mix(salb, salb * vec3(0.72, 0.7, 0.68), trodden * (0.5 + 0.5 * n3));
 		vec3 sorm = texture(orm_s, suv).rgb;
 		albedo = mix(albedo * mix(1.0, 0.8, snow), salb, snow_amt);

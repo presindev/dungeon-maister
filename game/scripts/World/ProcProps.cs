@@ -22,7 +22,7 @@ public static partial class ProcProps
         ["keg"] = Keg, ["tent"] = Tent, ["bedroll"] = Bedroll, ["rug"] = Rug, ["bones"] = Bones, ["rubble"] = Rubble,
         ["boulder"] = Boulder, ["stalagmite"] = Stalagmite, ["crystal"] = Crystal, ["mushrooms"] = Mushrooms, ["stump"] = Stump,
         ["log"] = Log, ["reeds"] = Reeds, ["lily_pads"] = LilyPads, ["lever"] = Lever, ["chains"] = Chains, ["sign"] = Sign,
-        ["hay"] = Hay, ["woodpile"] = Woodpile, ["fence"] = Fence, ["boat"] = Boat, ["post"] = Post, ["decal"] = Decal,
+        ["hay"] = Hay, ["woodpile"] = Woodpile, ["fence"] = Fence, ["boat"] = Boat, ["barge"] = Barge, ["snow_patch"] = SnowPatch, ["sledge"] = Sledge, ["post"] = Post, ["decal"] = Decal,
         ["lava_vent"] = LavaVent, ["spit"] = Spit, ["forge"] = Forge, ["trough"] = Trough, ["obelisk"] = Obelisk,
         ["font"] = Font, ["lectern"] = Lectern, ["wall_art"] = WallArt_, ["rack"] = Rack, ["target"] = Target,
         ["grate"] = Grate, ["beam"] = SupportBeam, ["ore"] = Ore, ["mine_cart"] = MineCart, ["vines"] = Vines,
@@ -749,7 +749,8 @@ public static partial class ProcProps
 
     private static void Tent(PropBuilder b)
     {
-        bool big = b.Is("pavilion"); float w = b.W - 0.5f, d = b.D - 0.5f;
+        bool snowy = b.Is("snow") || b.Is("pavilion_snow");
+        bool big = b.Is("pavilion") || b.Is("pavilion_snow"); float w = b.W - 0.5f, d = b.D - 0.5f;
         var c = b.M(big ? "tint:canvas:#b8a078" : "canvas"); var p = b.M("wood_old");
         if (big)
         {
@@ -761,6 +762,20 @@ public static partial class ProcProps
             for (int k = 0; k < 4; k++) { var a0 = cn[k]; var a1 = cn[(k + 1) % 4]; c.Tint = Sh(k % 2 == 0 ? 1f : 0.86f); c.Triangle(a0, apex, a1); c.Triangle(a1, apex, a0); c.Quad(a0, a1, a1 - V(0, 0.3f, 0), a0 - V(0, 0.3f, 0)); c.Quad(a1, a0, a0 - V(0, 0.3f, 0), a1 - V(0, 0.3f, 0)); }
             b.M("cloth_red").Triangle(apex + V(0, 0.5f, 0), apex + V(0.5f, 0.38f, 0), apex + V(0, 0.26f, 0)); b.M("cloth_red").Triangle(apex + V(0, 0.26f, 0), apex + V(0.5f, 0.38f, 0), apex + V(0, 0.5f, 0));
             p.Box(apex + V(0, 0.2f, 0), V(0.04f, 0.7f, 0.04f));
+            if (snowy)
+            {
+                // snow rests on the lower half of each roof face and in a ring at the foot
+                var sn = b.M("snow");
+                for (int k = 0; k < 4; k++)
+                {
+                    var a0 = cn[k]; var a1 = cn[(k + 1) % 4];
+                    var nn = (a1 - a0).Cross(apex - a0).Normalized(); if (nn.Y < 0) nn = -nn;
+                    Vector3 m0 = a0.Lerp(apex, 0.62f), m1 = a1.Lerp(apex, 0.62f), l0 = a0.Lerp(a1, 0.06f).Lerp(apex, 0.05f), l1 = a1.Lerp(a0, 0.06f).Lerp(apex, 0.05f);
+                    sn.QuadN(l0 + nn * 0.05f, m0 + nn * 0.04f, m1 + nn * 0.04f, l1 + nn * 0.05f, nn);
+                    sn.QuadN(l1 + nn * 0.05f, m1 + nn * 0.04f, m0 + nn * 0.04f, l0 + nn * 0.05f, nn);
+                }
+                for (int k = 0; k < 6; k++) { float an = b.R(60 + k) * Mathf.Tau; sn.Rock(V(Mathf.Cos(an) * (w * 0.5f + 0.25f), 0, Mathf.Sin(an) * (d * 0.5f + 0.25f)), V(0.5f, 0.16f, 0.4f), b.Seed + (uint)k, 0.18f); }
+            }
             return;
         }
         float th = 1.9f;
@@ -779,6 +794,20 @@ public static partial class ProcProps
         p.Beam(V(0, th, -d * 0.5f - 0.1f), V(0, th, d * 0.5f + 0.1f), 0.03f, 0.03f, 6);
         foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) { p.Beam(V(sx * (w * 0.5f + 0.3f), 0, sz * d * 0.45f), V(sx * (w * 0.5f + 0.3f), 0.2f, sz * d * 0.45f), 0.025f, 0.02f, 4); b.M("canvas").Beam(V(sx * (w * 0.5f + 0.3f), 0.15f, sz * d * 0.45f), V(sx * w * 0.3f, th * 0.42f, sz * d * 0.45f), 0.008f, 0.008f, 3); }
         b.M("fur").Box(V(0, 0.03f, 0), V(w * 0.6f, 0.06f, d * 0.8f), 0.02f);
+        if (snowy)
+        {
+            var sn = b.M("snow");
+            foreach (int sg in new[] { -1, 1 })
+            {
+                var nn = V(sg * th, w * 0.5f, 0).Normalized();
+                Vector3 lo0 = V(sg * w * 0.47f, th * 0.06f, -d * 0.48f), lo1 = V(sg * w * 0.47f, th * 0.06f, d * 0.48f);
+                Vector3 hi0 = V(sg * w * 0.16f, th * 0.68f, -d * 0.42f), hi1 = V(sg * w * 0.16f, th * 0.68f, d * 0.4f);
+                sn.QuadN(lo0 + nn * 0.05f, hi0 + nn * 0.04f, hi1 + nn * 0.04f, lo1 + nn * 0.05f, nn);
+                sn.QuadN(lo1 + nn * 0.05f, hi1 + nn * 0.04f, hi0 + nn * 0.04f, lo0 + nn * 0.05f, nn);
+                // drift banked against the foot of the wall
+                sn.Rock(V(sg * (w * 0.5f + 0.12f), 0, b.Range(-0.3f, 0.3f, 70 + sg)), V(0.34f, 0.2f, d * 0.5f), b.Seed + (uint)(sg + 3), 0.16f);
+            }
+        }
     }
 
     private static void Bedroll(PropBuilder b)
@@ -898,6 +927,110 @@ public static partial class ProcProps
         w.Tint = Colors.White;
         foreach (float z in new[] { -0.5f, 0.45f }) w.Box(V(0, 0.38f, z), V(0.95f, 0.05f, 0.24f), 0.01f);
         w.Beam(V(0.3f, 0.45f, -0.9f), V(0.9f, 0.6f, 0.9f), 0.025f, 0.025f, 5);
+    }
+
+    /// <summary>A canal barge held fast in the ice: blunt bow, tarred hull, low cabin aft, cargo under a snowed tarpaulin. Length along Z.</summary>
+    private static void Barge(PropBuilder b)
+    {
+        var hull = b.M("wood_dark"); var w = b.M("wood_old"); var sn = b.M("snow"); var iron = b.M("iron_dark");
+        float len = 6.4f, half = 1.15f, top = 0.62f, bot = -0.12f; int n = 10;
+        float Wd(float t) => half * (0.42f + 0.58f * Mathf.Pow(Mathf.Sin(Mathf.Pi * Mathf.Clamp(0.1f + t * 0.8f, 0f, 1f)), 0.45f));
+        for (int k = 0; k < n; k++)
+        {
+            float t0 = (float)k / n, t1 = (float)(k + 1) / n, z0 = -len * 0.5f + t0 * len, z1 = -len * 0.5f + t1 * len, w0 = Wd(t0), w1 = Wd(t1);
+            foreach (int sg in new[] { -1, 1 })
+            {
+                Vector3 a = V(sg * w0, top, z0), c = V(sg * w1, top, z1), a2 = V(sg * w0 * 0.82f, bot, z0), c2 = V(sg * w1 * 0.82f, bot, z1);
+                hull.Tint = Sh(0.8f); if (sg > 0) hull.Quad(a2, c2, c, a); else hull.Quad(a, c, c2, a2);
+                // gunwale and a rubbing strake
+                w.Tint = Sh(0.95f); w.Beam(a + V(0, 0.03f, 0), c + V(0, 0.03f, 0), 0.055f, 0.055f, 5, false);
+                w.Beam(a.Lerp(a2, 0.45f) + V(sg * 0.02f, 0, 0), c.Lerp(c2, 0.45f) + V(sg * 0.02f, 0, 0), 0.035f, 0.035f, 4, false);
+            }
+            // deck
+            w.Tint = Sh(k % 2 == 0 ? 0.82f : 0.74f);
+            w.Quad(V(-w0, top - 0.08f, z0), V(-w1, top - 0.08f, z1), V(w1, top - 0.08f, z1), V(w0, top - 0.08f, z0));
+        }
+        hull.Tint = Sh(0.7f);
+        hull.Quad(V(-Wd(0), top, -len * 0.5f), V(Wd(0), top, -len * 0.5f), V(Wd(0) * 0.82f, bot, -len * 0.5f), V(-Wd(0) * 0.82f, bot, -len * 0.5f));
+        hull.Quad(V(Wd(1), top, len * 0.5f), V(-Wd(1), top, len * 0.5f), V(-Wd(1) * 0.82f, bot, len * 0.5f), V(Wd(1) * 0.82f, bot, len * 0.5f));
+        hull.Tint = Colors.White; w.Tint = Colors.White;
+        // cabin aft with a stove pipe and a lit window
+        float cz = -len * 0.5f + 1.35f;
+        w.Box(V(0, top + 0.42f, cz), V(1.5f, 0.92f, 1.7f), 0.02f);
+        b.M("wood_dark").Box(V(0, top + 0.92f, cz), V(1.68f, 0.09f, 1.9f), 0.03f);
+        sn.Rock(V(0, top + 0.95f, cz), V(0.8f, 0.14f, 0.92f), b.Seed + 5, 0.12f);
+        iron.Cylinder(V(0.45f, top + 0.9f, cz - 0.45f), 0.06f, 0.06f, 0.6f, 6);
+        foreach (int sg in new[] { -1, 1 }) b.M("glow:#ffb766:1.4").Box(V(sg * 0.755f, top + 0.5f, cz), V(0.02f, 0.26f, 0.34f));
+        b.M("wood_dark").Box(V(0, top + 0.36f, cz + 0.86f), V(0.5f, 0.76f, 0.03f));
+        // tiller
+        w.Beam(V(0, top + 0.2f, -len * 0.5f + 0.1f), V(0.25f, top + 0.75f, -len * 0.5f + 0.75f), 0.035f, 0.03f, 5);
+        // cargo amidships under a tarpaulin, snow on top
+        float gz = 1.0f;
+        b.M("tint:canvas:#6f6a58").Box(V(0, top + 0.26f, gz), V(1.55f, 0.6f, 2.5f), 0.12f);
+        sn.Rock(V(0.05f, top + 0.52f, gz), V(0.72f, 0.14f, 1.2f), b.Seed + 9, 0.2f);
+        foreach (int k in new[] { -1, 0, 1 }) b.M("straw").Beam(V(-0.8f, top + 0.1f, gz + k * 0.8f), V(0.8f, top + 0.1f, gz + k * 0.8f), 0.02f, 0.02f, 4);
+        // bow: mooring bitt, coiled rope, snow in the bows, the pole laid along the gunwale
+        w.Cylinder(V(0, top - 0.08f, len * 0.5f - 0.5f), 0.07f, 0.07f, 0.36f, 6);
+        b.M("straw").Cylinder(V(0.4f, top - 0.08f, len * 0.5f - 0.9f), 0.2f, 0.18f, 0.1f, 8);
+        sn.Rock(V(-0.1f, top - 0.08f, len * 0.5f - 0.75f), V(0.6f, 0.1f, 0.5f), b.Seed + 11, 0.2f);
+        w.Beam(V(-Wd(0.5f) + 0.12f, top + 0.1f, -0.6f), V(-Wd(0.8f) + 0.12f, top + 0.1f, len * 0.5f - 0.3f), 0.025f, 0.02f, 5);
+        // ice has heaved up around the hull
+        for (int k = 0; k < 9; k++)
+        {
+            float t = b.R(20 + k), sg = k % 2 == 0 ? -1 : 1, z = -len * 0.5f + t * len;
+            sn.Rock(V(sg * (Wd(t) + 0.2f), bot - 0.02f, z), V(0.22f + 0.14f * b.R(40 + k), 0.07f + 0.06f * b.R(50 + k), 0.4f), b.Seed + (uint)(30 + k), 0.3f);
+        }
+    }
+
+    /// <summary>A low drift of snow: what a pond plant or a flower bed is in winter.</summary>
+    private static void SnowPatch(PropBuilder b)
+    {
+        var sn = b.M("snow");
+        for (int k = 0; k < 3; k++)
+            sn.Rock(V(b.Range(-0.45f, 0.45f, 10 + k), -0.02f, b.Range(-0.45f, 0.45f, 20 + k)), V(b.Range(0.35f, 0.6f, 30 + k), b.Range(0.06f, 0.12f, 40 + k), b.Range(0.3f, 0.5f, 50 + k)), b.Seed + (uint)k, 0.2f);
+    }
+
+    /// <summary>A hauling sledge. Args: "big" (freight sledge), "loaded" (a stacked, lashed load under snow). Length along X.</summary>
+    private static void Sledge(PropBuilder b)
+    {
+        bool big = b.Is("big"), loaded = b.Is("loaded") || big;
+        var w = b.M("wood_old"); var i = b.M("iron_dark"); var sn = b.M("snow");
+        float len = big ? 3.0f : 2.1f, wid = big ? 1.3f : 1.0f, bed = 0.36f;
+        foreach (int sg in new[] { -1, 1 })
+        {
+            float z = sg * wid * 0.5f;
+            // runner with an upturned nose, shod with iron
+            w.Box(V(-0.1f, 0.06f, z), V(len, 0.09f, 0.08f), 0.01f);
+            w.Beam(V(len * 0.5f - 0.12f, 0.06f, z), V(len * 0.5f + 0.3f, 0.34f, z), 0.045f, 0.04f, 5);
+            w.Beam(V(len * 0.5f + 0.3f, 0.34f, z), V(len * 0.5f + 0.18f, 0.52f, z), 0.04f, 0.03f, 5);
+            i.Box(V(-0.1f, 0.012f, z), V(len, 0.02f, 0.05f));
+            for (int k = 0; k < 3; k++) w.Box(V(-len * 0.38f + k * len * 0.34f, 0.2f, z), V(0.07f, 0.26f, 0.07f));
+            w.Box(V(-0.05f, bed + 0.16f, z), V(len * 0.92f, 0.05f, 0.05f));
+            for (int k = 0; k < 4; k++) w.Box(V(-len * 0.42f + k * len * 0.27f, bed + 0.08f, z), V(0.04f, 0.16f, 0.04f));
+        }
+        w.Box(V(-0.05f, bed, 0), V(len * 0.94f, 0.06f, wid + 0.1f), 0.012f);
+        w.Beam(V(len * 0.5f + 0.18f, 0.52f, -wid * 0.5f), V(len * 0.5f + 0.18f, 0.52f, wid * 0.5f), 0.03f, 0.03f, 5);
+        // hauling ropes lying forward on the snow
+        foreach (int sg in new[] { -1, 1 }) b.M("straw").Beam(V(len * 0.5f + 0.2f, 0.4f, sg * wid * 0.3f), V(len * 0.5f + 1.1f, 0.03f, sg * wid * (0.2f + 0.3f * b.R(3 + sg))), 0.018f, 0.018f, 4);
+        if (loaded)
+        {
+            var crate = b.M("wood"); var sack = b.M("canvas");
+            float x = -len * 0.36f;
+            crate.Box(V(x, bed + 0.3f, 0.08f), V(0.62f, 0.54f, 0.7f), 0.012f); x += 0.66f;
+            b.M("wood_dark").Cylinder(V(x, bed + 0.03f, -0.12f), 0.27f, 0.27f, 0.62f, 10); x += 0.52f;
+            sack.Sphere(V(x, bed + 0.2f, 0.16f), V(0.3f, 0.2f, 0.36f), 5, 8); sack.Sphere(V(x + 0.05f, bed + 0.2f, -0.3f), V(0.28f, 0.19f, 0.3f), 5, 8);
+            if (big) { crate.Box(V(x + 0.62f, bed + 0.26f, 0), V(0.6f, 0.46f, 0.9f), 0.012f); sack.Sphere(V(x + 0.3f, bed + 0.5f, 0), V(0.3f, 0.18f, 0.34f), 5, 8); }
+            foreach (int k in new[] { 0, 1 }) b.M("straw").Beam(V(-len * 0.3f + k * len * 0.4f, bed + 0.05f, -wid * 0.5f), V(-len * 0.3f + k * len * 0.4f, bed + 0.62f, 0.05f), 0.015f, 0.015f, 4);
+            sn.Rock(V(-len * 0.36f, bed + 0.57f, 0.08f), V(0.3f, 0.07f, 0.34f), b.Seed + 2, 0.2f);
+            sn.Rock(V(-len * 0.36f + 0.66f, bed + 0.65f, -0.12f), V(0.25f, 0.06f, 0.25f), b.Seed + 3, 0.2f);
+        }
+        else
+        {
+            b.M("fur").Box(V(-0.2f, bed + 0.06f, 0), V(len * 0.5f, 0.07f, wid * 0.8f), 0.03f);
+            sn.Rock(V(len * 0.2f, bed + 0.03f, 0.1f), V(0.3f, 0.06f, 0.3f), b.Seed + 2, 0.2f);
+        }
+        // drift along the windward runner
+        sn.Rock(V(-0.2f, 0, -wid * 0.5f - 0.2f), V(len * 0.42f, 0.13f, 0.28f), b.Seed + 7, 0.2f);
     }
 
     private static void Scarecrow(PropBuilder b)

@@ -935,4 +935,35 @@ public class MapGeneratorTests
         }
         Assert.True(water > 0, "the feature produced no water at all, so the test proved nothing");
     }
+    [Fact]
+    public void A_boat_requested_in_a_lakeside_camp_is_moored_on_the_water()
+    {
+        int afloat = 0, boats = 0;
+        for (ulong seed = 1; seed <= 30; seed++)
+        {
+            var spec = WorldTestKit.Spec("camp", "large", ("a", "camp"), ("b", "storage"));
+            spec.Zones[0].Props.Add("boat");
+            spec.Features.Add("lake_shore");
+            var (map, _) = WorldTestKit.Gen(spec, seed);
+            foreach (var o in map.Objects)
+            {
+                if (o.Kind != "boat") continue;
+                boats++;
+                bool wet = true, shore = false;
+                foreach (var c in o.Cells())
+                {
+                    if (!map.InBounds(c) || map.Tiles[map.Index(c)].Kind is not (TileKind.ShallowWater or TileKind.DeepWater)) { wet = false; continue; }
+                    foreach (var d in GridPos.Orthogonal)
+                    {
+                        var n = c + d;
+                        if (map.InBounds(n) && map.Tiles[map.Index(n)].Walkable && map.Tiles[map.Index(n)].Kind is not (TileKind.ShallowWater or TileKind.DeepWater)) shore = true;
+                    }
+                }
+                if (wet && shore) afloat++;
+            }
+        }
+        Assert.True(boats >= 20, $"only {boats} boats were placed in 30 maps");
+        // A camp far from the shore keeps its boat hauled out on land; most camps reach the water.
+        Assert.True(afloat * 10 >= boats * 6, $"only {afloat} of {boats} boats were moored on water touching the shore");
+    }
 }

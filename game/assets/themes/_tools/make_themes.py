@@ -200,7 +200,7 @@ T["ruin"] = {
 }
 
 # ---- winter: deep-merged over the theme when ThemeKit asks for season "winter" (arrays replace, dicts merge) ------
-DEADGRASS = lambda d=0.5, on=(): {"scenes": ["nature/Grass_Wispy_Tall", "nature/Grass_Wispy_Short", "nature/Grass_Common_Tall"], "on": list(on), "density": d, "scale_range": [0.35, 0.7], "where": "playable", "patchy": 0.72, "tint": "#b9a67c"}
+DEADGRASS = lambda d=0.5, on=(): {"scenes": ["nature/Grass_Wispy_Tall", "nature/Grass_Wispy_Short", "nature/Grass_Common_Tall"], "on": list(on), "density": d, "scale_range": [0.35, 0.7], "where": "playable", "patchy": 0.72, "tint": "#8f7a4e"}
 SNOWPINES = lambda d, mind=0.0, scale=(1.0, 1.6), where="margin": TREES(PINES, d, mind, scale, "#aebfb4", where)
 BARE = lambda d, mind=0.0, scale=(0.9, 1.4), where="margin": TREES(DEAD, d, mind, scale, "#8d8378", where)
 WINTER_TREES = {
@@ -210,8 +210,8 @@ WINTER_TREES = {
     "tree_willow": {"variants": [{"scene": "nature/DeadTree_5", "scale": 0.8}, {"scene": "nature/DeadTree_3", "scale": 0.8}], "random_rot": "any", "scale_range": [0.9, 1.1], "tint": "#7f786e"},
     "tree_swamp": {"variants": [{"scene": "nature/DeadTree_5", "scale": 0.7}, {"scene": "nature/DeadTree_1", "scale": 0.7}, {"scene": "nature/DeadTree_4", "scale": 0.65}], "random_rot": "any", "scale_range": [0.85, 1.1], "tint": "#6f6a62"},
     "tree_pine": {"variants": [{"scene": "nature/Pine_1"}, {"scene": "nature/Pine_2"}, {"scene": "nature/Pine_3"}, {"scene": "nature/Pine_4"}, {"scene": "nature/Pine_5"}], "foliage": True, "random_rot": "any", "scale_range": [0.95, 1.3], "tint": "#aebfb4", "jitter": 0.3},
-    "bush": {"scene": "nature/Bush_Common", "tint": "#8a7458", "foliage": True, "random_rot": "any", "scale_range": [0.5, 0.8]},
-    "boat": {"proc": "barge", "mount": "water"},
+    "bush": {"scene": "nature/Bush_Common", "tint": "#6b6a4a", "foliage": True, "random_rot": "any", "scale_range": [0.5, 0.8]},
+    "boat": {"proc": "barge", "mount": "water"}, "lily_pads": {"proc": "snow_patch", "mount": "water"},
     "cart": {"proc": "sledge"}, "wagon": {"proc": "sledge", "arg": "big"}, "supply_pile": {"proc": "sledge", "arg": "loaded"},
     "tent": {"proc": "tent", "arg": "snow"}, "pavilion": {"proc": "tent", "arg": "pavilion_snow"},
 }

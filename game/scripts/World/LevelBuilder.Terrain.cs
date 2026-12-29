@@ -258,6 +258,32 @@ public sealed partial class LevelBuilder
         mat.SetShaderParameter("noise_tex", ProcTextures.Noise);
         mat.SetShaderParameter("macro_var", layerArt[0].Macro);
         mat.SetShaderParameter("cliff_start", cave ? 0.86f : 0.74f);
+        if (!cave && _theme.Terrain.Snow > 0.01f)
+        {
+            var snow = MaterialLibrary.Pbr("snow");
+            mat.SetShaderParameter("snow", _theme.Terrain.Snow);
+            mat.SetShaderParameter("albedo_s", snow.Albedo);
+            mat.SetShaderParameter("normal_s", snow.Normal);
+            mat.SetShaderParameter("orm_s", snow.Orm);
+            mat.SetShaderParameter("scale_s", 1f / 5f);
+            mat.SetShaderParameter("snow_tint", new Color(0.8f, 0.83f, 0.88f));
+            // trodden ground (paths, roads, yards) carries thinner, greyer, packed snow
+            var cover = new float[4];
+            for (int k = 0; k < 4; k++)
+                cover[k] = layers[k] is "Dirt" or "Gravel" or "Cobble" or "Mud" or "Flagstone" or "Stone" or "WoodPlanks" ? 0.42f : layers[k] is "Leaves" ? 0.8f : 1f;
+            mat.SetShaderParameter("snow_cover", new Vector4(cover[0], cover[1], cover[2], cover[3]));
+            // fires keep a bare, wet ring around them
+            var melt = new List<Vector4>();
+            foreach (var o in _map.Objects)
+            {
+                if (melt.Count >= 8) break;
+                if (o.Kind is "campfire" or "fire_pit" or "bonfire" or "brazier" or "forge" && IsLit(o))
+                    melt.Add(new Vector4((o.Pos.X + 0.5f) * S, (o.Pos.Y + 0.5f) * S, o.Kind == "brazier" ? 1.4f : 2.6f, 0f));
+            }
+            while (melt.Count < 8) melt.Add(new Vector4(0, 0, 0.1f, 0));
+            mat.SetShaderParameter("melt", melt.ToArray());
+            mat.SetShaderParameter("melt_count", Math.Min(8, _map.Objects.Count(o => o.Kind is "campfire" or "fire_pit" or "bonfire" or "brazier" or "forge" && IsLit(o))));
+        }
         _view.WaterAwareMaterials.Add(mat);
         if (cave) _view.CutMaterials.Add(mat);
         mesh.SurfaceSetMaterial(0, mat);
@@ -309,7 +335,7 @@ public sealed partial class LevelBuilder
 
     private static (Mesh Mesh, Aabb Box)? ScatterMesh(string scene, bool foliage, string? tint)
     {
-        string key = scene + "|" + foliage + "|" + tint;
+        string key = scene + "|" + foliage + "|" + tint + "|" + FoliageSnow;
         if (ScatterMeshCache.TryGetValue(key, out var c)) return c;
         var ps = KitScene(scene);
         if (ps == null) return null;
@@ -325,6 +351,7 @@ public sealed partial class LevelBuilder
             bool grassLike = box.Size.Y < 1.6f;
             if (foliage && (grassLike || IsFoliageMaterial(src)))
                 mesh.SurfaceSetMaterial(i, FoliageMaterial(src, 1f / Mathf.Max(box.Size.Y, 0.3f), grassLike ? 0.1f : 0.16f, tc));
+            else if (box.Size.Y > 2.5f) mesh.SurfaceSetMaterial(i, TrunkMaterial(src, tc));
             else if (tc != null)
             {
                 var d = (BaseMaterial3D)src.Duplicate(); d.AlbedoColor = src.AlbedoColor * tc.Value; mesh.SurfaceSetMaterial(i, d);

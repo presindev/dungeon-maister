@@ -38,6 +38,19 @@ public sealed partial class LevelBuilder
             }
         if (b.IsEmpty) return;
         var art = _theme.Water;
+        if (art.Frozen)
+        {
+            var ice = new ShaderMaterial { Shader = MaterialLibrary.Shader("ice") };
+            ice.SetShaderParameter("noise_tex", ProcTextures.Noise);
+            ice.SetShaderParameter("water_map", _waterMap);
+            ice.SetShaderParameter("map_rect", new Vector4(0, 0, W * S, H * S));
+            ice.SetShaderParameter("shallow_color", MaterialLibrary.ParseColor(art.Shallow, new Color(0.67f, 0.73f, 0.75f)));
+            ice.SetShaderParameter("deep_color", MaterialLibrary.ParseColor(art.Deep, new Color(0.11f, 0.17f, 0.2f)));
+            var ice_mi = AddMesh("Ice", b.ToMesh(ice), castShadow: false);
+            ice_mi.GIMode = GeometryInstance3D.GIModeEnum.Disabled;
+            _view.WaterMesh = ice_mi;
+            return;
+        }
         var mat = new ShaderMaterial { Shader = MaterialLibrary.Shader("water") };
         mat.SetShaderParameter("ripple_tex", ProcTextures.WaterNormal);
         mat.SetShaderParameter("noise_tex", ProcTextures.Noise);

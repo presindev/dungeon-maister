@@ -310,6 +310,31 @@ public sealed partial class LevelBuilder
         }
         var roofMesh = new ArrayMesh();
         Color tileTint = Hash.F(bs ^ 21) < 0.5f ? new Color(1f, 0.93f, 0.88f) : new Color(0.82f, 0.84f, 0.92f);
+        if (_theme.Building.Snow > 0.01f)
+        {
+            // snow lies on the slopes; a strip of tiles shows at the eaves where it has slid off
+            var snowMat = new StandardMaterial3D
+            {
+                AlbedoColor = new Color(0.8f, 0.83f, 0.88f), AlbedoTexture = MaterialLibrary.Pbr("snow").Albedo, Roughness = 0.82f,
+                NormalEnabled = true, NormalTexture = MaterialLibrary.Pbr("snow").Normal, NormalScale = 0.7f, Uv1Scale = new Vector3(0.5f, 0.5f, 0.5f),
+                BacklightEnabled = true, Backlight = new Color(0.1f, 0.16f, 0.28f),
+            };
+            var snowB = new MeshBuilder();
+            float keep = 0.16f + 0.1f * Hash.F(bs ^ 41);   // fraction of the slope left bare at the eave
+            for (int sgn = -1; sgn <= 1; sgn += 2)
+            {
+                var n = Dir(0, sgn * rise, half).Normalized();
+                float v0 = sgn * half * (1f - keep), yv0 = eave + rise * keep;
+                Vector3 a = P(0.05f, v0, yv0), b = P(len - 0.05f, v0, yv0), c = P(len - 0.05f, 0, ridge + 0.03f), d = P(0.05f, 0, ridge + 0.03f);
+                float lift = th + 0.09f;
+                OQuad(snowB, a + n * lift, b + n * lift, c + n * lift, d + n * lift, n, new Vector2(0, slopeLen), new Vector2(len, slopeLen), new Vector2(len, 0), new Vector2(0, 0));
+                // the thick lip of the snow sheet facing down-slope
+                var down = Dir(0, sgn, -0.4f).Normalized();
+                OQuad(snowB, a + n * th, b + n * th, b + n * lift, a + n * lift, down, default, new Vector2(len, 0), new Vector2(len, 0.2f), new Vector2(0, 0.2f));
+            }
+            snowB.Commit(roofMesh, snowMat);
+            tileTint = new Color(0.5f, 0.45f, 0.46f);
+        }
         tiles.Commit(roofMesh, KitMaterial("RoundTiles", 1f, tileTint));
         under.Commit(roofMesh, MaterialLibrary.Prop("wood_dark"));
         gable.Commit(roofMesh, KitMaterial("Plaster", 1f, new Color(0.95f, 0.92f, 0.86f)));

@@ -83,6 +83,7 @@ public static class MaterialLibrary
     // key -> (pbr set, tint, metres per tile, roughness multiplier, metallic)
     private static readonly Dictionary<string, (string Set, string Tint, float Tile, float Rough, float Metal)> PropDefs = new()
     {
+        ["snow"] = ("snow", "#ccd2dc", 2.0f, 0.85f, 0f),
         ["stone"] = ("blocks", "#b9b4ac", 2.2f, 1f, 0f),
         ["stone_dark"] = ("rock", "#8d8c92", 2.0f, 1f, 0f),
         ["stone_smooth"] = ("sandstone_tiles", "#a9a59d", 3.0f, 0.9f, 0f),

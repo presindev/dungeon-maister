@@ -55,12 +55,42 @@ public sealed partial class LevelBuilder
             || n.Contains("fern") || n.Contains("petal") || n.Contains("bush") || n.Contains("vine") || n.Contains("pine");
     }
 
+    /// <summary>
+    /// Materials that dissolve between the camera and the party (shaders including occlude.gdshaderinc). They are
+    /// cached across levels, so the list is static; <see cref="LevelView"/> feeds them every frame.
+    /// </summary>
+    public static readonly List<ShaderMaterial> OccludeMaterials = new();
+
+    /// <summary>Snow lying on foliage and branches built from now on (0 none … 1 winter). Set by <see cref="Build"/> from the theme.</summary>
+    public static float FoliageSnow;
+
+    private static readonly Dictionary<string, ShaderMaterial> TrunkCache = new();
+
+    /// <summary>Bark of trees and tall bare wood: the kit material's look, plus occlusion dissolve and snow.</summary>
+    public static ShaderMaterial TrunkMaterial(BaseMaterial3D src, Color? tint = null)
+    {
+        string key = src.GetInstanceId() + "|" + (tint?.ToRgba32() ?? 0) + "|" + FoliageSnow;
+        if (TrunkCache.TryGetValue(key, out var m)) return m;
+        m = new ShaderMaterial { Shader = MaterialLibrary.Shader("trunk") };
+        if (src.AlbedoTexture != null) m.SetShaderParameter("albedo_tex", src.AlbedoTexture);
+        m.SetShaderParameter("tint", (tint ?? Colors.White) * src.AlbedoColor);
+        m.SetShaderParameter("use_vertex_color", src.VertexColorUseAsAlbedo ? 1f : 0f);
+        m.SetShaderParameter("roughness", src.Roughness);
+        if (src.NormalEnabled && src.NormalTexture != null) { m.SetShaderParameter("normal_tex", src.NormalTexture); m.SetShaderParameter("normal_scale", src.NormalScale); }
+        m.SetShaderParameter("snow", FoliageSnow);
+        TrunkCache[key] = m;
+        OccludeMaterials.Add(m);
+        return m;
+    }
+
     /// <summary>The wind/translucency material standing in for an imported kit leaf material.</summary>
     public static ShaderMaterial FoliageMaterial(BaseMaterial3D src, float swayScale, float strength, Color? tint = null)
     {
-        ulong key = src.GetInstanceId() ^ ((ulong)(swayScale * 1000) << 40) ^ ((ulong)(tint?.ToRgba32() ?? 0) << 8);
+        ulong key = src.GetInstanceId() ^ ((ulong)(swayScale * 1000) << 40) ^ ((ulong)(tint?.ToRgba32() ?? 0) << 8) ^ ((ulong)(FoliageSnow * 100) << 52);
         if (FoliageCache.TryGetValue(key, out var m)) return m;
         m = new ShaderMaterial { Shader = MaterialLibrary.Shader("foliage") };
+        m.SetShaderParameter("snow", FoliageSnow * (strength < 0.13f ? 0.12f : 1f));
+        OccludeMaterials.Add(m);
         m.SetShaderParameter("albedo_tex", src.AlbedoTexture);
         m.SetShaderParameter("tint", (tint ?? Colors.White) * src.AlbedoColor);
         m.SetShaderParameter("use_vertex_color", src.VertexColorUseAsAlbedo ? 1f : 0f);
@@ -78,11 +108,23 @@ public sealed partial class LevelBuilder
             for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++)
             {
                 if (mi.Mesh.SurfaceGetMaterial(i) is not BaseMaterial3D src) continue;
-                if (!grassLike && !IsFoliageMaterial(src)) continue;
+                if (!grassLike && !IsFoliageMaterial(src))
+                {
+                    if (height > 2.5f) mi.SetSurfaceOverrideMaterial(i, TrunkMaterial(src, tint));
+                    continue;
+                }
                 mi.SetSurfaceOverrideMaterial(i, FoliageMaterial(src, 1f / Mathf.Max(height, 0.3f), grassLike ? 0.1f : 0.16f, tint));
             }
         }
         foreach (var c in n.GetChildren()) ApplyFoliage(c, height, tint, grassLike);
+    }
+
+    private static void ApplyTrunk(Node n, Color? tint)
+    {
+        if (n is MeshInstance3D mi && mi.Mesh != null)
+            for (int i = 0; i < mi.Mesh.GetSurfaceCount(); i++)
+                if (mi.Mesh.SurfaceGetMaterial(i) is BaseMaterial3D src) mi.SetSurfaceOverrideMaterial(i, TrunkMaterial(src, tint));
+        foreach (var c in n.GetChildren()) ApplyTrunk(c, tint);
     }
 
     private static void ApplyTint(Node n, string tintHex)
@@ -150,6 +192,21 @@ public sealed partial class LevelBuilder
             if (stats) { int d = CountTris(_objectRoot) - before; tris[o.Kind] = tris.GetValueOrDefault(o.Kind) + d; }
         }
         if (stats) foreach (var kv in tris) GD.Print($"objtris {kv.Key} {kv.Value}");
+    }
+
+    /// <summary>
+    /// Places one more object in a level that is already built (a revealed secret door, a dropped chest) without
+    /// rebuilding anything else. The builder stays alive on its view for this; tiles must not have changed.
+    /// </summary>
+    internal Node3D? PlaceLater(MapObject o)
+    {
+        if (_objectRoot == null || !GodotObject.IsInstanceValid(_objectRoot)) return null;
+        if (o.Flag("hidden") && o.Kind != "secret_door") return null;
+        var art = _theme.ObjectFor(o.Kind) ?? new ObjectArt { Proc = "generic" };
+        FoliageSnow = _map.Ambience.Outdoors ? Mathf.Clamp(_theme.Terrain.Snow, 0f, 1f) : 0f;
+        try { PlaceObject(o, art); }
+        catch (Exception e) { GD.PushError($"LevelBuilder: object {o.Id} ({o.Kind}) failed: {e.Message}"); }
+        return _view.ObjectNodes.GetValueOrDefault(o.Id);
     }
 
     private static int CountTris(Node n)
@@ -344,6 +401,7 @@ public sealed partial class LevelBuilder
         n.Scale = Vector3.One * scale;
         n.Position = ground ? new Vector3(0, -box.Position.Y * scale, 0) : Vector3.Zero;
         if (foliage) ApplyFoliage(n, box.Size.Y, tint != null ? MaterialLibrary.ParseColor(tint, Colors.White) : null, box.Size.Y < 1.6f);
+        else if (box.Size.Y > 2.5f && path.Contains("Tree", StringComparison.Ordinal)) ApplyTrunk(n, tint != null ? MaterialLibrary.ParseColor(tint, Colors.White) : null);
         else if (!string.IsNullOrEmpty(tint)) ApplyTint(n, tint!);
         return n;
     }

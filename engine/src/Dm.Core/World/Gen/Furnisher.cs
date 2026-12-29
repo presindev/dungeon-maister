@@ -253,8 +253,58 @@ internal static class Furnisher
     {
         var def = ctx.Catalog.FindObjectKind(kind);
         if (def == null || count <= 0 || zone.Cells.Count == 0) return 0;
-        var rng = ctx.Rng;
         rule ??= def.Place;
+        // Boats and rafts belong on the water: moored along the nearest shore when the map has any within reach.
+        if (def.Tags.Contains("vehicle") && def.Tags.Contains("water"))
+        {
+            var mid = GenContext.Centroid(zone.Cells);
+            int moored = 0;
+            while (moored < count && MoorOnWater(ctx, zone, def, mid)) moored++;
+            if (moored >= count) return moored;
+            return moored + PlaceByRuleCore(ctx, zone, kind, count - moored, rule);
+        }
+        return PlaceByRuleCore(ctx, zone, kind, count, rule);
+    }
+
+    /// <summary>Moors one floating object on water cells that touch land, as near the zone as possible (at most 14 cells away).</summary>
+    private static bool MoorOnWater(GenContext ctx, ZonePlan zone, ObjectKindDef def, GridPos centre)
+    {
+        static bool Water(GenContext c, GridPos p) => c.In(p) && c.Map.Tiles[c.I(p)].Kind is TileKind.ShallowWater or TileKind.DeepWater;
+        (GridPos Pos, int Rot, int Score)? best = null;
+        var map = ctx.Map;
+        for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+                for (int rot = 0; rot < (def.W != def.H ? 2 : 1); rot++)
+                {
+                    var pos = new GridPos(x, y);
+                    int dist = pos.DistanceTo(centre);
+                    if (dist > 14) continue;
+                    bool ok = true, walkable = false; int shore = 0;
+                    foreach (var c in GenContext.Footprint(def, pos, rot))
+                    {
+                        if (!Water(ctx, c) || ctx.DoorCell[ctx.I(c)]) { ok = false; break; }
+                        if (map.Tiles[ctx.I(c)].Walkable) walkable = true;
+                        foreach (var d in GridPos.Orthogonal)
+                        {
+                            var n = c + d;
+                            if (ctx.In(n) && map.Tiles[ctx.I(n)].Walkable && !Water(ctx, n)) shore++;
+                        }
+                    }
+                    if (!ok || shore == 0) continue;
+                    // Walkable shallows go through the usual checks (no stacking, no cutting the map in two).
+                    if (walkable ? !ctx.CanPlace(def, pos, rot) : ctx.Occupied(def, pos, rot)) continue;
+                    int score = dist * 4 - shore;
+                    if (best == null || score < best.Value.Score) best = (pos, rot, score);
+                }
+        if (best == null) return false;
+        ctx.PlaceUnchecked(def, best.Value.Pos, best.Value.Rot, zone);
+        return true;
+    }
+
+    private static int PlaceByRuleCore(GenContext ctx, ZonePlan zone, string kind, int count, string rule)
+    {
+        var def = ctx.Catalog.FindObjectKind(kind)!;
+        var rng = ctx.Rng;
         int placed = 0;
         var centre = GenContext.Centroid(zone.Cells);
 

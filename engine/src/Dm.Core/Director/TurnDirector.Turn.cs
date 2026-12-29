@@ -669,10 +669,13 @@ public sealed partial class TurnDirector
         _g.UpdatePerception();
     }
 
+    /// <summary>Clues to one secret, written or improvised, after which an improvised one earns nothing more.</summary>
+    private const int MaxPaidCluesPerSecret = 4;
+
     /// <summary>
     /// Experience for the story moving, given by the engine from the policy pack: a secret of the adventure revealed,
     /// or a thread the party knew of resolved (the DM's own loose ends do not count). A clue the adventure was written
-    /// with is worth less, once; clues the DM improvises are worth nothing. Not during a fight.
+    /// with, or one the DM improvised, is worth less, once. Not during a fight.
     /// </summary>
     private void AwardMilestones(IReadOnlyList<AppliedChange> applied)
     {
@@ -687,6 +690,8 @@ public sealed partial class TurnDirector
             else if (change.Kind == ProposalKinds.CloseThread && Story.Trackers.Threads.FirstOrDefault(t => t.Id == change.Id) is { IsLooseEnd: false, KnownToParty: true, Status: ThreadStatus.Resolved } thread)
                 reasons.Add((_g.Lang == "es" ? "resuelto: " : "resolved: ") + thread.Title);
             else if (change.Kind == ProposalKinds.PlantClue && Story.Bible.Clues.Any(c => c.Id == change.Id)) clues++;
+            // A clue the DM improvised counts as much, up to a number of clues per secret, so that it cannot be farmed.
+            else if (change.Kind == ProposalKinds.PlantClue && Story.Trackers.Secret(change.Id) is { Revealed: false } secret && secret.CluesPlanted.Count <= MaxPaidCluesPerSecret) clues++;
         }
         var awards = reasons.Select(r => (Reason: r, PerLevel: policy.MilestoneXpPerLevel)).ToList();
         if (clues > 0) awards.Add((_g.Lang == "es" ? "una pista" : "a clue found", policy.ClueXpPerLevel));

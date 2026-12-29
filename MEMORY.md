@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1606 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1607 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
@@ -43,8 +43,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - DM pacing: older 40-turn sessions found 0-3 clues and hardly a secret. Clues now come due after 8 dry turns and earn
   XP (`DramaManager.ClueDue`, `clue_xp_per_level`); four live sessions found 2-4 clues each and no secret;
   a secret with two clues now comes within reach after 4 dry turns, with its text and reveal conditions in the note.
-  No roll may withhold it. Seen live once: confronted with the clues, the culprit confessed (100 XP). Still open: the party
-  may never go to whoever knows (14 turns passed without it), and no level-up has been seen live.
+  No roll may withhold it. Seen live once: confronted with the clues, the culprit confessed (100 XP). When nobody here
+  can tell it, the DM is told who can and where (seen live: the player went). Improvised clues earn XP too. No level-up seen
+  live yet. First words wait on the model's hidden thinking (correlation 0.75), not on prompt length (-0.06).
   A purpose nobody mentions for 10 turns is brought up again (`DramaManager.Unspoken`); seen working in
   one 28-turn live session.
 - Story library (`worldpack/stories/`, 8 cards): building adventures on it was tested twice and **rejected**, because

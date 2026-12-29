@@ -89,8 +89,38 @@ public class EndingTests
         string ask = drama.BuildNote(story).Note;
         Assert.Contains(secret.Text, ask);
         Assert.Contains("reveal it on failure too", ask);
+        foreach (string id in secret.PointsTo.Where(id => id.StartsWith("npc:") && story.Scene.Present.Contains(id)))
+            Assert.Contains("[" + id + "]", ask);
+
+        // When everybody concerned is somewhere else, the DM is told who and where, to let the player choose to go.
+        string other = story.Bible.Locations.First(l => l.Id != story.Scene.LocationId).Id;
         foreach (string id in secret.PointsTo.Where(id => id.StartsWith("npc:")))
-            Assert.Equal(story.Scene.Present.Contains(id), ask.Contains("[" + id + "]"));
+        {
+            story.Scene.Present.Remove(id);
+            CanonWriter.SetState(story, id, Predicates.LocatedAt, other, null, "ev:1");
+        }
+        ask = drama.BuildNote(story).Note;
+        Assert.Contains("Nobody here can tell it", ask);
+        Assert.Contains("at " + story.Register.NameOf(other), ask);
+    }
+
+    [Fact]
+    public async Task An_improvised_clue_earns_experience_until_its_secret_has_enough()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        string secret = s.State.Story.Bible.Secrets[0].Id;
+        int xp0 = s.State.Player.Xp;
+        for (int i = 0; i < 6; i++)
+        {
+            string found = $"A crushed lead seal, number {i}, is knotted into the twine.";
+            var plan = PlanObject(found, "auto_success", actor: Hero);
+            ((JsonArray)plan["proposals"]!).Add(new JsonObject { ["kind"] = "plant_clue", ["secret_id"] = secret, ["quote"] = found });
+            h.Model.Enqueue(plan.ToJsonString());
+            var r = Result(await h.Text("I look at the twine."));
+            Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        }
+        Assert.Equal(xp0 + 4 * 50, s.State.Player.Xp);
     }
 
     [Fact]

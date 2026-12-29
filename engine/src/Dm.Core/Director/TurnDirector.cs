@@ -158,6 +158,7 @@ public sealed partial class TurnDirector
             var conds = Stats.ConditionIds(Packs.Rules, c);
             if (conds.Count > 0) sb.Append($" · {string.Join(", ", conds)}");
             sb.Append($" · {leader.Pos.DistanceFeet(c.Pos)} ft {Direction(leader.Pos, c.Pos)}");
+            if (State.Map.ZoneAt(c.Pos) is { } spot) sb.Append($", in {(spot.Name.Length > 0 ? spot.Name : spot.Kind.Replace('_', ' '))}");
             if (!seen) sb.Append(" · NOT SEEN by the party (do not reveal unless it shows itself)");
             if (c.CoinsCp > 0 || c.Inventory.Count > 0)
             {

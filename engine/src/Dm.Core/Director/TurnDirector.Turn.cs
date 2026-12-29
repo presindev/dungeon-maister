@@ -68,11 +68,21 @@ public sealed partial class TurnDirector
         "mejor no", "cancelar", "me retiro", "déjalo", "dejalo", "no lo hago", "paso",
     };
 
-    internal static bool? ReadGoAhead(string text)
+    private static readonly System.Text.RegularExpressions.Regex OpensWithYes = new(@"^(?:yes|yeah|aye|s[ií]|do it|go ahead|adelante|hazlo|lo hago|i do it)\s*[,.;:!—–-]+\s*",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Text.RegularExpressions.Regex ChangesThePlan = new(
+        @"\?|\b(?:but|if|first|before|instead|unless|wait|rather|no|not|never|don'?t|stop|leave|away|back|retreat|pero|si|primero|antes|mejor|salvo|espera|nunca|sin|me voy|retiro|aparto|dejo)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>Reads what the player typed over an open roll card: true = roll, false = withdraw, null = something else.</summary>
+    public static bool? ReadGoAhead(string text)
     {
         string t = text.Trim().TrimEnd('.', '!').Trim();
         if (GoWords.Contains(t)) return true;
         if (NoWords.Contains(t)) return false;
+        // "Yes. We attack them both, now.": a clear yes, said again in the player's own words. Not when the rest changes the plan.
+        var m = OpensWithYes.Match(t);
+        if (m.Success && !ChangesThePlan.IsMatch(t[m.Length..]) && t[m.Length..].Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 14) return true;
         return null;
     }
 

@@ -278,8 +278,10 @@ public static class MapGenerator
             {
                 if (string.IsNullOrWhiteSpace(raw)) continue;
                 string o = raw.Trim();
-                if (!occupants.Add(o)) { report.Warn($"Occupant '{o}' is listed more than once; only its first zone was kept."); continue; }
-                if (cz.Occupants.Count >= 40) { report.Warn($"Zone '{unique}' keeps only its first 40 occupants."); occupants.Remove(o); break; }
+                // a named person is in one place; "a guard" may stand in the yard and another in the lodge
+                string once = o.Contains(':') ? o : unique + "/" + o;
+                if (!occupants.Add(once)) { report.Warn($"Occupant '{o}' is listed more than once; only its first zone was kept."); continue; }
+                if (cz.Occupants.Count >= 40) { report.Warn($"Zone '{unique}' keeps only its first 40 occupants."); occupants.Remove(once); break; }
                 cz.Occupants.Add(o);
             }
             foreach (string raw in z.Tags ?? new List<string>())

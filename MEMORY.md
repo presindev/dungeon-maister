@@ -72,11 +72,14 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - `dotnet test engine/Dm.sln` does **not** rebuild the CLI: run `dotnet build engine/src/Dm.Cli` before using `Dm.Cli.dll`.
 - People look as described: `PersonTraits` (engine) reads age, build, hair and dress out of the public description, the client
   draws them (`AsDescribed`), and nobody changes face by joining the party.
-- Ages are also read from the one-line summary when it opens with one ("Seventeen, …"). A new companion keeps their own clothes until
-  the level is next built, then wears their class gear; face checked before and after. The scripted "join me" lever picks whoever is there.
+- Ages are also read from the one-line summary when it opens with one ("Seventeen, …"). A new companion changes from their own
+  clothes into class gear on joining; face checked before and after. The scripted "join me" lever picks whoever is there.
 - Live fight played through the client on 2026-12-29 (attack on a guard: the DM asks first, walks the hero in with `walk_to`, two rounds,
   aftermath with consequences). Trees clear in a wider cone during fights. A drop's outline is its own smooth line and the bank keeps its height
   (`chasmq` in `LevelBuilder.Terrain.cs`); `DM_LAB_STATS=1` prints any walkable cell drawn too low.
+- A stat-block occupant ("guard") may stand once in each zone that asks for it; the DM is told which spot each person is in. A typed
+  "Yes. We attack them." over an open roll card rolls it (`ReadGoAhead`, unit-tested, not yet seen live). Companions change into their gear on joining.
+  `Timeout_kills_the_process_tree_quickly` can fail when the machine is busy; it passes alone.
 - Landmarks (`MapDescriber.IsLandmark`: bridge, gate, well, altar…) are always named to the DM with their id, however far; other
   objects are still cut by distance. Before this the DM put the hero on a bridge the engine had not walked them to.
 - "A bridge over a gorge" in the story makes one on the map (`OutdoorTools.Gorge`, feature `chasm` outdoors). Bridges are

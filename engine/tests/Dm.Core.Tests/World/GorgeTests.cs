@@ -59,6 +59,17 @@ public class GorgeTests
     }
 
     [Fact]
+    public void A_guard_can_stand_in_two_places_but_a_named_person_only_in_one()
+    {
+        var spec = Pass();
+        spec.Zones[0].Occupants.AddRange(new[] { "npc:elder", "guard", "guard" });
+        spec.Zones[1].Occupants.AddRange(new[] { "guard", "npc:elder" });
+        var (map, _) = WorldTestKit.Gen(spec, 7);
+        Assert.Equal(new[] { "gate_lodge", "gate_yard" }, map.Spawns.Where(s => s.ReservedFor == "guard").Select(s => s.ZoneId!).Order());
+        Assert.Equal("gate_yard", Assert.Single(map.Spawns, s => s.ReservedFor == "npc:elder").ZoneId);
+    }
+
+    [Fact]
     public void A_bridge_with_no_gorge_in_the_story_still_crosses_a_stream()
     {
         var spec = Pass(); spec.Description = "A country road over a brook."; 

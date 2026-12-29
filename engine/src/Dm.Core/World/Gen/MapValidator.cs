@@ -195,7 +195,7 @@ public static class MapValidator
                 if (idx < 0) { issues.Add($"requested zone '{z.Id}' is missing"); continue; }
                 foreach (string occupant in z.Occupants)
                 {
-                    var s = map.Spawns.Find(sp => sp.ReservedFor == occupant);
+                    var s = map.Spawns.Find(sp => sp.ReservedFor == occupant && sp.ZoneId == z.Id) ?? map.Spawns.Find(sp => sp.ReservedFor == occupant);
                     if (s == null) issues.Add($"no spawn point reserved for '{occupant}'");
                     else if (s.ZoneId != z.Id) issues.Add($"spawn for '{occupant}' is not in zone '{z.Id}'");
                 }

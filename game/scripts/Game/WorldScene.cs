@@ -428,6 +428,15 @@ public partial class WorldScene : Node3D
         {
             bool isNew = !Actors.ContainsKey(w.Id);
             var a = EnsureActor(w.Id, w.Name, w.Kind, w.Pos, w.Attitude);
+            if (!isNew && w.Member is not null && _actorKind[w.Id] != w.Kind && !a.IsMoving && !a.IsDead && !w.InCombat)
+            {
+                // somebody just joined: the same person, now dressed and armed for the road
+                _actorKind[w.Id] = w.Kind;
+                _actorConditions.Remove(w.Id);
+                try { a.ConfigureKind(w.Kind, ActorLooks.Seed(w.Id), w.Name); }
+                catch (Exception e) { GD.Print($"[game] actor {w.Id} could not change into '{w.Kind}': {e.Message}"); }
+                App.RequestPortrait(Adapters.PortraitKey(w.Id), w.Kind, ActorLooks.Seed(w.Id), ActorLooks.Mood(w.Attitude));
+            }
             if (!a.IsMoving && a.Cell != w.Pos) a.SetCell(w.Pos);
             if (w.Down && !a.IsDead) { if (snap || isNew) a.SetDeadImmediate(); else _ = a.Die(); }
             else if (!w.Down && a.IsDead) a.Revive();
@@ -559,7 +568,7 @@ public partial class WorldScene : Node3D
         }
         // The stakes card and the die own the right edge while they are up: the minimap steps aside.
         if (Hud.Minimap.Visible == Hud.Dice.IsOpen) Hud.Minimap.Visible = !Hud.Dice.IsOpen;
-        if (Level != null) Level.OcclusionRadius = InCombat ? 0.42f : 0.2f;
+        if (Level != null) Level.OcclusionRadius = InCombat ? 0.42f : 0.33f;
         FadeOccluders((float)delta);
         // Speech bubbles keep clear of the HUD.
         SpeechBubble.Insets = new Vector4(8, InCombat ? 118 : 56, 8, InCombat ? 220 : 150);

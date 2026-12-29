@@ -108,6 +108,12 @@ public static partial class Adapters
                 t.IsOpen ? "" : t.CloseReason ?? ""));
         }
 
+        // ── clues: the words that showed them, never which secret they belong to ──
+        var clues = story.Trackers.Secrets.SelectMany(s => s.CluesPlanted.Select((c, i) => (Clue: c, s.Revealed, Key: $"{s.Id}#{i}")))
+            .Where(x => x.Clue.Text.Length > 0).OrderByDescending(x => x.Clue.WorldMinutes ?? 0).ThenByDescending(x => x.Clue.Scene)
+            .Select(x => new ClueVm(x.Key, Sentence(x.Clue.Text.Trim()), x.Clue.WorldMinutes is long at ? JWhen(at) : "",
+                x.Clue.LocationId.Length > 0 ? reg.NameOf(x.Clue.LocationId) : "", x.Revealed)).ToList();
+
         // ── people ──
         var inView = v.Creatures.ToDictionary(c => c.Id, c => c);
         var people = new List<PersonVm>();
@@ -195,7 +201,7 @@ public static partial class Adapters
                 state.Settings.ShowDcs ? r.Dc : 0, r.Outcome.Replace('_', ' '), r.Approach, r.RuleIds.FirstOrDefault() ?? ""));
         }
 
-        return new JournalVm(state.Meta.Title, JWhen(state.WorldMinutes), storyVm, threads, people, places, clocks, promises, rulings, Rules(session.Packs, rulesQuery));
+        return new JournalVm(state.Meta.Title, JWhen(state.WorldMinutes), storyVm, threads, people, places, clocks, promises, rulings, Rules(session.Packs, rulesQuery), clues);
     }
 
     static readonly string[] JDefaultRules = { "ability check", "advantage", "attack roll", "cover", "hiding", "grappled", "opportunity attack", "short rest", "long rest", "concentration" };

@@ -119,7 +119,7 @@ public static class CanonWriter
                 {
                     var clue = s.Bible.Clues.FirstOrDefault(c => c.Id == p.ClueId);
                     string secretId = clue?.Reveals ?? p.SecretId!;
-                    if (!s.Trackers.PlantClue(secretId, clue?.Id, p.Quote ?? clue?.Form ?? "", ev, scene)) { Refuse(i, "CLUE_NOT_PLANTED", $"Clue for '{secretId}' could not be recorded."); break; }
+                    if (!s.Trackers.PlantClue(secretId, clue?.Id, p.Quote ?? clue?.Form ?? "", ev, scene, now, s.Scene.LocationId)) { Refuse(i, "CLUE_NOT_PLANTED", $"Clue for '{secretId}' could not be recorded."); break; }
                     if (clue is not null) s.CluesUsed.Add(clue.Id);
                     Done(i, p.Kind, clue?.Id ?? secretId);
                     break;

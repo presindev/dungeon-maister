@@ -8,10 +8,10 @@ namespace DmGame.UI;
 
 /// <summary>
 /// The campaign ledger: a book-like window with a spine of tabs, a list on the left page and a parchment reading
-/// page on the right. Eight tabs (story, threads, people, places, clocks, promises, rulings, rules inspector), all
+/// page on the right. Nine tabs (story, threads, clues, people, places, clocks, promises, rulings, rules inspector), all
 /// rendered from a <see cref="JournalVm"/>. The panel is 1040×760 and positions nothing itself: the host anchors it
 /// (top-centre keeps the composer strip free).
-/// Keys (ignored while a text field that is not the journal's own has focus): Esc closes, Ctrl/Cmd+1…8 or
+/// Keys (ignored while a text field that is not the journal's own has focus): Esc closes, Ctrl/Cmd+1…9 or
 /// Tab/Shift+Tab switch tabs, Up/Down move in the list, Ctrl/Cmd+F jumps to the rules search.
 /// </summary>
 public partial class JournalPanel : Control
@@ -28,7 +28,7 @@ public partial class JournalPanel : Control
 
     static readonly (JournalTab Tab, string Icon)[] TabDefs =
     {
-        (JournalTab.Story, "story"), (JournalTab.Threads, "thread"), (JournalTab.People, "people"), (JournalTab.Places, "place"),
+        (JournalTab.Story, "story"), (JournalTab.Threads, "thread"), (JournalTab.Clues, "search"), (JournalTab.People, "people"), (JournalTab.Places, "place"),
         (JournalTab.Clocks, "clock"), (JournalTab.Promises, "promise"), (JournalTab.Rulings, "ruling"), (JournalTab.Rules, "rule"),
     };
 
@@ -264,6 +264,19 @@ public partial class JournalPanel : Control
                 }
                 _listCount.Text = _vm.Threads.Count(t => t.Status == "open").ToString();
                 break;
+            case JournalTab.Clues:
+                var clues = _vm.Clues ?? Array.Empty<ClueVm>();
+                foreach (bool explained in new[] { false, true })
+                {
+                    var items = clues.Where(c => c.Explained == explained).ToList();
+                    if (items.Count == 0) continue;
+                    Group(Loc.T(explained ? "journal.clues.explained" : "journal.clues.open"), items.Count);
+                    foreach (var c in items)
+                        AddRow(new JournalRow(c.Id, IconBadge(explained ? "check" : "search", explained ? UiTheme.Verdigris : UiTheme.Brass), c.Text, c.Where == "" ? c.When : $"{c.Where} · {c.When}", null, explained));
+                }
+                _listCount.Text = clues.Count.ToString();
+                if (clues.Count == 0) _list.AddChild(UiKit.Margin(UiKit.Label(Loc.T("journal.clues.none"), TextStyle.Small, null, true), 14, 14, 14, 14));
+                break;
             case JournalTab.People:
                 foreach (var grp in new[] { true, false })
                 {
@@ -405,6 +418,7 @@ public partial class JournalPanel : Control
         {
             case JournalTab.Story: StoryDetail(sel); break;
             case JournalTab.Threads: if (_vm.Threads.FirstOrDefault(t => t.Id == sel) is { } th) ThreadDetail(th); break;
+            case JournalTab.Clues: if (_vm.Clues?.FirstOrDefault(t => t.Id == sel) is { } clue) ClueDetail(clue); break;
             case JournalTab.People: if (_vm.People.FirstOrDefault(t => t.Id == sel) is { } pe) PersonDetail(pe); break;
             case JournalTab.Places: if (_vm.Places.FirstOrDefault(t => t.Id == sel) is { } pl) PlaceDetail(pl); break;
             case JournalTab.Clocks: if (_vm.Clocks.FirstOrDefault(t => t.Id == sel) is { } cl) ClockDetail(cl); break;
@@ -634,6 +648,15 @@ public partial class JournalPanel : Control
         AskDm(Loc.T("journal.ask.clock", c.Label));
     }
 
+    void ClueDetail(ClueVm c)
+    {
+        Kicker(c.Where == "" ? c.When : $"{c.When}  ·  {c.Where}");
+        Add(UiKit.Label("“" + c.Text + "”", TextStyle.InkNarration, UiTheme.Ink, true));
+        Rule();
+        Para(Loc.T(c.Explained ? "journal.clues.explained_note" : "journal.clues.open_note"));
+        AskDm(Loc.T("journal.ask.clue", c.Text.Length > 90 ? c.Text[..90] + "…" : c.Text));
+    }
+
     void PromiseDetail(PromiseVm p)
     {
         var col = p.Status switch { "kept" => InkGreen, "broken" => InkRed, _ => InkBrass };
@@ -729,7 +752,7 @@ public partial class JournalPanel : Control
         {
             if (inSearch) _search.ReleaseFocus(); else Close();
         }
-        else if (mod && k.Keycode >= Key.Key1 && k.Keycode <= Key.Key8) Open(TabDefs[(int)(k.Keycode - Key.Key1)].Tab);
+        else if (mod && k.Keycode >= Key.Key1 && k.Keycode <= Key.Key9) Open(TabDefs[(int)(k.Keycode - Key.Key1)].Tab);
         else if (mod && k.Keycode == Key.F) FocusSearch();
         else if (k.Keycode == Key.Tab && !mod)
         {

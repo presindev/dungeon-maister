@@ -103,8 +103,11 @@ public sealed class PlantedClue
 {
     public string? ClueId { get; set; }
     public string EventId { get; set; } = "";
+    /// <summary>The words that showed it at the table, for the player's journal.</summary>
     public string Text { get; set; } = "";
     public int Scene { get; set; }
+    public long? WorldMinutes { get; set; }
+    public string LocationId { get; set; } = "";
 }
 
 public sealed class SecretTrack
@@ -302,12 +305,12 @@ public sealed class Trackers
     public IEnumerable<Promise> DuePromises(long worldMinutes) => Promises.Where(p => p.IsDue(worldMinutes));
     public IEnumerable<Promise> OpenPromises() => Promises.Where(p => p.Status == PromiseStatus.Open);
 
-    public bool PlantClue(string secretId, string? clueId, string text, string eventId, int scene)
+    public bool PlantClue(string secretId, string? clueId, string text, string eventId, int scene, long? worldMinutes = null, string locationId = "")
     {
         var s = Secret(secretId);
         if (s is null) return false;
         if (clueId is not null && s.CluesPlanted.Any(c => c.ClueId == clueId)) return false;
-        s.CluesPlanted.Add(new PlantedClue { ClueId = clueId, EventId = eventId, Text = text, Scene = scene });
+        s.CluesPlanted.Add(new PlantedClue { ClueId = clueId, EventId = eventId, Text = text, Scene = scene, WorldMinutes = worldMinutes, LocationId = locationId });
         if (s.PartyKnows == PartyKnowledge.None) s.PartyKnows = PartyKnowledge.Suspects;
         return true;
     }

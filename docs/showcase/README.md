@@ -50,5 +50,7 @@ off a list, the nickname "Dumpling").
 - `session-long-c.md` — 32 turns, the negotiator again after the later fixes (cut short of the 40 planned); its audit is
   appended. Scores 3/3/3/4/3, no better than A. No dice were rolled and no secret came out; two of the five major
   findings were fixed afterwards, two are open (a deadline and a thread that nobody mentions again), one was wrong.
+- `session-the-loaf-and-the-lock.md` — four parts of one campaign, 2026-12-29: two secrets come out and the hero reaches
+  level 2. Two parts are a model player; the two confrontations are lines written by the developer.
 
 The players of the long sessions are a model playing a persona (`evals/sim/`), not people.

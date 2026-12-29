@@ -133,7 +133,12 @@ public static partial class Mock
             new("ru5", "Helping with a crowbar", "Two people on one lever is the Help action as written: the helper must be able to attempt the task, and grants Advantage on the Strength (Athletics) check.", "Day 1 · morning", "srd", "Strength (Athletics)", 12, "The sledge runner came free.", "Someone assists a check they could attempt alone.", "help"),
         };
 
-        return new JournalVm(AdventureTitle, "Day 2 · night · Ruvwick", story, threads, people, places, clocks, promises, rulings, new RulesInspectorVm("", RuleCards(), "hide"));
+        return new JournalVm(AdventureTitle, "Day 2 · night · Ruvwick", story, threads, people, places, clocks, promises, rulings, new RulesInspectorVm("", RuleCards(), "hide"), new List<ClueVm>
+        {
+            new("c1", "Knotted into the twine is a crushed lead seal stamped with a balance, the same shape as the great iron one over at the weigh-house.", "Day 1 · noon", "Mill Wick", false),
+            new("c2", "This gift hay grinds like mortar. It has never seen a barn.", "Day 1 · morning", "the ice-bound moorings", false),
+            new("c3", "I was still in it at daybreak when Barta came with the first loaf she ever brought me, wet to the armpits, before anyone had told me he was dead.", "Day 1 · morning", "Mill Wick", true),
+        });
     }
 
     static PersonVm P(string id, bool met, string attitude, string word, string faction, string lastSeen, params FactVm[] facts)

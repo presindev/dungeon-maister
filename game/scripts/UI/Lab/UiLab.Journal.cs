@@ -24,6 +24,7 @@ public partial class UiLab
     [LabState("journal-story")] async Task JournalStory() => await JournalAt(JournalTab.Story);
     [LabState("journal-story-scene")] async Task JournalStoryScene() => await JournalAt(JournalTab.Story, "sc3");
     [LabState("journal-threads")] async Task JournalThreads() => await JournalAt(JournalTab.Threads);
+    [LabState("journal-clues")] async Task JournalClues() => await JournalAt(JournalTab.Clues);
     [LabState("journal-people")] async Task JournalPeople() => await JournalAt(JournalTab.People);
     [LabState("journal-places")] async Task JournalPlaces() => await JournalAt(JournalTab.Places);
     [LabState("journal-clocks")] async Task JournalClocks() => await JournalAt(JournalTab.Clocks);

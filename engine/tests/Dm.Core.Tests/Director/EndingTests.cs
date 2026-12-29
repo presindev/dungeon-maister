@@ -121,6 +121,12 @@ public class EndingTests
             Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
         }
         Assert.Equal(xp0 + 4 * 50, s.State.Player.Xp);
+
+        // the journal shows the words the player read, with when and where
+        var kept = s.State.Story.Trackers.Secret(secret)!.CluesPlanted;
+        Assert.Equal(6, kept.Count);
+        Assert.Equal("A crushed lead seal, number 0, is knotted into the twine.", kept[0].Text);
+        Assert.All(kept, c => { Assert.NotNull(c.WorldMinutes); Assert.Equal(s.State.Story.Scene.LocationId, c.LocationId); });
     }
 
     [Fact]

@@ -44,8 +44,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   XP (`DramaManager.ClueDue`, `clue_xp_per_level`); four live sessions found 2-4 clues each and no secret;
   a secret with two clues now comes within reach after 4 dry turns, with its text and reveal conditions in the note.
   No roll may withhold it. Seen live once: confronted with the clues, the culprit confessed (100 XP). When nobody here
-  can tell it, the DM is told who can and where (seen live: the player went). Improvised clues earn XP too. No level-up seen
-  live yet. First words wait on the model's hidden thinking (correlation 0.75), not on prompt length (-0.06).
+  can tell it, the DM is told who can and where (seen live: the player went). Improvised clues earn XP too. First level-up
+  seen live (`docs/showcase/session-the-loaf-and-the-lock.md`). The journal has a Clues page: the words the player read, when
+  and where, never which secret they belong to. First words wait on the model's hidden thinking (correlation 0.75), not on prompt length (-0.06).
   A purpose nobody mentions for 10 turns is brought up again (`DramaManager.Unspoken`); seen working in
   one 28-turn live session.
 - Story library (`worldpack/stories/`, 8 cards): building adventures on it was tested twice and **rejected**, because

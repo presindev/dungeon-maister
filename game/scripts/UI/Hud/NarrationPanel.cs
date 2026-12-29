@@ -468,18 +468,19 @@ public partial class NarrationPanel : Control
     public override void _Draw()
     {
         var size = Size;
-        // a veil, not a box: dark at the left edge, gone before the right edge and towards the top
+        // a veil, not a box: dark behind every line of text, gone just past the right edge and towards the top.
+        // It has to carry the story over fresh snow, so it only starts to thin where the lines end.
         int bands = 12;
         for (int i = 0; i < bands; i++)
         {
             float t0 = i / (float)bands, t1 = (i + 1) / (float)bands;
             float y0 = size.Y * t0, y1 = size.Y * t1;
-            float Av(float t) => (_expanded ? 0.93f : 0.80f) * (_expanded ? 1f : Mathf.SmoothStep(0f, 0.55f, t));
+            float Av(float t) => (_expanded ? 0.93f : 0.86f) * (_expanded ? 1f : Mathf.SmoothStep(0f, 0.34f, t));
             var l0 = UiTheme.Night0.A(Av(t0)); var l1 = UiTheme.Night0.A(Av(t1));
-            float mid = size.X * (_expanded ? 0.92f : 0.62f);
-            DrawPolygon(new[] { new Vector2(0, y0), new Vector2(mid, y0), new Vector2(mid, y1), new Vector2(0, y1) }, new[] { l0, l0.A(l0.A * (_expanded ? 1f : 0.82f)), l1.A(l1.A * (_expanded ? 1f : 0.82f)), l1 });
-            DrawPolygon(new[] { new Vector2(mid, y0), new Vector2(size.X, y0), new Vector2(size.X, y1), new Vector2(mid, y1) },
-                new[] { l0.A(l0.A * (_expanded ? 1f : 0.82f)), l0.A(_expanded ? l0.A : 0), l1.A(_expanded ? l1.A : 0), l1.A(l1.A * (_expanded ? 1f : 0.82f)) });
+            float mid = size.X * (_expanded ? 0.92f : 0.88f), end = size.X + (_expanded ? 0 : 90);
+            DrawPolygon(new[] { new Vector2(0, y0), new Vector2(mid, y0), new Vector2(mid, y1), new Vector2(0, y1) }, new[] { l0, l0.A(l0.A * (_expanded ? 1f : 0.94f)), l1.A(l1.A * (_expanded ? 1f : 0.94f)), l1 });
+            DrawPolygon(new[] { new Vector2(mid, y0), new Vector2(end, y0), new Vector2(end, y1), new Vector2(mid, y1) },
+                new[] { l0.A(l0.A * (_expanded ? 1f : 0.94f)), l0.A(_expanded ? l0.A : 0), l1.A(_expanded ? l1.A : 0), l1.A(l1.A * (_expanded ? 1f : 0.94f)) });
         }
         // the brass thread at the left
         var b = UiTheme.Brass;

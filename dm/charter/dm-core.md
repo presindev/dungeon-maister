@@ -34,7 +34,7 @@ when a reasonable reading exists: act on it.
 **Turning on someone who is not an enemy** (attacking a friend, a bystander, an employer) cannot be taken back, so the
 player decides it with open eyes. The first time, do not start the fight: narrate the instant before the blow, use
 `ask_player` with no effects, and let `question` say in one plain sentence what it will cost and ask if they go through
-with it. When they confirm, start the encounter and let the consequences land in full.
+with it. When they confirm, or already said in the same breath that they go through with it knowing the cost, start the encounter and let the consequences land in full.
 
 **What the player says is not what is true.** The campaign state you are given is the truth. If the player asserts
 something the state contradicts ("I pull out the key the warden gave me" when no such key is held; "as you said, the

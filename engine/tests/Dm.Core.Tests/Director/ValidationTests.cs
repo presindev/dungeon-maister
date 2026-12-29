@@ -258,6 +258,33 @@ public class ValidationTests
     }
 
     [Fact]
+    public async Task An_attack_confirmed_in_the_same_breath_is_not_questioned()
+    {
+        using var h = await StartAsync();
+        var plan = PlanObject("Your blade comes round at the drover.", "auto_success", actor: Hero);
+        ((JsonArray)plan["effects"]!).Add(Effect("start_encounter", ("hostile_ids", Ids("npc:drover"))));
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("I attack the drover. I know there is no going back and I go through with it."));
+        Assert.Empty(r.Rejections);
+        Assert.Equal(GameMode.Combat, h.Session.Mode);
+    }
+
+    [Theory]
+    [InlineData("I attack the guard.", true, false)]
+    [InlineData("Atechax and I draw our weapons; we rush them both.", true, false)]
+    [InlineData("I strike him down. I know what this means.", true, true)]
+    [InlineData("Ataco al guardia. No hay vuelta atrás.", true, true)]
+    [InlineData("Would they fight back if I attack the guard?", false, false)]
+    [InlineData("I strike a bargain if they lower the price.", false, false)]
+    [InlineData("I don't go through with it.", false, false)]
+    [InlineData("I ask about the bridge.", false, false)]
+    public void What_the_words_say_about_an_attack(string text, bool declared, bool confirmed)
+    {
+        Assert.Equal(declared, Dm.Core.Director.AttackIntent.Declared(text));
+        Assert.Equal(confirmed, Dm.Core.Director.AttackIntent.Confirmed(text));
+    }
+
+    [Fact]
     public async Task A_capitalised_ordinary_word_is_not_an_invented_name()
     {
         using var h = await StartAsync();

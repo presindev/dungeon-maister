@@ -296,7 +296,7 @@ public static class PlanValidator
         }
 
         // ---- turning on someone who is not an enemy needs the player's eyes open ----------------------------
-        if (!dmInitiated && !combat && state.Pending.Question is null && plan.Check?.Risk != "high")
+        if (!dmInitiated && !combat && state.Pending.Question is null && plan.Check?.Risk != "high" && !AttackIntent.Confirmed(playerText))
         {
             var victims = plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)).Where(e => e.Type == "start_encounter")
                 .SelectMany(e => e.HostileIds).Distinct()

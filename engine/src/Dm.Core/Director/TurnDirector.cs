@@ -430,6 +430,11 @@ public sealed partial class TurnDirector
             sb.Append(playerText.Trim()).Append('\n');
             if (addresseeId is not null && State.Creatures.TryGetValue(addresseeId, out var to)) sb.Append($"(said to {to.Name} [{addresseeId}])\n");
             else if (State.ConversationWith is { } with && State.Creatures.TryGetValue(with, out var w)) sb.Append($"(the protagonist was talking with {w.Name} [{with}])\n");
+            // Said before the ruling, because an answer sent back costs the player another ten seconds.
+            if (!combat && AttackIntent.Confirmed(playerText))
+                sb.Append("(engine: if this is an attack, the player has already confirmed it knowing the cost; do not ask again, start the encounter)\n");
+            else if (!combat && State.Pending.Question is null && AttackIntent.Declared(playerText))
+                sb.Append("(engine: if whoever they attack is not hostile yet, this turn is ask_player with no effects: the instant before the blow, then the cost and whether they go through with it)\n");
             if (combat) sb.Append($"(this is {State.Creatures[_g.ActorToCommand() ?? State.PlayerId].Name}'s turn in combat)\n");
         }
         if (beatInstruction is not null)

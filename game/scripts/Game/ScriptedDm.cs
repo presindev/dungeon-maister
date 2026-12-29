@@ -17,8 +17,6 @@ public sealed class ScriptedDm
     public ScriptedModel Model { get; } = new("scripted", "stand-in");
     /// <summary>The current view (for the protagonist's id and who is present). Set by the app once a session exists.</summary>
     public Func<SceneView?> View { get; set; } = () => null;
-    /// <summary>The companion candidate the \"join me\" lever uses (set by the app from the adventure).</summary>
-    public string? Companion { get; set; }
     private int _beat;
 
     public ScriptedDm(double delaySeconds = 1.2)
@@ -242,7 +240,7 @@ public sealed class ScriptedDm
         if (Has(text, "join me"))
         {
             plan = Base("The drover looks at the ice, then at you, then spits for luck and picks up her goad.", "auto_success", hero);
-            ((JsonArray)plan["effects"]!).Add(new JsonObject { ["type"] = "companion_join", ["companion_id"] = Companion ?? "npc:drover" });
+            ((JsonArray)plan["effects"]!).Add(new JsonObject { ["type"] = "companion_join", ["companion_id"] = View()?.Creatures.FirstOrDefault(c => c.Appearance.ContainsKey("class"))?.Id ?? "npc:drover" });
             return plan;
         }
         if (Has(text, "thin ice"))

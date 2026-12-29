@@ -125,7 +125,7 @@ public sealed partial class GameSession
         var body = new Dictionary<string, string>(c.Appearance);
         if (c.CreatureType is not ("" or "humanoid")) return body;
         var npc = Story.Bible.Npc(c.Id);
-        var traits = Dm.Core.Story.Text.PersonTraits.Of(npc?.Gender, npc?.Occupation, publicLook.Length > 0 ? publicLook : c.Appearance.GetValueOrDefault("look"));
+        var traits = Dm.Core.Story.Text.PersonTraits.Of(npc?.Gender, npc?.Occupation, publicLook.Length > 0 ? publicLook : c.Appearance.GetValueOrDefault("look"), npc?.OneLine);
         if (traits.Count > 0) body["traits"] = string.Join(",", traits);
         if (!string.IsNullOrEmpty(c.ClassId)) { body["class"] = c.ClassId; body["species"] = c.SpeciesId ?? ""; }
         return body;

@@ -37,8 +37,10 @@ public static class PersonTraits
 
     /// <param name="gender">"f", "m" or anything else for unknown.</param>
     /// <param name="occupation">Only read for age ("schoolgirl", "lamp boy") and gender.</param>
-    public static List<string> Of(string? gender, string? occupation, string? appearance)
+    /// <param name="line">Their one-line summary: only an age it opens with is read ("Seventeen, nine days in the post").</param>
+    public static List<string> Of(string? gender, string? occupation, string? appearance, string? line = null)
     {
+        string age = Regex.Match(line ?? "", @"^\W*(?:(?:aged|about|barely|just|only|not yet|de|con|apenas|reci[eé]n cumplid[oa]s?)\s+)?([\w-]+(?:\s+y\s+\w+)?(?:[\s-]+(?:years?|a[ñn]os)(?:[\s-]+old)?)?)(?=\s*(?:[,;.]|\band\b|\by\b|$))", Opt).Groups[1].Value;
         string look = (appearance ?? "").Trim(), work = (occupation ?? "").Trim();
         string head = look.Split(new[] { ',', ';', '.', ':' }, 2)[0];   // "A boy of nine, …": who they are comes first
         string who = work + " . " + head;
@@ -53,9 +55,15 @@ public static class PersonTraits
             || Regex.IsMatch(look, $@"\b(?:(?:{small}|[4-9]|1[0-2])[- ]years?[- ]old|(?:aged|about|perhaps|maybe) (?:{small}|[4-9]|1[0-2])(?= *(?:[,;.]|$))|de (?:unos )?(?:{chico}|[4-9]|1[0-2]) a[ñn]os)\b", Opt);
         bool old = !child && (Has(who, "elderly|aged|ancient|grandmother|grandfather|crone|anciano|anciana|abuelo|abuela|old (?:wo)?man|(?:hombre|mujer) viej[oa]|viej[oa]")
             || Is(look, "old|elderly|ancient|viej[oa]|ancian[oa]") || Has(look, "(?:sixt|sevent|eight|ninet)(?:y|yish|ies|y-\\w+)|sesent(?:a|ón|ona)|setent(?:a|ón|ona)|ochent(?:a|ón|ona)|noventa|(?:sesenta|setenta|ochenta) y \\w+"));
+        if (!child && !old && age.Length > 0)
+        {
+            child = Regex.IsMatch(age, $@"^(?:{small}|{chico}|[4-9]|1[0-2])(?:$|[\s-]+(?:years?|a[ñn]os))", Opt);
+            old = Regex.IsMatch(age, @"^(?:(?:sixt|sevent|eight|ninet)(?:y|ish|yish)|sesenta|setenta|ochenta|noventa|[6-9]\d(?!\d))", Opt);
+        }
+        bool teen = Regex.IsMatch(age, @"^(?:(?:thir|four|fif|six|seven|eigh|nine)teen|trece|catorce|quince|diecis[eé]is|diecisiete|dieciocho|diecinueve|1[3-9](?!\d))", Opt);
         if (child) t.Add("child");
         else if (old) t.Add("old");
-        else if (Has(who + " " + look, "teen|teenage|teenaged|teenager|adolescent|adolescente") || Is(look, "young|youthful|joven|(?:thir|four|fif|six|seven|eigh|nine)teen")) t.Add("young");
+        else if (teen || Has(who + " " + look, "teen|teenage|teenaged|teenager|adolescent|adolescente") || Is(look, "young|youthful|joven|(?:thir|four|fif|six|seven|eigh|nine)teen")) t.Add("young");
 
         if (Is(look, "tall|towering|very tall|alt[oa]|alt[ií]sim[oa]")) t.Add("tall");
         else if (Is(look, "small|short|tiny|diminutive|baj[oa]|bajit[oa]|menud[oa]|peque[ñn][oa]|diminut[oa]")) t.Add("small");

@@ -21,4 +21,15 @@ public class PersonTraitsTests
     [InlineData("m", "clerk", "Seventeen keys on a ring and a folding rule in his hatband.", "m")]
     public void A_description_becomes_a_body(string gender, string work, string look, string expected) =>
         Assert.Equal(expected, string.Join(",", PersonTraits.Of(gender, work, look)));
+
+    [Theory]
+    [InlineData("Seventeen, nine days in the post, and beginning to notice that he never chose it.", "m,young,lean")]
+    [InlineData("Six years old, trims the refuge lamp, and commands an army of icicles.", "m,child,lean")]
+    [InlineData("Setenta y dos años, y todavía sube al campanario.", "m,old,lean")]
+    [InlineData("Diecisiete años, recién llegado.", "m,young,lean")]
+    [InlineData("Dismissed after thirty years, he walked off with the only key.", "m,lean")]
+    [InlineData("Seven sons and no patience.", "m,lean")]
+    [InlineData("Nine winters at the gate.", "m,lean")]
+    public void An_age_in_the_summary_counts_when_it_opens_it(string line, string expected) =>
+        Assert.Equal(expected, string.Join(",", PersonTraits.Of("m", "gatekeeper", "Lanky, wind-burned.", line)));
 }

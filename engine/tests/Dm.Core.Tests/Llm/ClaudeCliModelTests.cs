@@ -357,12 +357,14 @@ public class SystemProcessRunnerTests
     {
         if (OperatingSystem.IsWindows()) return;
         // A shell that starts a grandchild: both must die.
+        // The grandchild waits well past any slow kill on a busy machine, so a marker means it was missed, not late.
         var marker = Path.Combine(Path.GetTempPath(), $"dm-kill-{Guid.NewGuid():N}");
+        var started = System.Diagnostics.Stopwatch.StartNew();
         var r = await SystemProcessRunner.Instance.RunAsync(
-            Spec("/bin/sh", ["-c", $"(sleep 1; touch {marker}) & sleep 30"], TimeSpan.FromMilliseconds(300)));
+            Spec("/bin/sh", ["-c", $"(sleep 8; touch {marker}) & sleep 30"], TimeSpan.FromMilliseconds(300)));
         Assert.True(r.TimedOut);
-        Assert.True(r.Elapsed < TimeSpan.FromSeconds(10), $"took {r.Elapsed}");
-        await Task.Delay(1500);
+        Assert.True(r.Elapsed < TimeSpan.FromSeconds(7), $"took {r.Elapsed}");
+        if (TimeSpan.FromSeconds(9) - started.Elapsed is { Ticks: > 0 } rest) await Task.Delay(rest);
         Assert.False(File.Exists(marker), "the grandchild survived the kill");
     }
 

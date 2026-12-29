@@ -550,7 +550,7 @@ public sealed partial class GameSession
             {
                 if (cb.Fled || cb.Surrendered) continue;
                 var c = Ctx.Find(cb.CreatureId);
-                if (c is null || IsPartyMember(c.Id) || c.Dead || c.Hp <= 0 || cb.Side == Sides.Party || cb.Side == Sides.Neutral) continue;
+                if (c is null || IsPartyMember(c.Id) || c.IsDown || cb.Side == Sides.Party || cb.Side == Sides.Neutral) continue;
                 victors.Add(c);
             }
         bool mercy = victors.Any(v => !policy.MercilessTypes.Contains(v.CreatureType.ToLowerInvariant()) && v.Abilities.Int >= policy.MercyMinIntelligence);
@@ -569,7 +569,7 @@ public sealed partial class GameSession
                 Emit(new GameEvent(SessionEvents.CreatureLeft, $"{v.Name} is gone.", v.Id).With("reason", "left_the_fallen"));
             }
         }
-        foreach (var p in State.Party.Where(p => !p.Dead && p.Hp <= 0))
+        foreach (var p in State.Party.Where(p => !p.Dead && p.IsDown))
         {
             p.Stable = true;
             Health.Heal(Ctx, p, 1, null, "recovery");

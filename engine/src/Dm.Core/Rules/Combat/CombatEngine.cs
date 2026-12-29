@@ -176,7 +176,7 @@ public static partial class CombatEngine
         {
             if (cb.Side == Sides.Neutral || cb.Fled || cb.Surrendered) continue;
             var c = ctx.Find(cb.CreatureId);
-            if (c is null || c.Dead || c.Hp <= 0) continue;
+            if (c is null || c.IsDown) continue;
             sides.Add(cb.Side);
         }
         if (sides.Count > 1) return false;

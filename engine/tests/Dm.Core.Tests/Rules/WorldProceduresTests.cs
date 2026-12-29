@@ -286,6 +286,38 @@ public class WorldProceduresTests
     }
 
     [Fact]
+    public void Ai_Capture_TurnsToWhoeverStillStands_AndTheFightEndsWhenNobodyDoes()
+    {
+        var down = Kit.Pc("fighter", "human", 1, "a").At(10, 10);
+        var up = Kit.Pc("fighter", "human", 1, "b").At(12, 10);
+        var m = Kit.Mon("guard", "m").At(11, 10);
+        var ctx = Kit.Ctx(5, down, up, m);
+        Kit.Fight(ctx, "m", "a", "b");
+        ctx.Encounter!.Find("m")!.Tactics = "capture";
+        Health.ApplyDamage(ctx, down, new[] { new DamagePacket(99, "bludgeoning") }, new DamageOptions { SourceId = "m", KnockOut = true });
+        Assert.True(down.KnockedOut && down.IsDown && down.Hp == 1);
+        var ev = TacticalAi.TakeTurn(ctx, "m");
+        Assert.Equal("b", ev.Last(RuleEvents.AttackRolled)!.TargetId);
+        Assert.False(ctx.Encounter.Over);
+        Health.ApplyDamage(ctx, up, new[] { new DamagePacket(99, "bludgeoning") }, new DamageOptions { SourceId = "m", KnockOut = true });
+        Assert.True(CombatEngine.CheckEnd(ctx));
+        Assert.Equal("defeat", ctx.Encounter.Outcome);
+        Lifecycle.AdvanceTime(ctx, 60);
+        Assert.False(up.IsDown);
+        Assert.False(Stats.Has(R, up, "unconscious"));
+    }
+
+    [Fact]
+    public void Ai_SpearThrower_ClosesInAfterThrowing()
+    {
+        var (ctx, pc, m) = AiDuel("guard", null, 10);   // 50 ft: too far to reach this turn, near enough to throw
+        int before = m.Pos.DistanceTo(pc.Pos);
+        var ev = TacticalAi.TakeTurn(ctx, "m");
+        Assert.NotNull(ev.Last(RuleEvents.AttackRolled));
+        Assert.True(m.Pos.DistanceTo(pc.Pos) <= before - 5, $"{before} to {m.Pos.DistanceTo(pc.Pos)}");
+    }
+
+    [Fact]
     public void Ai_Defensive_HoldsPosition_AndDodgesWhenNothingIsInReach()
     {
         var (ctx, pc, m) = AiDuel("guard", g => g.Tactics.Mode = "defensive", 6);

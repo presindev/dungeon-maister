@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Dm.Core.Common;
 using Dm.Core.Rules.Data;
+using Dm.Core.Rules.Effects;
 
 namespace Dm.Core.Rules;
 
@@ -153,7 +154,7 @@ public static class Health
         else if (knockedOut)
         {
             ctx.Emit(new GameEvent(RuleEvents.CreatureDowned, $"{target.Name} is knocked out.", opts.SourceId, target.Id).With("knocked_out", true));
-            Lifecycle.ApplyCondition(ctx, target, "unconscious", "knocked_out", opts.SourceId);
+            Lifecycle.ApplyCondition(ctx, target, "unconscious", "knocked_out", opts.SourceId, DurationSpec.Hours(1));   // they come round after a Short Rest
         }
         else if (total > 0 && target.Hp > 0)
         {

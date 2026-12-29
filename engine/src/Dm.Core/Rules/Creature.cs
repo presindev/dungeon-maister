@@ -218,7 +218,9 @@ public sealed class Creature
     // ----- small conveniences (no rules knowledge beyond the data itself) -----
 
     [JsonIgnore] public bool IsAlive => !Dead;
-    [JsonIgnore] public bool IsDown => Dead || Hp <= 0;
+    [JsonIgnore] public bool IsDown => Dead || Hp <= 0 || KnockedOut;
+    /// <summary>Beaten senseless on purpose (1 HP, Unconscious): out of the fight, though not dying.</summary>
+    [JsonIgnore] public bool KnockedOut => Effects.Any(e => e.Key == "knocked_out");
     /// <summary>Bloodied: at half hit points or fewer (SRD 5.2.1 p.16).</summary>
     [JsonIgnore] public bool Bloodied => !Dead && Hp <= MaxHp / 2;
 

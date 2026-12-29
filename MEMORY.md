@@ -79,10 +79,13 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   (`chasmq` in `LevelBuilder.Terrain.cs`); `DM_LAB_STATS=1` prints any walkable cell drawn too low.
 - A stat-block occupant ("guard") may stand once in each zone that asks for it; the DM is told which spot each person is in. A typed
   "Yes. We attack them." over an open roll card rolls it (`ReadGoAhead`, unit-tested, not yet seen live). Companions change into their gear on joining.
-  `Timeout_kills_the_process_tree_quickly` can fail when the machine is busy; it passes alone.
 - The campaign clock lights every place (`World/Daylight.cs`, `GameSession.SyncDaylight`): a location's written `time_of_day` only sets the
   opening hour of the adventure. The client rebuilds the level under a fade when the light changes (not in combat). A road keeps the length
   of its first journey (`MapExit.TravelMinutes`). Seen at day, dusk, night and dawn in the snow gate only.
+- Knocked out = down (`Creature.KnockedOut`, part of `IsDown`): enemies leave them alone, a side with nobody standing loses, they wake after
+  an hour or when healed. Unit-tested and seen lying down from a save; not yet seen end to end in a live capture.
+- Combat colour lines get the resolved blows (`BeatTrigger.Facts`) and the last lines told; near-repeats are dropped. Spear throwers close in.
+  Live two-guard fight with a companion played through (2 on 2, companion down, victory). Open: bodies placed on load all share one pose.
 - Landmarks (`MapDescriber.IsLandmark`: bridge, gate, well, altar…) are always named to the DM with their id, however far; other
   objects are still cut by distance. Before this the DM put the hero on a bridge the engine had not walked them to.
 - "A bridge over a gorge" in the story makes one on the map (`OutdoorTools.Gorge`, feature `chasm` outdoors). Bridges are

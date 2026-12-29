@@ -504,6 +504,7 @@ public sealed partial class TurnDirector
         }
         foreach (var line in speech)
         {
+            line.Text = Dm.Core.Story.Text.TextNorm.StripOuterQuotes(line.Text);   // the client draws the quotation marks
             if (string.IsNullOrWhiteSpace(line.Text)) continue;
             string id = newIds.TryGetValue(line.SpeakerId, out var real) ? real : line.SpeakerId;
             string name = State.Creatures.TryGetValue(id, out var c) ? c.Name : Story.Register.NameOf(id);

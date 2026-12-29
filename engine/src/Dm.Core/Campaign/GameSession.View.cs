@@ -100,7 +100,7 @@ public sealed partial class GameSession
     internal static string HpBand(Creature c)
     {
         if (c.Dead) return "dead";
-        if (c.Hp <= 0) return "down";
+        if (c.IsDown) return "down";
         if (c.Hp >= c.MaxHp) return "unhurt";
         if (c.Hp * 4 <= c.MaxHp) return "near_death";
         if (c.Hp * 2 <= c.MaxHp) return "bloodied";
@@ -168,7 +168,7 @@ public sealed partial class GameSession
             cv.Order.Add(new InitiativeEntry
             {
                 CreatureId = c.Id, Name = c.Name, Initiative = cb.Initiative, Side = cb.Side, Surprised = cb.Surprised,
-                Out = c.Dead || c.Hp <= 0 || cb.Fled || cb.Surrendered,
+                Out = c.IsDown || cb.Fled || cb.Surrendered,
             });
         }
         return cv;

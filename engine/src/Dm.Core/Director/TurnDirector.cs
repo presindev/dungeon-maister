@@ -269,7 +269,7 @@ public sealed partial class TurnDirector
             sb.Append($"- [{m.Id}] {m.Name}{(m.Id == State.PlayerId ? " (the protagonist, played by the player)" : " (companion)")} · {cls}");
             sb.Append($" · HP {m.Hp}/{m.MaxHp}{(m.TempHp > 0 ? $" +{m.TempHp} temp" : "")} · AC {Stats.ArmorClass(rules, m)} · speed {Stats.Speed(rules, m)}");
             var conds = Stats.ConditionIds(rules, m);
-            if (m.Dead) sb.Append(" · DEAD"); else if (m.Hp <= 0) sb.Append(" · DOWN (dying)");
+            if (m.Dead) sb.Append(" · DEAD"); else if (m.Hp <= 0) sb.Append(" · DOWN (dying)"); else if (m.KnockedOut) sb.Append(" · KNOCKED OUT (unconscious, not dying; wakes within the hour or when healed)");
             if (conds.Count > 0) sb.Append($" · {string.Join(", ", conds)}");
             if (m.HeroicInspiration) sb.Append(" · has Heroic Inspiration");
             sb.Append('\n');
@@ -326,7 +326,7 @@ public sealed partial class TurnDirector
         sb.Append("Initiative: ").AppendJoin(" → ", enc.Combatants.Select(cb =>
         {
             var c = _g.Ctx.Find(cb.CreatureId);
-            string flag = c is null || c.Dead ? " (dead)" : c.Hp <= 0 ? " (down)" : cb.Fled ? " (fled)" : cb.Surrendered ? " (surrendered)" : "";
+            string flag = c is null || c.Dead ? " (dead)" : c.KnockedOut ? " (knocked out)" : c.Hp <= 0 ? " (down)" : cb.Fled ? " (fled)" : cb.Surrendered ? " (surrendered)" : "";
             return $"{c?.Name ?? cb.CreatureId} [{cb.Side}]{flag}";
         }));
         return sb.ToString();

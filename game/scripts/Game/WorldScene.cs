@@ -393,8 +393,8 @@ public partial class WorldScene : Node3D
         foreach (var p in v.Party)
         {
             var s = p.Sheet;
-            string band = s.Dead ? "dead" : s.Hp <= 0 ? "down" : s.Hp * 4 <= s.MaxHp ? "near_death" : s.Hp * 2 <= s.MaxHp ? "bloodied" : s.Hp < s.MaxHp ? "hurt" : "unhurt";
-            yield return new Wanted(s.Id, s.Name, ActorLooks.ForParty(p), s.Pos, s.Hp <= 0, s.Dead, band, "party", p.Conditions, v.Combat is not null, p);
+            string band = s.Dead ? "dead" : s.IsDown ? "down" : s.Hp * 4 <= s.MaxHp ? "near_death" : s.Hp * 2 <= s.MaxHp ? "bloodied" : s.Hp < s.MaxHp ? "hurt" : "unhurt";
+            yield return new Wanted(s.Id, s.Name, ActorLooks.ForParty(p), s.Pos, s.IsDown, s.Dead, band, "party", p.Conditions, v.Combat is not null, p);
         }
         foreach (var c in v.Creatures)
             yield return new Wanted(c.Id, c.Name, ActorLooks.For(c), c.Pos, c.HpBand is "down" or "dead", c.HpBand == "dead", c.HpBand, c.Attitude, c.Conditions, c.InCombat, null);

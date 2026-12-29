@@ -71,7 +71,7 @@ public static class TacticalAi
         bool prone = Stats.Has(rules, me, "prone");
         int maxHp = Math.Max(1, Stats.MaxHp(rules, me));
 
-        var foes = Sides.EnemiesOf(ctx, me).Where(f => !f.Dead && f.Hp > 0 && !f.Effects.Any(e => e.Key == "hidden"))
+        var foes = Sides.EnemiesOf(ctx, me).Where(f => !f.IsDown && !f.Effects.Any(e => e.Key == "hidden"))
             .OrderBy(f => f.Id, StringComparer.Ordinal).ToList();
         if (foes.Count == 0) return end;
 
@@ -206,6 +206,13 @@ public static class TacticalAi
         {
             var onward = Approach(ctx, me, foes, moveLeft, mode);
             if (onward.Count > 0) return CombatCommand.Move(actorId, onward);
+        }
+
+        // ---- a spear thrown from afar: whoever fights hand to hand closes in behind it instead of standing there
+        if (turn.ActionUsed && moveLeft >= 5 && !flee && mode != "defensive" && !mode.StartsWith("protect:", StringComparison.Ordinal) && ThrowsOnlyToOpen(me))
+        {
+            var closer = Approach(ctx, me, foes, moveLeft, mode);
+            if (closer.Count > 0) return CombatCommand.Move(actorId, closer);
         }
 
         // ---- leftover movement: skirmishers back off if they can do it safely; protectors return to their ward
@@ -655,6 +662,14 @@ public static class TacticalAi
             return Pathfinder.Toward(ctx, me, p => foes.Any(f => p.DistanceFeet(f.Pos) <= 60 && p.DistanceFeet(f.Pos) > 5 && ctx.Field.HasLineOfSight(p, f.Pos)), moveLeft, prone);
         }
         return Pathfinder.Toward(ctx, me, p => foes.Any(f => p.DistanceTo(f.Pos) <= 1), moveLeft, prone);
+    }
+
+    /// <summary>Has a melee attack, and its only ranged attacks are that weapon thrown.</summary>
+    private static bool ThrowsOnlyToOpen(Creature me)
+    {
+        var attacks = me.Actions.Where(a => a.Kind == MonsterActionKind.Attack).ToList();
+        var ranged = attacks.Where(a => a.Attack is { Kind: AttackKind.RangedWeapon or AttackKind.RangedSpell }).ToList();
+        return ranged.Count > 0 && ranged.Count < attacks.Count && ranged.All(a => a.Id.EndsWith("_thrown", StringComparison.Ordinal));
     }
 
     private static bool PrefersRange(RulesContext ctx, Creature me)

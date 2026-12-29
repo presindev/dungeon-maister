@@ -255,8 +255,9 @@ public sealed partial class TurnDirector
         sb.Append($"Place: {State.Map.Name}. {State.Map.Description}\n");
         sb.Append("Fighters: ").AppendJoin("; ", _g.PresentCreatures().Where(c => _g.Ctx.Encounter?.Find(c.Id) is not null && _g.PartySees(c))
             .Select(c => $"{c.Name} ({GameSession.HpBand(c).Replace('_', ' ')})")).Append('\n');
-        var recent = State.Journal.Skip(Math.Max(0, State.Journal.Count - 6)).Select(j => j.Text);
-        sb.Append("What just happened:\n- ").AppendJoin("\n- ", recent).Append('\n');
+        if (beat.Facts.Count > 0) sb.Append("What just happened (exact: who struck whom, hit or miss):\n- ").AppendJoin("\n- ", beat.Facts).Append('\n');
+        var told = State.Journal.Where(j => j.Kind == "narration").TakeLast(3).Select(j => j.Text).ToList();
+        if (told.Count > 0) sb.Append("Already told (use none of these images or phrases again):\n- ").AppendJoin("\n- ", told).Append('\n');
         sb.Append($"Beat: {beat.Detail.Replace('_', ' ')}{(beat.EntityIds.Count > 0 ? " — " + string.Join(", ", beat.EntityIds.Where(State.Creatures.ContainsKey).Select(id => State.Creatures[id].Name)) : "")}.\n");
         sb.Append($"Language: {(_g.Lang == "es" ? "Spanish; the narrator always speaks to the player as «tú», never «usted»" : "English")}.");
         try
@@ -272,7 +273,7 @@ public sealed partial class TurnDirector
                 else if (JsonExtractor.TryExtractObject(response.Text, out var el) && el.TryGetProperty("narration", out var n2)) line = n2.GetString() ?? "";
             }
             line = line.Trim();
-            if (line.Length is > 0 and < 500)
+            if (line.Length is > 0 and < 500 && !told.Any(t => SaysTheSame(t, line)))
             {
                 var plan = new TurnPlan { Narration = line };
                 PlanValidator.Normalise(plan);
@@ -283,6 +284,14 @@ public sealed partial class TurnDirector
         catch (OperationCanceledException) { throw; }
         catch (Exception) { /* flavour is optional */ }
         Commit(result, null, emit, trace, null, null, "flavour");
+    }
+
+    /// <summary>Most of the longer words of the new line were already in the old one: a repeat, not a new image.</summary>
+    public static bool SaysTheSame(string told, string line)
+    {
+        static HashSet<string> Words(string s) => Dm.Core.Story.Text.TextNorm.Fold(s).Split(new[] { ' ', ',', '.', ';', ':', '!', '?', '"', '\'', '-' }, StringSplitOptions.RemoveEmptyEntries).Where(w => w.Length > 3).ToHashSet();
+        var now = Words(line);
+        return now.Count >= 4 && now.Count(Words(told).Contains) * 10 >= now.Count * 6;
     }
 
     /// <summary>How long small talk may wait for the cheap model before the DM takes the line.</summary>

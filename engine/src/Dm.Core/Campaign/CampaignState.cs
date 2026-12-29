@@ -108,6 +108,8 @@ public sealed class BeatTrigger
     public string Kind { get; set; } = "";
     public string Detail { get; set; } = "";
     public List<string> EntityIds { get; set; } = new();
+    /// <summary>What the engine resolved, in its own words, when the teller needs to know who did what to whom.</summary>
+    public List<string> Facts { get; set; } = new();
     public long Revision { get; set; }
 }
 

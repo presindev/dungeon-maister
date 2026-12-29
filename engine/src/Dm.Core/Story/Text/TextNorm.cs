@@ -13,6 +13,17 @@ public readonly record struct Word(string Raw, string Folded, int Index, bool Se
 /// </summary>
 public static class TextNorm
 {
+    /// <summary>A spoken line without the one pair of quotation marks that wraps all of it; marks inside the line stay.</summary>
+    public static string StripOuterQuotes(string text)
+    {
+        string t = text.Trim();
+        if (t.Length < 2) return t;
+        string? close = t[0] switch { '"' => "\"", '“' => "”", '«' => "»", _ => null };
+        if (close is null || t[^1] != close[0]) return t;
+        string inner = t[1..^1];
+        return inner.Contains(t[0]) || inner.Contains(close[0]) ? t : inner.Trim();
+    }
+
     public static string Fold(string? text)
     {
         if (string.IsNullOrEmpty(text)) return "";

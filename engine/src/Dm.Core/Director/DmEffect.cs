@@ -475,7 +475,7 @@ public static class EffectOps
 
     /// <summary>Party members who can take part in a fight now (alive and conscious).</summary>
     public static int FightingCharacters(GameSession g) =>
-        Math.Max(1, g.State.PartyIds.Count(id => g.State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.Hp > 0));
+        Math.Max(1, g.State.PartyIds.Count(id => g.State.Creatures.TryGetValue(id, out var c) && !c.IsDown));
 
     /// <summary>
     /// The policy's encounter budget (SRD 5.2.1 p.202) applied to a fight the DM wants to start: the XP of the

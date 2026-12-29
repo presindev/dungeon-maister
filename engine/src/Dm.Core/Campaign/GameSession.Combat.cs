@@ -138,6 +138,11 @@ public sealed partial class GameSession
         if (beat is null) return;
         State.FlavourGiven.Add(beat);
         if (State.PendingBeats.Any(b => b.Kind == "combat_flavour")) return;
-        State.PendingBeats.Add(new BeatTrigger { Kind = "combat_flavour", Detail = beat, EntityIds = ids.Where(i => i.Length > 0).Distinct().ToList(), Revision = State.Revision });
+        State.PendingBeats.Add(new BeatTrigger { Kind = "combat_flavour", Detail = beat, EntityIds = ids.Where(i => i.Length > 0).Distinct().ToList(), Facts = CombatFacts(), Revision = State.Revision });
     }
+
+    /// <summary>The blows of this command as the engine resolved them, last ones first to be kept.</summary>
+    private List<string> CombatFacts() => Ctx.Events
+        .Where(e => e.Type is RuleEvents.AttackRolled or RuleEvents.DamageApplied or RuleEvents.CreatureDowned or RuleEvents.CreatureDied)
+        .Select(e => e.Text).TakeLast(8).ToList();
 }

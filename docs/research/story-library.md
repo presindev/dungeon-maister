@@ -34,10 +34,12 @@ Same two seeds, against the same two adventures without cards, one blind judge.
 
 ## Decision
 
-Adventures are forged from the dice alone (`ForgeRequest.BuildOnStories` is off). One card per adventure still lends the
-DM a concept or twist, one turn in four at most. In the first live session
-(28 turns, a forgetful player) three were offered and none was visibly used: two of them only made sense inside their
-original story. Every twist was then rewritten to stand alone; not yet judged again.
+- Adventures are forged from the dice alone (`ForgeRequest.BuildOnStories` is off).
+- Offering the DM a concept or twist during play was tried in three live sessions (76 turns, English and Spanish): eight
+  offers, none visibly used, also after every twist was rewritten to stand alone. Removed.
+- The 24 rewritten twists and 16 of the concepts are now rows of the dice tables (`worldpack/oracle/twists.json`,
+  `themes.json`). There the forge has to use what is drawn, as one line among some twenty elements and without its story.
+  Whether readers still recognise a source from one line has not been shown either way beyond the check below.
 
 ## Also seen: both first judges, in all four adventures, card or not
 

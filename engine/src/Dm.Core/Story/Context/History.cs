@@ -19,7 +19,7 @@ public sealed class Utterance
 /// <summary>Ring of the most recent exchanges, verbatim. Older text lives in the event log and in summaries.</summary>
 public sealed class Transcript
 {
-    public int Capacity { get; set; } = 60;
+    public int Capacity { get; set; } = 200;
     public List<Utterance> Items { get; set; } = new();
     public long NextId { get; set; } = 1;
 

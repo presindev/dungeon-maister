@@ -297,6 +297,8 @@ public static class ContextAssembler
             int wanted = Math.Min(total, budgets.MaxRecentExchanges);
             if (recent.Count < wanted)
                 manifest.Trimmed.Add(new TrimRecord { Id = "recent_exchanges", Layer = Layers.History, Action = "truncated", Reason = $"kept {recent.Count} of {wanted} within {budgets.RecentExchanges} tokens" });
+            if (contract.Director && viewer != Viewer.Npc)
+                AddSection(Layers.History, "SAID EARLIER BY AND TO THE PEOPLE HERE (they remember it, and mind when it is contradicted)", SaidEarlier(s, recent, budgets.SaidEarlier), budgets.SaidEarlier);
             AddSection(Layers.History, "RECENT EXCHANGES (verbatim, oldest first)", Transcript.Render(recent), budgets.RecentExchanges);
         }
 
@@ -309,6 +311,33 @@ public static class ContextAssembler
 
         manifest.TotalTokens = packet.Sections.Sum(x => x.Tokens);
         return packet;
+    }
+
+    /// <summary>
+    /// Lines older than the verbatim window that the people present spoke, or that the player addressed to them by name:
+    /// what the protagonist claimed to them, and what they answered. The newest that fit, oldest first.
+    /// </summary>
+    private static string SaidEarlier(StoryState s, List<Utterance> recent, int budget)
+    {
+        if (recent.Count == 0) return "";
+        var here = s.Scene.Present.Where(id => Ids.Is(id, Ids.Npc)).ToHashSet();
+        var names = here.Select(id => s.Register.Get(id)).Where(e => e is not null).SelectMany(e => new[] { e!.ShortName, e.Name.Split(' ')[0] })
+            .Where(n => n is { Length: >= 3 }).Select(n => TextNorm.Fold(n!)).Where(n => n is not ("the" or "una" or "uno")).Distinct().ToList();
+        var lines = new List<string>();
+        int used = 0;
+        foreach (var u in s.Transcript.Items.Take(s.Transcript.Items.IndexOf(recent[0])).Reverse())
+        {
+            bool theirs = u.SpeakerId is not null && here.Contains(u.SpeakerId);
+            bool toThem = u.Kind == "player" && names.Any(n => TextNorm.Fold(u.Text).Contains(n));
+            if (!theirs && !toThem) continue;
+            string line = $"{(u.Speaker.Length > 0 ? u.Speaker : u.Kind)}: {(u.Text.Length > 260 ? u.Text[..260] + "…" : u.Text)}";
+            int cost = TextNorm.EstimateTokens(line) + 1;
+            if (used + cost > budget) break;
+            used += cost;
+            lines.Add(line);
+        }
+        lines.Reverse();
+        return string.Join('\n', lines);
     }
 
     private static readonly HashSet<string> RecallStop = new(StringComparer.Ordinal)

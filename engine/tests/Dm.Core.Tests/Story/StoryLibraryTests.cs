@@ -32,9 +32,6 @@ public class StoryLibraryTests
         var hand = packs.Tables.Draw(Rng.FromSeed("a", RngStreams.Oracle), null);
         int plain = hand.Elements().Count;
         Assert.DoesNotContain("story.", hand.RenderForPrompt());
-        hand.Story = Draw("a", new()).Conflict;   // the normal case: ideas for play, nothing for the forge
-        Assert.Equal(plain, hand.Elements().Count);
-        Assert.DoesNotContain("story.", hand.RenderForPrompt());
         (hand.Story, hand.SecretStory) = Draw("a", new());
         Assert.Equal(plain + 2, hand.Elements().Count);
         Assert.Contains("story.secret: ", hand.RenderForPrompt());

@@ -454,6 +454,29 @@ public class HistoryTests
     }
 
     [Fact]
+    public void What_was_said_earlier_with_the_people_here_is_kept_after_it_leaves_the_recent_lines()
+    {
+        var s = Sample.State();
+        string npc = s.Scene.Present.First(id => Ids.Is(id, Ids.Npc));
+        string name = s.Register.Get(npc)!.Name;
+        long seq = 1;
+        void Add(string kind, string? id, string who, string text) => s.Transcript.Add(kind, id, who, text, seq++, s.Scene.SceneId, 600);
+        Add("player", "pc:juno", "Juno", $"{name}, the bunk by the stove is mine.");
+        Add("npc", npc, name, "The bunk by the stove, then. It is written.");
+        Add("npc", "npc:somebody_far", "Somebody", "I am not here.");
+        Add("player", "pc:juno", "Juno", "I look at the ceiling.");
+        for (int i = 0; i < 40; i++) Add("dm", null, "DM", "Rain.");
+
+        string history = ContextAssembler.Assemble(s, new ContextRequest { PlayerUtterance = $"{name}, I slept in the cart." }).Section(Layers.History);
+        Assert.Contains("the bunk by the stove is mine", history);
+        Assert.Contains("It is written.", history);
+        Assert.DoesNotContain("I am not here.", history);
+        Assert.DoesNotContain("I look at the ceiling.", history);
+        string npcView = ContextAssembler.Assemble(s, new ContextRequest { Task = ContextTask.NpcReply, SpeakerNpcId = npc, PlayerUtterance = "Well?" }).Section(Layers.History);
+        Assert.DoesNotContain("the bunk by the stove is mine", npcView);
+    }
+
+    [Fact]
     public void Recent_exchanges_are_truncated_to_budget_and_recorded()
     {
         var s = Sample.State();

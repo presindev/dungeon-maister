@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1605 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1606 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
@@ -45,7 +45,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   A purpose nobody mentions for 10 turns is brought up again (`DramaManager.Unspoken`); seen working in
   one 28-turn live session.
 - Story library (`worldpack/stories/`, 8 cards): building adventures on it was tested twice and **rejected**, because
-  readers recognised the originals (`docs/research/story-library.md`). It only lends the DM an idea during play
-  (`DirectorNote.Idea`), the first live session offered three and used none
-  (they leaned on their source; rewritten to stand alone). Do not grow it before they prove useful.
+  readers recognised the originals (`docs/research/story-library.md`). Its twists and concepts are rows of the dice tables.
+- DM memory: the verbatim window was 12 lines (two turns); now 30, plus what the people present said and were told earlier
+  (`ContextAssembler.SaidEarlier`). A peak nothing led up to is one event (`turning_point`), seen working live.
 - People only spoken of (`presence`: elsewhere | dead) get a name but no body in the scene.

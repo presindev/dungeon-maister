@@ -24,7 +24,7 @@ public sealed class ForgeRequest
     public int MaxRepairs { get; set; } = 2;
     /// <summary>
     /// Experiment, off: also build the adventure on the mechanisms of two library stories. Blind readers recognised the
-    /// originals every time (docs/research/story-library.md). Off, a card still lends the DM ideas during play.
+    /// originals every time (docs/research/story-library.md).
     /// </summary>
     public bool BuildOnStories { get; set; }
     /// <summary>
@@ -107,8 +107,8 @@ public sealed class AdventureForge
 
         var hand = _packs.Tables.Draw(Rng.FromSeed(request.CampaignSeed, RngStreams.Oracle), history);
         // Its own stream position: drawn last, so the rest of the hand is the same with and without the library.
-        if (_packs.Stories.Draw(Rng.FromSeed(request.CampaignSeed + ":story", RngStreams.Oracle), history) is var (conflict, secret))
-            (hand.Story, hand.SecretStory) = (conflict, request.BuildOnStories ? secret : null);
+        if (request.BuildOnStories && _packs.Stories.Draw(Rng.FromSeed(request.CampaignSeed + ":story", RngStreams.Oracle), history) is var (conflict, secret))
+            (hand.Story, hand.SecretStory) = (conflict, secret);
         result.Hand = hand;
         Say("The dice chose the bones of this adventure.");
 

@@ -565,15 +565,7 @@ public sealed class DramaManager
             var pick = options[(d.Turn / 2 + d.ScenesPlayed * 2) % options.Count];
             note.Texture = pick.Id;
             note.TextureHint = pick.Hint;
-            // One turn in four, the library cards lend an idea: a twist while pressure builds, a concept when it is quiet.
-            if (s.Hand.Story is { } card && d.Turn % 4 == 3)
-            {
-                var ideas = note.BeatDue == "raise_stakes" ? (s.Hand.SecretStory ?? card).Twists : card.Concepts;
-                if (ideas.Count > 0) note.Idea = ideas[d.Turn / 4 % ideas.Count];
-            }
         }
-        else if (note.BeatDue == "turning_point" && d.TurnsInPhase == 0 && s.Hand.Story is { Twists.Count: > 0 } story)
-            note.Idea = story.Twists[d.Turn / 4 % story.Twists.Count];
         return note;
     }
 

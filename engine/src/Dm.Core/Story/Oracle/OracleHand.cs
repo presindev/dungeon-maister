@@ -77,8 +77,7 @@ public sealed class OracleHand
     public List<string> Cultures { get; set; } = new();
     public string BanListVersion { get; set; } = "";
     /// <summary>
-    /// Library cards, without their sources. <see cref="Story"/> lends the DM ideas during play; the forge sees neither card
-    /// unless <see cref="SecretStory"/> is set too, which only the <c>BuildOnStories</c> experiment does.
+    /// Library cards, without their sources. Set only by the <c>BuildOnStories</c> experiment.
     /// </summary>
     public StoryCard? Story { get; set; }
     public StoryCard? SecretStory { get; set; }

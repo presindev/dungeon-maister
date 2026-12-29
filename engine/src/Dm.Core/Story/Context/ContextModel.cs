@@ -53,7 +53,10 @@ public sealed class ContextBudgets
     public int NpcKnowledge { get; set; } = 800;
     public int SceneStory { get; set; } = 900;
     public int RecentExchanges { get; set; } = 1500;
-    public int MaxRecentExchanges { get; set; } = 12;
+    /// <summary>Lines, not turns: one turn is five or six lines, so 12 of them reached back two turns and a census-taker forgot whom he had written down.</summary>
+    public int MaxRecentExchanges { get; set; } = 30;
+    /// <summary>Older lines by and to the people present.</summary>
+    public int SaidEarlier { get; set; } = 700;
     public int SceneSummary { get; set; } = 300;
     public int PreviousScenes { get; set; } = 700;
     /// <summary>Older scenes brought back because the player's words point at them.</summary>

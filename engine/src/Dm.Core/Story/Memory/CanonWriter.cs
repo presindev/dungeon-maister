@@ -59,14 +59,15 @@ public static class CanonWriter
             if (!string.IsNullOrWhiteSpace(p.EntityId)) result.NewIds[p.EntityId!] = id;
             if (p.EntityKind == EntityKinds.Npc)
             {
-                s.Facts.Assert(new FactDraft { Subject = id, Predicate = Predicates.Status, Value = "alive", Visibility = FactVisibility.Party, Knowers = { id }, ValidFrom = now, Source = FactSources.Engine, EventId = ev });
+                string presence = p.PresenceOf(response.Lines.Any(l => l.SpeakerId == p.EntityId || l.SpeakerId == id));
+                s.Facts.Assert(new FactDraft { Subject = id, Predicate = Predicates.Status, Value = presence == "dead" ? "dead" : "alive", Visibility = FactVisibility.Party, Knowers = { id }, ValidFrom = now, Source = FactSources.Engine, EventId = ev });
                 if (p.Role is { Length: > 0 })
                 {
                     s.Register.AddAlias(id, "the " + p.Role, AliasKinds.Description, ev);
                     s.Facts.Assert(new FactDraft { Subject = id, Predicate = Predicates.HoldsRole, Value = p.Role, Visibility = FactVisibility.Party, Knowers = { id }, ValidFrom = now, Source = FactSources.Engine, EventId = ev });
                 }
-                s.EnterScene(id, ev);
-                s.Relationships.Ensure(id);
+                if (presence == "here") s.EnterScene(id, ev);
+                if (presence != "dead") s.Relationships.Ensure(id);
             }
             Done(i, p.Kind, e.Id, e.Name);
         }

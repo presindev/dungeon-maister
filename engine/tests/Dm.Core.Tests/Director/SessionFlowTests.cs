@@ -218,6 +218,36 @@ public class SessionFlowTests
         Assert.Contains(r.Events, e => e.Type == SessionEvents.AttitudeChanged);
     }
 
+    [Theory]
+    [InlineData("dead", "her husband, a lock-hand", "dead")]
+    [InlineData(null, "Her late husband, a lock-hand drowned the night the gate gave way.", "dead")]
+    [InlineData("elsewhere", "a cousin upriver", "alive")]
+    public async Task Somebody_only_spoken_of_gets_a_name_but_no_body(string? presence, string oneLine, string status)
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        int bodies = s.State.Creatures.Count;
+        var plan = PlanObject("She counts on her fingers and says {new:kin} still owes her a step.");
+        var p = new JsonObject { ["kind"] = "introduce_entity", ["entity_id"] = "new:kin", ["entity_kind"] = "npc", ["one_line"] = oneLine, ["role"] = "lock-hand" };
+        if (presence is not null) p["presence"] = presence;
+        ((JsonArray)plan["proposals"]!).Add(p);
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("Who owes you a step?"));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        var kin = s.State.Story.Register.Get("npc:lock_hand")!;
+        Assert.Equal(bodies, s.State.Creatures.Count);
+        Assert.DoesNotContain(kin.Id, s.State.Story.Scene.Present);
+        Assert.Equal(status, s.State.Story.Facts.LiveValue(kin.Id, Predicates.Status));
+        if (status == "dead") return;
+
+        plan = PlanObject("The door bangs, and there he is.");
+        ((JsonArray)plan["effects"]!).Add(Effect("spawn_creature", ("new_id", "new:arrival"), ("stat_block", "commoner"), ("where", "near:" + Hero), ("name", kin.Name)));
+        h.Model.Enqueue(plan.ToJsonString());
+        Assert.True(Result(await h.Text("I wait by the door.")).Ok);
+        Assert.True(s.State.Creatures.ContainsKey(kin.Id));
+        Assert.Contains(kin.Id, s.State.Story.Scene.Present);
+    }
+
     [Fact]
     public async Task The_engine_mints_names_for_people_the_dm_introduces()
     {

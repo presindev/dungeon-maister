@@ -248,6 +248,7 @@ public static class TurnPlanSchema
         ["kind"] = Str("Story proposal kind.", ProposalKinds.All),
         ["entity_id"] = Str(), ["name"] = Str(), ["short_name"] = Str(), ["entity_kind"] = Str("npc | location | item | faction"),
         ["one_line"] = Str(), ["role"] = Str(), ["culture"] = Str(),
+        ["presence"] = Str("introduce_entity of a person: here if they stand in this scene; elsewhere or dead if they are only spoken of.", new[] { "here", "elsewhere", "dead" }),
         ["subject"] = Str(), ["predicate"] = Str(), ["object"] = Str("An entity id."), ["value"] = Str("A literal value."),
         ["fact_kind"] = Str(null, new[] { "truth", "belief", "rumor", "intent", "claim" }),
         ["holder"] = Str(), ["visibility"] = Str(null, new[] { "dm_only", "party", "known_by" }),

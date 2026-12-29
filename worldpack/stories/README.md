@@ -9,6 +9,8 @@ A card holds a `summary`, a `skeleton` (wants, dilemma, hidden truth, clue ladde
 out), `concepts` and `twists`, all in our own words, with no names, places or passages from the source.
 
 Rules for adding one:
+- Each concept and twist must make sense alone, in any adventure ("the one leading the search did it"): the DM reads one
+  line without its story. The first live session offered three that did not, and used none.
 - Only public-domain works, or works under a licence that allows adaptation. Record title, author, year and licence.
   Published adventures that are merely free to download do not qualify.
 - One Page Dungeon Contest entries: the current rules require CC BY-SA 4.0 (dungeoncontest.com/submission-rules, read

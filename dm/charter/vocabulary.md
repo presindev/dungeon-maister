@@ -71,6 +71,7 @@ Combat and rewards:
 
 - `introduce_entity` — `entity_id` (`new:x`), `entity_kind` (npc | location | item | faction), `one_line`, optional `role`,
   `culture`. Leave `name` empty for people, places and factions (minted); give a plain lower-case `name` for an item.
+  For a person, `presence`: `here` puts them in the scene; `elsewhere` or `dead` for anyone who is only spoken of.
 - `establish_fact` — `subject`, `predicate`, `object` (an id) or `value`; `fact_kind` (truth | belief | rumor | intent |
   claim, with `holder` for anything but truth); `visibility` (party | dm_only | known_by + `knowers`). Party-visible facts
   need `quote`. DM-only facts need `basis` (fact ids). To change a functional fact set `supersedes`.

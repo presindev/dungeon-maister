@@ -35,7 +35,9 @@ Same two seeds, against the same two adventures without cards, one blind judge.
 ## Decision
 
 Adventures are forged from the dice alone (`ForgeRequest.BuildOnStories` is off). One card per adventure still lends the
-DM a concept or twist, one turn in four at most. That use has not been judged in live play yet.
+DM a concept or twist, one turn in four at most. In the first live session
+(28 turns, a forgetful player) three were offered and none was visibly used: two of them only made sense inside their
+original story. Every twist was then rewritten to stand alone; not yet judged again.
 
 ## Also seen: both first judges, in all four adventures, card or not
 

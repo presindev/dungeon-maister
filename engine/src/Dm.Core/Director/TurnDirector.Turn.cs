@@ -597,10 +597,11 @@ public sealed partial class TurnDirector
         EffectOps.Apply(_g, effects, newIds, actorId, label);
         ctx = _g.Ctx;
 
-        // Anyone introduced as a person in this scene gets a body, so they can be seen, addressed and affected.
+        // Anyone introduced as a person in this scene gets a body, so they can be seen, addressed and affected. Someone
+        // only spoken of (elsewhere, or dead) does not.
         foreach (var p in response.Proposals.Where(p => p.Kind == ProposalKinds.IntroduceEntity && p.EntityKind == EntityKinds.Npc && p.EntityId is not null))
         {
-            if (!newIds.TryGetValue(p.EntityId!, out var id) || State.Creatures.ContainsKey(id)) continue;
+            if (!newIds.TryGetValue(p.EntityId!, out var id) || State.Creatures.ContainsKey(id) || !Story.Scene.Present.Contains(id)) continue;
             string stat = p.StatBlockRef is { Length: > 0 } sb && EffectOps.AllowedStatBlocks(_g).Contains(sb) ? sb
                 : Packs.Rules.Monsters.ContainsKey("commoner") ? "commoner" : EffectOps.AllowedStatBlocks(_g).FirstOrDefault() ?? "";
             if (stat.Length == 0) continue;

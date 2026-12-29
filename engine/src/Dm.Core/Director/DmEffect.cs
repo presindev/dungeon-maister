@@ -635,6 +635,11 @@ public static class EffectOps
                     string statBlock = e.StatBlock!;
                     var pos = ResolveWhere(g, e.Where, Real) ?? DefaultArrival(g);
                     string? id = e.NewId is not null && newIds.TryGetValue(e.NewId, out var real) ? real : null;
+                    // Somebody known only by name so far turns up: the same person, not a second one.
+                    if (id is null && !string.IsNullOrWhiteSpace(e.Name)
+                        && state.Story.Register.Resolve(e.Name) is { Count: 1 } known && Ids.Is(known[0], Ids.Npc) && !state.Creatures.ContainsKey(known[0])
+                        && state.Story.Facts.LiveValue(known[0], Predicates.Status) != "dead")
+                        id = known[0];
                     var c = g.SpawnFromStatBlock(statBlock, state.CurrentLocationId, pos, string.IsNullOrWhiteSpace(e.Name) ? null : e.Name, e.Role, ParseAttitude(e.Attitude),
                         announce: true, id: id, oneLine: e.OneLine);
                     if (e.NewId is not null) newIds[e.NewId] = c.Id;

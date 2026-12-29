@@ -30,6 +30,20 @@ public sealed class Proposal
     public string? ShortName { get; set; }
     public string? EntityKind { get; set; }
     public string? OneLine { get; set; }
+    /// <summary>For introduce_entity of a person: here (default) | elsewhere | dead. Only someone here gets a body and joins the scene.</summary>
+    public string? Presence { get; set; }
+
+    private static readonly System.Text.RegularExpressions.Regex SaysDead = new(
+        @"\b(dead|deceased|drowned|buried|late (husband|wife|father|mother|brother|sister|son|daughter|uncle|aunt|master|captain)|muert[oa]|difunt[oa]|ahogad[oa]|fallecid[oa])\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// Where the introduced person is. A field left out is read from the description ("her late husband, a drowned
+    /// lock-hand"); whoever speaks in this answer (<paramref name="speaks"/>) is here whatever was declared.
+    /// </summary>
+    public string PresenceOf(bool speaks) => speaks ? "here"
+        : Presence is "here" or "elsewhere" or "dead" ? Presence
+        : SaysDead.IsMatch($"{Role} {OneLine}") ? "dead" : "here";
     public string? Role { get; set; }
     public string? Culture { get; set; }
     public VoiceSheet? Voice { get; set; }

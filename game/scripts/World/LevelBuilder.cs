@@ -101,7 +101,7 @@ public sealed partial class LevelBuilder
         BuildWater();
         BuildBridges();
         string skip = OS.GetEnvironment("DM_LAB_SKIP"); // lab profiling aid: comma list of objects,scatter
-        if (!skip.Contains("objects")) { PlaceObjects(); if (!skip.Contains("dressing")) { DressInterior(); OutcropBoulders(); WinterDressing(); } }
+        if (!skip.Contains("objects")) { PlaceObjects(); if (!skip.Contains("dressing")) { DressInterior(); OutcropBoulders(); WinterDressing(); BuildWaysOut(); } }
         if (!skip.Contains("scatter")) BuildScatter();
         BuildFogVolumes();
         foreach (var m in _view.CutMaterials) m.SetShaderParameter("cut_amount", 1f);

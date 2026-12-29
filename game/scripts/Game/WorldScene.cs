@@ -307,6 +307,7 @@ public partial class WorldScene : Node3D
         }
         if (Level == null) return;
 
+        foreach (var x in v.Exits) Level.SetExitLocked(x.Id, x.Locked);
         foreach (var o in v.Objects)
         {
             string key = StateKey(o);

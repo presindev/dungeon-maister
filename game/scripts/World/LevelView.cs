@@ -264,6 +264,19 @@ public partial class LevelView : Node3D
         tw.TweenProperty(leaf, "rotation:y", open ? Mathf.DegToRad(-105f) : 0f, 0.45f).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
     }
 
+    /// <summary>The barred gates of locked ways out, by exit id.</summary>
+    internal readonly Dictionary<string, (Node3D Left, Node3D Right)> ExitGates = new();
+    private readonly HashSet<string> _openGates = new();
+
+    /// <summary>Swings a way out's gate open when the engine has unlocked it, or shut again.</summary>
+    public void SetExitLocked(string exitId, bool locked)
+    {
+        if (!ExitGates.TryGetValue(exitId, out var g) || (locked ? !_openGates.Remove(exitId) : !_openGates.Add(exitId))) return;
+        var tw = CreateTween().SetParallel();
+        tw.TweenProperty(g.Left, "rotation:y", locked ? 0f : Mathf.DegToRad(-100f), 0.9f).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
+        tw.TweenProperty(g.Right, "rotation:y", locked ? 0f : Mathf.DegToRad(100f), 0.9f).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.InOut);
+    }
+
     /// <summary>Hides the roof (and fades camera-side facades) of the building whose zone contains the cell; pass null to close all.</summary>
     public void RevealInteriorAt(GridPos? cell)
     {

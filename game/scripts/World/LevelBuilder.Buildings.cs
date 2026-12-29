@@ -18,6 +18,31 @@ public sealed partial class LevelBuilder
     /// <summary>Weathered clay, over a texture that is itself a saturated red: terracotta, brown, umber, greyed.</summary>
     private static readonly Color[] RoofTints = { new(0.66f, 0.86f, 0.8f), new(0.52f, 0.92f, 0.88f), new(0.42f, 0.9f, 0.95f), new(0.5f, 1f, 1f), new(0.6f, 0.78f, 0.68f) };
 
+    private static Texture2D? _oldTiles;
+
+    /// <summary>The kit paints the moss between its tiles neon green; here it becomes a dull olive, the clay is left alone.</summary>
+    private static Texture2D DullMoss(Texture2D src)
+    {
+        var img = src.GetImage();
+        if (img == null) return src;
+        if (img.IsCompressed() && img.Decompress() != Error.Ok) return src;
+        img.ClearMipmaps();
+        img.Convert(Image.Format.Rgba8);
+        var px = img.GetData();
+        for (int i = 0; i + 3 < px.Length; i += 4)
+        {
+            int r = px[i], g = px[i + 1], b = px[i + 2];
+            int excess = g - Math.Max(r, b);
+            if (excess <= 0) continue;
+            float k = Mathf.Clamp(excess / 40f, 0f, 1f);
+            float lum = 0.35f * g + 0.45f * r + 0.2f * b;
+            px[i] = (byte)Mathf.Lerp(r, lum * 1.0f, k); px[i + 1] = (byte)Mathf.Lerp(g, lum * 0.92f, k); px[i + 2] = (byte)Mathf.Lerp(b, lum * 0.5f, k);
+        }
+        var done = Image.CreateFromData(img.GetWidth(), img.GetHeight(), false, Image.Format.Rgba8, px);
+        done.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(done);
+    }
+
     private static StandardMaterial3D KitMaterial(string tex, float uv, Color tint, float rough = 1f)
     {
         string key = $"{tex}:{uv}:{tint}";
@@ -29,6 +54,7 @@ public sealed partial class LevelBuilder
             AlbedoTexture = L($"T_{tex}_BaseColor.png"), AlbedoColor = tint, Roughness = rough,
             Uv1Scale = new Vector3(uv, uv, uv), TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic,
         };
+        if (tex == "RoundTiles" && m.AlbedoTexture is { } tiles) m.AlbedoTexture = _oldTiles ??= DullMoss(tiles);
         var nrm = L($"T_{tex}_Normal.png");
         if (nrm != null) { m.NormalEnabled = true; m.NormalTexture = nrm; m.NormalScale = 1.2f; }
         var r = L($"T_{tex}_Roughness.png");

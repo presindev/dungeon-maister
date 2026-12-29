@@ -149,6 +149,36 @@ public sealed partial class LevelBuilder
         return _openDist![cy * W + cx] + Math.Max(Math.Abs(x - cx), Math.Abs(y - cy));
     }
 
+    private Dictionary<(int, int), string>? _roadBeyond;
+
+    /// <summary>The road or path that leaves by a way out carries on, winding a little, over the cosmetic ground outside the map.</summary>
+    private string? RoadBeyond(int x, int y)
+    {
+        if (_roadBeyond == null)
+        {
+            _roadBeyond = new();
+            int reach = Math.Max(2, _theme.Terrain.Margin);
+            foreach (var e in _map.Exits)
+            {
+                if (e.Hidden) continue;
+                foreach (var c in e.Cells)
+                {
+                    var (dx, dy) = c.X <= 0 ? (-1, 0) : c.X >= W - 1 ? (1, 0) : c.Y <= 0 ? (0, -1) : c.Y >= H - 1 ? (0, 1) : (0, 0);
+                    if ((dx, dy) == (0, 0) || T(c.X, c.Y).Kind != TileKind.Floor) continue;
+                    var s = T(c.X, c.Y).Surface;
+                    if (s is Surface.None or Surface.Grass or Surface.TallGrass or Surface.Bridge or Surface.Leaves or Surface.Moss) continue;
+                    float phase = Hash.F(e.Cells[0].X, e.Cells[0].Y, _seed ^ 0xD7) * Mathf.Tau;
+                    for (int k = 1; k <= reach; k++)
+                    {
+                        int bend = Mathf.RoundToInt((Mathf.Sin(phase + k * 0.42f) - Mathf.Sin(phase)) * Mathf.Min(k * 0.35f, 2.2f));
+                        _roadBeyond.TryAdd((c.X + dx * k + Math.Abs(dy) * bend, c.Y + dy * k + Math.Abs(dx) * bend), s.ToString());
+                    }
+                }
+            }
+        }
+        return _roadBeyond.GetValueOrDefault((x, y));
+    }
+
     private void BuildHeightfield(bool cave)
     {
         int R = Math.Max(2, _q.TerrainResolution);
@@ -164,7 +194,7 @@ public sealed partial class LevelBuilder
         string marginSurface = _theme.Terrain.MarginSurface;
         string NameOf(int x, int y)
         {
-            if (!In(x, y)) return cave ? "default" : marginSurface;
+            if (!In(x, y)) return cave ? "default" : RoadBeyond(x, y) ?? marginSurface;
             var t = T(x, y);
             if (t.Kind == TileKind.Wall) return IsThicket(x, y) ? "Leaves" : _building[y * W + x] ? "Dirt" : cave ? "default" : marginSurface;
             if (t.Surface == Surface.Bridge) return WaterLike(x, y) ? "Mud" : "Dirt";
@@ -532,7 +562,7 @@ public sealed partial class LevelBuilder
                     }
                     else if (!inMap)
                     {
-                        if (OutdoorWater(cx, cy)) continue;
+                        if (OutdoorWater(cx, cy) || RoadBeyond(cx, cy) != null) continue;
                         if (art.On.Count > 0 && !art.On.Contains(_theme.Terrain.MarginSurface) && !art.On.Contains("margin")) continue;
                         float outside = Mathf.Max(Mathf.Max(-cx, cx - (W - 1)), Mathf.Max(-cy, cy - (H - 1)));
                         if (outside * S < art.MinDistance) continue;

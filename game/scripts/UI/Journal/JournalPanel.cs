@@ -103,6 +103,9 @@ public partial class JournalPanel : Control
         if (_tab == JournalTab.People) PersonSelected?.Invoke(id);
     }
 
+    /// <summary>Portraits finished rendering: draw the page again with them.</summary>
+    public void PortraitsReady() { if (_tab is JournalTab.People or JournalTab.Threads or JournalTab.Promises) Refresh(); }
+
     public void FocusSearch()
     {
         if (_tab != JournalTab.Rules) Open(JournalTab.Rules);
@@ -244,25 +247,25 @@ public partial class JournalPanel : Control
                 for (int i = 0; i < _vm.Story.Scenes.Count; i++)
                 {
                     var s = _vm.Story.Scenes[i];
-                    AddRow(new JournalRow(s.Id, new TimelineNode(false, false, i == _vm.Story.Scenes.Count - 1), s.Title, $"{s.When} · {s.Place}"));
+                    AddRow(new JournalRow(s.Id, new TimelineNode(false, false, i == _vm.Story.Scenes.Count - 1), s.Title, Joined(s.When, s.Place)));
                 }
                 _listCount.Text = _vm.Story.Scenes.Count.ToString();
                 break;
             case JournalTab.Threads:
-                foreach (var grp in new[] { "open", "resolved", "failed" })
+                foreach (var grp in new[] { "open", "question", "resolved", "failed" })
                 {
                     var items = _vm.Threads.Where(t => t.Status == grp).OrderByDescending(t => t.Pinned).ToList();
                     if (items.Count == 0) continue;
                     Group(Loc.T("journal.threads." + grp), items.Count);
                     foreach (var t in items)
                     {
-                        var (icon, col) = grp switch { "resolved" => ("check", UiTheme.Verdigris), "failed" => ("close", UiTheme.Blood), _ => ("thread", UiTheme.Brass) };
+                        var (icon, col) = grp switch { "resolved" => ("check", UiTheme.Verdigris), "failed" => ("close", UiTheme.Blood), "question" => ("eye", UiTheme.Steel), _ => ("thread", UiTheme.Brass) };
                         int done = t.Objectives.Count(o => o.State == "done");
                         Control? trail = t.Pinned ? UiKit.Tip(UiKit.Icon("star", 15, UiTheme.BrassBright), new Tip(Loc.T("journal.threads.pinned"))) : null;
-                        AddRow(new JournalRow(t.Id, IconBadge(icon, col), t.Title, grp == "open" ? Loc.T("journal.threads.progress", done, t.Objectives.Count) : t.GivenBy, trail, grp != "open"));
+                        AddRow(new JournalRow(t.Id, IconBadge(icon, col), t.Title, t.Objectives.Count > 0 && grp == "open" ? Loc.T("journal.threads.progress", done, t.Objectives.Count) : t.GivenBy != "" ? t.GivenBy : Cap(t.Where), trail, grp is "resolved" or "failed"));
                     }
                 }
-                _listCount.Text = _vm.Threads.Count(t => t.Status == "open").ToString();
+                _listCount.Text = _vm.Threads.Count(t => t.Status is "open" or "question").ToString();
                 break;
             case JournalTab.Clues:
                 var clues = _vm.Clues ?? Array.Empty<ClueVm>();
@@ -402,6 +405,7 @@ public partial class JournalPanel : Control
         "condition" or "conditions" => "poisoned", "combat" => "attack", "action" or "actions" => "action", "spellcasting" or "spell" => "spell",
         "exploration" => "map", "social" => "influence", "d20 tests" or "checks" => "d20", "resting" => "rest", _ => "rule",
     };
+    static string Joined(params string[] parts) => string.Join("  ·  ", parts.Where(p => p != ""));
     static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
     // ── Reading page ───────────────────────────────────────────────────────────────────────────────────────
@@ -501,7 +505,7 @@ public partial class JournalPanel : Control
             AskDm(Loc.T("journal.ask.recap"));
             return;
         }
-        Kicker($"{scene.When}  ·  {scene.Place}");
+        Kicker(Joined(scene.When, scene.Place));
         Title(scene.Title);
         Rule();
         Prose(scene.Summary);
@@ -513,15 +517,8 @@ public partial class JournalPanel : Control
         AskDm(Loc.T("journal.ask.scene", scene.Title));
     }
 
-    void ThreadDetail(ThreadVm t)
+    void GiverLine(ThreadVm t)
     {
-        var (word, col) = t.Status switch { "resolved" => (Loc.T("journal.threads.resolved"), InkGreen), "failed" => (Loc.T("journal.threads.failed"), InkRed), _ => (Loc.T("journal.threads.open"), InkBrass) };
-        var chips = UiKit.HBox(8, UiKit.Chip(word, t.Status == "open" ? "thread" : t.Status == "resolved" ? "check" : "close", col, true, true));
-        if (t.Pinned) chips.AddChild(UiKit.Chip(Loc.T("journal.threads.pinned"), "star", InkBrass, false, true));
-        Add(chips);
-        Title(t.Title);
-        Rule();
-        Prose(t.Summary);
         var giver = UiKit.HBox(12);
         giver.AddChild(new PortraitFrame(44, UiServices.Portrait(t.GiverPortraitKey), t.GivenBy) { Ring = UiTheme.InkSoft, RingWidth = 1.5f });
         var gv = UiKit.VBox(0).Expand();
@@ -529,7 +526,25 @@ public partial class JournalPanel : Control
         gv.AddChild(UiKit.Label(t.Where == "" ? t.GivenBy : $"{t.GivenBy} · {t.Where}", TextStyle.Ink, null, true));
         giver.AddChild(gv);
         Add(giver);
-        Section(Loc.T("journal.threads.objectives"));
+    }
+
+    void ThreadDetail(ThreadVm t)
+    {
+        var (word, col) = t.Status switch { "resolved" => (Loc.T("journal.threads.resolved"), InkGreen), "failed" => (Loc.T("journal.threads.failed"), InkRed), "question" => (Loc.T("journal.threads.question"), InkBlue), _ => (Loc.T("journal.threads.open"), InkBrass) };
+        var chips = UiKit.HBox(8, UiKit.Chip(word, t.Status == "open" ? "thread" : t.Status == "question" ? "eye" : t.Status == "resolved" ? "check" : "close", col, true, true));
+        if (t.Pinned) chips.AddChild(UiKit.Chip(Loc.T("journal.threads.pinned"), "star", InkBrass, false, true));
+        Add(chips);
+        Title(t.Title);
+        Rule();
+        if (t.Summary != "") Prose(t.Summary);
+        if (t.GivenBy == "") Field(Loc.T("journal.threads.where"), Cap(t.Where));
+        else GiverLine(t);
+        if (t.Notes is { Count: > 0 } notes)
+        {
+            Section(Loc.T("journal.threads.so_far"));
+            foreach (var n in notes) Bullet(n.Text, n.Source);
+        }
+        if (t.Objectives.Count > 0) Section(Loc.T("journal.threads.objectives"));
         foreach (var o in t.Objectives)
         {
             var (icon, c) = o.State switch { "done" => ("check", InkGreen), "failed" => ("close", InkRed), _ => ("ring", UiTheme.InkSoft) };
@@ -538,7 +553,7 @@ public partial class JournalPanel : Control
         if (t.Outcome != "") { Section(Loc.T("journal.threads.outcome")); Quote(t.Outcome); }
         Add(UiKit.Spacer(6, false));
         var buttons = UiKit.HBox(10);
-        if (t.Status == "open")
+        if (t.Status == "open" && ThreadPinned is not null)   // no button where nobody listens
         {
             var pin = UiKit.Button(Loc.T(t.Pinned ? "journal.threads.unpin" : "journal.threads.pin"), t.Pinned ? ButtonStyle.Ink : ButtonStyle.InkPrimary, "star", () => ThreadPinned?.Invoke(t.Id));
             pin.AddThemeFontSizeOverride("font_size", 12);

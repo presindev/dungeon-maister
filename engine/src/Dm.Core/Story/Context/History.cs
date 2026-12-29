@@ -73,10 +73,20 @@ public sealed class Summary
     public long CreatedSeq { get; set; }
 }
 
+/// <summary>Where and when a scene was set, kept after the scene is over.</summary>
+public sealed class SceneStamp
+{
+    public string SceneId { get; set; } = "";
+    public string LocationId { get; set; } = "";
+    public long WorldMinutes { get; set; }
+}
+
 /// <summary>Hierarchical summaries: navigation aids only. Loading a campaign works with every summary missing.</summary>
 public sealed class SummaryStore
 {
     public List<Summary> Items { get; set; } = new();
+    /// <summary>Every scene of the campaign, oldest first.</summary>
+    public List<SceneStamp> Scenes { get; set; } = new();
     public int NextId { get; set; } = 1;
 
     /// <summary>Stores a summary; one with the same level, range and visibility replaces the old text.</summary>

@@ -68,6 +68,7 @@ public sealed class StoryState
             Number = Scene.Number + 1, SceneId = $"scn:{Scene.Number + 1:0000}", LocationId = locationId, Present = present.Distinct().ToList(),
             WorldMinutes = worldMinutes, StartedWorldMinutes = worldMinutes, StartedSeq = eventSeq,
         };
+        Summaries.Scenes.Add(new SceneStamp { SceneId = Scene.SceneId, LocationId = locationId, WorldMinutes = worldMinutes });
         Touch(locationId, worldMinutes);
         foreach (var id in Scene.Present) EnterScene(id, eventId, addToPresent: false);
     }

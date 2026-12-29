@@ -302,7 +302,7 @@ public sealed partial class TurnDirector
         foreach (string id in plan.Settled.Distinct())
             if (open.Any(t => t.Id == id) && !plan.Proposals.Any(p => p.Kind == ProposalKinds.CloseThread && p.ThreadId == id))
             {
-                plan.Proposals.Add(new Proposal { Kind = ProposalKinds.CloseThread, ThreadId = id, Resolved = true, Reason = "Paid off or laid to rest in the telling." });
+                plan.Proposals.Add(new Proposal { Kind = ProposalKinds.CloseThread, ThreadId = id, Resolved = true, Reason = PlayerJournal.ClosedInTheTelling });
                 closing++;
             }
         plan.Settled.Clear();

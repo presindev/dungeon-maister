@@ -55,7 +55,10 @@ public partial class WorldScene
     {
         try
         {
-            var vm = await Host.Run(s => Adapters.Journal(s, s.View()));
+            var (vm, met) = await Host.Run(s => (Adapters.Journal(s, s.View()),
+                s.State.Creatures.Values.Where(c => s.State.Story.Register.Get(c.Id) is { KnownToParty: true, LastSeenScene: >= 0 }).Select(s.PublicCreature).ToList()));
+            // people met in other places have a face too
+            foreach (var c in met) App.RequestPortrait(Adapters.PortraitKey(c.Id), ActorLooks.For(c), ActorLooks.Seed(c.Id), ActorLooks.Mood(c.Attitude));
             var panel = Hud.OpenJournal(vm, tab, selectId);
             panel.RuleSearchChanged += query =>
             {

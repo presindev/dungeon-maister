@@ -56,18 +56,23 @@ public static partial class Adapters
     /// </summary>
     static string JFactText(StoryState story, Fact f, string? pageId = null)
     {
-        if (!string.IsNullOrWhiteSpace(f.Text)) return f.Text!;
+        if (!string.IsNullOrWhiteSpace(f.Text)) return Sentence(f.Text!.Trim().TrimStart('—', '–', '-', ' '));
         string obj = f.Object is { Length: > 0 } o ? story.Register.NameOf(o) : f.Value ?? "";
         string phrase = story.Facts.Predicates.Find(f.Predicate)?.Phrase is { Length: > 0 } p ? p : f.Predicate.Replace('_', ' ');
         string subject = pageId is not null && f.Subject != pageId && f.Subject.Length > 0 ? story.Register.NameOf(f.Subject) : "";
         if (subject == f.Subject && subject.Contains(':')) subject = "";   // an unnamed id is not something to print
-        return Sentence($"{subject} {phrase} {obj}".Trim());
+        return Sentence($"{subject} {phrase} {obj}".Trim().TrimStart('—', '–', '-', ' '));
     }
 
-    static string JFactSource(Fact f) => f.Kind switch
+    static string JFactSource(Fact f)
     {
-        FactKind.Rumor => "rumour", FactKind.Claim => "claimed", FactKind.Belief => "believed", FactKind.Intent => "intent", _ => "",
-    };
+        bool es = Loc.Language == "es";
+        return f.Kind switch
+        {
+            FactKind.Rumor => es ? "rumor" : "rumour", FactKind.Claim => es ? "según dicen" : "claimed",
+            FactKind.Belief => es ? "se cree" : "believed", FactKind.Intent => es ? "intención" : "intent", _ => "",
+        };
+    }
 
     static List<FactVm> JFacts(StoryState story, string id, int max = 12)
     {
@@ -89,23 +94,24 @@ public static partial class Adapters
         var reg = story.Register;
 
         // ── story ──
-        var scenes = new List<SceneSummaryVm>();
-        foreach (var s in story.Summaries.Items.Where(s => s.PartyVisible && s.Level == SummaryLevel.Scene).OrderBy(s => s.FromSeq))
-            scenes.Add(new SceneSummaryVm(s.Id, "", "", s.SceneId ?? "", s.Text, s.OpenPoints.ToList()));
-        string recap = (story.Summaries.Latest(SummaryLevel.Adventure, true) ?? story.Summaries.Latest(SummaryLevel.Session, true))?.Text ?? "";
+        var told = PlayerJournal.Scenes(story);
+        var scenes = told.Select((x, n) => new SceneSummaryVm(x.SceneId, x.WorldMinutes is long at ? JWhen(at) : "", "",
+            x.LocationId.Length > 0 ? Sentence(reg.NameOf(x.LocationId)) : Loc.T("journal.story.scene_n", n + 1), x.Text, x.OpenPoints)).ToList();
+        // without a summary of the whole, the last scenes told back in order are the story so far
+        string recap = (story.Summaries.Latest(SummaryLevel.Adventure, true) ?? story.Summaries.Latest(SummaryLevel.Session, true))?.Text
+            ?? (told.Count > 0 ? string.Join("\n\n", told.TakeLast(6).Select(x => x.Text)) : Loc.T("journal.story.none"));
         var storyVm = new StoryVm(recap, scenes);
 
         // ── threads ──
         var threads = new List<ThreadVm>();
-        foreach (var t in story.Trackers.Threads.Where(t => t.KnownToParty && !t.IsLooseEnd))
+        foreach (var (t, question, notes, outcome) in PlayerJournal.Threads(story))
         {
-            string status = t.Status switch { ThreadStatus.Resolved => "resolved", ThreadStatus.Failed => "failed", _ => "open" };
+            string status = t.Status switch { ThreadStatus.Resolved => "resolved", ThreadStatus.Failed => "failed", _ => question ? "question" : "open" };
             string giver = t.Giver is { Length: > 0 } g && reg.Get(g) is { KnownToParty: true } ge ? ge.Name : "";
             string where = string.Join(", ", t.ActiveAt.Select(reg.Get).Where(e => e is { KnownToParty: true }).Select(e => e!.Name));
             var objectives = t.Objectives.Select(o => new ObjectiveVm(o.Text, o.DoneAtEvent is not null ? "done" : status == "failed" ? "failed" : "open")).ToList();
-            string summary = t.History.Count > 0 ? t.History[^1].Text : "";
-            threads.Add(new ThreadVm(t.Id, t.Title, summary, status, giver, giver.Length > 0 ? PortraitKey(t.Giver!) : "", where, false, objectives,
-                t.IsOpen ? "" : t.CloseReason ?? ""));
+            threads.Add(new ThreadVm(t.Id, Sentence(t.Title), "", status, giver, giver.Length > 0 ? PortraitKey(t.Giver!) : "", where, false, objectives, outcome,
+                notes.Select(n => new FactVm(n.Text, JWhen(n.WorldMinutes))).ToList()));
         }
 
         // ── clues: the words that showed them, never which secret they belong to ──
@@ -127,7 +133,7 @@ public static partial class Adapters
             string attitude = cv?.Attitude ?? (rel is null ? "indifferent" : rel.Attitude.ToString().ToLowerInvariant());
             string faction = met && e.Sheet?.FactionId is { Length: > 0 } fid && reg.Get(fid) is { KnownToParty: true } fe ? fe.Name : "";
             string lastSeen = visible ? HereNow : e.LastSeenWorldMinutes is long m ? JWhen(m) : "";
-            people.Add(new PersonVm(e.Id, e.Name, met ? e.Sheet?.Role ?? "" : "", PortraitKey(e.Id), met, attitude, AttitudeWord(attitude), faction,
+            people.Add(new PersonVm(e.Id, e.Name, met ? PlayerJournal.Occupation(story, e.Id) : "", PortraitKey(e.Id), met, attitude, AttitudeWord(attitude), faction,
                 met ? (cv?.Look is { Length: > 0 } look ? look : e.OneLine) : "", JFacts(story, e.Id), "", lastSeen));
         }
         // someone in view the register does not know (a spawned creature)
@@ -138,8 +144,8 @@ public static partial class Adapters
         foreach (var p in v.Party.Where(p => !p.IsPlayer))
         {
             var e = reg.Get(p.Sheet.Id);
-            people.Insert(0, new PersonVm(p.Sheet.Id, p.Sheet.Name, e?.Sheet?.Role ?? "", PortraitKey(p.Sheet.Id), true, "party", "companion", "",
-                e?.OneLine ?? "", JFacts(story, p.Sheet.Id), "", "With you"));
+            people.Insert(0, new PersonVm(p.Sheet.Id, p.Sheet.Name, PlayerJournal.Occupation(story, p.Sheet.Id), PortraitKey(p.Sheet.Id), true, "party", Loc.Language == "es" ? "te acompaña" : "companion", "",
+                e?.OneLine ?? "", JFacts(story, p.Sheet.Id), "", Loc.Language == "es" ? "Contigo" : "With you"));
         }
 
         // ── places ──

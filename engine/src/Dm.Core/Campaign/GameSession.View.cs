@@ -107,7 +107,7 @@ public sealed partial class GameSession
         return "hurt";
     }
 
-    internal CreatureView PublicCreature(Creature c)
+    public CreatureView PublicCreature(Creature c)
     {
         var entity = Story.Register.Get(c.Id);
         return new CreatureView

@@ -395,6 +395,14 @@ public static class CanonValidator
         return false;
     }
 
+    /// <summary>Whether a text shown to the player would give away something the party does not know (the same test as for narration).</summary>
+    public static bool GivesAwaySecret(StoryState s, string text)
+    {
+        bool found = false;
+        CheckLeaks(new DmResponse { Narration = text }, new ValidationContext { State = s }, new HashSet<string>(), (_, _, _, _, _) => found = true);
+        return found;
+    }
+
     private static void CheckLeaks(DmResponse response, ValidationContext ctx, HashSet<string> revealing, Action<string, int?, string, string, string?[]> reject)
     {
         var s = ctx.State;

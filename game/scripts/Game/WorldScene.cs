@@ -125,6 +125,7 @@ public partial class WorldScene : Node3D
         RefreshPartyBar();
         RefreshComposer(true);
         if (InCombat) RefreshCombatUi();
+        (Hud.Panel as JournalPanel)?.PortraitsReady();
     }
 
     // ── level ──────────────────────────────────────────────────────────────────────────────────────────────

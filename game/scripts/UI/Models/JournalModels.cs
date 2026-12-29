@@ -14,8 +14,9 @@ public sealed record StoryVm(string Recap, IReadOnlyList<SceneSummaryVm> Scenes)
 /// <param name="When">"Day 1 · dawn".</param>
 public sealed record SceneSummaryVm(string Id, string When, string Place, string Title, string Summary, IReadOnlyList<string> Highlights);
 
-/// <param name="Status">"open", "resolved" or "failed".</param>
-public sealed record ThreadVm(string Id, string Title, string Summary, string Status, string GivenBy, string GiverPortraitKey, string Where, bool Pinned, IReadOnlyList<ObjectiveVm> Objectives, string Outcome = "");
+/// <param name="Status">"open", "question" (seen and not yet explained), "resolved" or "failed".</param>
+/// <param name="Notes">What has happened in it so far, oldest first; the source is when.</param>
+public sealed record ThreadVm(string Id, string Title, string Summary, string Status, string GivenBy, string GiverPortraitKey, string Where, bool Pinned, IReadOnlyList<ObjectiveVm> Objectives, string Outcome = "", IReadOnlyList<FactVm>? Notes = null);
 /// <param name="State">"open", "done" or "failed".</param>
 public sealed record ObjectiveVm(string Text, string State, bool Optional = false);
 

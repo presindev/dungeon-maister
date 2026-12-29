@@ -107,7 +107,7 @@ public partial class ContextRadial : Control, IWorldAnchored
         var name = UiKit.Label(vm.Name, TextStyle.H3, UiTheme.BrassBright);
         name.AddThemeFontSizeOverride("font_size", 15);
         name.HorizontalAlignment = HorizontalAlignment.Center;
-        var kind = UiKit.Caps(vm.Kind, null, true);
+        var kind = UiKit.Caps(vm.Kind.Replace('_', ' '), null, true);
         kind.HorizontalAlignment = HorizontalAlignment.Center;
         kind.AddThemeFontSizeOverride("font_size", 10);
         var tv = UiKit.VBox(0, name, kind);
@@ -179,7 +179,8 @@ public partial class ContextRadial : Control, IWorldAnchored
     public void PlaceAt(Vector2 point, Vector2 screen)
     {
         point.X = Mathf.Clamp(point.X, Radius + 60, Mathf.Max(Radius + 60, screen.X - Radius - 60));
-        point.Y = Mathf.Clamp(point.Y, Radius + 44, Mathf.Max(Radius + 44, screen.Y - 150));
+        float top = Radius + 44 + SpeechBubble.Insets.Y;   // clear of the dock and the clock
+        point.Y = Mathf.Clamp(point.Y, top, Mathf.Max(top, screen.Y - 150 - SpeechBubble.Insets.W * 0.4f));
         _hub.Position = point.Round();
     }
 
@@ -229,6 +230,8 @@ public partial class RadialVerb : Control
     public Vector2 Target { get; set; }
     readonly VerbVm _vm;
     readonly int _number;
+    public string VerbId => _vm.Id;
+    public string VerbLabel => _vm.Label;
     bool _hover;
     const float D = 50;
 
@@ -309,7 +312,7 @@ public partial class CreatureHoverTip : PanelContainer, IWorldAnchored
         var name = UiKit.Label(vm.Name, TextStyle.H3, UiTheme.BrassBright);
         name.AddThemeFontSizeOverride("font_size", 16);
         _box.AddChild(UiKit.HBox(10, name, UiKit.Spacer(8), UiKit.Chip(vm.AttitudeWord, "", att, true)));
-        _box.AddChild(UiKit.Caps(vm.Kind, null, true));
+        _box.AddChild(UiKit.Caps(vm.Kind.Replace('_', ' '), null, true));
         if (vm.HpBand >= 0)
         {
             var col = BandColors[Mathf.Clamp(vm.HpBand, 0, 4)];

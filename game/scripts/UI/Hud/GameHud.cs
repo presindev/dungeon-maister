@@ -118,6 +118,7 @@ public partial class GameHud : Control
         World.DescribeRequested += _ => Composer.FocusInput();
         Narration.SpeakerClicked += id => Composer.SetAddressee(id);
         Actions.Resized += ApplyMode;
+        Log.Resized += ApplyMode;
         Actions.VisibilityChanged += ApplyMode;
         ApplyMode();
     }
@@ -147,6 +148,13 @@ public partial class GameHud : Control
         float barLeft = combat ? (Size.X - Mathf.Max(Actions.Size.X, Actions.GetCombinedMinimumSize().X)) / 2f : float.MaxValue;
         bool collide = combat && barLeft < 24 + NarrationPanel.CollapsedWidth + 12;
         Narration.Place(24, collide ? lift : 24);
+        // the log sits in the corner unless the action bar reaches it; then it rides above the bar
+        float barW = combat ? Mathf.Max(Actions.Size.X, Actions.GetCombinedMinimumSize().X) : 0;
+        float logW = Mathf.Max(Log.Size.X, Log.GetCombinedMinimumSize().X);
+        bool logCollides = combat && (Size.X + barW) / 2f + 10 > Size.X - Edge - logW;
+        float logH = Log.Size.Y;
+        Log.OffsetBottom = logCollides ? -lift : -Edge;
+        Log.OffsetTop = Log.OffsetBottom - logH;
     }
 
     public override void _Notification(int what)

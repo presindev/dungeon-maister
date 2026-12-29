@@ -68,10 +68,11 @@ public partial class WorldScene
         if (StakesPending) { Hud.Dice.Dismiss(); StakesPending = false; }
         string toName = to is null ? "" : View.Creatures.FirstOrDefault(c => c.Id == to)?.Name ?? View.Party.FirstOrDefault(p => p.Sheet.Id == to)?.Sheet.Name ?? "";
         var me = Player;
+        int mark = _lineSeq;
         Hud.Narration.AddLine(new NarrationLineVm(NextId("p"), NarrationKind.Player, text, me?.Sheet.Id ?? "", me?.Sheet.Name ?? "", Adapters.PortraitKey(me?.Sheet.Id ?? ""),
             toName.Length > 0 ? (Loc.Language == "es" ? "a " : "to ") + toName : ""), false);
         CancelTargeting();
-        await RunTurn(Host.Stream((s, ct) => s.SubmitTextAsync(text, to, ct)), text);
+        await RunTurn(Host.Stream((s, ct) => s.SubmitTextAsync(text, to, ct)), text, mark);
         await DrainBeats();
         await CheckEndings();
     }
@@ -110,9 +111,19 @@ public partial class WorldScene
         Input.ParseInputEvent(key);
     }
 
-    async Task RunTurn(ChannelReader<TurnUpdate> reader, string? draft = null)
+    static int SeqOf(string id) { int i = 0; while (i < id.Length && !char.IsDigit(id[i])) i++; return int.TryParse(id.AsSpan(i), out int n) ? n : -1; }
+
+    /// <summary>
+    /// Shows one stream of turn updates. The protocol (Director README, "What a client must handle"): a final
+    /// Narration (the lead-in) may be followed by Thinking and more deltas; deltas may follow a RollResult; a final
+    /// Narration replaces the streamed draft of the same paragraph; after Failed everything shown since the turn
+    /// began is withdrawn (<paramref name="mark"/> is the line counter before the turn, the player's echo included).
+    /// </summary>
+    async Task RunTurn(ChannelReader<TurnUpdate> reader, string? draft = null, int? mark = null)
     {
         SetBusy(true);
+        int turnMark = mark ?? _lineSeq;
+        var streamed = new System.Text.StringBuilder();
         bool streaming = false;
         CheckInfo? stakes = null;
         try
@@ -122,12 +133,16 @@ public partial class WorldScene
                 switch (u.Kind)
                 {
                     case TurnUpdateKind.Thinking:
+                        // may come again mid-turn (after the lead-in, while the ruling is written)
+                        if (streaming) { Hud.Narration.EndLine(); streaming = false; }
                         DmThinking = true;
                         Hud.Narration.SetActivity(DmActivity.Thinking);
                         break;
                     case TurnUpdateKind.NarrationDelta:
                         DmThinking = false;
-                        if (!streaming) { Hud.Narration.BeginLine(new NarrationLineVm(NextId("n"), NarrationKind.Narration, "")); streaming = true; Duck(true); }
+                        if (!streaming) { Hud.Narration.BeginLine(new NarrationLineVm(NextId("n"), NarrationKind.Narration, "")); streaming = true; streamed.Clear(); Duck(true); }
+                        Hud.Narration.SetActivity(DmActivity.Speaking);
+                        streamed.Append(u.Text ?? "");
                         Hud.Narration.AppendDelta(u.Text ?? "");
                         break;
                     case TurnUpdateKind.NarrationReset:
@@ -136,13 +151,22 @@ public partial class WorldScene
                         break;
                     case TurnUpdateKind.Narration:
                         DmThinking = false;
-                        if (streaming) { Hud.Narration.EndLine(); streaming = false; }
+                        if (streaming)
+                        {
+                            // the validated paragraph replaces its draft
+                            streaming = false;
+                            if (string.IsNullOrWhiteSpace(u.Text) || streamed.ToString().Trim() == u.Text!.Trim()) Hud.Narration.EndLine();
+                            else { Hud.Narration.DiscardStreaming(); Hud.Narration.AddLine(new NarrationLineVm(NextId("n"), NarrationKind.Narration, u.Text!), false); }
+                        }
                         else if (!string.IsNullOrWhiteSpace(u.Text)) { Hud.Narration.AddLine(new NarrationLineVm(NextId("n"), NarrationKind.Narration, u.Text!)); Duck(true); }
                         break;
                     case TurnUpdateKind.Speech:
                         DmThinking = false;
                         if (streaming) { Hud.Narration.EndLine(); streaming = false; }
+                        // one voice at a time: the next speaker waits until the last line has had time to be read out
+                        if (_speechFreeAt - Time.GetTicksMsec() / 1000.0 is > 0 and var hold) await Motion.Wait(this, (float)Math.Min(hold, 4.5));
                         Speak(u.SpeakerId ?? "", u.SpeakerName ?? "", u.Text ?? "");
+                        _speechFreeAt = Time.GetTicksMsec() / 1000.0 + Math.Clamp((u.Text ?? "").Length / 38.0 + 0.6, 1.2, 4.5);
                         break;
                     case TurnUpdateKind.StakesOffered:
                         if (streaming) { Hud.Narration.EndLine(); streaming = false; }
@@ -184,7 +208,12 @@ public partial class WorldScene
                     case TurnUpdateKind.Failed:
                         DmThinking = false;
                         LastResult = u.Result;
-                        if (streaming) { Hud.Narration.DiscardStreaming(); streaming = false; }
+                        TurnsCompleted++;
+                        streaming = false;
+                        Hud.Narration.RemoveLines(vm => SeqOf(vm.Id) > turnMark && !vm.Id.StartsWith("ev"));
+                        Hud.World.ClearSpeech();
+                        foreach (var a in Actors.Values) a.SetTalking(false);
+                        Hud.Dice.Dismiss();
                         GD.Print("[game] turn failed: " + (u.Text ?? u.Result?.Error));
                         SystemLine(Loc.Language == "es" ? "El Dungeon Master ha perdido el hilo; no ha cambiado nada. Tus palabras siguen en el cuadro de texto."
                             : "The Dungeon Master lost the thread; nothing has changed. Your words are back in the box.", "warning");
@@ -229,6 +258,8 @@ public partial class WorldScene
         _lastCheck = null;
     }
 
+    double _speechFreeAt;
+
     void Speak(string speakerId, string name, string text)
     {
         if (text.Length == 0) return;
@@ -267,7 +298,9 @@ public partial class WorldScene
                 return o;
             }
             await Events.Play(o.Events, o.View);
-            foreach (var line in o.Narration) Hud.Narration.AddLine(new NarrationLineVm(NextId("c"), NarrationKind.System, line), false);
+            // in a fight the combat log already tells every blow; the narration column stays for the DM's prose
+            if (!InCombat && !o.Events.Any(e => e.Type == Dm.Core.Rules.RuleEvents.CombatEnded))
+                foreach (var line in o.Narration) Hud.Narration.AddLine(new NarrationLineVm(NextId("c"), NarrationKind.System, line), false);
             await ApplyView(o.View);
             if (o.StopReason is { } stop) OnStopped(stop);
         }
@@ -367,9 +400,21 @@ public partial class WorldScene
                 App.CloseScreen(dlg);
                 if (kind == "companion" && companion is not null) _ = Command(s => s.SetLeader(companion));
                 else if (kind == "new") { _ = App.QuitToTitle(); }
-                else OpenSaves();
+                else EndTheTale();
             };
         }
+    }
+
+    /// <summary>"End the tale" on the death screen: the engine records the ending and the ending screen follows.</summary>
+    async void EndTheTale()
+    {
+        try
+        {
+            var o = await Command(s => s.EndTale());
+            if (o is not { Ok: true }) { GD.Print("[game] end the tale: " + o?.Error); OpenSaves(); return; }
+            await CheckEndings();
+        }
+        catch (Exception e) { GD.PushError("[game] end the tale: " + e); }
     }
 
     bool _endingShown, _deathShown;

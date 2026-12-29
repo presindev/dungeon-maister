@@ -43,6 +43,7 @@ public partial class WorldScene
             new Tip(es ? "Acampar" : "Camp", es ? "Descanso corto o largo, y exportar la crónica." : "Take a short or long rest, or export the chronicle.", "", "R"));
         camp.Name = "CampButton";
         Hud.AddChild(camp);
+        Hud.MoveChild(camp, Hud.Dock.GetIndex() + 1);   // under panels and modals, beside the dock
         camp.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight, Control.LayoutPresetMode.Minsize);
         camp.GrowHorizontal = Control.GrowDirection.Begin;
         camp.OffsetRight = -GameHud.Edge - 200 - 14; camp.OffsetLeft = camp.OffsetRight - 34; camp.OffsetTop = GameHud.Edge + 52; camp.OffsetBottom = camp.OffsetTop + 34;
@@ -155,10 +156,24 @@ public partial class WorldScene
         catch (Exception e) { GD.PushError("[game] level up: " + e); }
     }
 
+    ModalDialog? _camp;
+
+    /// <summary>Puts the camp dialog away without choosing (a fight began, or a panel command closed everything).</summary>
+    public void CloseCamp()
+    {
+        if (_camp is { } c && IsInstanceValid(c)) c.QueueFree();
+        _camp = null;
+    }
+
     public void OpenCamp()
     {
-        if (Busy || App.CurrentScreen != null) return;
+        if (Busy || App.CurrentScreen != null || _camp != null) return;
         bool es = Loc.Language == "es";
+        if (InCombat)
+        {
+            Hud.Toasts.Push(new ToastVm(ToastKind.Info, es ? "Ahora no" : "Not now", es ? "No se puede acampar en mitad de un combate." : "There is no making camp in the middle of a fight."));
+            return;
+        }
         var dlg = new ModalDialog(es ? "Acampar" : "Make camp",
             es ? "Un descanso corto dura una hora y permite gastar dados de golpe. Un descanso largo dura ocho horas: el mundo sigue su curso mientras dormís."
                : "A short rest takes an hour and lets you spend Hit Dice. A long rest takes eight hours, and the world does not wait while you sleep.", Icons.Has("rest") ? "rest" : "info", FrameStyle.Glass, 520);
@@ -167,15 +182,68 @@ public partial class WorldScene
         dlg.AddButton("export", es ? "Exportar crónica" : "Export chronicle", ButtonStyle.Ghost);
         dlg.AddButton("cancel", Loc.T("shell.common.back"), ButtonStyle.Ghost, true);
         Hud.ShowModal(dlg);
+        _camp = dlg;
         dlg.Closed += async id =>
         {
-            if (id is "short" or "long")
-            {
-                var o = await Command(s => s.Rest(id == "long" ? RestKind.Long : RestKind.Short));
-                if (o is { Ok: true }) { Audio.PlaySfx("ui.confirm"); Hud.Caption.ShowCaption(id == "long" ? (es ? "Descanso largo" : "A long rest") : (es ? "Descanso corto" : "A short rest"), View.TimeText); }
-            }
+            _camp = null;
+            if (id is "short" or "long") await DoRest(id == "long");
             else if (id == "export") await Export();
         };
+    }
+
+    /// <summary>Rests (the engine decides what is recovered and what the world does meanwhile), then lets the DM speak (the after_rest beat).</summary>
+    public async Task DoRest(bool longRest)
+    {
+        bool es = Loc.Language == "es";
+        if (longRest) await App.FadeTo(1f, 0.6f);
+        var o = await Command(s => s.Rest(longRest ? RestKind.Long : RestKind.Short));
+        if (longRest) await App.FadeTo(0f, 0.8f);
+        if (o is { Ok: true })
+        {
+            Audio.PlaySfx("ui.confirm");
+            Hud.Caption.ShowCaption(longRest ? (es ? "Descanso largo" : "A long rest") : (es ? "Descanso corto" : "A short rest"), Adapters.When(View.WorldMinutes));
+        }
+    }
+
+    // ── automation hooks (the same engine calls the panels make) ──
+
+    public async Task ScriptInventory(string what, string itemId, string arg)
+    {
+        string owner = View.PlayerId;
+        var m = Member(owner)!;
+        switch (what)
+        {
+            case "use": await InventoryCommand(owner, s => s.UseItem(owner, itemId)); break;
+            case "equip":
+            {
+                string? slot = arg.Length > 0 ? arg : Packs.Rules.Weapons.ContainsKey(itemId) ? "main_hand" : Packs.Rules.Armor.TryGetValue(itemId, out var armor) ? (armor.Id == "shield" ? "shield" : "armor") : null;
+                GD.Print($"[auto] equip {itemId} -> slot {slot}");
+                if (slot is not null) await InventoryCommand(owner, s => s.Equip(owner, itemId, slot));
+                break;
+            }
+            case "unequip":
+            {
+                string? slot = Adapters.EquippedEngineSlot(m, itemId);
+                GD.Print($"[auto] unequip {itemId} from slot {slot}");
+                if (slot is not null) await InventoryCommand(owner, s => s.Equip(owner, null, slot));
+                break;
+            }
+            case "give":
+            {
+                string to = arg.Length > 0 ? arg : View.Party.FirstOrDefault(p => p.Sheet.Id != owner)?.Sheet.Id ?? "";
+                await InventoryCommand(owner, s => s.Give(owner, to, itemId, 1));
+                break;
+            }
+        }
+    }
+
+    public async Task ScriptRestoreFirst()
+    {
+        var list = await Host.Run(s => s.ListCheckpoints());
+        if (list.Count == 0) { GD.Print("[auto] no checkpoint"); return; }
+        var first = list.OrderBy(c => c.Revision).First();
+        GD.Print($"[auto] restoring checkpoint '{first.Label}' rev {first.Revision}");
+        await Restore(first.CheckpointId);
     }
 
     async Task Export()
@@ -229,7 +297,13 @@ public partial class WorldScene
             browser.Closed += () => App.CloseScreen(browser);
             browser.LoadRequested += id => { App.CloseScreen(browser); _ = Restore(id); };
             browser.BranchRequested += id => { App.CloseScreen(browser); _ = Restore(id); };
-            browser.DeleteConfirmed += _ => Hud.Toasts.Push(new ToastVm(ToastKind.Info, Loc.Language == "es" ? "Los puntos de control se conservan" : "Checkpoints are kept", Loc.Language == "es" ? "Todavía no se pueden borrar." : "They cannot be deleted yet."));
+            browser.DeleteConfirmed += async id =>
+            {
+                bool gone = await Host.Run(s => s.DeleteCheckpoint(id));
+                GD.Print($"[game] checkpoint {id} deleted: {gone}");
+                if (!gone) Hud.Toasts.Push(new ToastVm(ToastKind.Info, Loc.Language == "es" ? "No se puede borrar" : "It cannot be deleted", Loc.Language == "es" ? "Siempre queda al menos un punto de control." : "One checkpoint always remains."));
+                if (IsInstanceValid(browser)) browser.SetModel(await Host.Run(Adapters.Saves));
+            };
         }
         catch (Exception e) { GD.PushError("[game] saves: " + e); }
     }
@@ -250,7 +324,7 @@ public partial class WorldScene
             SnapCamera();
             Hud.Narration.SetTranscript(Adapters.Transcript(View));
             await App.FadeTo(0f, 0.5f);
-            Hud.Caption.ShowCaption(View.LocationName, View.TimeText);
+            Hud.Caption.ShowCaption(View.LocationName, Adapters.When(View.WorldMinutes));
         }
         finally { SetBusy(false); }
         await ResumePending();

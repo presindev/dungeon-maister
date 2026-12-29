@@ -1,0 +1,37 @@
+# A fight played with the real mouse: action bar, target preview, target click, End Turn; then the ending screen.
+new ready name=Brun class=fighter species=dwarf background=soldier seed=wow-001
+idle
+wait 1
+text I kick the barrels over and attack whatever is hiding there!
+until combat 60
+idle
+until myturn
+wait 1
+shot game-fight-start
+click_slot Greatsword
+wait 0.4
+mouse_actor hostile hover
+wait 0.7
+shot game-fight-target-preview
+mouse_actor hostile left
+wait 0.3
+idle
+wait 1
+shot game-fight-after-attack
+click_ui End turn
+wait 0.5
+until myturn
+wait 0.5
+shot game-fight-round2
+click_slot Greatsword
+mouse_actor hostile left
+idle
+wait 1
+click_ui End turn
+until myturn
+fight attack
+idle
+wait 2
+shot game-fight-won
+dump
+quit

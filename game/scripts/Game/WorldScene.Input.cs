@@ -22,6 +22,13 @@ public partial class WorldScene
 
     bool InputBlocked => !_ready || Level == null || App.CurrentScreen != null || Hud.Panel != null || Hud.Dice.IsOpen || View.Ended is not null;
 
+    /// <summary>A label-sized name: the DM's parenthetical directions ("(gangplank from the west hatch…)") belong in prose, not on a plate.</summary>
+    public static string ShortName(string name)
+    {
+        int i = name.IndexOf(" (", StringComparison.Ordinal);
+        return i > 0 ? name[..i] : name;
+    }
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (!_ready || Level == null) return;
@@ -102,7 +109,7 @@ public partial class WorldScene
     }
 
     MapObject? PickObject(GridPos cell) =>
-        View.Objects.Where(o => Interesting(o) && o.Cells().Contains(cell)).OrderByDescending(o => MapGrid.IsDoor(o) ? 2 : o.BlocksMove ? 1 : 0).FirstOrDefault();
+        View.Objects.Where(o => Interesting(o) && o.Cells().Contains(cell)).OrderByDescending(o => MapGrid.IsDoor(o) ? 3 : o.LightRadius > 0 || o.State.ContainsKey("lit") || o.Tags.Contains("container") ? 2 : o.BlocksMove ? 1 : 0).FirstOrDefault();
 
     ExitView? PickExit(GridPos cell) => View.Exits.FirstOrDefault(x => x.Cells.Any(c => c.DistanceTo(cell) <= 0));
 
@@ -188,7 +195,7 @@ public partial class WorldScene
             _hoverObject = obj.Id;
             var verbs = VerbsFor(obj);
             Grid.SetHoverCell(cell, new Color(1f, 0.85f, 0.45f));
-            Hud.World.ShowPrompt(new InteractableVm(obj.Id, obj.Name, obj.Kind, verbs, verbs[0].Id), Level.CellToWorld(obj.Pos) + new Vector3(0, 1.3f, 0));
+            Hud.World.ShowPrompt(new InteractableVm(obj.Id, ShortName(obj.Name), obj.Kind, verbs, verbs[0].Id), Level.CellToWorld(obj.Pos) + new Vector3(0, 1.3f, 0));
             return;
         }
         if (_grid == null || !_grid.IsPassable(cell, true)) return;
@@ -237,7 +244,7 @@ public partial class WorldScene
             var verbs = VerbsFor(obj);
             if (verbs.Count == 1) { await OnVerb(objectId, verbs[0].Id); return; }
             Hud.World.HidePrompt();
-            Hud.World.OpenRadial(new InteractableVm(obj.Id, obj.Name, obj.Kind, verbs, verbs[0].Id), Level!.CellToWorld(obj.Pos) + new Vector3(0, 1.0f, 0));
+            Hud.World.OpenRadial(new InteractableVm(obj.Id, ShortName(obj.Name), obj.Kind, verbs, verbs[0].Id), Level!.CellToWorld(obj.Pos) + new Vector3(0, 1.0f, 0));
             return;
         }
         if (_hoverCell is { } cell)
@@ -264,7 +271,7 @@ public partial class WorldScene
         {
             var verbs = VerbsFor(obj);
             Hud.World.HidePrompt();
-            Hud.World.OpenRadial(new InteractableVm(obj.Id, obj.Name, obj.Kind, verbs, verbs[0].Id), Level!.CellToWorld(obj.Pos) + new Vector3(0, 1.0f, 0));
+            Hud.World.OpenRadial(new InteractableVm(obj.Id, ShortName(obj.Name), obj.Kind, verbs, verbs[0].Id), Level!.CellToWorld(obj.Pos) + new Vector3(0, 1.0f, 0));
         }
     }
 

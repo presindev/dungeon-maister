@@ -1,0 +1,25 @@
+# Death without a companion, the tale ended from the death screen: the ending screen.
+new ready name=Brun class=fighter species=dwarf background=soldier seed=wow-001
+idle
+wait 1
+text I test the thin ice.
+until turn 60
+idle
+text I test the thin ice.
+until turn 60
+idle
+text I test the thin ice.
+until turn 60
+idle
+text I test the thin ice.
+until turn 60
+idle
+text I test the thin ice.
+until turn 60
+idle
+wait 3
+shot game-flow-death-solo
+mouse_at 418 620
+wait 6
+shot game-flow-ending
+quit

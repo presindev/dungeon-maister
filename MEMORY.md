@@ -29,7 +29,10 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 - Art: interiors (great hold barge interior, tavern), forest frame rate, Medium/Low visual check, creature
   stand-ins, refresh `level-*`/`actors-*` gallery.
-- Game: bubble overlap, ending screen overflow, combat log over End Turn, mouse-path testing, reaction prompt,
-  level-up, rest, spells in combat; level-1 fights are too lethal.
+- Game (second pass done 2026-12-29, see `game/README.md` "Game"): still open are a click-per-dart UI for spells
+  that split targets (all darts go to the clicked target), an opportunity-attack prompt nobody has seen, rulepack
+  text in Spanish (weapon and spell names, descriptions), the hero preview portrait ignoring species, and a live
+  Spanish session. Level-1 lethality is now bounded by the policy's `encounter_budget` (SRD p.202 table, lower
+  ceiling for one or two characters at levels 1-2: research-provisional); no live session has tested it.
 - DM: checks under 12 s (stream stakes early), patch-style bible repair, threads for unanswered set-ups, run the
   remaining personas (forgetful, liar, wanderer, Spanish), reach an ending in a simulated session.

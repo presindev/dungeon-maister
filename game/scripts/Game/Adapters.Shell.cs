@@ -18,11 +18,9 @@ namespace DmGame.Game;
 // has no source for (play time, "last decision") stay empty.
 public static partial class Adapters
 {
-    static string ShWhen(long minutes)
-    {
-        string s = WorldTime.Format(minutes);
-        return s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
-    }
+    static string ShClock(long minutes) { long m = ((minutes % 1440) + 1440) % 1440; return $"{m / 60:00}:{m % 60:00}"; }
+
+    static string ShWhen(long minutes) => When(minutes);
 
     static string ShDayPart(long minutes)
     {
@@ -112,6 +110,7 @@ public static partial class Adapters
         var lanes = new Dictionary<string, int>();
         var lastOnBranch = new Dictionary<string, string>();
         var nodes = new List<SaveNodeVm>();
+        var places = session.CheckpointPlaces();
         string place = session.State.Locations.TryGetValue(session.State.CurrentLocationId, out var map) ? map.Name : "";
         foreach (var c in all)
         {
@@ -122,7 +121,9 @@ public static partial class Adapters
             string label = c.Label;
             string kind = c.Auto ? (label.StartsWith("Arrived", StringComparison.OrdinalIgnoreCase) ? "scene" : "auto") : "manual";
             string where = label.StartsWith("Arrived at ", StringComparison.OrdinalIgnoreCase) ? label["Arrived at ".Length..] : "";
-            nodes.Add(new SaveNodeVm(c.CheckpointId, parent, lane, c.BranchId, 0, "", where, label, kind, ShRealTime(c.CreatedUtc), ""));
+            var at = places.GetValueOrDefault(c.CheckpointId);
+            if (where.Length == 0) where = at.LocationName ?? "";
+            nodes.Add(new SaveNodeVm(c.CheckpointId, parent, lane, c.BranchId, WorldTime.Day(at.WorldMinutes), ShClock(at.WorldMinutes), where, label, kind, ShRealTime(c.CreatedUtc), ""));
             lastOnBranch[c.BranchId] = c.CheckpointId;
         }
         // Head: the newest checkpoint on the branch being played (the engine does not mark a head).
@@ -141,14 +142,27 @@ public static partial class Adapters
 
     static string ShIcon(string preferred, string fallback) => Icons.Has(preferred) ? preferred : fallback;
 
+    /// <summary>
+    /// The Spanish name of a rulepack species, class or background. The rulepack is English (SRD 5.2.1 text); these
+    /// are the names only, so the choices read in the player's language. Descriptions stay as the rulepack has them.
+    /// </summary>
+    public static string RuleName(string id, string name) => Loc.Language != "es" ? name : id switch
+    {
+        "dwarf" => "Enano", "elf" => "Elfo", "halfling" => "Mediano", "human" => "Humano", "orc" => "Orco", "gnome" => "Gnomo", "dragonborn" => "Dracónido", "tiefling" => "Tiefling", "goliath" => "Goliat",
+        "cleric" => "Clérigo", "fighter" => "Guerrero", "rogue" => "Pícaro", "wizard" => "Mago", "barbarian" => "Bárbaro", "bard" => "Bardo", "druid" => "Druida", "monk" => "Monje",
+        "paladin" => "Paladín", "ranger" => "Explorador", "sorcerer" => "Hechicero", "warlock" => "Brujo",
+        "acolyte" => "Acólito", "criminal" => "Criminal", "sage" => "Erudito", "soldier" => "Soldado",
+        _ => name,
+    };
+
     public static NewCampaignVm NewCampaign(GamePacks packs, string language)
     {
         var rules = packs.Rules;
-        var species = rules.Species.Values.OrderBy(s => s.Name).Select(s => new OptionVm(s.Id, s.Name, ShFirstSentence(s.Description), ShIcon(s.Id, "sheet"),
+        var species = rules.Species.Values.OrderBy(s => s.Name).Select(s => new OptionVm(s.Id, RuleName(s.Id, s.Name), ShFirstSentence(s.Description), ShIcon(s.Id, "sheet"),
             string.Join(", ", s.Traits.Take(3).Select(t => rules.Features.TryGetValue(t, out var f) ? f.Name : Title(t))))).ToList();
-        var classes = rules.Classes.Values.OrderBy(c => c.Name).Select(c => new OptionVm(c.Id, c.Name, ShFirstSentence(c.Description),
+        var classes = rules.Classes.Values.OrderBy(c => c.Name).Select(c => new OptionVm(c.Id, RuleName(c.Id, c.Name), ShFirstSentence(c.Description),
             ShIcon(c.Id, c.Id switch { "fighter" or "barbarian" or "paladin" or "ranger" or "monk" => "attack", "rogue" => "hide", "cleric" => "radiant", _ => "spell" }))).ToList();
-        var backgrounds = rules.Backgrounds.Values.OrderBy(b => b.Name).Select(b => new OptionVm(b.Id, b.Name, ShFirstSentence(b.Description), ShIcon(b.Id, "sheet"),
+        var backgrounds = rules.Backgrounds.Values.OrderBy(b => b.Name).Select(b => new OptionVm(b.Id, RuleName(b.Id, b.Name), ShFirstSentence(b.Description), ShIcon(b.Id, "sheet"),
             string.Join(", ", b.SkillProficiencies.Select(s => rules.Skills.TryGetValue(s, out var sd) ? sd.Name : Title(s))))).ToList();
         var abilities = new Dictionary<string, AbilitySummaryVm>();
         foreach (var c in rules.Classes.Values)
@@ -214,7 +228,8 @@ public static partial class Adapters
         string tone = playerDead || id.Contains("defeat") || id.Contains("death") ? "tragic" : id.Contains("victory") || id.Contains("triumph") ? "triumph" : "open";
 
         var epilogue = new List<string>();
-        if (end?.Reason is { Length: > 0 } reason) epilogue.Add(reason);
+        // "defeat" and "death" are the engine's own words for why the protagonist fell, not prose
+        if (end?.Reason is { Length: > 0 } reason && reason is not ("defeat" or "death")) epilogue.Add(reason);
         // the last narration the player actually read
         foreach (var j in state.Journal.Where(j => j.Kind == "narration").TakeLast(2)) epilogue.Add(j.Text);
 

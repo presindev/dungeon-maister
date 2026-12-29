@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using DmGame.UI.Models;
 using Godot;
@@ -141,25 +142,53 @@ public partial class SpeechBubble : Control, IWorldAnchored
         QueueFree();
     }
 
+    /// <summary>Screen margins bubbles keep clear of (left, top, right, bottom), set by the HUD owner.</summary>
+    public static Vector4 Insets = new(8, 8, 8, 8);
+    /// <summary>HUD rectangles (screen space) a bubble slides away from sideways, e.g. the minimap or the narration panel.</summary>
+    public static readonly List<Rect2> Avoid = new();
+
     public void PlaceAt(Vector2 point, Vector2 screen)
     {
         float bodyH = Size.Y - Tail;
+        float L = Insets.X, T = Insets.Y, R = screen.X - Insets.Z, B = screen.Y - Insets.W;
         int side = 0; float tail; Vector2 p;
-        if (point.Y - Size.Y - 2 < 8)
+        // a speaker under the HUD or off-screen still gets a readable bubble: the anchor is pulled into the safe area
+        point = new Vector2(Mathf.Clamp(point.X, L + 24, Mathf.Max(L + 24, R - 24)), Mathf.Clamp(point.Y, T, Mathf.Max(T, B)));
+        if (point.Y - Size.Y - 2 < T)
         {
             // no room above: sit beside the speaker with the tail on that edge
             const float gap = 96;
-            side = point.X + gap + Size.X <= screen.X - 8 ? 1 : 2;
-            p = new Vector2(side == 1 ? point.X + gap : point.X - gap - Size.X, Mathf.Clamp(point.Y - bodyH / 2f + 12, 8, Mathf.Max(8, screen.Y - Size.Y - 8)));
-            tail = Mathf.Clamp(point.Y + 12 - p.Y, 14, bodyH - 14);
+            side = point.X + gap + Size.X <= R ? 1 : 2;
+            p = new Vector2(side == 1 ? point.X + gap : point.X - gap - Size.X, Mathf.Clamp(point.Y - bodyH / 2f + 12, T, Mathf.Max(T, B - Size.Y)));
+            p.X = Mathf.Clamp(p.X, L, Mathf.Max(L, R - Size.X));
         }
         else
         {
             p = new Vector2(point.X - Size.X / 2f, point.Y - Size.Y - 2);
-            p.X = Mathf.Clamp(p.X, 8, Mathf.Max(8, screen.X - Size.X - 8));
-            p.Y = Mathf.Min(p.Y, Mathf.Max(8, screen.Y - Size.Y - 8));
-            tail = Mathf.Clamp(point.X - p.X, 18, Size.X - 18);
+            p.X = Mathf.Clamp(p.X, L, Mathf.Max(L, R - Size.X));
+            p.Y = Mathf.Min(p.Y, Mathf.Max(T, B - Size.Y));
+            tail = 0;
         }
+        // Step off the HUD (minimap, menu dock, narration): the smallest move, in any direction, that lands clear of all of it.
+        for (int pass = 0; pass < 3; pass++)
+        {
+            Rect2? hit = null;
+            foreach (var r in Avoid) if (new Rect2(p, Size).Intersects(r)) { hit = r; break; }
+            if (hit is not { } h) break;
+            Vector2? best = null; float bestCost = float.MaxValue;
+            foreach (var c in new[] { new Vector2(h.Position.X - Size.X - 6, p.Y), new Vector2(h.End.X + 6, p.Y), new Vector2(p.X, h.Position.Y - Size.Y - 6), new Vector2(p.X, h.End.Y + 6) })
+            {
+                if (c.X < L || c.X + Size.X > R || c.Y < T || c.Y + Size.Y > B) continue;
+                bool clear = true;
+                foreach (var r in Avoid) if (new Rect2(c, Size).Intersects(r)) { clear = false; break; }
+                float cost = c.DistanceTo(p) + (clear ? 0 : 10000);
+                if (cost < bestCost) { bestCost = cost; best = c; }
+            }
+            if (best is not { } moved) break;
+            p = moved;
+        }
+        if (side == 0) tail = Mathf.Clamp(point.X - p.X, 18, Size.X - 18);
+        else tail = Mathf.Clamp(point.Y + 12 - p.Y, 14, bodyH - 14);
         if (side != _tailSide || !Mathf.IsEqualApprox(tail, _tailX)) { _tailSide = side; _tailX = tail; QueueRedraw(); }
         Position = p.Round();
     }

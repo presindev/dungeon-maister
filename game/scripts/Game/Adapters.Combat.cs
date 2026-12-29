@@ -331,12 +331,12 @@ public static partial class Adapters
 
     // ── targeting ──────────────────────────────────────────────────────────────────────────────────────────
 
-    public static TargetPromptVm TargetPrompt(LegalAction a, string slotId)
+    public static TargetPromptVm TargetPrompt(LegalAction a, string slotId, bool repeats = false)
     {
         string area = a.Area is { } ar ? AreaText(ar) : "";
         string name = a.Label.StartsWith("Attack with ", StringComparison.Ordinal) ? a.Label["Attack with ".Length..]
             : a.Label.StartsWith("Cast ", StringComparison.Ordinal) ? a.Label["Cast ".Length..] : a.Label;
-        return new TargetPromptVm(slotId, name, ActionIcon(a), a.TargetIds.Count, a.RangeFt, Math.Max(1, a.MaxTargets), 0, a.NeedsPoint, area);
+        return new TargetPromptVm(slotId, name, ActionIcon(a), a.TargetIds.Count, a.RangeFt, repeats ? 1 : Math.Max(1, a.MaxTargets), 0, a.NeedsPoint, area);
     }
 
     static string AreaText(object area)
@@ -357,9 +357,7 @@ public static partial class Adapters
 
     public static TargetPreviewVm? TargetPreview(GameSession session, SceneView v, LegalAction a, string actorId, string targetId)
     {
-        // The engine exposes no public function for an attack's total bonus or its advantage state before the roll
-        // (Attacks.BuildProfile and the D20Test set-up are internal), so no to-hit, AC or hit chance is shown: only who
-        // the target is and how it looks, plus the weapon's damage dice from rules data.
+        // What the acting character knows before the roll: their own bonus or DC and the dice. Never the target's AC or a chance.
         string name, attitude, band;
         var member = v.Party.FirstOrDefault(p => p.Sheet.Id == targetId);
         if (member is not null) { name = member.Sheet.Name; attitude = "party"; band = BandOfSheet(member.Sheet); }
@@ -368,6 +366,31 @@ public static partial class Adapters
         bool legal = a.TargetIds.Contains(targetId);
         string dice = "", type = "";
         if (a.WeaponId is not null && session.Packs.Rules.Weapons.TryGetValue(a.WeaponId, out var w)) { dice = w.Damage; type = w.DamageType; }
+        if (a.Type == CommandType.Attack && session.PreviewAttack(actorId, a, targetId) is { } pre)
+            return new TargetPreviewVm(name, attitude, "bonus", ToHitBonus: pre.ToHitBonus, DamageDice: pre.Damage, DamageType: pre.DamageType, AverageDamage: (float)pre.AverageDamage,
+                HpBand: band is "dead" or "down" ? "" : band, Reasons: pre.Modifiers.Where(m => m.Value != 0).Select(m => $"{Sentence(m.Label)} {(m.Value >= 0 ? "+" : "")}{m.Value}").ToList(),
+                Warning: legal ? "" : a.RangeFt > 0 ? $"Out of range ({a.RangeFt} ft) or out of sight." : "Not a valid target.", OutOfRange: !legal);
+        string warning = legal ? "" : a.RangeFt > 0 ? $"Out of range ({a.RangeFt} ft) or out of sight." : "Not a valid target.";
+        string shownBand = band is "dead" or "down" ? "" : band;
+        if (a.SpellId is { } spellId && session.Packs.Rules.Spells.TryGetValue(spellId, out var spell) && session.State.Creatures.TryGetValue(actorId, out var caster))
+        {
+            // The caster's own numbers from rules data: spell attack bonus or save DC, and the base dice (no upcast or cantrip scaling shown).
+            var hurt = spell.Effects.FirstOrDefault(x => x.Dice is { Length: > 0 } && x.DamageType is { Length: > 0 });
+            if (hurt is not null)
+            {
+                dice = spell.Targeting?.AllowRepeat == true && a.MaxTargets > 1 ? $"{a.MaxTargets} × {hurt.Dice}" : hurt.Dice!;
+                type = hurt.DamageType!;
+            }
+            if (spell.Effects.Any(x => x.Attack is not null))
+            {
+                int bonus = Stats.SpellAttackBonus(session.Packs.Rules, caster);
+                return new TargetPreviewVm(name, attitude, "bonus", ToHitBonus: bonus, DamageDice: dice, DamageType: type, HpBand: shownBand,
+                    Reasons: new[] { Loc.Language == "es" ? "Ataque de conjuro" : "Spell attack" }, Warning: warning, OutOfRange: !legal);
+            }
+            if (spell.Effects.FirstOrDefault(x => x.Save is not null)?.Save is { } save)
+                return new TargetPreviewVm(name, attitude, "dc", SaveAbility: save.Ability.ToString(), SaveDc: Stats.SpellSaveDc(session.Packs.Rules, caster),
+                    DamageDice: dice, DamageType: type, HpBand: shownBand, Warning: warning, OutOfRange: !legal);
+        }
         return new TargetPreviewVm(name, attitude, "auto", DamageDice: dice, DamageType: type, HpBand: band is "dead" or "down" ? "" : band,
             Warning: legal ? "" : a.RangeFt > 0 ? $"Out of range ({a.RangeFt} ft) or out of sight." : "Not a valid target.", OutOfRange: !legal);
     }

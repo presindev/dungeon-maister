@@ -90,7 +90,7 @@ public partial class WorldScene : Node3D
         Hud.Narration.SetTranscript(opening is null ? Adapters.Transcript(View) : new List<NarrationLineVm>());
         for (int i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await App.FadeTo(0f, 0.6f);
-        Hud.Caption.ShowCaption(View.LocationName, View.TimeText);
+        Hud.Caption.ShowCaption(View.LocationName, Adapters.When(View.WorldMinutes));
         if (opening is { Count: > 0 }) await RunTurn(SessionHost.Replay(opening));
         await ResumePending();
         await DrainBeats();
@@ -324,7 +324,7 @@ public partial class WorldScene : Node3D
             SnapCamera();
             for (int i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             await App.FadeTo(0f, 0.5f);
-            Hud.Caption.ShowCaption(v.LocationName, v.TimeText);
+            Hud.Caption.ShowCaption(v.LocationName, Adapters.When(v.WorldMinutes));
             Audio.PlayStinger("discovery");
         }
     }
@@ -482,7 +482,7 @@ public partial class WorldScene : Node3D
     void RefreshHud()
     {
         bool night = View.Ambience.TimeOfDay is "night" or "dusk";
-        Hud.Dock.SetWhereWhen(View.LocationName, View.TimeText, night);
+        Hud.Dock.SetWhereWhen(View.LocationName, Adapters.When(View.WorldMinutes), night);
         RefreshPartyBar();
         RefreshComposer();
         RefreshMinimap();
@@ -531,6 +531,16 @@ public partial class WorldScene : Node3D
         // The stakes card and the die own the right edge while they are up: the minimap steps aside.
         if (Hud.Minimap.Visible == Hud.Dice.IsOpen) Hud.Minimap.Visible = !Hud.Dice.IsOpen;
         FadeOccluders((float)delta);
+        // Speech bubbles keep clear of the HUD.
+        SpeechBubble.Insets = new Vector4(8, InCombat ? 118 : 56, 8, InCombat ? 220 : 150);
+        SpeechBubble.Avoid.Clear();
+        if (Hud.Minimap.Visible) SpeechBubble.Avoid.Add(Hud.Minimap.GetGlobalRect().Grow(6));
+        if (Hud.Narration.Visible) SpeechBubble.Avoid.Add(Hud.Narration.GetGlobalRect());
+        SpeechBubble.Avoid.Add(Hud.Dock.GetGlobalRect().Grow(4));
+        // Nameplates and bubbles step back for a full screen (death, ending, level-up) and soften under the scene caption.
+        Hud.World.Visible = App.CurrentScreen == null;
+        float worldAlpha = 1f - 0.75f * Hud.Caption.Modulate.A;
+        if (Mathf.Abs(Hud.World.Modulate.A - worldAlpha) > 0.01f) Hud.World.Modulate = Hud.World.Modulate with { A = worldAlpha };
         // The rig polls WASD/QE/Space directly: typing in the composer (or any field) must not drive the camera.
         Rig.InputEnabled = GetViewport().GuiGetFocusOwner() is not (LineEdit or TextEdit) && Hud.Panel == null && App.CurrentScreen == null;
         if ((Hud.Panel != null || App.CurrentScreen != null) && (_hoverActor != null || _hoverObject != null || _hoverExit != null || _hoverCell != null)) ClearHover();

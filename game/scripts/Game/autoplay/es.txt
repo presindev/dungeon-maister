@@ -1,0 +1,54 @@
+# Spanish, start to finish with the stand-in DM (its prose stays English; everything the game itself says must be Spanish).
+lang es
+title
+wait 2.5
+shot game-es-title
+choice
+shot game-es-choice
+newflow ready 1
+wait 1.5
+shot game-es-new-campaign
+close
+new ready lang=es name=Brun class=fighter species=dwarf background=soldier seed=wow-001
+idle
+wait 2
+shot game-es-world
+text Good morning to everyone here.
+until turn 60
+wait 0.3
+shot game-es-two-voices-1
+idle
+wait 0.5
+shot game-es-two-voices-2
+mouse_actor npc right
+wait 0.7
+shot game-es-radial
+key Escape
+panel sheet
+shot game-es-sheet
+panel inventory
+shot game-es-inventory
+panel journal People
+shot game-es-journal
+panel camp
+shot game-es-camp
+panel none
+text I kick the barrels over and attack whatever is hiding there!
+until combat 60
+idle
+until myturn
+wait 1
+click_slot Greatsword
+mouse_actor hostile hover
+wait 0.7
+shot game-es-combat
+key Escape
+fight attack
+idle
+wait 2
+shot game-es-won
+panel pause
+wait 0.5
+shot game-es-pause
+lang en
+quit

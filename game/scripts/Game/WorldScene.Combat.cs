@@ -28,6 +28,7 @@ public partial class WorldScene
     bool _wasCombat;
 
     public IReadOnlyList<LegalAction> LegalActions => _legal;
+    public bool ReactionOpen => _reactionPrompt != null && IsInstanceValid(_reactionPrompt);
     public bool PlayerToAct => View.Combat is { PlayerToAct: true } && !Busy;
 
     void WireCombat()
@@ -72,6 +73,7 @@ public partial class WorldScene
             if (Actors.TryGetValue(combat.ActiveId, out var active))
                 Grid.SetRing(combat.ActiveId, active, active.GlobalPosition, 0.85f, IsParty(combat.ActiveId) ? new Color(0.95f, 0.8f, 0.4f) : new Color(0.9f, 0.3f, 0.25f));
         }
+        CloseCamp();
         bool mine = combat.PlayerToAct && !Busy && combat.Reaction is null;
         if (mine && (_legalRevision != View.Revision || _legalActor != combat.ActiveId)) { _ = LoadLegal(View.Revision); }
         ShowActionBar();
@@ -126,7 +128,7 @@ public partial class WorldScene
             return;
         }
         _targeting = action; _targetSlot = slotId;
-        Hud.BeginTargeting(Adapters.TargetPrompt(action, slotId));
+        Hud.BeginTargeting(Adapters.TargetPrompt(action, slotId, action.SpellId is { } sid0 && Packs.Rules.Spells.TryGetValue(sid0, out var sp0) && sp0.Targeting?.AllowRepeat == true));
         foreach (var id in action.TargetIds) if (Actors.TryGetValue(id, out var a)) a.SetHighlight(TargetHighlight(id));
         Grid.ClearReachable();
         ShowActionBar();
@@ -147,8 +149,6 @@ public partial class WorldScene
     void ShowTargetPreview(string targetId)
     {
         if (_targeting is null || _legalActor is null || !_targeting.TargetIds.Contains(targetId)) return;
-        // Weapon attacks: the engine exposes no to-hit or hit chance before the roll, and a tip without them would mislead.
-        if (_targeting.Type == CommandType.Attack) return;
         TargetPreviewVm? vm = null;
         try { vm = Adapters.TargetPreview(Host.Session, View, _targeting, _legalActor, targetId); } catch (Exception e) { GD.Print("[game] preview: " + e.Message); }
         if (vm is null || !Actors.TryGetValue(targetId, out var a)) return;
@@ -190,7 +190,10 @@ public partial class WorldScene
         if (targetId is not null && action.Type == CommandType.Magic)
         {
             var targets = new List<string> { targetId };
-            if (action.MaxTargets > 1 && Actors.TryGetValue(targetId, out var first))
+            bool repeat = action.SpellId is { } sid && Packs.Rules.Spells.TryGetValue(sid, out var spell) && spell.Targeting?.AllowRepeat == true;
+            // Darts and rays that may share a target all go where the player pointed (SRD: "a creature of your choice" each).
+            if (repeat) for (int i = 1; i < action.MaxTargets; i++) targets.Add(targetId);
+            else if (action.MaxTargets > 1 && Actors.TryGetValue(targetId, out var first))
                 targets.AddRange(action.TargetIds.Where(t => t != targetId && Actors.ContainsKey(t)).OrderBy(t => Actors[t].GlobalPosition.DistanceTo(first.GlobalPosition)).Take(action.MaxTargets - 1));
             cmd.TargetIds = targets;
         }
@@ -218,9 +221,11 @@ public partial class WorldScene
         Hud.ShowModal(prompt);
         prompt.SetModel(vm);
         _reactionPrompt = prompt;
+        GD.Print($"[game] reaction offered: {vm.Title}");
         Audio.PlaySfx("ui.message");
         prompt.Answered += (id, accept) =>
         {
+            GD.Print($"[game] reaction {id} answered: {accept}");
             prompt.QueueFree();
             _reactionPrompt = null;
             _ = Command(s => accept ? s.AnswerReaction(id) : s.AnswerReaction((string?)null));

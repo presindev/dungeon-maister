@@ -120,7 +120,19 @@ public partial class TargetPreviewTip : Control
 
         var main = UiKit.HBox(12);
         var modeCol = vm.Mode == "advantage" ? UiTheme.Success : vm.Mode == "disadvantage" ? UiTheme.Failure : UiTheme.Text;
-        if (vm.Kind == "auto")
+        if (vm.Kind == "bonus")
+        {
+            // the attacker's own numbers only: the target's Armor Class is not shown, so no chance is claimed
+            main.AddChild(UiKit.Label(UiKit.Signed(vm.ToHitBonus), TextStyle.Number, UiTheme.Text));
+            main.AddChild(UiKit.Label(Loc.T("party.to_hit"), TextStyle.Small, UiTheme.TextDim));
+        }
+        else if (vm.Kind == "dc")
+        {
+            // a saving throw the target makes: the caster knows their own DC, not the target's bonus
+            main.AddChild(UiKit.Label(Loc.Language == "es" ? $"CD {vm.SaveDc}" : $"DC {vm.SaveDc}", TextStyle.Number, UiTheme.Text));
+            main.AddChild(UiKit.Label(Loc.Language == "es" ? $"salvación de {vm.SaveAbility}" : $"{vm.SaveAbility} save", TextStyle.Small, UiTheme.TextDim));
+        }
+        else if (vm.Kind == "auto")
         {
             main.AddChild(UiKit.Label(Loc.T("combat.preview.auto"), TextStyle.Number, UiTheme.Success));
         }

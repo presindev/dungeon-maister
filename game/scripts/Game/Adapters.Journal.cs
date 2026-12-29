@@ -22,21 +22,46 @@ namespace DmGame.Game;
 // Secrets (Trackers.Secrets), DM-only facts, dm_notes, bible truths and pending plans are never read.
 public static partial class Adapters
 {
-    static string JWhen(long minutes)
+    static string JWhen(long minutes) => When(minutes);
+
+    /// <summary>World time in the interface language ("Day 1, 08:02 (morning)" / "Día 1, 08:02 (mañana)").</summary>
+    public static string When(long minutes)
     {
-        string s = WorldTime.Format(minutes);
-        return s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
+        if (Loc.Language != "es" || minutes < 0)
+        {
+            string s = WorldTime.Format(minutes);
+            return s.Length > 0 ? char.ToUpperInvariant(s[0]) + s[1..] : s;
+        }
+        long inDay = minutes % 1440;
+        int hour = (int)(inDay / 60);
+        string part = hour switch { < 5 => "noche", < 8 => "amanecer", < 12 => "mañana", < 14 => "mediodía", < 18 => "tarde", < 21 => "anochecer", _ => "noche" };
+        return $"Día {WorldTime.Day(minutes)}, {hour:00}:{inDay % 60:00} ({part})";
     }
+
+    /// <summary>An attitude as a word for a label (the key stays English for colours and logic).</summary>
+    public static string AttitudeWord(string attitude) => Loc.Language != "es" ? attitude : attitude switch
+    {
+        "hostile" => "hostil", "unfriendly" => "receloso", "indifferent" => "indiferente", "friendly" => "amistoso", "helpful" => "servicial", "party" => "grupo", _ => attitude,
+    };
+
+    static string HereNow => Loc.Language == "es" ? "Aquí ahora" : "Here now";
 
     static bool JIsParty(GameSession session, string? id) =>
         id is not null && (id == Ids.Party || session.State.PartyIds.Contains(id) || id == session.State.PlayerId);
 
-    static string JFactText(StoryState story, Fact f)
+    /// <summary>
+    /// A fact as a sentence on the page of <paramref name="pageId"/>. On the subject's own page the subject is left
+    /// out ("Serves as census taker"); on any other page (the fact was found through its object) the subject is
+    /// named, so "ledger held_by Grag" reads "The ledger is held by Grag" on Grag's page, not "Is held by Grag".
+    /// </summary>
+    static string JFactText(StoryState story, Fact f, string? pageId = null)
     {
         if (!string.IsNullOrWhiteSpace(f.Text)) return f.Text!;
         string obj = f.Object is { Length: > 0 } o ? story.Register.NameOf(o) : f.Value ?? "";
         string phrase = story.Facts.Predicates.Find(f.Predicate)?.Phrase is { Length: > 0 } p ? p : f.Predicate.Replace('_', ' ');
-        return Sentence($"{phrase} {obj}".Trim());
+        string subject = pageId is not null && f.Subject != pageId && f.Subject.Length > 0 ? story.Register.NameOf(f.Subject) : "";
+        if (subject == f.Subject && subject.Contains(':')) subject = "";   // an unnamed id is not something to print
+        return Sentence($"{subject} {phrase} {obj}".Trim());
     }
 
     static string JFactSource(Fact f) => f.Kind switch
@@ -49,7 +74,7 @@ public static partial class Adapters
         var list = new List<FactVm>();
         foreach (var f in story.Facts.About(id, Viewer.Party).Where(f => f.IsLive).OrderByDescending(f => f.Importance).ThenByDescending(f => f.RecordedSeq))
         {
-            string text = JFactText(story, f);
+            string text = JFactText(story, f, id);
             if (text.Length == 0 || list.Any(x => x.Text == text)) continue;
             list.Add(new FactVm(text, JFactSource(f)));
             if (list.Count >= max) break;
@@ -95,14 +120,14 @@ public static partial class Adapters
             var rel = story.Relationships.Find(e.Id);
             string attitude = cv?.Attitude ?? (rel is null ? "indifferent" : rel.Attitude.ToString().ToLowerInvariant());
             string faction = met && e.Sheet?.FactionId is { Length: > 0 } fid && reg.Get(fid) is { KnownToParty: true } fe ? fe.Name : "";
-            string lastSeen = visible ? "Here now" : e.LastSeenWorldMinutes is long m ? JWhen(m) : "";
-            people.Add(new PersonVm(e.Id, e.Name, met ? e.Sheet?.Role ?? "" : "", PortraitKey(e.Id), met, attitude, attitude, faction,
+            string lastSeen = visible ? HereNow : e.LastSeenWorldMinutes is long m ? JWhen(m) : "";
+            people.Add(new PersonVm(e.Id, e.Name, met ? e.Sheet?.Role ?? "" : "", PortraitKey(e.Id), met, attitude, AttitudeWord(attitude), faction,
                 met ? (cv?.Look is { Length: > 0 } look ? look : e.OneLine) : "", JFacts(story, e.Id), "", lastSeen));
         }
         // someone in view the register does not know (a spawned creature)
         foreach (var c in v.Creatures)
             if (people.All(p => p.Id != c.Id) && c.Kind != "monster" && c.CreatureType == "humanoid")
-                people.Add(new PersonVm(c.Id, c.Name, "", PortraitKey(c.Id), true, c.Attitude, c.Attitude, "", c.Look, Array.Empty<FactVm>(), "", "Here now"));
+                people.Add(new PersonVm(c.Id, c.Name, "", PortraitKey(c.Id), true, c.Attitude, AttitudeWord(c.Attitude), "", c.Look, Array.Empty<FactVm>(), "", HereNow));
         // companions travelling with the party
         foreach (var p in v.Party.Where(p => !p.IsPlayer))
         {

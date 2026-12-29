@@ -124,7 +124,29 @@ public partial class WorldUiLayer : Control
                 return;
             }
         }
+        // One voice at a time: while somebody else is speaking, the line waits its turn (and the current one hurries).
+        bool busy = false;
+        foreach (var (id, other) in _bubbles)
+            if (id != vm.SpeakerId && IsInstanceValid(other.View) && other.View is SpeechBubble sb && sb.Model.Kind != BubbleKind.Thinking) { busy = true; sb.Hurry(); }
+        if (busy || _waiting.Count > 0) { _waiting.Enqueue((vm, worldPos, follow, followOffset)); return; }
         Spawn(vm, worldPos, follow, followOffset);
+    }
+
+    readonly Queue<(SpeechBubbleVm Vm, Vector3 Pos, Node3D? Follow, Vector3 Offset)> _waiting = new();
+    /// <summary>True while a bubble is up or lines are waiting.</summary>
+    public bool Speaking => _bubbles.Count > 0 || _waiting.Count > 0;
+
+    void NextWaiting()
+    {
+        while (_waiting.Count > 0)
+        {
+            foreach (var other in _bubbles.Values) if (other.View is SpeechBubble { Model.Kind: not BubbleKind.Thinking }) return;
+            var (vm, pos, follow, offset) = _waiting.Dequeue();
+            if (follow != null && !IsInstanceValid(follow)) follow = null;
+            if (_bubbles.ContainsKey(vm.SpeakerId)) { Say(vm, pos, follow, offset); return; }
+            Spawn(vm, pos, follow, offset);
+            if (_waiting.Count > 0) ((SpeechBubble)_bubbles[vm.SpeakerId].View).Hurry();
+        }
     }
 
     void Spawn(SpeechBubbleVm vm, Vector3 pos, Node3D? follow, Vector3 offset)
@@ -137,7 +159,7 @@ public partial class WorldUiLayer : Control
         {
             if (_bubbles.TryGetValue(vm.SpeakerId, out var mine) && mine == a) _bubbles.Remove(vm.SpeakerId);
             if (_speechQueue.TryGetValue(vm.SpeakerId, out var q) && q.Count > 0) Spawn(q.Dequeue(), a.Pos, a.Follow, a.Offset);
-            else { _speechQueue.Remove(vm.SpeakerId); SpeechFinished?.Invoke(vm.SpeakerId); }
+            else { _speechQueue.Remove(vm.SpeakerId); SpeechFinished?.Invoke(vm.SpeakerId); NextWaiting(); }
         };
         Project(a, _plates.GetValueOrDefault(vm.SpeakerId));
     }
@@ -145,6 +167,7 @@ public partial class WorldUiLayer : Control
     /// <summary>Remove a speaker's bubble and queue (null = everyone's).</summary>
     public void ClearSpeech(string? speakerId = null)
     {
+        if (speakerId == null) _waiting.Clear();
         foreach (var id in new List<string>(_bubbles.Keys))
         {
             if (speakerId != null && id != speakerId) continue;

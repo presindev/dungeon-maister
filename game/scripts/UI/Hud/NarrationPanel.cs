@@ -206,6 +206,19 @@ public partial class NarrationPanel : Control
         if (_activity == DmActivity.Speaking) SetActivity(DmActivity.Idle);
     }
 
+    /// <summary>Remove every line that matches (a failed turn withdraws all it had shown).</summary>
+    public void RemoveLines(Func<NarrationLineVm, bool> match)
+    {
+        for (int i = _entries.Count - 1; i >= 0; i--)
+        {
+            var e = _entries[i];
+            if (!match(e.Vm)) continue;
+            if (_streaming == e) _streaming = null;
+            _entries.RemoveAt(i);
+            e.Root.QueueFree();
+        }
+    }
+
     /// <summary>Remove the line being streamed (the DM's draft was withdrawn; the final text follows as a new line).</summary>
     public void DiscardStreaming()
     {

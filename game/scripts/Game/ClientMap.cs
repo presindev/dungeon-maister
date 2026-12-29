@@ -69,6 +69,6 @@ public static class ClientMap
             markers.Add(new MapMarkerVm(p.IsPlayer ? MarkerKind.Protagonist : MarkerKind.Party, p.Sheet.Pos.X + 0.5f, p.Sheet.Pos.Y + 0.5f, p.Sheet.Name, p.Sheet.Id));
             if (p.IsLeader) lead = p.Sheet.Pos;
         }
-        return new MinimapVm(v.LocationName, v.Width, v.Height, sight, terrain, markers, cameraFootprint, lead.X + 0.5f, lead.Y + 0.5f, v.TimeText);
+        return new MinimapVm(v.LocationName, v.Width, v.Height, sight, terrain, markers, cameraFootprint, lead.X + 0.5f, lead.Y + 0.5f, Adapters.When(v.WorldMinutes));
     }
 }

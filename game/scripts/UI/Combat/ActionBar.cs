@@ -210,7 +210,7 @@ public partial class ActionBar : Control
             foreach (var s in spells.Where(x => x.SpellLevel == lvl))
             {
                 var r = new SpellRow(s, s.Id == _vm.SelectedActionId);
-                r.Chosen += () => Choose(s);
+                r.Chosen += () => { if (s.Enabled) CloseFlyout(); Choose(s); };   // the list steps aside for target selection
                 r.Hovered += on => ActionHovered?.Invoke(on ? s.Id : null);
                 UiKit.Tip(r, SlotTip(s));
                 _slotById[s.Id] = r;
@@ -307,6 +307,8 @@ partial class ActionSlot : Control
     public event Action<bool>? Hovered;
     readonly ActionSlotVm _s; readonly bool _selected;
     bool _hover, _down;
+    /// <summary>What the slot does, for tools that drive the interface with real pointer events.</summary>
+    public string Label => _s.Label;
     public const float SlotSize = 40;
 
     public ActionSlot(ActionSlotVm s, bool selected)
@@ -433,6 +435,7 @@ partial class SpellRow : Control
     public event Action<bool>? Hovered;
     readonly ActionSlotVm _s; readonly bool _selected;
     bool _hover;
+    public string Label => _s.Label;
 
     public SpellRow(ActionSlotVm s, bool selected)
     {

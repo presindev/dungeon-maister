@@ -323,7 +323,7 @@ public partial class NewCampaignFlow : Control
         _speciesPitch.Text = sp == null ? "" : sp.Pitch + (sp.Detail != "" ? "  ·  " + sp.Detail : "");
         _classPitch.Text = cl == null ? "" : cl.Pitch;
         _backgroundPitch.Text = bg == null ? "" : bg.Pitch + (bg.Detail != "" ? "  ·  " + bg.Detail : "");
-        _identity.Text = $"{sp?.Name} {cl?.Name}".Trim().ToUpperInvariant() + (bg != null ? "\n" + bg.Name.ToUpperInvariant() : "");
+        _identity.Text = (Loc.Language == "es" ? $"{cl?.Name} {sp?.Name}" : $"{sp?.Name} {cl?.Name}").Trim().ToUpperInvariant() + (bg != null ? "\n" + bg.Name.ToUpperInvariant() : "");
         foreach (var c in _abilities.GetChildren()) { _abilities.RemoveChild(c); c.QueueFree(); }
         if (vm.AbilitiesByClass.TryGetValue(_class, out var ab))
         {

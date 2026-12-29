@@ -124,8 +124,7 @@ public sealed class EventPlayer(WorldScene world)
                         await Wait(0.25f);
                         break;
                     case RuleEvents.CheckRolled:
-                        Hud.Narration.AddLine(new NarrationLineVm("ev" + e.Seq, NarrationKind.Roll, e.Text, Outcome: Flag(e.Data, "success") ? "success" : "failure"), false);
-                        break;
+                        break;   // the presenter shows the roll itself (and the event text carries the DC, which the player may have switched off)
                     case RuleEvents.ConditionApplied:
                     case RuleEvents.ConditionRemoved:
                     {
@@ -409,6 +408,8 @@ public sealed class EventPlayer(WorldScene world)
         await Wait(0.2f);
     }
 
+    async Task ShotAfter(Func<Task> hook, float seconds) { await Wait(seconds); await hook(); }
+
     async Task Cast(GameEvent e)
     {
         var caster = Actor(e.ActorId);
@@ -421,7 +422,10 @@ public sealed class EventPlayer(WorldScene world)
         Sfx(e, point);
         world.Rig.FocusOn((caster.GlobalPosition + point) * 0.5f, 0.35f);
         _lastCaster = e.ActorId;
-        await caster.Cast(point, spell, 0.45f);
+        var hook = OnHitMoment; OnHitMoment = null;
+        Task? shot = null;
+        await caster.Cast(point, spell, 0.45f, onRelease: () => { if (hook != null) shot = ShotAfter(hook, 0.22f); });
+        if (shot != null) await shot;
         await Wait(0.15f);
     }
 }

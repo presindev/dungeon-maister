@@ -1,0 +1,90 @@
+# Flows that are not in the gallery run: XP and level-up, rests, inventory, checkpoints and restore, a companion, succession on death.
+new ready name=Brun class=fighter species=dwarf background=soldier seed=wow-001
+idle
+wait 2
+save
+items
+text I reach a milestone with the bargefolk.
+until turn 60
+idle
+text Another milestone, by the third barge.
+until turn 60
+idle
+text A third milestone before breakfast.
+until turn 60
+idle
+wait 1
+items
+shot game-flow-levelup-ready
+panel levelup
+wait 1.2
+shot game-flow-levelup
+click_ui Become level
+idle
+wait 2.5
+items
+shot game-flow-leveled
+# inventory: swap the greatsword for the flail, through the panel's own commands
+unequip greatsword
+equip flail
+items
+panel inventory
+shot game-flow-inventory-flail
+panel none
+# rests
+rest short
+idle
+wait 1.5
+shot game-flow-short-rest
+rest long
+idle
+wait 2
+shot game-flow-long-rest
+# a companion joins, then gets a present
+text Dradra, join me on the towpath.
+until turn 60
+idle
+wait 2
+items
+shot game-flow-companion
+give javelin
+items
+panel inventory
+shot game-flow-inventory-after-give
+panel none
+# checkpoints: the browser, then back to the very first save
+save
+panel saves
+wait 0.5
+shot game-flow-saves
+close
+restore_first
+idle
+wait 2
+items
+shot game-flow-restored
+# succession: with a companion in the party, the protagonist dies
+text Dradra, join me on the towpath.
+until turn 60
+idle
+text I stride out onto the thin ice.
+until turn 60
+idle
+wait 1
+shot game-flow-down
+text Thin ice again, colder.
+until turn 60
+idle
+text Thin ice again, colder.
+until turn 60
+idle
+text Thin ice again, colder.
+until turn 60
+idle
+text Thin ice again, colder.
+until turn 60
+idle
+wait 3
+shot game-flow-death
+ui_dump
+quit

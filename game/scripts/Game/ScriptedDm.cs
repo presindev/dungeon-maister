@@ -17,6 +17,8 @@ public sealed class ScriptedDm
     public ScriptedModel Model { get; } = new("scripted", "stand-in");
     /// <summary>The current view (for the protagonist's id and who is present). Set by the app once a session exists.</summary>
     public Func<SceneView?> View { get; set; } = () => null;
+    /// <summary>The companion candidate the \"join me\" lever uses (set by the app from the adventure).</summary>
+    public string? Companion { get; set; }
     private int _beat;
 
     public ScriptedDm(double delaySeconds = 1.2)
@@ -42,9 +44,107 @@ public sealed class ScriptedDm
             int next = input.IndexOf("\n===", StringComparison.Ordinal);
             if (next >= 0) input = input[..next];
         }
-        var plan = full ? Plan(input.Trim().ToLowerInvariant(), schema.Contains("\"cost\"")) : Beat();
-        if (Godot.OS.GetEnvironment("DM_SCRIPT_TRACE") == "1") Godot.GD.Print($"[scripted] role {request.Role} full {full} input '{input.Trim()}' -> {plan.ToJsonString()[..System.Math.Min(260, plan.ToJsonString().Length)]}");
+        string text = input.Trim().ToLowerInvariant();
+        bool attempt = Has(text, FightWords) || Has(text, StoryWords) || Has(text, SocialWords) || Has(text, BodyWords) || Has(text, FailWords);
+        JsonObject plan;
+        if (request.Role == "dm_outcome") plan = Outcome(request.User, schema);
+        else if (schema.Contains("\"route\""))
+        {
+            // lean talk call: answers plain talk whole, or writes the lead-in and hands the turn to the ruling call
+            if (attempt) plan = new JsonObject { ["route"] = "ruling", ["narration"] = LeadIn(text), ["speech"] = new JsonArray() };
+            else { var talk = Plan(text, false, false, false); plan = new JsonObject { ["route"] = "talk", ["narration"] = talk["narration"]!.DeepClone(), ["speech"] = talk["speech"]!.DeepClone() }; }
+        }
+        else if (!schema.Contains("\"speech\"")) plan = new JsonObject { ["narration"] = LeadIn(text) };   // lead-in call
+        else if (!full) plan = Beat();
+        else if (at < 0) plan = BeatPlan();
+        else plan = Plan(text, schema.Contains("\"cost\""), schema.Contains("\"consequence\""), request.User.Contains("=== LEAD-IN"));
+        FillRequired(plan, schema);
+        if (Godot.OS.GetEnvironment("DM_SCRIPT_TRACE") == "1") Godot.GD.Print($"[scripted] role {request.Role} input '{input.Trim()}' -> {plan.ToJsonString()[..System.Math.Min(260, plan.ToJsonString().Length)]}");
         return new ModelResponse { Text = plan.ToJsonString(), Provider = "scripted", Model = "stand-in" };
+    }
+
+    /// <summary>
+    /// The engine's schemas grow (a new required field such as <c>loose_end</c>): whatever this stand-in did not
+    /// write is given its empty value, at the top level and inside the objects it did write, so a schema change
+    /// never turns every scripted turn into a failure.
+    /// </summary>
+    static void FillRequired(JsonObject plan, string schema)
+    {
+        if (schema.Length == 0) return;
+        try { if (JsonNode.Parse(schema) is JsonObject root) Fill(plan, root); } catch (System.Text.Json.JsonException) { }
+    }
+
+    static void Fill(JsonObject value, JsonObject schema)
+    {
+        if (schema["properties"] is not JsonObject props) return;
+        if (schema["required"] is JsonArray required)
+            foreach (var r in required)
+            {
+                string key = r?.GetValue<string>() ?? "";
+                if (key.Length == 0 || value.ContainsKey(key) || props[key] is not JsonObject ps) continue;
+                value[key] = Empty(ps);
+            }
+        foreach (var (key, child) in value.ToList())
+            if (child is JsonObject co && props[key] is JsonObject cs) Fill(co, cs);
+    }
+
+    static JsonNode? Empty(JsonObject schema)
+    {
+        string type = schema["type"] switch { JsonValue v when v.TryGetValue<string>(out var t) => t, JsonArray a when a.Count > 0 => a[0]?.GetValue<string>() ?? "string", _ => "string" };
+        if (schema["enum"] is JsonArray e && e.Count > 0) return e[0]?.DeepClone();
+        switch (type)
+        {
+            case "array": return new JsonArray();
+            case "object": { var o = new JsonObject(); Fill(o, schema); return o; }
+            case "boolean": return false;
+            case "integer": case "number": return 0;
+            case "null": return null;
+            default: return "";
+        }
+    }
+
+    static readonly string[] FightWords = { "ambush", "rats", "something moves", "kick the", "fight" };
+    /// <summary>Story levers for rehearsing flows: a milestone (XP), a companion joining, a deadly fall, a trip indoors.</summary>
+    static readonly string[] StoryWords = { "milestone", "join me", "thin ice", "into the hold" };
+    static readonly string[] SocialWords = { "persuade", "convince", "lie", "bribe", "bluff", "talk my way", "insist" };
+    static readonly string[] BodyWords = { "climb", "shove", "push", "force", "heave", "lift", "jump", "break" };
+    /// <summary>"garble": the stand-in answers with an invalid plan every time, so the turn fails (exercises the withdraw-everything path).</summary>
+    static readonly string[] FailWords = { "garble" };
+
+    static string LeadIn(string text) =>
+        Has(text, FightWords) ? "You turn towards the sound, weight already on your front foot."
+        : Has(text, StoryWords) ? "You make up your mind and do it before you can think better of it."
+        : Has(text, SocialWords) ? "You square your shoulders and put it to them plainly, in the voice of someone who expects to be believed."
+        : Has(text, FailWords) ? "You open your mouth, and for a moment the towpath waits."
+        : "You set your shoulder to it and heave, boots scraping for purchase on the frozen planks.";
+
+    /// <summary>The telling of an outcome after (or before) the roll: each branch is told with its binding consequence.</summary>
+    static JsonObject Outcome(string user, string schema)
+    {
+        var told = new System.Collections.Generic.List<(string Name, string Text)>();
+        foreach (var raw in user.Split('\n'))
+        {
+            int c = raw.IndexOf("Binding consequence:", StringComparison.Ordinal);
+            if (c < 0) continue;
+            string name = "";
+            int t1 = raw.IndexOf('`'), t2 = t1 >= 0 ? raw.IndexOf('`', t1 + 1) : -1;
+            if (t2 > t1) name = raw[(t1 + 1)..t2];
+            told.Add((name, raw[(c + "Binding consequence:".Length)..].Trim()));
+        }
+        JsonObject One(string text) => new() { ["narration"] = text, ["speech"] = new JsonArray() };
+        if (!schema.Contains("\"on_success\"") && !schema.Contains("\"on_failure\"")) return One(told.Count > 0 ? told[0].Text : "It is done.");
+        var o = new JsonObject();
+        foreach (var (name, text) in told) if (name.Length > 0) o[name] = One(text);
+        return o;
+    }
+
+    /// <summary>A DM-initiated beat on the full schema (opening, arrival, after a rest, after a defeat): no player act.</summary>
+    private JsonObject BeatPlan()
+    {
+        var plan = Base(Beats[_beat++ % Beats.Length], "none", null);
+        if (Npc() is { } npc && _beat % 2 == 1)
+            ((JsonArray)plan["speech"]!).Add(new JsonObject { ["speaker_id"] = npc.Id, ["text"] = "You're the new guard, then. Mind the ice by the third barge; it only looks solid." });
+        return plan;
     }
 
     static readonly string[] Beats =
@@ -85,14 +185,28 @@ public sealed class ScriptedDm
 
     static JsonObject Branch(string narration, params JsonObject[] effects) => new()
     {
-        ["narration"] = narration, ["speech"] = new JsonArray(), ["effects"] = new JsonArray(effects.Select(e => (JsonNode)e).ToArray()), ["proposals"] = new JsonArray(),
+        ["consequence"] = narration, ["narration"] = narration, ["speech"] = new JsonArray(), ["effects"] = new JsonArray(effects.Select(e => (JsonNode)e).ToArray()), ["proposals"] = new JsonArray(),
     };
 
     static JsonArray Ids(params string[] ids) => new(ids.Select(i => (JsonNode)i!).ToArray());
 
     static bool Has(string text, params string[] words) => words.Any(text.Contains);
 
-    private JsonObject Plan(string text, bool combat)
+    private JsonObject Plan(string text, bool combat, bool lazy = false, bool leadInTold = false)
+    {
+        var plan0 = PlanCore(text, combat);
+        if (plan0["check"] is JsonObject check)
+        {
+            foreach (string name in new[] { "on_success", "on_failure" })
+                if (check[name] is JsonObject br) { if (lazy) { br.Remove("narration"); br.Remove("speech"); } else br.Remove("consequence"); }
+            if (leadInTold) plan0["narration"] = "";   // the lead-in call already told it
+        }
+        if (lazy) plan0.Remove("cited_ids");
+        if (Has(text, FailWords)) plan0["resolution"] = "check";   // a check without a check block: rejected, repaired the same way, the turn fails
+        return plan0;
+    }
+
+    private JsonObject PlanCore(string text, bool combat)
     {
         string hero = View()?.PlayerId ?? "";
         JsonObject plan;
@@ -102,7 +216,7 @@ public sealed class ScriptedDm
             plan["cost"] = "action";
             return plan;
         }
-        if (Has(text, "ambush", "rats", "something moves", "kick the", "fight"))
+        if (Has(text, FightWords))
         {
             plan = Base("Something grey and fast comes out from under the nearest sledge, teeth first, and it is the size of a terrier.", "none", hero);
             var fx = (JsonArray)plan["effects"]!;
@@ -111,7 +225,31 @@ public sealed class ScriptedDm
             fx.Add(new JsonObject { ["type"] = "start_encounter", ["hostile_ids"] = Ids("new:rat_a"), ["tactics"] = "aggressive" });
             return plan;
         }
-        if (Has(text, "persuade", "convince", "lie", "bribe", "bluff", "talk my way", "insist"))
+        if (Has(text, "milestone"))
+        {
+            plan = Base("The bargefolk have watched you long enough to decide you will do. Somebody presses a hot pasty into your hand, which here is a kind of oath.", "auto_success", hero);
+            ((JsonArray)plan["effects"]!).Add(new JsonObject { ["type"] = "grant_xp", ["target_ids"] = Ids(hero), ["xp"] = 100, ["reason"] = "earned the caravan's trust" });
+            return plan;
+        }
+        if (Has(text, "join me"))
+        {
+            plan = Base("The drover looks at the ice, then at you, then spits for luck and picks up her goad.", "auto_success", hero);
+            ((JsonArray)plan["effects"]!).Add(new JsonObject { ["type"] = "companion_join", ["companion_id"] = Companion ?? "npc:drover" });
+            return plan;
+        }
+        if (Has(text, "thin ice"))
+        {
+            plan = Base("The ice says one word, flatly, and the canal opens under your boots. The cold is absolute.", "auto_success", hero);
+            ((JsonArray)plan["effects"]!).Add(new JsonObject { ["type"] = "damage", ["target_ids"] = Ids(hero), ["dice"] = "2d10", ["damage_type"] = "cold" });
+            return plan;
+        }
+        if (Has(text, "into the hold"))
+        {
+            plan = Base("You duck under the tarpaulin and go down the ladder into the dark belly of the great barge.", "auto_success", hero);
+            ((JsonArray)plan["effects"]!).Add(new JsonObject { ["type"] = "travel_to", ["location_id"] = "loc:barge_hold" });
+            return plan;
+        }
+        if (Has(text, SocialWords))
         {
             plan = Base("You square your shoulders and put it to them plainly, in the voice of someone who expects to be believed.", "check", hero);
             var ok = Branch("A long look, then a grunt that is nearly a laugh. The pencil comes down and the question is struck through.",
@@ -125,7 +263,7 @@ public sealed class ScriptedDm
             };
             return plan;
         }
-        if (Has(text, "climb", "shove", "push", "force", "heave", "lift", "jump", "break"))
+        if (Has(text, BodyWords))
         {
             plan = Base("You set your shoulder to it and heave, boots scraping for purchase on the frozen planks.", "check", hero);
             var ok = Branch("Ice cracks like a dropped plate and the thing lurches free. A few of the bargefolk actually clap.");
@@ -150,6 +288,10 @@ public sealed class ScriptedDm
                 ["speaker_id"] = npc.Id,
                 ["text"] = question ? "Fourteen sledges loaded and not one of them moving. Ask the captain why; I only count what I am shown." : "Hm. Stand where I can see you and we will get along.",
             });
+        // "everyone": a second voice answers too (two bubbles in one turn)
+        if (Has(text, "everyone", "all of you", "both of you") && View() is { } v && npc is not null &&
+            v.Creatures.FirstOrDefault(c => c.Id != npc.Id && c.HpBand != "dead" && c.Attitude != "hostile" && c.CreatureType is "" or "humanoid") is { } second)
+            ((JsonArray)plan["speech"]!).Add(new JsonObject { ["speaker_id"] = second.Id, ["text"] = "And I say the ice will hold another week, whatever the book says. Ask me again when you have walked it." });
         return plan;
     }
 }

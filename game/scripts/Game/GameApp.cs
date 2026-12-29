@@ -38,10 +38,19 @@ public partial class GameApp : Node
     public string RepoRoot { get; private set; } = "";
     public string SavePath { get; private set; } = "";
     /// <summary>The scripted stand-in answers whole turn plans in one call, so the split (lean talk, lazy outcome) stages are off for it.</summary>
-    SessionOptions? SessionOptionsFor() => Scripted is null ? null : new SessionOptions { LeanTalk = false, LazyOutcomes = false, BackgroundSummaries = false, CombatFlavour = false, MinorNpcFastPath = false };
+    SessionOptions? SessionOptionsFor()
+    {
+        if (Scripted is null) return null;
+        // The stand-in answers every stage of the split protocol (lean talk, lead-in, lazy ruling, outcome telling).
+        // DM_SCRIPT_SPLIT=0 goes back to the single full call.
+        bool split = Env("DM_SCRIPT_SPLIT") != "0";
+        return new SessionOptions { LeanTalk = split, LazyOutcomes = split, ParallelLeadIn = split, PregenerateOutcomes = split, BackgroundSummaries = false, CombatFlavour = false, MinorNpcFastPath = false };
+    }
 
     public bool Automated { get; private set; }
     /// <summary>Automated runs: seconds the finished forging screen stays up before the world opens.</summary>
+    /// <summary>Rehearsal scripts only: the spells the next created hero prepares (null = the class defaults).</summary>
+    public List<string>? DevPreparedSpells { get; set; }
     public float AutoBeginDelay { get; set; }
     public Control Screens => _screens;
     /// <summary>The screen on top (null in the world with no overlay).</summary>
@@ -232,7 +241,7 @@ public partial class GameApp : Node
         {
             var spec = new LocationSpec
             {
-                Id = "title", Name = "Title", Kind = "village", Theme = "timber_village", Size = "medium", TimeOfDay = "night", Weather = "snow", Mood = "eerie",
+                Id = "title", Name = "Title", Kind = "village", Theme = "timber_village", Size = "medium", TimeOfDay = "dusk", Weather = "snow", Mood = "calm",
                 Features = { "well", "market_stalls", "fences" },
             };
             int i = 0;
@@ -348,9 +357,7 @@ public partial class GameApp : Node
         var flow = Show(new NewCampaignFlow());
         var vm = Adapters.NewCampaign(Packs, Settings.Vm.Language);
         if (readyMade) vm = vm with { Defaults = vm.Defaults with { Premise = ReadyMadeTitle + (Loc.Language == "es" ? " — aventura lista para jugar" : " — ready-made adventure"), SurpriseMe = false } };
-        flow.SetModel(vm);
-        if (readyMade) flow.GoToStep(1, false);
-        flow.Cancelled += ShowAdventureChoice;
+        // the preview handler first: the flow asks for a portrait as soon as it has a model
         flow.PortraitPreviewRequested += async spec =>
         {
             try
@@ -358,8 +365,11 @@ public partial class GameApp : Node
                 var tex = await PortraitStudio.Get(this).RenderKind(ActorLooks.ForClass(spec.Class), ActorLooks.Seed("pc:" + spec.Name.ToLowerInvariant()), 256, PortraitMood.Friendly);
                 if (IsInstanceValid(flow)) flow.SetPortraitPreview(tex);
             }
-            catch { }
+            catch (Exception e) { GD.Print("[game] hero preview: " + e.Message); }
         };
+        flow.SetModel(vm);
+        if (readyMade) flow.GoToStep(1, false);
+        flow.Cancelled += ShowAdventureChoice;
         flow.Submitted += req => _ = CreateCampaign(req, readyMade, null);
         return flow;
     }
@@ -423,7 +433,7 @@ public partial class GameApp : Node
             BiblePath = readyMade ? ReadyMadeBiblePath : null, CampaignId = campaignId, NarrateOpening = true,
             Hero = req.ProtagonistMode == "describe"
                 ? new HeroSpec { Name = req.Name, FreeText = req.Description }
-                : new HeroSpec { Name = req.Name, Species = req.Species, Class = req.Class, Background = req.Background },
+                : new HeroSpec { Name = req.Name, Species = req.Species, Class = req.Class, Background = req.Background, PreparedSpells = DevPreparedSpells },
         };
         if (!readyMade && Scripted != null)
         {

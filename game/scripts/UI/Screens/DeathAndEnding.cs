@@ -209,7 +209,9 @@ public partial class EndingScreen : Control
         h.AddChild(left);
 
         // right: the ledger
-        var frame = new Frame(FrameStyle.Glass, 26, 20) { CustomMinimumSize = new Vector2(660, 0) };
+        var frame = new Frame(FrameStyle.Glass, 26, 20) { CustomMinimumSize = new Vector2(560, 0), SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
+        left.CustomMinimumSize = new Vector2(520, 0);
+        left.ClipContents = true;
         var rv = UiKit.VBox(UiTheme.S2);
         frame.AddChild(UiKit.Scroll(rv));
         h.AddChild(frame);
@@ -229,7 +231,8 @@ public partial class EndingScreen : Control
         }
         rv.AddChild(UiKit.Spacer(2, false));
         rv.AddChild(Shell.Section(Loc.T("shell.ending.clocks")));
-        var clocks = UiKit.HBox(UiTheme.S4);
+        var clocks = new GridContainer { Columns = 2 };
+        clocks.AddThemeConstantOverride("h_separation", UiTheme.S4); clocks.AddThemeConstantOverride("v_separation", UiTheme.S2);
         foreach (var c in vm.Clocks)
         {
             bool full = c.Filled >= c.Segments;
@@ -253,13 +256,14 @@ public partial class EndingScreen : Control
         rv.AddChild(UiKit.Label(Loc.T("shell.ending.threads_note"), TextStyle.Small, UiTheme.TextFaint, true));
         rv.AddChild(UiKit.Spacer(2, false));
         rv.AddChild(Shell.Section(Loc.T("shell.ending.stats")));
-        var stats = UiKit.HBox(UiTheme.S2);
+        var stats = new HFlowContainer();
+        stats.AddThemeConstantOverride("h_separation", UiTheme.S2); stats.AddThemeConstantOverride("v_separation", UiTheme.S2);
         foreach (var s in vm.Stats)
         {
             var num = UiKit.Label(s.Value, TextStyle.Number, UiTheme.BrassBright); num.HorizontalAlignment = HorizontalAlignment.Center;
             var cap = UiKit.Caps(s.Label, null, true); cap.HorizontalAlignment = HorizontalAlignment.Center; cap.AddThemeFontSizeOverride("font_size", 10);
             cap.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            var box = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            var box = new PanelContainer { CustomMinimumSize = new Vector2(104, 0) };
             box.AddThemeStyleboxOverride("panel", UiTheme.Box(UiTheme.Night0.A(0.6f), UiTheme.BrassDeep, 1, 3, 6, 8));
             box.AddChild(UiKit.VBox(0, num, cap));
             stats.AddChild(box);

@@ -1,0 +1,33 @@
+# The split turn protocol with the scripted DM: lean talk, two voices, lead-in + ruling + outcome, a failed turn.
+new ready name=Brun class=fighter species=dwarf background=soldier seed=wow-001
+idle
+wait 9
+text I ask everyone here what happened to the canal.
+until speech
+wait 0.8
+shot game-split-two-voices-1
+wait 4.2
+shot game-split-two-voices-2
+wait 3.5
+shot game-split-two-voices-3
+idle
+text I try to persuade the census taker to show me the ledger.
+until stakes
+wait 1
+shot game-split-stakes
+stakes yes
+idle
+wait 1.5
+shot game-split-outcome
+text I heave the frozen sledge free.
+until turn 60
+idle
+wait 1
+shot game-split-lowrisk
+text garble
+until turn 60
+idle
+wait 1
+shot game-split-failed
+fps
+quit

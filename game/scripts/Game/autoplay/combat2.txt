@@ -1,0 +1,35 @@
+# A wizard's fight: a reaction prompt (Shield) answered with the mouse, then a spell picked from the spellbook, its effect on screen.
+new ready name=Mira class=wizard species=elf background=sage spells=mage_armor,magic_missile,shield,sleep seed=wow-001
+idle
+wait 1
+text I kick the barrels over and attack whatever is hiding there!
+until combat 60
+idle
+until myturn
+wait 1
+end_until_reaction 10
+wait 0.8
+shot game-fight-reaction
+click_ui Shield
+wait 0.5
+idle
+wait 1.5
+shot game-fight-shielded
+until myturn
+wait 1
+click_slot spellbook
+wait 0.6
+shot game-fight-spellbook
+click_slot Magic_Missile
+wait 0.5
+mouse_actor hostile hover
+wait 0.7
+shot game-fight-spell-target
+shot_on_hit game-fight-spell-hit
+mouse_actor hostile left
+wait 0.3
+idle
+wait 2
+shot game-fight-after-spell
+items
+quit

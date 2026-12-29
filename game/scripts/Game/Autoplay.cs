@@ -22,6 +22,9 @@ public partial class Autoplay : Node
     readonly string _file;
     string _outDir = "";
     double _worst, _sum; int _frames;
+    string _step = "";
+    int _ignoreFrames;
+    readonly bool _frameLog = OS.GetEnvironment("DM_FRAMELOG") == "1";
     double _thinkWorst, _thinkSum; int _thinkFrames;
 
     public Autoplay(GameApp app, string file) { _app = app; _file = file; Name = "Autoplay"; }
@@ -42,6 +45,7 @@ public partial class Autoplay : Node
             string line = raw.Trim();
             if (line.Length == 0 || line[0] == '#') continue;
             GD.Print($"[auto] {n}: {line}");
+            _step = line;
             try { if (!await Step(line)) break; }
             catch (Exception e) { GD.PushError($"[auto] line {n} '{line}' failed: {e}"); }
         }
@@ -51,7 +55,11 @@ public partial class Autoplay : Node
 
     public override void _Process(double delta)
     {
+        if (_ignoreFrames > 0) { _ignoreFrames--; return; }
         _frames++; _sum += delta; _worst = Math.Max(_worst, delta);
+        // DM_FRAMELOG=1: name every long frame (what the script and the world were doing), to find the cause of a hitch
+        if (_frameLog && delta > 0.07 && _frames > 3)
+            GD.Print($"[frame] {delta * 1000:0} ms at step '{_step}'; world {(_app.World is { } w ? $"busy {w.Busy} thinking {w.DmThinking} combat {w.InCombat} panel {w.Hud.Panel?.GetType().Name ?? "-"}" : "none")} screen {_app.CurrentScreen?.GetType().Name ?? "-"}");
         if (_app.World is { DmThinking: true }) { _thinkFrames++; _thinkSum += delta; _thinkWorst = Math.Max(_thinkWorst, delta); }
     }
 
@@ -83,6 +91,7 @@ public partial class Autoplay : Node
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         string path = Path.Combine(_outDir, name.EndsWith(".png") ? name : name + ".png");
         GetViewport().GetTexture().GetImage().SavePng(path);
+        _ignoreFrames = 2;   // reading the frame back and writing the PNG stalls this frame (about 140 ms): the tool's cost, not the game's
         GD.Print("[auto] screenshot " + path);
     }
 
@@ -114,6 +123,7 @@ public partial class Autoplay : Node
                 bool ready = parts.Length < 2 || parts[1] != "forge";
                 var req = new NewCampaignRequestVm(o.GetValueOrDefault("premise", "").Replace('_', ' '), false, o.GetValueOrDefault("lang", _app.Settings.Vm.Language), Array.Empty<string>(), "short", "standard",
                     "guided", "", o.GetValueOrDefault("species", "human"), o.GetValueOrDefault("class", "fighter"), o.GetValueOrDefault("background", "soldier"), o.GetValueOrDefault("name", "Mara Voss").Replace('_', ' '));
+                _app.DevPreparedSpells = o.TryGetValue("spells", out var sp) ? sp.Split(',').ToList() : null;
                 _app.AutoBeginDelay = o.TryGetValue("hold", out var hold) ? F(hold) : 0;
                 var create = _app.CreateCampaign(req, ready, o.GetValueOrDefault("seed", "wow-001"), true, o.GetValueOrDefault("id"));
                 if (o.TryGetValue("forging_shot", out var shot)) { await Seconds(o.TryGetValue("shot_after", out var sa) ? F(sa) : 5); await Shot(shot); }
@@ -187,7 +197,7 @@ public partial class Autoplay : Node
                     case "camp": w.OpenCamp(); break;
                     case "saves": w.OpenSaves(); break;
                     case "levelup": w.OpenLevelUp(w.View.PlayerId); break;
-                    default: w.Hud.ClosePanel(); if (_app.CurrentScreen is { } open) _app.CloseScreen(open); break;
+                    default: w.Hud.ClosePanel(); w.CloseCamp(); if (_app.CurrentScreen is { } open) _app.CloseScreen(open); break;
                 }
                 await Seconds(0.9);
                 break;
@@ -210,17 +220,18 @@ public partial class Autoplay : Node
                 await Frames(4);
                 break;
             }
-            case "act": await Until(() => World.PlayerToAct, 60, "my turn"); await World.ScriptAct(parts[1].Replace('_', ' '), parts.Length > 2 ? parts[2] : null); break;
-            case "aim": await Until(() => World.PlayerToAct, 60, "my turn"); await World.ScriptAct(parts[1].Replace('_', ' '), parts.Length > 2 ? parts[2] : null, true); await Frames(4); break;
+            case "act": await Until(() => World.PlayerToAct || !World.InCombat, 60, "my turn"); if (!World.InCombat) break; await World.ScriptAct(parts[1].Replace('_', ' '), parts.Length > 2 ? parts[2] : null); break;
+            case "aim": await Until(() => World.PlayerToAct || !World.InCombat, 60, "my turn"); if (!World.InCombat) break; await World.ScriptAct(parts[1].Replace('_', ' '), parts.Length > 2 ? parts[2] : null, true); await Frames(4); break;
             case "attack_shot":
             {
-                await Until(() => World.PlayerToAct, 60, "my turn");
+                await Until(() => World.PlayerToAct || !World.InCombat, 60, "my turn"); if (!World.InCombat) break;
                 string name = parts[1];
                 World.Events.OnHitMoment = async () => { await Seconds(0.12); await Shot(name); };
                 await World.ScriptAct(parts.Length > 2 ? parts[2].Replace('_', ' ') : "", null);
                 break;
             }
-            case "end_turn": await Until(() => World.PlayerToAct, 60, "my turn"); await World.EndTurn(); break;
+            case "shot_on_hit": { string name = parts[1]; World.Events.OnHitMoment = async () => { await Seconds(0.12); await Shot(name); }; break; }
+            case "end_turn": await Until(() => World.PlayerToAct || !World.InCombat, 60, "my turn"); if (!World.InCombat) break; await World.EndTurn(); break;
             case "fight":
             {
                 // plays the fight out with plain attacks (for reaching the end of an encounter)
@@ -245,6 +256,116 @@ public partial class Autoplay : Node
                 await Seconds(1.0);
                 break;
             }
+            // ── real input: these go through the viewport exactly as the mouse would ──
+            case "mouse_cell":   // mouse_cell <dx> <dy> [left|right|hover]  (relative to the leader or the active combatant)
+            {
+                var w = World;
+                var p = w.Leader!.Sheet.Pos;
+                if (w.InCombat && w.View.Party.FirstOrDefault(m => m.Sheet.Id == w.View.Combat!.ActiveId) is { } act) p = act.Sheet.Pos;
+                var world = w.Level!.CellToWorld(new GridPos(p.X + int.Parse(parts[1]), p.Y + int.Parse(parts[2])));
+                await Mouse(w.Rig.Camera.UnprojectPosition(world), parts.Length > 3 ? parts[3] : "left");
+                break;
+            }
+            case "mouse_abs":    // mouse_abs <cell x> <cell y> [left|right|hover]
+                await Mouse(World.Rig.Camera.UnprojectPosition(World.Level!.CellToWorld(new GridPos(int.Parse(parts[1]), int.Parse(parts[2])))), parts.Length > 3 ? parts[3] : "left");
+                break;
+            case "mouse_actor":  // mouse_actor <id|npc|hostile> [left|right|hover]
+            {
+                var w = World;
+                string id = parts[1] switch
+                {
+                    "npc" => w.View.Creatures.FirstOrDefault(c => c.Attitude != "hostile")?.Id ?? "",
+                    "hostile" => w.View.Creatures.FirstOrDefault(c => c.Attitude == "hostile" && c.HpBand is not ("dead" or "down"))?.Id ?? "",
+                    _ => parts[1],
+                };
+                if (!w.Actors.TryGetValue(id, out var a)) { GD.Print("[auto] no actor " + parts[1]); break; }
+                await Mouse(w.Rig.Camera.UnprojectPosition(a.GlobalPosition + new Vector3(0, a.Height * 0.5f, 0)), parts.Length > 2 ? parts[2] : "left");
+                break;
+            }
+            case "mouse_object": // mouse_object <object id> [left|right|hover]
+            {
+                var o = World.View.Objects.FirstOrDefault(x => x.Id == parts[1] || x.Kind == parts[1]);
+                if (o is null) { GD.Print("[auto] no object " + parts[1]); break; }
+                await Mouse(World.Rig.Camera.UnprojectPosition(World.Level!.CellToWorld(o.Pos) + new Vector3(0, 0.3f, 0)), parts.Length > 2 ? parts[2] : "left");
+                break;
+            }
+            case "mouse_at": await Mouse(new Vector2(F(parts[1]), F(parts[2])), parts.Length > 3 ? parts[3] : "left"); break;
+            case "click_ui":     // click_ui <text on a button, or its node name or tooltip>   (underscores are spaces)
+            {
+                string want = rest.Replace('_', ' ');
+                var target = FindButton(GetTree().Root, want);
+                if (target is null) { GD.Print($"[auto] no visible button '{want}'"); break; }
+                GD.Print($"[auto] clicking '{want}' at {target.GetGlobalRect().GetCenter()}");
+                await Mouse(target.GetGlobalRect().GetCenter(), "left");
+                await Frames(4);
+                break;
+            }
+            case "radial":       // radial <verb id or label>: a real click on that verb of the open context radial
+            {
+                RadialVerb? Find(Node n) { if (n is RadialVerb r && (r.VerbId == parts[1] || r.VerbLabel.Equals(rest, StringComparison.OrdinalIgnoreCase))) return r; foreach (var c in n.GetChildren()) if (Find(c) is { } f) return f; return null; }
+                var verb = Find(GetTree().Root);
+                if (verb is null) { GD.Print("[auto] no radial verb " + rest); break; }
+                await Mouse(verb.GetGlobalRect().GetCenter(), "left");
+                await Frames(4);
+                break;
+            }
+            case "click_slot":   // click_slot <label of an action-bar slot or spell row | spellbook> [hover]
+            {
+                bool hover = rest.EndsWith(" hover", StringComparison.Ordinal);
+                string want = (hover ? rest[..^6] : rest).Replace('_', ' ');
+                var found = new List<(Control C, string Label)>();
+                void Walk(Node n)
+                {
+                    if (n is CanvasItem { Visible: false }) return;
+                    if (n is ActionSlot a) found.Add((a, a.Label)); else if (n is SpellRow r) found.Add((r, r.Label)); else if (n is SpellbookTile t) found.Add((t, "spellbook"));
+                    foreach (var c in n.GetChildren()) Walk(c);
+                }
+                Walk(GetTree().Root);
+                var hit = found.FirstOrDefault(f => f.Label.Equals(want, StringComparison.OrdinalIgnoreCase));
+                if (hit.C is null) hit = found.FirstOrDefault(f => f.Label.Contains(want, StringComparison.OrdinalIgnoreCase));
+                if (hit.C is null) { GD.Print($"[auto] no slot '{want}'; slots: {string.Join(", ", found.Select(f => f.Label))}"); break; }
+                GD.Print($"[auto] slot '{hit.Label}' at {hit.C.GetGlobalRect().GetCenter()}");
+                await Mouse(hit.C.GetGlobalRect().GetCenter(), hover ? "hover" : "left");
+                await Frames(4);
+                break;
+            }
+            case "key":          // key <Godot key name, e.g. Escape, Space, F5, J>
+            {
+                var k = OS.FindKeycodeFromString(parts[1]);
+                Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = true });
+                await Frames(2);
+                Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = false });
+                await Frames(3);
+                break;
+            }
+            case "ui_dump":
+                foreach (var b in Buttons(GetTree().Root)) GD.Print($"[auto]   button '{Label(b)}' {b.GetGlobalRect()}");
+                break;
+            case "end_until_reaction":   // ends turns (at most n) until an enemy hit offers a reaction
+            {
+                int n = parts.Length > 1 ? int.Parse(parts[1]) : 8;
+                bool Offered() => World.ReactionOpen || World.View.Combat?.Reaction is not null;
+                for (int i = 0; i < n && World.InCombat && !Offered(); i++)
+                {
+                    await Until(() => World.PlayerToAct || Offered() || !World.InCombat, 60, "my turn");
+                    if (Offered() || !World.InCombat) break;
+                    await World.EndTurn();
+                    await Seconds(0.4);
+                    await Until(() => World.PlayerToAct || Offered() || !World.InCombat, 60, "reaction or my turn");
+                }
+                if (Offered()) await Until(() => World.ReactionOpen, 10, "reaction prompt");
+                GD.Print($"[auto] reaction open: {World.ReactionOpen}");
+                break;
+            }
+            case "until_reaction": await Until(() => World.ReactionOpen || !World.InCombat, parts.Length > 1 ? F(parts[1]) : 60, "reaction"); break;
+            case "lang": _app.Settings.Set("language", parts[1]); _app.Settings.ApplyGlobal(_app); await Frames(3); break;
+            case "equip": await World.ScriptInventory("equip", parts[1], parts.Length > 2 ? parts[2] : ""); break;
+            case "unequip": await World.ScriptInventory("unequip", parts[1], ""); break;
+            case "use": await World.ScriptInventory("use", parts[1], ""); break;
+            case "give": await World.ScriptInventory("give", parts[1], parts.Length > 2 ? parts[2] : ""); break;
+            case "rest": await Idle(); await World.DoRest(parts.Length > 1 && parts[1] == "long"); break;
+            case "restore_first": await World.ScriptRestoreFirst(); break;
+            case "items": foreach (var m in World.View.Party) GD.Print($"[auto]   {m.Sheet.Id} hp {m.Sheet.Hp}/{m.Sheet.MaxHp} xp {m.Sheet.Xp} lvl {m.Sheet.Level} items: {string.Join(", ", m.Sheet.Inventory.Select(i => i.ItemId + "x" + i.Qty))} equipped: main {m.Sheet.Equipped.MainHand} off {m.Sheet.Equipped.OffHand} armor {m.Sheet.Equipped.Armor} shield {m.Sheet.Equipped.Shield}"); break;
             case "fps_reset": _frames = 0; _sum = 0; _worst = 0; _thinkFrames = 0; _thinkSum = 0; _thinkWorst = 0; break;
             case "fps":
                 GD.Print($"[auto] frames: {_frames} avg {(_frames > 0 ? _sum / _frames * 1000 : 0):0.0} ms worst {_worst * 1000:0.0} ms; while the DM was thinking: {_thinkFrames} frames avg {(_thinkFrames > 0 ? _thinkSum / _thinkFrames * 1000 : 0):0.0} ms worst {_thinkWorst * 1000:0.0} ms");
@@ -254,6 +375,58 @@ public partial class Autoplay : Node
         return true;
     }
 
+    Vector2 _mouse = new(800, 450);
+
+    /// <summary>Moves the real pointer there (a few motion events on the way) and optionally clicks: the events enter through Input like a device's.</summary>
+    async Task Mouse(Vector2 to, string how)
+    {
+        var from = _mouse;
+        for (int i = 1; i <= 4; i++)
+        {
+            var p = from.Lerp(to, i / 4f);
+            Input.ParseInputEvent(new InputEventMouseMotion { Position = p, GlobalPosition = p, Relative = (to - from) / 4f });
+            await Frames(1);
+        }
+        _mouse = to;
+        await Frames(2);
+        if (how == "hover") return;
+        var button = how == "right" ? MouseButton.Right : MouseButton.Left;
+        var mask = how == "right" ? MouseButtonMask.Right : MouseButtonMask.Left;
+        Input.ParseInputEvent(new InputEventMouseButton { Position = to, GlobalPosition = to, ButtonIndex = button, Pressed = true, ButtonMask = mask });
+        await Frames(2);
+        Input.ParseInputEvent(new InputEventMouseButton { Position = to, GlobalPosition = to, ButtonIndex = button, Pressed = false });
+        await Frames(3);
+    }
+
+    static string Label(BaseButton b) => b is Button { Text.Length: > 0 } t ? t.Text : b.TooltipText.Length > 0 ? b.TooltipText : b.Name.ToString();
+
+    static IEnumerable<BaseButton> Buttons(Node n)
+    {
+        if (n is CanvasItem { Visible: false }) yield break;
+        if (n is BaseButton { Disabled: false } b && b.IsVisibleInTree() && b.GetGlobalRect().Size.X > 2) yield return b;
+        foreach (var c in n.GetChildren()) foreach (var x in Buttons(c)) yield return x;
+    }
+
+    static string TextsUnder(Node n)
+    {
+        var sb = new System.Text.StringBuilder();
+        void Walk(Node x) { if (x is Label l) sb.Append(l.Text).Append(' '); else if (x is RichTextLabel r) sb.Append(r.Text).Append(' '); foreach (var c in x.GetChildren()) Walk(c); }
+        Walk(n);
+        return sb.ToString();
+    }
+
+    /// <summary>The top-most visible button whose text, child label text, tooltip or node name contains <paramref name="want"/>.</summary>
+    static BaseButton? FindButton(Node root, string want)
+    {
+        BaseButton? best = null;
+        foreach (var b in Buttons(root))
+        {
+            string all = Label(b) + " " + b.Name + " " + b.TooltipText + " " + TextsUnder(b);
+            if (all.Contains(want, StringComparison.OrdinalIgnoreCase)) best = b;   // later in tree order = drawn on top
+        }
+        return best;
+    }
+
     void Dump()
     {
         var v = World.View;
@@ -261,7 +434,7 @@ public partial class Autoplay : Node
         foreach (var c in v.Creatures) GD.Print($"[auto]   creature {c.Id} '{c.Name}' {c.Attitude} {c.HpBand} at {c.Pos} template {c.TemplateId} type {c.CreatureType} -> {World.KindOf(c.Id)}");
         foreach (var e in v.Exits) GD.Print($"[auto]   exit {e.Id} '{e.Label}' -> {e.ToLocationId} at {e.Cells.FirstOrDefault()}");
         var lead = World.Leader?.Sheet.Pos ?? default;
-        foreach (var o in v.Objects.Where(o => o.Pos.DistanceTo(lead) <= 8)) GD.Print($"[auto]   object {o.Id} {o.Kind} '{o.Name}' at {o.Pos} {string.Join(",", o.State.Select(kv => kv.Key + "=" + kv.Value))}");
+        foreach (var o in v.Objects.Where(o => o.Pos.DistanceTo(lead) <= 8 || o.Kind is "door" or "chest" or "container" or "torch" or "lantern" or "brazier" or "lever")) GD.Print($"[auto]   object {o.Id} {o.Kind} '{o.Name}' at {o.Pos} {string.Join(",", o.State.Select(kv => kv.Key + "=" + kv.Value))}");
         if (v.Combat is { } cb) GD.Print($"[auto]   combat round {cb.Round} active {cb.ActiveId} playerToAct {cb.PlayerToAct} move {cb.MovementLeftFt}; legal: {string.Join(", ", World.LegalActions.Select(a => a.Label))}");
     }
 }

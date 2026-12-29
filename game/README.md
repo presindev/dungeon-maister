@@ -422,6 +422,24 @@ inventory, map, menu; the moon button beside it makes camp (short rest, long res
 
 `tools/autoplay.sh <script> [scripted|live]` runs a script on a scratch database under `var/dev/` (silent, through
 the `$GODOT` wrapper). Scripts live in `scripts/Game/autoplay/`; `gallery.txt` regenerates `docs/gallery/game-*.png`.
+
+Rehearsal scripts beside `gallery.txt` (all with the stand-in DM, each writes `game-<group>-*.png`): `split.txt` (the
+split turn protocol: two voices, stakes, low-risk check, a failed turn), `flows.txt` (XP → level-up, equip, short and
+long rest, a companion joins, give, save browser, restore), `flows2.txt` (checkpoint delete, an interior: door, chest
+and torch through the radial with the mouse), `flows3.txt` (death with a companion, succession by click),
+`ending.txt` (death alone → End the tale → ending screen), `combat.txt` (a fight by mouse: slot, target tip, target
+click, End Turn), `combat2.txt` (wizard: Shield reaction prompt, spell from the spellbook), `es.txt` (Spanish).
+The stand-in understands a few story levers for them: "milestone" (100 XP), "join me" (the adventure's companion
+joins), "thin ice" (2d10 cold damage), "into the hold" (travel indoors), "everyone" (two NPCs answer), "garble" (the
+turn fails). It runs the split protocol by default (`DM_SCRIPT_SPLIT=0` for single full calls) and fills any
+required schema field it does not know with its empty value.
+
+Steps that send real input events (`Input.ParseInputEvent`, so they travel the same path as a device):
+`mouse_cell dx dy [left|right|hover]`, `mouse_abs x y`, `mouse_actor <id|npc|hostile>`, `mouse_object <id|kind>`,
+`mouse_at x y`, `click_ui <button text>`, `click_slot <action-bar slot|spellbook>`, `radial <verb>`, `key <name>`.
+`ui_dump` lists the visible buttons. Tooltips follow the OS pointer, which these steps do not move, so a tooltip in
+such a shot can sit in the wrong place. `DM_FRAMELOG=1` prints every frame over 70 ms with what was happening; frames
+spent writing a screenshot (about 140 ms each) are left out of `fps`.
 One step per line: `title`, `choice`, `newflow ready|forge [step]`, `new ready|forge name= class= species=
 background= seed= [forging_shot= shot_after= hold=]`, `continue`, `load <campaign|branch>`, `wait <s>`, `idle`,
 `until speech|stakes|dice|combat|myturn|turn|thinking|narration [timeout]`, `text <words>`, `say <npc id> <words>`,

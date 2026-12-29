@@ -1,0 +1,54 @@
+# Second half of the rehearsed flows: checkpoint delete, succession by a real click, Spanish, an interior with doors and containers.
+new ready name=Brun class=fighter species=dwarf background=soldier seed=wow-001
+idle
+wait 1
+save
+save
+panel saves
+wait 0.6
+shot game-flow-saves
+key Delete
+wait 0.6
+shot game-flow-saves-delete-ask
+click_ui Delete forever
+wait 0.8
+shot game-flow-saves-deleted
+close
+# an interior: doors, containers, lights
+text I go down into the hold.
+until turn 60
+idle
+wait 2.5
+dump
+shot game-flow-hold
+mouse_object door hover
+wait 0.5
+shot game-flow-door-hover
+mouse_object door right
+wait 0.7
+shot game-flow-door-radial
+radial open
+idle
+wait 1.5
+dump
+shot game-flow-door-open
+# walk in with a real left click on the floor, then the chest and the torch through their radials
+mouse_abs 14 15 left
+idle
+wait 2.5
+mouse_object chest right
+wait 0.7
+shot game-flow-chest-radial
+radial open
+idle
+wait 1.5
+shot game-flow-chest-open
+mouse_object torch_wall right
+wait 0.7
+shot game-flow-torch-radial
+radial douse
+idle
+wait 1.5
+dump
+shot game-flow-torch-out
+quit

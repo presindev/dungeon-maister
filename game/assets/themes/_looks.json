@@ -192,7 +192,7 @@
     "water": { "shallow": "#4aa8a4", "deep": "#10484c" },
     "env": { "ambient": "#7c7b74" }
   },
-  "dwarven_mine": { "wall": { "a": "blocks", "tint": "#a08c78" }, "env": { "ambient": "#80776d" } },
+  "dwarven_mine": { "wall": { "a": "blocks", "tint": "#c4b09c" }, "env": { "ambient_energy": 0.8, "ambient": "#80776d" } },
 
   // ---- crypts and temples (crypt, temple)
   "royal_tomb": {
@@ -222,7 +222,36 @@
     "env": { "ambient": "#758787", "fog_color": "#8da0a0", "fog_density": 1.1 }
   },
 
-  // ---- buildings (interior_stone)
-  "haunted_manor": { "surfaces": { "Carpet": { "a": "fabric", "tint": "#3c3448" } }, "env": { "ambient": "#727887", "fog_color": "#8d95a0", "fog_density": 1.4, "exposure": 0.92 } },
-  "wizard_tower": { "surfaces": { "Carpet": { "a": "fabric", "tint": "#2c3c80" } }, "env": { "ambient": "#747187", "fog_color": "#a39eb8" } }
+  // ---- buildings (interior_stone, interior_tavern)
+  "noble_interior": {
+    "surfaces": { "WoodPlanks": { "a": "planks_dark", "tint": "#d8a888" }, "Flagstone": { "a": "sandstone_tiles", "tint": "#c4b8a4" }, "Stone": { "a": "sandstone_tiles", "tint": "#c4b8a4" }, "Carpet": { "a": "fabric", "tint": "#8a2028" } },
+    "wall": { "a": "plaster", "tint": "#c8b89c" }
+  },
+  "haunted_manor": {
+    "surfaces": { "WoodPlanks": { "a": "planks_old", "tint": "#8c9098", "b": "dirt_dark", "blend": 0.25 }, "Flagstone": { "a": "setts", "tint": "#8c929c", "b": "moss", "blend": 0.2 }, "Carpet": { "a": "fabric", "tint": "#3c3448" } },
+    "wall": { "a": "plaster", "tint": "#7c828c", "b": "rough_wall", "blend": 0.45 },
+    "env": { "ambient": "#667084", "fog_color": "#7a8494", "fog_density": 1.8, "exposure": 0.95, "prop_tint": "#a0a0a8" }
+  },
+  "wizard_tower": {
+    "surfaces": { "WoodPlanks": { "a": "planks_dark", "tint": "#a094b0" }, "Flagstone": { "a": "setts", "tint": "#8c94b8" }, "Stone": { "a": "setts", "tint": "#8c94b8" }, "Carpet": { "a": "fabric", "tint": "#2c3c80" } },
+    "wall": { "a": "blocks", "tint": "#a4a4bc" },
+    "env": { "ambient": "#706c84", "fog_color": "#7c7890" }
+  },
+  "watch_tower": {
+    "surfaces": { "WoodPlanks": { "a": "planks_old" }, "Flagstone": { "a": "cobble", "tint": "#a8a49c" }, "Stone": { "a": "cobble", "tint": "#a8a49c" } },
+    "wall": { "a": "rustic_wall", "tint": "#b0aca4" }
+  },
+  "rowdy_tavern": {
+    "surfaces": { "WoodPlanks": { "a": "planks_old", "tint": "#b8987c" }, "Flagstone": { "a": "cobble", "tint": "#a89880" }, "Carpet": { "a": "fabric", "tint": "#5c4028" } },
+    "wall": { "tint": "#b8946c" }
+  },
+  "hovel": {
+    "surfaces": { "WoodPlanks": { "a": "dirt", "tint": "#a89078", "b": "planks_old", "blend": 0.2 }, "Flagstone": { "a": "dirt", "tint": "#a08c74" }, "Carpet": { "a": "fabric", "tint": "#6c5c44" } },
+    "wall": { "a": "plaster", "tint": "#a08868", "b": "dirt", "blend": 0.3, "blend_low": 0.7 }
+  },
+  "arcane_shop": {
+    "surfaces": { "WoodPlanks": { "a": "planks_dark", "tint": "#a898b0" }, "Flagstone": { "a": "setts", "tint": "#a09cb8" }, "Carpet": { "a": "fabric", "tint": "#44307c" } },
+    "wall": { "tint": "#a8a6b0" },
+    "env": { "ambient": "#6c6880" }
+  }
 }

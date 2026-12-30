@@ -95,6 +95,12 @@ public sealed class EffectScope
 /// <summary>Validates and applies <see cref="DmEffect"/>s against a <see cref="GameSession"/>.</summary>
 public static class EffectOps
 {
+    /// <summary>"The Crews of Hononea", "the boatmen": a group under one name takes a plural verb.</summary>
+    private static readonly System.Text.RegularExpressions.Regex ManyOf = new(@"^the\s+((?!of\b)[\w'-]+\s+)*?([\w-]*[^\Wsui]s|[\w-]*men|people|folk)(\s+of\b.*)?$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    public static bool IsMany(string name) => ManyOf.IsMatch(name);
+
     private static readonly string[] ObjectStates = { "open", "closed", "locked", "unlocked", "lit", "unlit", "broken", "hidden", "revealed" };
     private static readonly string[] TacticModes = { "aggressive", "defensive", "capture", "flee_when_bloodied" };
     private static readonly string[] BuffStats = { "ac", "attack", "save", "check", "speed" };
@@ -722,7 +728,7 @@ public static class EffectOps
                         {
                             t.LocationId = "";
                             state.Story.LeaveScene(t.Id);
-                            g.Emit(new GameEvent(SessionEvents.CreatureLeft, $"{t.Name} leaves.", t.Id).With("reason", e.Reason ?? "left"));
+                            g.Emit(new GameEvent(SessionEvents.CreatureLeft, $"{t.Name} {(IsMany(t.Name) ? "leave" : "leaves")}.", t.Id).With("reason", e.Reason ?? "left"));
                             continue;
                         }
                         var dest = ResolveWhere(g, e.Where, Real, t.Id);

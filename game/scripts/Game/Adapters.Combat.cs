@@ -545,7 +545,20 @@ public static partial class Adapters
             case RuleEvents.MasteryApplied:
                 return Entry("other", $"{actor}: {UiKit.Esc(Sentence(Str(d, "mastery")))} {L("on", "sobre")} {target}", detail: Str(d, "detail"));
             case RuleEvents.RiderApplied:
-                return Entry("other", $"{actor}: {UiKit.Esc(Sentence(Str(d, "feature")))}", detail: Str(d, "detail"));
+            {
+                string feature = Str(d, "feature");
+                if (feature == "divine_sense")
+                {
+                    var sensed = (d["sensed"] as System.Text.Json.Nodes.JsonArray)?.Select(x => CName(session, (string?)x)).ToList() ?? new();
+                    string what = sensed.Count == 0 ? L("no celestial, fiend or undead nearby", "ningún celestial, infernal ni muerto viviente cerca") : string.Join(", ", sensed);
+                    return Entry("other", $"[b]{actor}[/b] {L("senses", "percibe")}: {UiKit.Esc(what)}");
+                }
+                string told = feature switch
+                {
+                    "frenzy" => L("Frenzy", "Frenesí"), "hunters_prey" => L("Hunter's Prey", "Presa del cazador"), _ => Sentence(feature),
+                };
+                return Entry("other", $"{actor}: {UiKit.Esc(told)}", detail: Str(d, "detail"));
+            }
             case RuleEvents.ConcentrationEnded:
                 return Entry("condition", $"{actor} {L("loses concentration", "pierde la concentración")}" + (Str(d, "key").Length > 0 ? $" {L("on", "en")} {UiKit.Esc(rules.Spells.TryGetValue(Str(d, "key"), out var cs) ? cs.Name : Sentence(Str(d, "key")))}" : ""));
             case RuleEvents.HiddenChanged:

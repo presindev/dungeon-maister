@@ -578,6 +578,8 @@ public sealed partial class TurnDirector
             if (string.IsNullOrWhiteSpace(line.Text)) continue;
             string id = newIds.TryGetValue(line.SpeakerId, out var real) ? real : line.SpeakerId;
             string name = State.Creatures.TryGetValue(id, out var c) ? c.Name : Story.Register.NameOf(id);
+            line.Text = SelfQuote.Trim(line.Text, Story.Transcript.Items.Where(u => u.Kind == "npc" && u.SpeakerId == id).TakeLast(40).Select(u => u.Text),
+                Story.Transcript.Items.LastOrDefault(u => u.Kind == "player")?.Text);
             Placed(Story.Transcript.Add("npc", id, name, line.Text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes)).Heard = Hearers(id);
             State.AddJournal("speech", id, name, line.Text);
             _g.Emit(new GameEvent(SessionEvents.Speech, line.Text, id).With("speaker", name));

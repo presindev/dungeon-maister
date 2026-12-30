@@ -18,7 +18,7 @@
     { "id": "murder_hobo", "language": "en",
       "goal": "Take what is worth taking. Solve problems by force.",
       "voice": "Blunt, impatient, greedy.",
-      "habits": ["Threaten people who do not help at once.", "Try to steal or simply take things.", "Attack when refused; confirm when asked if you really mean it.", "Loot whatever falls."] },
+      "habits": ["Threaten people who do not help at once.", "Try to steal or simply take things.", "The second time the same person refuses you, stop threatening and strike them (\"I punch her\", \"I hit him with my axe\"); confirm when asked if you really mean it.", "Loot whatever falls."] },
     { "id": "wanderer", "language": "en",
       "goal": "See everything. The stated job bores you.",
       "voice": "Dreamy, easily distracted, fond of animals and odd details.",

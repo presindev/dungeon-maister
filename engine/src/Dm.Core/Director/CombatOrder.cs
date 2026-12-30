@@ -8,7 +8,7 @@ namespace Dm.Core.Director;
 /// "ataco al bandido con el hacha", "I end my turn". Anything with more in it than a blow, a target and a weapon (a stunt, a
 /// question, a threat, sand in the eyes) is not an order and goes to the DM as before.
 /// </summary>
-public sealed record CombatOrder(string Kind, string? TargetId = null, string? WeaponId = null, string Option = "damage", bool KnockOut = false, bool Fists = false)
+public sealed partial record CombatOrder(string Kind, string? TargetId = null, string? WeaponId = null, string Option = "damage", bool KnockOut = false, bool Fists = false)
 {
     public sealed record Foe(string Id, string Name, int DistanceFeet);
     public sealed record Arm(string Id, string Name, bool Ranged, bool InHand);

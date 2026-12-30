@@ -954,3 +954,7 @@ last five are shown as done, and only every other one may carry on from the last
 
 **A brawl the player starts** (six short live runs on session AE's save): typed blows were refused with "use your attack control". `CombatOrder` now reads plain fighting words in English and
 Spanish and the rules carry them out at once, without the model; anything with more in it goes to the DM as before. Bare fists knock out unless the words say "kill"; felling bystanders earns nothing.
+
+**Session AJ** (wow-001, the violent player, 36 turns): coherence 4 (first time in this series), variety 3, agency 4, voice 4, fairness 4; no contradictions found. Only two events of the
+world fell due, of two different kinds, so `StirKind` is still barely tried. The player threatened for 36 turns and never struck, so nothing was learned about fights: the persona now strikes at the
+second refusal. One character said the same sentence twice though the prompt listed it as used up: `SelfQuote` cuts what a speaker already said word for word (unit tested, not yet seen live).

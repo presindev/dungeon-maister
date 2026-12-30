@@ -1,6 +1,9 @@
 using Dm.Core.Campaign;
 using Dm.Core.Rules;
 using Dm.Core.Rules.Combat;
+using Dm.Core.Rules.Data;
+using Dm.Core.Rules.Effects;
+using Dm.Core.Common;
 using Dm.Core.World.Spatial;
 using WorldPathfinder = Dm.Core.World.Spatial.Pathfinder;
 
@@ -21,11 +24,18 @@ public sealed partial class TurnDirector
             .Select(w => new CombatOrder.Arm(w.Id, w.Name, w.Ranged, actor.Equipped.MainHand == w.Id)).ToList();
         var others = here.Where(c => c.Attitude != Rules.Attitude.Hostile).Select(c => c.Name).Concat(State.Party.Where(p => p.Id != actorId).Select(p => p.Name));
         string? last = CombatOrder.LastNamed(Story.Transcript.Items.Where(u => u.Kind == "player").TakeLast(12).Reverse().Select(u => u.Text), foes);
-        if (CombatOrder.Read(text, foes, arms, others, last) is not { } order) return false;
+        if ((CombatOrder.Read(text, foes, arms, others, last) ?? OtherOrder(text, actor, foes, others, last)) is not { } order) return false;
 
         string? refused = null, short_ = null;
         if (order.Kind == "end") refused = Do(CombatCommand.EndTurn(actorId));
         else if (order.Kind == "dodge") refused = Do(CombatCommand.Simple(CommandType.Dodge, actorId));
+        else if (order.Kind == "dash") refused = Do(CombatCommand.Simple(CommandType.Dash, actorId));
+        else if (order.Kind == "disengage") refused = Do(CombatCommand.Simple(CommandType.Disengage, actorId));
+        else if (order.Kind == "potion")
+            refused = CombatEngine.GetLegalActions(_g.Ctx, actorId).FirstOrDefault(a => a.Type == CommandType.Utilize && a.ItemId == order.ItemId) is { } sip
+                ? Do(sip.ToCommand(actorId, actorId)) : _g.Lang == "es" ? "Ahora mismo no puedes bebértela." : "You cannot drink it right now.";
+        else if (order.Kind == "move") refused = WalkTo(_g.Ctx.Find(order.TargetId!)!, 5, false);
+        else if (order.Kind == "spell") refused = CastTyped(order);
         else
         {
             var target = _g.Ctx.Find(order.TargetId!)!;
@@ -33,12 +43,7 @@ public sealed partial class TurnDirector
             bool open = enc.Turn.AttacksLeft > 0 || !enc.Turn.ActionUsed;
             int reach = weapon is null ? 5 : weapon.Ranged ? weapon.Range?.Long ?? 5 : weapon.Has("reach") ? 10 : 5;
             bool Near() => actor.Pos.DistanceFeet(target.Pos) <= reach && _g.Ctx.Field.HasLineOfSight(actor.Pos, target.Pos);
-            if (open && !Near())
-            {
-                var path = WorldPathfinder.FindPathWithin(_g.Grid, actor.Pos, target.Pos, reach, new PathOptions { Occupied = p => _g.Occupied(p, actorId) }, requireLineOfSight: true);
-                var walk = path.Found ? path.TrimToBudget(CombatEngine.MovementLeft(_g.Ctx, actor)) : null;
-                if (walk is { Cells.Count: > 0 }) refused = Do(CombatCommand.Move(actorId, walk.Cells));
-            }
+            if (open && !Near()) refused = WalkTo(target, reach, true);
             // The way there may have ended the turn's business: a reaction to answer, a fall, the end of the fight.
             if (refused is null && _g.Ctx.Encounter is { Over: false, Pending: null } still && still.ActiveId == actorId && !actor.IsDown)
             {
@@ -60,6 +65,57 @@ public sealed partial class TurnDirector
         Commit(result, sha, emit, trace, null, null, "order");
         return true;
 
+        string? WalkTo(Creature target, int reach, bool sight)
+        {
+            var path = WorldPathfinder.FindPathWithin(_g.Grid, actor.Pos, target.Pos, reach, new PathOptions { Occupied = p => _g.Occupied(p, actorId) }, requireLineOfSight: sight);
+            var walk = path.Found ? path.TrimToBudget(CombatEngine.MovementLeft(_g.Ctx, actor)) : null;
+            return walk is { Cells.Count: > 0 } ? Do(CombatCommand.Move(actorId, walk.Cells)) : null;
+        }
+
+        bool MyTurn() => _g.Ctx.Encounter is { Over: false, Pending: null } now && now.ActiveId == actorId && !actor.IsDown;
+
+        string? CastTyped(CombatOrder order)
+        {
+            var sp = Packs.Rules.Spells[order.SpellId!];
+            bool es = _g.Lang == "es";
+            // Out of slots or out of actions: said before a step is taken.
+            if (!CombatEngine.GetLegalActions(_g.Ctx, actorId).Any(a => a.Type == CommandType.Magic && a.SpellId == sp.Id) && !Spellcasting.CanCastNow(_g.Ctx, actor, sp.Id, out var why))
+                return why ?? (es ? "No puedes lanzarlo ahora." : "You cannot cast that now.");
+            var targets = order.TargetIds.ToList();
+            GridPos? point = null;
+            if (order.TargetId is { } aim && _g.Ctx.Find(aim) is { } target)
+            {
+                bool fromSelf = sp.Targeting.Kind == "area" && sp.Targeting.Area?.Origin == "self";
+                int range = fromSelf ? Math.Max(5, sp.Targeting.Area!.SizeFt) : sp.Touch ? 5 : sp.RangeFt;
+                bool Within() => actor.Pos.DistanceFeet(target.Pos) <= range && _g.Ctx.Field.HasLineOfSight(actor.Pos, target.Pos);
+                if (!Within() && WalkTo(target, range, true) is { } stopped) return stopped;
+                if (!MyTurn()) return null;
+                if (!Within()) return es ? $"{target.Name} queda fuera del alcance de ese conjuro este turno." : $"{target.Name} is out of that spell's range this turn.";
+                if (sp.Targeting.Kind is "area" or "point")
+                {
+                    point = target.Pos;
+                    targets.Clear();
+                    if (sp.Targeting.Area is { } area && sp.Targeting.Kind == "area")
+                    {
+                        var caught = Areas.CreaturesIn(_g.Ctx, Areas.Cells(_g.Ctx, area, fromSelf ? actor.Pos : target.Pos, fromSelf ? target.Pos : null)).Where(c => !c.Dead).ToList();
+                        if (sp.Targeting.ChooseCreatures) targets = caught.Where(c => Sides.AreEnemies(_g.Ctx, actor, c)).Select(c => c.Id).ToList();
+                        // Nobody burns a friend by a slip of the pen: placed by hand, it goes where it is put.
+                        else if (caught.FirstOrDefault(c => !Sides.AreEnemies(_g.Ctx, actor, c) && !(c.Id == actorId && fromSelf && !sp.Targeting.IncludeSelf)) is { } friend)
+                            return friend.Id == actorId
+                                ? es ? "Ahí te alcanzaría también a ti. Colócalo a mano si es lo que quieres." : "Cast there it would catch you as well. Place it by hand if that is what you want."
+                                : es ? $"Ahí alcanzaría también a {friend.Name}. Colócalo a mano si es lo que quieres." : $"Cast there it would catch {friend.Name} as well. Place it by hand if that is what you want.";
+                    }
+                }
+            }
+            else if (targets.Count > 0 && targets[0] != actorId && _g.Ctx.Find(targets[0]) is { } friend)
+            {
+                int range = sp.Touch ? 5 : sp.RangeFt;
+                if (actor.Pos.DistanceFeet(friend.Pos) > range && WalkTo(friend, range, true) is { } stopped) return stopped;
+                if (!MyTurn()) return null;
+            }
+            return Do(CombatCommand.Cast(actorId, sp.Id, targets, point, order.Slot));
+        }
+
         string? Do(CombatCommand command)
         {
             var r = CombatEngine.Execute(_g.Ctx, command);
@@ -70,5 +126,24 @@ public sealed partial class TurnDirector
             _g.AdvanceCombat();
             return null;
         }
+    }
+
+    /// <summary>Spells, potions and moves in the words; the names are read in both languages.</summary>
+    private CombatOrder? OtherOrder(string text, Creature actor, List<CombatOrder.Foe> foes, IEnumerable<string> others, string? last)
+    {
+        IReadOnlyList<string> Names(string kind, string id, string name) =>
+            Packs.SpanishNames.TryGetValue(kind, out var es) && es.TryGetValue(id, out var local) ? new[] { name, local } : new[] { name };
+        string Aim(SpellDef s) => s.Targeting.Kind switch
+        {
+            "creature" => s.Targeting.Filter == "ally" || s.Targeting.Filter != "enemy" && s.Role is "heal" or "buff" or "defense" ? "friend" : "foe",
+            var k => k,
+        };
+        var spells = Stats.CastableSpells(actor).Where(Packs.Rules.Spells.ContainsKey).Select(id => Packs.Rules.Spells[id])
+            .Where(s => s.CastingTime is "action" or "bonus" && s.Targeting.Kind is "creature" or "area" or "point" or "self" && s.Targeting.Filter != "dead")
+            .Select(s => new CombatOrder.Spell(s.Id, Names("spells", s.Id, s.Name), Aim(s), Spellcasting.MaxTargets(s, s.Level, actor.Level), s.Targeting.AllowRepeat)).ToList();
+        var potions = actor.Inventory.Where(i => i.Qty > 0 && Packs.Rules.Gear.TryGetValue(i.ItemId, out var g) && g.Kind == "potion")
+            .Select(i => new CombatOrder.Potion(i.ItemId, Names("gear", i.ItemId, Packs.Rules.Gear[i.ItemId].Name))).ToList();
+        var friends = State.Party.Where(p => !p.Dead).Select(p => new CombatOrder.Friend(p.Id, p.Name, p.Id == actor.Id)).ToList();
+        return CombatOrder.ReadOther(text, foes, friends, spells, potions, others.Where(n => friends.All(f => f.Name != n)), last);
     }
 }

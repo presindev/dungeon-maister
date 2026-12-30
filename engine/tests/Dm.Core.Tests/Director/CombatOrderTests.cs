@@ -64,6 +64,75 @@ public class CombatOrderTests
         Assert.True(Enumerable.Range(0, 12).Select(i => TurnDirector.StirKind("seed" + i, 0)).Distinct().Count() > 2);
     }
 
+    private static readonly CombatOrder.Spell[] Spells =
+    {
+        new("fire_bolt", new[] { "Fire Bolt", "Descarga de fuego" }, "foe"), new("magic_missile", new[] { "Magic Missile", "Proyectil mágico" }, "foe", 3, true),
+        new("cure_wounds", new[] { "Cure Wounds", "Curar heridas" }, "friend"), new("bless", new[] { "Bless", "Bendición" }, "friend", 3),
+        new("burning_hands", new[] { "Burning Hands", "Manos ardientes" }, "area"), new("sleep", new[] { "Sleep", "Dormir" }, "area"), new("light", new[] { "Light", "Luz" }, "point"),
+    };
+    private static readonly CombatOrder.Friend[] Friends = { new("pc:me", "Bram Oster", true), new("npc:ilse", "Ilse Varga") };
+    private static readonly CombatOrder.Potion[] Potions = { new("potion_of_healing", new[] { "Potion of Healing", "Poción de curación" }) };
+    private static CombatOrder? Other(string text) => CombatOrder.ReadOther(text, Foes, Friends, Spells, Potions, new[] { "Gillilda Barrelward" });
+
+    [Theory]
+    [InlineData("I cast fire bolt at the rat.", "fire_bolt", "mon:rat")]
+    [InlineData("Lanzo descarga de fuego contra la rata", null, null)]
+    [InlineData("I cast magic missile at the old cutter", "magic_missile", "npc:cutter,npc:cutter,npc:cutter")]
+    [InlineData("I cast cure wounds on Ilse", "cure_wounds", "npc:ilse")]
+    [InlineData("I cast cure wounds on myself", "cure_wounds", "pc:me")]
+    [InlineData("I cast cure wounds", null, null)]
+    [InlineData("I cast cure wounds on the rat", null, null)]
+    [InlineData("Bless all of us", null, null)]
+    [InlineData("I cast burning hands on the rat", "burning_hands", "mon:rat")]
+    [InlineData("I hit the rat with my light hammer", null, null)]
+    [InlineData("I cast fire bolt at Gillilda", null, null)]
+    [InlineData("I cast fire bolt at the rope above the rat", null, null)]
+    [InlineData("Should I cast fire bolt at the rat?", null, null)]
+    public void Plain_spells_are_read_and_the_rest_left_alone(string text, string? spell, string? targets)
+    {
+        var o = Other(text);
+        Assert.Equal(spell, o?.SpellId);
+        if (targets is not null) Assert.Equal(targets, string.Join(',', o!.TargetIds));
+    }
+
+    [Fact]
+    public void Slots_potions_and_steps_are_read_too()
+    {
+        Assert.Equal(2, Other("I cast magic missile at level 2 at the rat")!.Slot);
+        Assert.Equal(2, Other("I cast magic missile at the rat with a 2nd-level slot")!.Slot);
+        Assert.Equal("potion_of_healing", Other("I drink my healing potion")!.ItemId);
+        Assert.Equal("potion_of_healing", Other("Bebo una poción de curación")!.ItemId);
+        Assert.Equal("mon:rat", Other("I move up to the rat")!.TargetId);
+        Assert.Null(Other("I walk to the door"));
+        Assert.Equal("dash", Other("I dash")!.Kind);
+        Assert.Equal("disengage", Other("I disengage.")!.Kind);
+    }
+
+    [Theory]
+    [InlineData("wizard", "I cast magic missile at the rat")]
+    [InlineData("wizard", "I cast fire bolt at the rat")]
+    [InlineData("cleric", "I cast cure wounds on myself")]
+    [InlineData("cleric", "I cast sacred flame at the rat")]
+    public async Task Typed_spells_are_cast_by_the_rules(string cls, string words)
+    {
+        using var h = await StartAsync(cls);
+        var s = h.Session;
+        var plan = PlanObject("Something grey comes out from under the sledge, teeth first.", "none");
+        var effects = (System.Text.Json.Nodes.JsonArray)plan["effects"]!;
+        effects.Add(Effect("spawn_creature", ("new_id", "new:rat"), ("stat_block", "giant_rat"), ("where", "near:" + Hero), ("attitude", "hostile")));
+        effects.Add(Effect("start_encounter", ("hostile_ids", Ids("new:rat")), ("tactics", "aggressive")));
+        h.Model.Enqueue(plan.ToJsonString());
+        await h.Text("I look under the sledge.");
+        for (int i = 0; i < 5 && s.View().Combat?.Reaction is not null; i++) s.AnswerReaction(false);
+        Assert.Equal(GameMode.Combat, s.Mode);
+        if (cls == "cleric") s.State.Creatures[Hero].Hp = 1;
+        int asked = h.Model.Requests.Count;
+        var r = Result(await h.Text(words));
+        Assert.Equal("order", r.Path);
+        Assert.True(r.Events.Any(e => e.Type == "spell.cast"), string.Join(" | ", r.Narration) + " :: " + string.Join(",", r.Events.Select(e => e.Type)));
+        Assert.DoesNotContain(h.Model.Requests.Skip(asked), q => q.User.Contains("combat_turn"));
+    }
+
     [Fact]
     public void Turns_can_be_ended_in_words_and_mercy_is_heard()
     {

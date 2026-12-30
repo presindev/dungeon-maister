@@ -653,6 +653,12 @@ public static class EffectOps
             var ectx = new EffectContext { SourceId = source?.Id, Key = "dm", Label = e.Reason is { Length: > 0 and <= 40 } why ? why : shortLabel, SaveDc = dcNuisance, OriginPos = source?.Pos };
             SaveSpec? save = ParseAbility(e.SaveAbility) is { } ab ? new SaveSpec { Ability = ab, OnSuccess = e.HalfOnSave == true ? SaveSuccess.Half : SaveSuccess.None } : null;
             DurationSpec? duration = e.DurationRounds is > 0 ? DurationSpec.Rounds(e.DurationRounds.Value) : e.DurationMinutes is > 0 ? DurationSpec.Minutes(e.DurationMinutes.Value) : null;
+            // Magic that needs a touch brings the party over to whoever it is for: the picture shows what the words tell.
+            void StepWithin(int feet)
+            {
+                if (state.InCombat || source is null || !g.IsPartyMember(source.Id)) return;
+                if (Targets(e).FirstOrDefault(t => !g.IsPartyMember(t.Id)) is { } far && far.Pos.DistanceFeet(state.Leader.Pos) > Math.Max(5, feet)) g.WalkWithin(far.Pos);
+            }
             switch (e.Type)
             {
                 case "damage":
@@ -679,9 +685,13 @@ public static class EffectOps
                 case "cast_spell":
                     // Validated before the roll; should the slot be gone by now, the refusal is only logged by the missing event.
                     if (source is not null && rules.Spells.TryGetValue(e.SpellId ?? "", out var sp))
+                    {
+                        StepWithin(sp.RangeFt);
                         g.CastCore(source, sp.Id, e.TargetIds.Select(Real).ToList(), e.Ritual == true, Narrative(sp, e));
+                    }
                     break;
                 case "use_feature":
+                    if (source is not null) StepWithin(e.FeatureId?.StartsWith("lay_on_hands", StringComparison.Ordinal) == true ? 5 : 30);
                     if (source is not null) g.UseFeatureCore(source, e.FeatureId ?? "", e.TargetIds.Count > 0 ? Real(e.TargetIds[0]) : null);
                     break;
                 case "forced_move":
@@ -1032,13 +1042,14 @@ public static class EffectOps
         GridPos? Free(GridPos anchor, int radius = 8)
         {
             if (allowBlocked) return anchor;
-            for (int r = 0; r <= radius; r++)
+            foreach (bool clear in new[] { true, false })   // on the floor beside a bed rather than in the next one
+            for (int r = 0; r <= (clear ? Math.Min(radius, 2) : radius); r++)
                 for (int dy = -r; dy <= r; dy++)
                     for (int dx = -r; dx <= r; dx++)
                     {
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
                         var p = new GridPos(anchor.X + dx, anchor.Y + dy);
-                        if (!map.IsWalkable(p) || map.TileOrVoid(p).Kind == TileKind.DeepWater) continue;
+                        if (!map.IsWalkable(p) || map.TileOrVoid(p).Kind == TileKind.DeepWater || (clear && g.OnFurniture(p))) continue;
                         if (state.Creatures.Values.Any(c => c.LocationId == map.Id && !c.Dead && c.Pos == p && c.Id != movingId)) continue;
                         return p;
                     }

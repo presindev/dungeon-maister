@@ -83,7 +83,9 @@ public sealed partial class GameSession
         if (!path.Found)
         {
             // An occupied or blocked target: walk next to it instead.
-            path = WorldPathfinder.FindPathAdjacent(Grid, leader.Pos, cell, options);
+            path = GridPos.Neighbours8.Select(d => cell + d).Where(p => Grid.InBounds(p) && !OnFurniture(p) && !Taken(p))
+                .Select(p => WorldPathfinder.FindPath(Grid, leader.Pos, p, options))
+                .Where(x => x.Found).OrderBy(x => x.CostFeet).FirstOrDefault() ?? WorldPathfinder.FindPathAdjacent(Grid, leader.Pos, cell, options);
             if (!path.Found) return "No path there.";
         }
         var followers = State.Party.Where(m => m.Id != leader.Id && !m.IsDown && m.LocationId == State.CurrentLocationId).ToList();

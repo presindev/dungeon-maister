@@ -70,9 +70,11 @@ public static class PlanValidator
         // Without a role or a name they could not speak: they are what their group is.
         foreach (var e in plan.Effects.Where(e => e.Type == "spawn_creature" && string.IsNullOrWhiteSpace(e.Role) && string.IsNullOrWhiteSpace(e.Name)))
             if (g.FolkMeant(e.FromId, e.Where, e.OneLine, e.NewId) is { } one) (e.Role, e.FromId) = (GameSession.OneOf(one.Who), one.Id);
-        if (playerText is null || g.State.Encounter is { Over: false } || !GoesUpTo.IsMatch(playerText) || plan.Effects.Any(e => e.Type is "walk_to" or "travel_to")) return;
+        if (playerText is null || g.State.Encounter is { Over: false } || !GoesUpTo.IsMatch(playerText)
+            || plan.Effects.Any(e => e.Type == "travel_to" || (e.Type == "walk_to" && e.Where?.StartsWith("zone:", StringComparison.Ordinal) != true))) return;
         var met = plan.Effects.FirstOrDefault(e => e.Type == "spawn_creature" && e.NewId is not null && g.FolkMeant(e.FromId, e.Where, e.Role, e.OneLine, e.Name, e.NewId) is { } f && f.Pos.DistanceFeet(g.State.Leader.Pos) > 5);
         if (met is null) return;
+        plan.Effects.RemoveAll(e => e.Type == "walk_to");   // "along the beds" was only the way to this one bed
         plan.Effects.Insert(plan.Effects.IndexOf(met) + 1, new DmEffect { Type = "walk_to", Where = "near:" + met.NewId });
         plan.Interpretation.Acts.Add(new PlanAct { Kind = "attempt", ActorId = g.State.PlayerId, Goal = "go up to them" });
     }

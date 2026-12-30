@@ -162,6 +162,8 @@ public partial class ActorView : Node3D
         else { SetBlanket(null); RefreshBase(); }
     }
     public bool IsPosed => _pose is not null;
+    /// <summary>How far above their place a name or a speech bubble hangs: low over somebody lying down.</summary>
+    public float TopHeight => _pose == BaseState.Prone ? 0.55f : Height;
 
     MeshInstance3D? _blanket;
     /// <summary>A blanket over somebody lying in bed, from the waist down. Null takes it away.</summary>

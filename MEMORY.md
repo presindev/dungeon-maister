@@ -31,6 +31,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   descriptions stay in SRD English.
 - Claude CLI sign-in on this machine expires 2027-01-03..06 (`claude auth login`).
 
+- Wounds are real: `spawn_creature` takes `state: hurt | badly_hurt` and a bible person `health` (`GameSession.ArriveWounded`), so healing them restores
+  hit points (seen live). Touch magic and "I kneel beside them" bring the hero to the person; nobody stops standing in a bed (`OnFurniture`).
+
 ## Next
 
 - Art: every animal is sculpted in code (`SculptBeast*.cs`); helmets and hats too (`Headgear.cs`); some weapons and bats are the low-poly parts left. (Forest on High now holds 60 fps: solid shadow stand-ins for trees, `game/README.md` "Performance".)

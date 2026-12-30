@@ -286,8 +286,8 @@ public partial class WorldScene
         Duck(true);
         if (!Actors.TryGetValue(speakerId, out var actor)) return;
         float seconds = Mathf.Clamp(text.Length * 0.055f + 1.5f, 3f, 9f);
-        Hud.World.Say(new SpeechBubbleVm(speakerId, name, text, companion ? BubbleKind.Interjection : BubbleKind.Speech, seconds), actor.GlobalPosition + new Vector3(0, actor.Height + 0.75f, 0),
-            actor, new Vector3(0, actor.Height + 0.75f, 0));
+        Hud.World.Say(new SpeechBubbleVm(speakerId, name, text, companion ? BubbleKind.Interjection : BubbleKind.Speech, seconds), actor.GlobalPosition + new Vector3(0, actor.TopHeight + 0.75f, 0),
+            actor, new Vector3(0, actor.TopHeight + 0.75f, 0));
         actor.SetTalking(true);
         if (Leader is { } lead && lead.Sheet.Id != speakerId && Actors.TryGetValue(lead.Sheet.Id, out var la) && !actor.IsMoving)
         {

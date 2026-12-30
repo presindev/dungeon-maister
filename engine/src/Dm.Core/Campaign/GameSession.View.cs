@@ -133,7 +133,7 @@ public sealed partial class GameSession
     private Dictionary<string, string> BodyOf(Creature c, string publicLook)
     {
         var body = new Dictionary<string, string>(c.Appearance);
-        if (c.CreatureType is not ("" or "humanoid")) return body;
+        if (c.CreatureType is not ("" or "humanoid") || body.ContainsKey("traits")) return body;
         var npc = Story.Bible.Npc(c.Id);
         var traits = Dm.Core.Story.Text.PersonTraits.Of(npc?.Gender, npc?.Occupation, publicLook.Length > 0 ? publicLook : c.Appearance.GetValueOrDefault("look"), npc?.OneLine);
         if (traits.Count > 0) body["traits"] = string.Join(",", traits);

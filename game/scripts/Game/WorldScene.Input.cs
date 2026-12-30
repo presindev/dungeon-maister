@@ -176,7 +176,7 @@ public partial class WorldScene
                 Hud.World.ShowCreatureTip(new CreatureTipVm(c.Id, c.Name, Sentence(c.CreatureType.Length > 0 ? c.CreatureType : c.Kind), c.Attitude, Loc.Has("world.attitude." + c.Attitude) ? Loc.T("world.attitude." + c.Attitude) : Sentence(c.Attitude),
                     BandIndex(c.HpBand), Loc.Has("combat.band." + c.HpBand) ? Loc.T("combat.band." + c.HpBand) : Sentence(c.HpBand),
                     c.Conditions.Select(x => new ConditionTagVm(x, Sentence(x))).ToList(), c.Look.Length > 0 ? new[] { c.Look } : Array.Empty<string>()),
-                    a.GlobalPosition + new Vector3(0, a.Height + 0.2f, 0));
+                    a.GlobalPosition + new Vector3(0, a.TopHeight + 0.2f, 0));
             return;
         }
         if (!hasCell || !Level.Map.InBounds(cell) || !CellExplored(cell)) return;

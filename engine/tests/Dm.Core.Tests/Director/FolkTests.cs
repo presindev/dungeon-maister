@@ -110,6 +110,26 @@ public class FolkTests : IDisposable
         Assert.True(s.State.Leader.Pos.DistanceFeet(person.Pos) <= 10, $"{s.State.Leader.Pos} is far from {person.Pos}");
     }
 
+    [Fact]
+    public async Task A_named_patient_keeps_their_look_and_the_healer_stands_at_their_bed()
+    {
+        using var h = await Ward();
+        var s = h.Session;
+        var far = s.View().Folk.Where(f => f.Who == "caravan patients" && f.Pose == "lying").OrderByDescending(f => f.Pos.DistanceTo(s.State.Leader.Pos)).First();
+        string seen = far.Traits;
+        var plan = Harness.PlanObject("The cloth is soaked through.", "auto_success", "attempt", "pc:mara_voss");
+        plan["effects"] = new JsonArray(
+            Harness.Effect("walk_to", ("where", "zone:" + s.State.Map.Zones[0].Id)),
+            Harness.Effect("spawn_creature", ("new_id", "new:patient"), ("stat_block", "commoner"), ("role", "patient"), ("from_id", far.Id), ("state", "hurt")));
+        h.Model.Enqueue(plan.ToJsonString());
+        Assert.True(Harness.Result(await h.Text("I look for whoever bleeds worst and kneel beside them.")).Ok);
+        var person = s.State.Creatures.Values.Single(c => c.Appearance.GetValueOrDefault("face") == far.Id);
+        Assert.True(person.Hp < person.MaxHp);
+        Assert.True(s.State.Leader.Pos.DistanceFeet(person.Pos) <= 10, $"{s.State.Leader.Pos} is far from {person.Pos}");
+        Assert.DoesNotContain(s.State.Map.ObjectsAt(s.State.Leader.Pos), o => o.Kind is "bed" or "cot" or "bunk_bed" or "bedroll");
+        Assert.Equal(seen, s.View().Creatures.Single(c => c.Id == person.Id).Appearance["traits"]);
+    }
+
     [Theory]
     [InlineData("I sit on the edge of the bed and ask: did you see him jump?", true)]
     [InlineData("Did anybody see him jump?", false)]

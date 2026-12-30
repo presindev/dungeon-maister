@@ -20,6 +20,9 @@ public sealed partial class GameSession
     private static readonly string[] Beds = { "bed", "bunk_bed", "cot", "bedroll" };
     private static readonly string[] Seats = { "chair", "stool", "bench", "pew" };
 
+    /// <summary>A bed or a seat stands here: it can be climbed over, but nobody stops to talk standing on it.</summary>
+    internal bool OnFurniture(GridPos p) => State.Map.ObjectsAt(p).Any(o => Beds.Contains(o.Kind) || Seats.Contains(o.Kind));
+
     /// <summary>Beds and seats for the people the adventure puts here, when the place would not have them anyway.</summary>
     private void FurnishForFolk(LocationSpec spec)
     {
@@ -215,11 +218,15 @@ public sealed partial class GameSession
         c.Appearance["pose_facing"] = $"{figure.Facing.X},{figure.Facing.Y}";
         c.Appearance["face"] = figure.Id;
         c.Appearance["as"] = figure.Who;
+        c.Appearance["traits"] = TraitsOf(figure);   // what was seen stays: an old man does not grow young by being given a name
     }
 
     private FolkView PublicFolk(FolkFigure f) => new()
     {
         Id = f.Id, Who = f.Who, Look = f.Look, Pos = f.Pos, Pose = f.Pose, ObjectId = f.ObjectId, Facing = f.Facing,
-        Traits = string.Join(",", PersonTraits.Of(f.Look.Contains("woman", StringComparison.Ordinal) || f.Look.Contains("girl", StringComparison.Ordinal) ? "female" : "male", f.Who, f.Look)),
+        Traits = TraitsOf(f),
     };
+
+    private static string TraitsOf(FolkFigure f) =>
+        string.Join(",", PersonTraits.Of(f.Look.Contains("woman", StringComparison.Ordinal) || f.Look.Contains("girl", StringComparison.Ordinal) ? "female" : "male", f.Who, f.Look));
 }

@@ -561,8 +561,8 @@ public partial class WorldScene : Node3D
         var conds = w.Conditions.Where(c => Icons.Has(c)).Take(4).ToList();
         bool selected = combat && View.Combat!.ActiveId == w.Id;
         var vm = new NameplateVm(w.Id, w.Name, "", w.Attitude, band, selected, _hoverActor == w.Id, conds);
-        Hud.World.UpsertNameplate(vm, a.GlobalPosition + new Vector3(0, a.Height + 0.35f, 0));
-        Hud.World.FollowNameplate(w.Id, a, new Vector3(0, a.Height + 0.35f, 0));
+        Hud.World.UpsertNameplate(vm, a.GlobalPosition + new Vector3(0, a.TopHeight + 0.35f, 0));
+        Hud.World.FollowNameplate(w.Id, a, new Vector3(0, a.TopHeight + 0.35f, 0));
     }
 
     public Vector3 ActorPos(string? id, Vector3 fallback = default) => id != null && Actors.TryGetValue(id, out var a) ? a.GlobalPosition : fallback;

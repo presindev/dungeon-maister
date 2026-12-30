@@ -42,6 +42,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   a new scene is written with recent failed rolls in view (`DidNotWork`, not yet judged). Session R: the events work, but the talk after them ignored them. Since then, not yet judged:
   the DM answers the turn after an event (`StirFresh`), the next event brings what the last one announced (`LastStir`), and "I'll wait" lets time pass (`Waits`).
 - Actors do not know a name nobody said in their hearing (`KnowTheName`), do not repeat a recent gesture (`SeenBefore`), and are told not to echo the player's word or see what is not there.
+- That somebody is elsewhere is told once a scene (`SaidToBeAway`) and not by the lead-in; the DM sees who missed which places (`WereNotThere`); actors who were at the opening
+  keep its situation in their part; events may pick up clues found and not followed. Not yet judged.
 - The DM stays stateless calls, not an Agent SDK session (start-up is 0.15 s; memory belongs to the engine). Decided 2026-12-30.
 - Temples told as open to the sky become `ruin/open_shrine` maps (`MapGenerator.UnderTheSky`).
 - Frame rate: `AdaptiveResolution` lowers the 3D resolution (MetalFX, never below half) only while frames are missed and gives it back later. Village on

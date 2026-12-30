@@ -289,6 +289,7 @@ public sealed partial class TurnDirector
             FinishFailed(emit, trace, fallback);
             return;
         }
+        if (!combat) foreach (var c in CalledButAway(text)) Story.Drama.SaidToBeAway[c.Id] = Story.Scene.SceneId;
         await ResolvePlanAsync(plan, packet, input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false);
     }
 
@@ -543,15 +544,17 @@ public sealed partial class TurnDirector
     private void RecordPlayer(string text, string? addressee)
     {
         _whispered = Whispers.IsMatch(text);
-        Story.Transcript.Add("player", State.PlayerId, State.Player.Name, text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes).Heard = Hearers(addressee);
+        Placed(Story.Transcript.Add("player", State.PlayerId, State.Player.Name, text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes)).Heard = Hearers(addressee);
         State.AddJournal("player", State.PlayerId, State.Player.Name, text);
         _g.Emit(new GameEvent(SessionEvents.PlayerText, text, State.PlayerId, addressee));
     }
 
+    private Utterance Placed(Utterance u) { u.LocationId = State.CurrentLocationId; return u; }
+
     private void RecordNarration(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
-        Story.Transcript.Add("dm", null, "DM", text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes).Heard = Hearers(null);
+        Placed(Story.Transcript.Add("dm", null, "DM", text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes)).Heard = Hearers(null);
         State.AddJournal("narration", null, "", text);
         _g.Emit(new GameEvent(SessionEvents.Narration, text));
     }
@@ -573,7 +576,7 @@ public sealed partial class TurnDirector
             if (string.IsNullOrWhiteSpace(line.Text)) continue;
             string id = newIds.TryGetValue(line.SpeakerId, out var real) ? real : line.SpeakerId;
             string name = State.Creatures.TryGetValue(id, out var c) ? c.Name : Story.Register.NameOf(id);
-            Story.Transcript.Add("npc", id, name, line.Text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes).Heard = Hearers(id);
+            Placed(Story.Transcript.Add("npc", id, name, line.Text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes)).Heard = Hearers(id);
             State.AddJournal("speech", id, name, line.Text);
             _g.Emit(new GameEvent(SessionEvents.Speech, line.Text, id).With("speaker", name));
             result.Speech.Add(new SpokenText { SpeakerId = id, SpeakerName = name, Text = line.Text });

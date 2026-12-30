@@ -170,6 +170,8 @@ public sealed class DramaState
     /// <summary>What the last event told by the DM on its own was, and whether the player has yet to answer to it.</summary>
     public string LastStir { get; set; } = "";
     public bool StirFresh { get; set; }
+    /// <summary>People the player has been told are not here, with the scene in which it was said: once is enough.</summary>
+    public Dictionary<string, string> SaidToBeAway { get; set; } = new();
     public Dictionary<string, int> CompanionLastSpoke { get; set; } = new();
     public List<QueuedPortent> QueuedPortents { get; set; } = new();
     public int LastFactionTurnDay { get; set; }

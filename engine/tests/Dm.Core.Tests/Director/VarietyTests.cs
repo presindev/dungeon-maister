@@ -739,6 +739,17 @@ public class VarietyTests
         Assert.Contains($"{absent.Name} is not here but at ", s.PreviewPrompt(call));
         Assert.DoesNotContain("CALLED, BUT NOT HERE", s.PreviewPrompt("Are the boats late?"));
         Assert.NotEqual("npc_voice", Result(await h.Text(call)).Path);
+        if (story.Drama.SaidToBeAway.ContainsKey(absent.Id))
+        {
+            Assert.DoesNotContain($"{absent.Name} is not here but at ", s.PreviewPrompt(call));      // once is enough
+            Assert.Contains("already been told that " + absent.Name, s.PreviewPrompt(call));
+        }
+        else Assert.Fail("the absence should be remembered as told");
+
+        // Whoever was not there does not know what happened there.
+        var missed = story.Transcript.Add("dm", null, "DM", "A winch lies in the brambles.", 1, "scn:other", 0);
+        (missed.LocationId, missed.Heard) = (story.Bible.Locations.First(l => l.Id != s.State.CurrentLocationId).Id, new());
+        Assert.Contains("# Not with the protagonist there", s.PreviewPrompt("Are the boats late?"));
 
         // After a few rounds in which only the characters spoke, the DM is asked to make something happen.
         story.Briefs[npc.Id] = new Dm.Core.Story.NpcBrief { Wants = "to be left to her work", SceneId = story.Scene.SceneId, Turn = story.Drama.Turn, Rulings = 999 };
@@ -748,9 +759,12 @@ public class VarietyTests
         Assert.Equal("stir", Assert.Single(s.State.PendingBeats).Kind);
         Assert.Equal(0, story.Drama.VoicedInRow);
         // What happens then is the DM's to carry on: the characters do not chat over it.
+        var clue = story.Bible.Clues.First(c => !(story.Trackers.Secret(c.Reveals)?.Revealed ?? false));
+        story.CluesUsed.Add(clue.Id);
         h.Model.Enqueue(Plan("The rope on the third barge parts with a crack."));
         await h.Beats();
         Assert.Contains("rounds and nothing has changed", h.Model.Requests[^1].User);
+        Assert.Contains("nobody has taken them up: ", h.Model.Requests[^1].User);
         Assert.True(story.Drama.StirFresh);
         Assert.Contains("third barge", story.Drama.LastStir);
         Assert.NotEqual("npc_voice", Result(await h.Text("Are the boats late?", npc.Id)).Path);

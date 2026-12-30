@@ -879,3 +879,8 @@ more chatter, and lead-in and ruling, written side by side, told four moments tw
 **Session S** (wow-003, the wanderer, 36 turns, with `StirFresh`, `LastStir`, `Waits`): coherence 3, variety 3, agency 4, voice 4, fairness 4; one check, no railroading.
 The cast answered 18 turns (median 3.6 s; DM talk 6.0 s; ruling turns 8.8-15.6 s). The player never waited, so `Waits` was not exercised. Findings: characters open by echoing
 the player's word, the same eyebrow twice, a carver who knew an unspoken name, and details the player made up (a smear, a bird) taken as real.
+
+**Session T** (wow-002, the negotiator, 36 turns, with `KnowTheName`, `SeenBefore`, `DryAfter`): coherence 2, variety 2, agency 4, voice 4, fairness 3; two checks.
+The cast answered 11 turns (median 4.6 s; DM talk 6.7 s; ruling turns 8.7-21.3 s). Findings: "Telothe isn't here" told over and over, twice in one turn when lead-in and ruling
+both said it (a side effect of `NotHere`); a judge who had seen the stones moved said they were where they belong (his part did not hold the opening) and knew of a winch
+found where he was not; a trail lost on a failed roll read clearly later on a success.

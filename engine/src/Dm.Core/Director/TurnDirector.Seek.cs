@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Dm.Core.Campaign;
 using Dm.Core.Rules;
@@ -62,13 +63,33 @@ public sealed partial class TurnDirector
     private string? Whereabouts(Creature c) => !string.IsNullOrEmpty(c.LocationId) ? c.LocationId
         : Story.Bible.Npcs.FirstOrDefault(n => n.Id == c.Id) is { Status: "alive", HomeLocationId.Length: > 0 } n ? n.HomeLocationId : null;
 
-    private string NotHere(string text)
+    private string NotHere(string text, bool lean)
     {
         var away = CalledButAway(text);
         if (away.Count == 0) return "";
+        // Lead-in and ruling are written side by side: only one of them may say it.
+        const string Lean = "If this comes to a lead-in, leave their absence out of it: that is told right after.\n";
+        var told = away.Where(c => Story.Drama.SaidToBeAway.GetValueOrDefault(c.Id) == Story.Scene.SceneId).ToList();
+        if (told.Count == away.Count)
+            return "=== CALLED, BUT NOT HERE ===\nThe player has already been told that " + string.Join(" and ", told.Select(c => c.Name)) + (told.Count > 1 ? " are" : " is") + " not here. Do not say it again, not even in passing. "
+                + "Take the words as thinking aloud: go straight to what the protagonist knows, sees or can find out here about it, or let somebody present who caught the words answer from what they know, or, if they mean to go somewhere, take them there.\n" + (lean ? Lean : "");
         return "=== CALLED, BUT NOT HERE ===\n" + string.Join("; ", away.Select(c => Whereabouts(c) is { } at ? $"{c.Name} is not here but at {Story.Register.NameOf(at)} [{at}]" : $"{c.Name} is not here, and where is not on record"))
-            + ". Nobody here answers in their stead or makes a joke of it. Say it once and plainly in `narration`: they are not here, and where they are to be found and which way that is, if the party or anybody here could know it. "
-            + "If the player's words amount to going to them, they go (`travel_to`). Whatever is said to people who are here is answered as usual.\n";
+            + ". Nobody here answers in their stead or makes a joke of it. Say it once, in half a sentence, in `narration`: they are not here, and where they are to be found and which way that is, if the party or anybody here could know it. "
+            + "A mere thanks or goodbye to them needs no answer at all. If the player's words amount to going to them, they go (`travel_to`). Whatever is said to people who are here is answered as usual.\n" + (lean ? Lean : "");
+    }
+
+    /// <summary>Who among those present was not there for which part of the road: they cannot speak of it unless told.</summary>
+    private string WereNotThere()
+    {
+        var items = Story.Transcript.Items;
+        var sb = new StringBuilder();
+        foreach (string id in Story.Scene.Present.Where(id => !_g.IsPartyMember(id) && items.Any(u => u.SpeakerId == id)).Take(4))
+        {
+            var missed = items.Where(u => u.LocationId is not null && u.Heard is not null && u.LocationId != State.CurrentLocationId).GroupBy(u => u.LocationId!)
+                .Where(g => !g.Any(u => u.Heard!.Contains(id))).Select(g => Story.Register.NameOf(g.Key)).ToList();
+            if (missed.Count > 0) sb.Append("- ").Append(Story.Register.NameOf(id)).Append(": ").AppendJoin(", ", missed).Append('\n');
+        }
+        return sb.Length == 0 ? "" : "# Not with the protagonist there (what was seen, found or said in those places they do not know, and do not speak of, unless somebody has told them here or your cards say they know it)\n" + sb;
     }
 
     /// <summary>Turns without a check or a fight after which the next event is one that can go wrong.</summary>
@@ -78,10 +99,12 @@ public sealed partial class TurnDirector
     private string StirInstruction(BeatTrigger beat)
     {
         var threads = Story.Trackers.Threads.Where(t => t.IsOpen).OrderBy(t => t.LastTouchedTurn).Take(4).Select(t => t.Title).ToList();
+        var found = Story.CluesUsed.Select(id => Story.Bible.Clues.FirstOrDefault(c => c.Id == id)).Where(c => c is not null && !(Story.Trackers.Secret(c.Reveals)?.Revealed ?? false)).TakeLast(3).Select(c => Clip(c!.Form, 200)).ToList();
         var away = Story.Offstage.TakeLast(3).Select(o => $"{Story.Register.NameOf(o.NpcId)}: {o.Did}").ToList();
         return $"The talk with {string.Join(" and ", beat.EntityIds.Select(Story.Register.NameOf))} has gone {beat.Detail} rounds and nothing has changed. Now something happens, here, that the protagonist has to reckon with. "
             + "It comes from what is on record and leaves the situation different: somebody arrives with news or a demand, something is found out or goes missing, what was due comes closer, two people here fall out, somebody acts on what they have just heard. "
             + (threads.Count > 0 ? "Left lying longest: " + string.Join("; ", threads) + ". " : "") + (away.Count > 0 ? "Out of sight meanwhile: " + string.Join("; ", away) + ". " : "")
+            + (found.Count > 0 ? "The protagonist has found these and nobody has taken them up: " + string.Join("; ", found) + ". Somebody with a stake in one of them may have noticed, may miss it, or may act before it is understood (never explain it). " : "")
             + (Story.Drama.LastStir.Length > 0 ? $"The last time something happened it was this: \"{Story.Drama.LastStir}\" If that set something going which has not arrived yet (somebody on their way, a thing about to be found), it arrives now, before anything new. " : "")
             + (Story.Drama.Turn - Story.Drama.LastRollTurn >= DryAfter ? "Nobody's luck has been tried for a long while: let it be something that will go badly within moments unless somebody does something about it, and that words alone will not mend "
                 + "(a thing giving way, somebody bolting with something, a beast loose, a fire catching, a hand going where it should not). Stop before it is decided and leave the deed to the protagonist. " : "")

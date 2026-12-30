@@ -17,6 +17,7 @@ public sealed class Utterance
     public long WorldMinutes { get; set; }
     /// <summary>Characters close enough to hear or see it. Null in older saves: only those who took part are assumed.</summary>
     public List<string>? Heard { get; set; }
+    public string? LocationId { get; set; }
 }
 
 /// <summary>Ring of the most recent exchanges, verbatim. Older text lives in the event log and in summaries.</summary>

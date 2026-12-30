@@ -637,6 +637,7 @@ public sealed partial class TurnDirector
         if (!combat && !lean && CouldComeAlong(playerText) is { Length: > 0 } free) sb.Append(free).Append('\n');
         if (!combat && FromTheNotebook(playerText) is { Length: > 0 } noted) sb.Append(noted).Append('\n');
         if (!combat && LeftOff() is { Length: > 0 } left) sb.Append("# Met before, and how it was left (they remember it; whatever they set out to do then, they have done, or something stopped them)\n").Append(left).Append('\n');
+        if (!combat && WereNotThere() is { Length: > 0 } elsewhere) sb.Append(elsewhere).Append('\n');
         if (PartsGivenOut() is { Length: > 0 } parts) sb.Append("# Parts you have given out (DM-only: what these people want and hold back, and the private notes their actors sent you; keep to them until something in play changes them)\n").Append(parts).Append('\n');
         string debts = DebtsAsTold();
         if (debts.Length > 0) sb.Append("# Who owes whom, as people have told it (keep to it; somebody who now tells it otherwise is lying or mistaken, and someone present remarks on it)\n").Append(debts).Append('\n');
@@ -679,7 +680,7 @@ public sealed partial class TurnDirector
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
         if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)
             sb.Append("=== ALREADY SHOWN ===\nThe last tellings kept coming back to: ").AppendJoin(", ", worn).Append(". They are established; leave them out of this one unless one of them matters to what happens now.\n");
-        if (!combat && playerText is not null) sb.Append(NotHere(playerText)).Append(TheyWait(playerText));
+        if (!combat && playerText is not null) sb.Append(NotHere(playerText, lean)).Append(TheyWait(playerText));
         if (task == "open_scene") sb.Append(DidNotWork());
         if (!combat && task == "dm_turn" && WaysToNamedPlaces(playerText) is { Length: > 0 } ways)
             sb.Append("=== THE WAY THERE ===\n").Append(ways);

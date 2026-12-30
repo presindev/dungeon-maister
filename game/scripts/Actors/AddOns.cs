@@ -43,8 +43,8 @@ public static class AddOns
         if (id.StartsWith("head_") || id.StartsWith("bulk_") || id is "fur_cloak" or "fur_hat" or "fur_scarf") { MonsterParts.Build(id, rig); return; }
         if (BoneBody.Handles(id)) { BoneBody.Build(id, rig); return; }
         var skin = CharMaterials.Flat(look.Skin.Darkened(0.04f), 0.62f);
-        var cloth = CharMaterials.Flat(look.Cloth, 0.9f, 0f, 0.5f);
-        var cloth2 = CharMaterials.Flat(look.Cloth2, 0.9f, 0f, 0.5f);
+        var cloth = CharMaterials.Woven(look.Cloth, 0.9f, 0.5f, 0.7f);
+        var cloth2 = CharMaterials.Woven(look.Cloth2, 0.9f, 0.5f, 0.7f);
         var leather = CharMaterials.Flat(look.Leather, 0.7f);
         var metal = CharMaterials.Flat(look.Metal.Darkened(0.2f), 0.44f, 0.92f);
         var ivory = CharMaterials.Flat(new Color("e8dfc4"), 0.45f);
@@ -312,12 +312,12 @@ public static class AddOns
             case "cloak":
             {
                 // A heavy winter cloak: a long back sheet wrapping well round the sides, and its two front edges.
-                var wool = CharMaterials.Flat(look.Cloth2.Lerp(look.Cloth, 0.15f), 0.95f, 0f, 0.25f);
+                var wool = CharMaterials.Woven(look.Cloth2.Lerp(look.Cloth, 0.15f), 0.95f, 0.25f, 1f);
                 bool overRobe = look.HasAddOn("robe");
-                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: false, halfWidthTop: 0.215f, halfWidthBottom: 0.34f, yTop: 1.54f, yBottom: 0.3f, hemZ: overRobe ? 0.34f : 0.31f, lift: 0.03f, wrap: 0.95f), wool, "Cloak");
+                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: false, halfWidthTop: 0.215f, halfWidthBottom: 0.34f, yTop: 1.54f, yBottom: 0.3f, hemZ: overRobe ? 0.34f : 0.31f, lift: 0.03f, wrap: 0.95f, folds: 1f, shoulders: true), wool, "Cloak");
                 // the cloak's front edges fall from the shoulders on either side of the opening, so the chest shows between them
                 foreach (int sx in new[] { -1, 1 })
-                    rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.07f, halfWidthBottom: 0.085f, yTop: 1.5f, yBottom: 0.62f, hemZ: overRobe ? 0.27f : 0.235f, lift: 0.03f, wrap: 0.4f, xCentre: sx * 0.145f), wool, sx < 0 ? "CloakEdgeR" : "CloakEdgeL");
+                    rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.07f, halfWidthBottom: 0.085f, yTop: 1.54f, yBottom: 0.62f, hemZ: overRobe ? 0.27f : 0.235f, lift: 0.03f, wrap: 0.4f, xCentre: sx * 0.145f, folds: 0.7f, shoulders: true), wool, sx < 0 ? "CloakEdgeR" : "CloakEdgeL");
                 break;
             }
             case "fur_collar": case "fur_collar_dark":
@@ -355,7 +355,7 @@ public static class AddOns
                 break;
             }
             case "cape":
-                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: false, halfWidthTop: 0.19f, halfWidthBottom: 0.3f, yTop: 1.53f, yBottom: 0.42f, hemZ: 0.3f, lift: 0.022f, wrap: 0.6f), cloth, "Cape");
+                rig.AddSkinned(SkinnedCloth.Sheet(sk, front: false, halfWidthTop: 0.19f, halfWidthBottom: 0.3f, yTop: 1.53f, yBottom: 0.42f, hemZ: 0.3f, lift: 0.022f, wrap: 0.6f, folds: 1f, shoulders: true), cloth, "Cape");
                 break;
         }
     }
@@ -414,13 +414,14 @@ public static class SkinnedCloth
         }
     }
 
-    static Piece Commit(Skeleton3D sk, List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> idx, List<int> b, List<float> w)
+    static Piece Commit(Skeleton3D sk, List<Vector3> v, List<Vector3> n, List<Vector2> uv, List<int> idx, List<int> b, List<float> w, List<Vector2>? uv2 = null)
     {
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = v.ToArray();
         arrays[(int)Mesh.ArrayType.Normal] = n.ToArray();
         arrays[(int)Mesh.ArrayType.TexUV] = uv.ToArray();
+        if (uv2 != null) arrays[(int)Mesh.ArrayType.TexUV2] = uv2.ToArray();
         arrays[(int)Mesh.ArrayType.Bones] = b.ToArray();
         arrays[(int)Mesh.ArrayType.Weights] = w.ToArray();
         arrays[(int)Mesh.ArrayType.Index] = idx.ToArray();
@@ -433,9 +434,9 @@ public static class SkinnedCloth
     public static Piece Robe(Skeleton3D sk, float hemRadius = 0.3f)
     {
         var f = FrameOf(sk);
-        const int rings = 12, seg = 24;
+        const int rings = 18, seg = 72;
         float yTop = f.S1 + 0.03f, yBot = f.AnkleY + 0.04f;
-        var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var idx = new List<int>(); var b = new List<int>(); var w = new List<float>();
+        var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var uv2 = new List<Vector2>(); var idx = new List<int>(); var b = new List<int>(); var w = new List<float>();
         var bi = new int[4]; var bw = new float[4];
         for (int r = 0; r <= rings; r++)
         {
@@ -447,11 +448,13 @@ public static class SkinnedCloth
             for (int s = 0; s <= seg; s++)
             {
                 float a = s / (float)seg * Mathf.Tau;
-                float fold = 1f + 0.035f * t * Mathf.Sin(a * 7f);
+                float fall = Mathf.Sin(a * 11f + 1.2f * Mathf.Sin(a * 3f)) * 0.7f + Mathf.Sin(a * 19f + 2f) * 0.3f;   // -1 valley … 1 ridge
+                float fold = 1f + 0.075f * Mathf.Pow(t, 0.8f) * fall;
                 float x = Mathf.Sin(a) * rx * fold, z = Mathf.Cos(a) * rz * fold - 0.02f;
                 v.Add(new Vector3(x, y, z));
                 n.Add(new Vector3(Mathf.Sin(a) / rx, 0.25f / (rx + rz), Mathf.Cos(a) / rz).Normalized());
-                uv.Add(new Vector2(s / (float)seg, t));
+                uv.Add(new Vector2(s / (float)seg * 1.6f, (yTop - y)));
+                uv2.Add(new Vector2(t, fall * 0.5f + 0.5f));
                 Weights(f, x, y, 0.92f, bi, bw);
                 for (int k = 0; k < 4; k++) { b.Add(bi[k]); w.Add(bw[k]); }
             }
@@ -462,15 +465,15 @@ public static class SkinnedCloth
                 int i0 = r * (seg + 1) + s, i1 = i0 + 1, i2 = i0 + seg + 1, i3 = i2 + 1;
                 idx.Add(i0); idx.Add(i1); idx.Add(i2); idx.Add(i1); idx.Add(i3); idx.Add(i2);
             }
-        return Commit(sk, v, n, uv, idx, b, w);
+        return Commit(sk, v, n, uv, idx, b, w, uv2);
     }
 
     /// <summary>A hanging panel in front of (tabard, apron) or behind (cape) the body.</summary>
-    public static Piece Sheet(Skeleton3D sk, bool front, float halfWidthTop, float halfWidthBottom, float yTop, float yBottom, float hemZ, float lift, float wrap = 0.25f, float xCentre = 0f)
+    public static Piece Sheet(Skeleton3D sk, bool front, float halfWidthTop, float halfWidthBottom, float yTop, float yBottom, float hemZ, float lift, float wrap = 0.25f, float xCentre = 0f, float folds = 0.35f, bool shoulders = false)
     {
         var f = FrameOf(sk);
-        const int rows = 12, cols = 6;
-        var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var idx = new List<int>(); var b = new List<int>(); var w = new List<float>();
+        const int rows = 18; int cols = halfWidthBottom > 0.15f ? 32 : 12;
+        var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var uv2 = new List<Vector2>(); var idx = new List<int>(); var b = new List<int>(); var w = new List<float>();
         var bi = new int[4]; var bw = new float[4];
         float sign = front ? 1f : -1f;
         for (int r = 0; r <= rows; r++)
@@ -487,13 +490,31 @@ public static class SkinnedCloth
                 float u = c / (float)cols * 2f - 1f;
                 float x = xCentre + u * hw;
                 float z = sign * (zBody + lift - wrap * hw * u * u * 0.6f - Mathf.Abs(xCentre) * 0.35f) - 0.02f;
-                v.Add(new Vector3(x, y, z));
-                n.Add(new Vector3(u * wrap, 0.1f, sign).Normalized());
-                uv.Add(new Vector2(c / (float)cols, t));
+                // cloth hangs in uneven folds that open towards the hem
+                float m = x * 46f, fall = Mathf.Sin(m + 1.3f * Mathf.Sin(m * 0.37f + 0.8f)) * 0.75f + Mathf.Sin(m * 1.9f + 1.7f) * 0.25f;   // -1 valley … 1 ridge
+                z += sign * fall * folds * 0.026f * Mathf.Pow(t, 0.7f);
+                float yy = y + folds * 0.012f * fall * Mathf.SmoothStep(0.75f, 1f, t);
+                if (shoulders)
+                {
+                    // the top edge lies on the shoulders: it slopes down from the neck and closes in on it
+                    float top = 1f - Mathf.SmoothStep(0f, 0.13f, t), ax = Mathf.Abs(x);
+                    yy -= top * Mathf.Max(0f, ax - 0.07f) * 0.55f;
+                    z = Mathf.Lerp(z, sign * (front ? 0.02f : Mathf.Lerp(0.125f, 0.01f, Mathf.Clamp((ax - 0.06f) / 0.14f, 0f, 1f))) - 0.02f, top);
+                }
+                v.Add(new Vector3(x, yy, z));
+                uv.Add(new Vector2(x, yTop - y));
+                uv2.Add(new Vector2(t, fall * 0.5f + 0.5f));
                 Weights(f, x, y, front ? 0.75f : 0.45f, bi, bw);
                 for (int k = 0; k < 4; k++) { b.Add(bi[k]); w.Add(bw[k]); }
             }
         }
+        Vector3 At(int r, int c) => v[Math.Clamp(r, 0, rows) * (cols + 1) + Math.Clamp(c, 0, cols)];
+        for (int r = 0; r <= rows; r++)
+            for (int c = 0; c <= cols; c++)
+            {
+                var across = (At(r, c + 1) - At(r, c - 1)).Cross(At(r - 1, c) - At(r + 1, c)).Normalized();
+                n.Add(across * sign);
+            }
         for (int r = 0; r < rows; r++)
             for (int c = 0; c < cols; c++)
             {
@@ -501,6 +522,6 @@ public static class SkinnedCloth
                 if (!front) { idx.Add(i0); idx.Add(i2); idx.Add(i1); idx.Add(i1); idx.Add(i2); idx.Add(i3); }
                 else { idx.Add(i0); idx.Add(i1); idx.Add(i2); idx.Add(i1); idx.Add(i3); idx.Add(i2); }
             }
-        return Commit(sk, v, n, uv, idx, b, w);
+        return Commit(sk, v, n, uv, idx, b, w, uv2);
     }
 }

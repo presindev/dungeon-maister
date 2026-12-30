@@ -74,7 +74,7 @@ public sealed partial class TurnDirector
     private void Brief(string npcId)
     {
         var packet = BuildPacket("npc_brief", null, npcId, null, lean: true,
-            tail: $"=== THE PART TO WRITE ===\nCharacter: {npcId} — {Story.Register.NameOf(npcId)}.{(_g.Lang == "es" ? " Escribe el papel en español." : "")}");
+            tail: $"=== THE PART TO WRITE ===\nCharacter: {npcId} — {Story.Register.NameOf(npcId)}.{(Tongue() == "es" ? " Escribe el papel en español." : "")}");
         var (scene, turn, rulings) = (Story.Scene.SceneId, Story.Drama.Turn, State.Rulings.Count == 0 ? 0 : State.Rulings.Max(r => r.Id));
         var request = new ModelRequest
         {
@@ -180,7 +180,7 @@ public sealed partial class TurnDirector
             sb.Append("Already said often enough here, by you or others; leave it out unless asked: ").AppendJoin(", ", worn).Append(".\n");
         sb.Append($"The protagonist: {State.Player.Name}, {Clip(Story.Register.Get(State.PlayerId)?.OneLine ?? "", 200)}\n");
         if (!HasHeardTheName(npcId, playerText)) sb.Append("Nobody has said their name in your hearing: unless your card or your brief says that you know them, you do not know it and do not use it.\n");
-        sb.Append($"Language: {(_g.Lang == "es" ? "Spanish" : "English")} (answer in the language the player used).\n\n");
+        sb.Append($"Language: {(Tongue(playerText) == "es" ? "Spanish" : "English")} (answer in the language the player used).\n\n");
         if (alsoAsked is { Count: > 0 })
             sb.Append("These words are for you and for ").AppendJoin(" and ", alsoAsked.Select(Story.Register.NameOf)).Append(", who will answer for themselves. Answer only your part, briefly; if none of it is for you, leave `speech` empty.\n");
         if (HarpsOn(npcId, playerText) is { Count: > 0 } harps)
@@ -393,7 +393,7 @@ public sealed partial class TurnDirector
             if (root.TryGetProperty("needs_dm", out var nd) && nd.ValueKind == JsonValueKind.True) { trace.Rejections.Add("ACTOR_ASKS_DM"); return false; }
             var lines = List(root, "speech").Take(2).ToList();
             if (TakesLeave(Str(root, "narration"), lines)) { trace.Rejections.Add("ACTOR_LEAVES"); return false; }
-            var one = new TurnPlan { Narration = _g.Lang == "es" ? Str(root, "narration") : ToThePlayer(Str(root, "narration"), State.Creatures[State.PlayerId].Name), Speech = lines.Select(l => new SpokenLine { SpeakerId = id, Text = l }).ToList(), Resolution = "none" };
+            var one = new TurnPlan { Narration = Tongue() == "es" ? Str(root, "narration") : ToThePlayer(Str(root, "narration"), State.Creatures[State.PlayerId].Name), Speech = lines.Select(l => new SpokenLine { SpeakerId = id, Text = l }).ToList(), Resolution = "none" };
             one.Interpretation.Acts.Add(new PlanAct { Kind = "say", ActorId = State.PlayerId, Goal = "talk", TargetIds = { id } });
             PlanValidator.Normalise(one);
             // Each is checked alone, against what that one person was given: nobody speaks from what another knows.

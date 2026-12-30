@@ -43,6 +43,7 @@ uniform bool vertex_paint = false;
 uniform float paint_glow = 3.0;
 uniform float fur = 0.0;      // streaky albedo breakup for fur and hide
 uniform float fur_scale = 60.0;
+uniform float cloth_weave = 0.0;    // hanging cloth: UV in metres, UV2 = (0 top … 1 hem, 0 valley … 1 ridge of a fold)
 uniform float bone_wear = 0.0; // pitted, stained old bone
 
 // Scene-wide actor rim light (rgb colour, a strength), registered at runtime by CharMaterials and set through
@@ -162,6 +163,21 @@ void fragment() {
 		metal = 0.92;
 		rough = clamp(rough * 0.55 + 0.12, 0.18, 0.6);
 	}
+	vec2 thread_bump = vec2(0.0);
+	if (cloth_weave > 0.0) {
+		// twill: diagonal ridges over crossed threads, gone before they are finer than a pixel
+		vec2 p = UV * 520.0;
+		float close_up = clamp(1.2 - 0.55 * max(fwidth(p.x), fwidth(p.y)), 0.0, 1.0);
+		float ridge = sin(p.x + p.y) * 0.6 + sin(p.x * 2.0 - p.y) * 0.4;
+		float slub = vnoise(vec3(UV.x * 160.0, UV.y * 14.0, 3.0));           // thicker threads running down
+		float worn = vnoise(vec3(UV * 7.0, 1.0)) * 0.6 + vnoise(vec3(UV * 23.0, 5.0)) * 0.4;
+		col *= mix(1.0, (0.88 + 0.12 * ridge * close_up) * (0.86 + 0.28 * slub) * (0.8 + 0.4 * worn), cloth_weave);
+		col *= mix(1.0, 0.62 + 0.42 * smoothstep(0.0, 0.8, UV2.y), cloth_weave * smoothstep(0.05, 0.6, UV2.x));   // folds hold shadow
+		float hem = smoothstep(0.78, 1.0, UV2.x + (worn - 0.5) * 0.28);
+		col = mix(col, vec3(0.05, 0.036, 0.024) + col * 0.35, hem * 0.55 * cloth_weave);
+		rough = min(1.0, rough + 0.05 * hem);
+		thread_bump = vec2(cos(p.x + p.y), slub - 0.5) * close_up * 0.22 * cloth_weave;
+	}
 	if (grime > 0.0) {
 		float g = vnoise(v_local * 9.0) * 0.6 + vnoise(v_local * 31.0) * 0.4;
 		col = mix(col, vec3(luma(col)) * vec3(0.8, 0.76, 0.66), grime * 0.5);
@@ -182,6 +198,7 @@ void fragment() {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
 		NORMAL_MAP_DEPTH = covered ? normal_strength * 0.35 : normal_strength;
 	}
+	if (cloth_weave > 0.0) NORMAL = normalize(NORMAL + vec3(thread_bump, 0.0));
 	if (sss > 0.0 && !covered) {
 		SSS_STRENGTH = sss;
 	}

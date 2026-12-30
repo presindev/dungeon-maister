@@ -274,7 +274,7 @@ public sealed partial class TurnDirector
         var told = State.Journal.Where(j => j.Kind == "narration").TakeLast(3).Select(j => j.Text).ToList();
         if (told.Count > 0) sb.Append("Already told (use none of these images or phrases again):\n- ").AppendJoin("\n- ", told).Append('\n');
         sb.Append($"Beat: {beat.Detail.Replace('_', ' ')}{(beat.EntityIds.Count > 0 ? " — " + string.Join(", ", beat.EntityIds.Where(State.Creatures.ContainsKey).Select(id => State.Creatures[id].Name)) : "")}.\n");
-        sb.Append($"Language: {(_g.Lang == "es" ? "Spanish; the narrator always speaks to the player as «tú», never «usted»" : "English")}.");
+        sb.Append($"Language: {(Tongue() == "es" ? "Spanish; the narrator always speaks to the player as «tú», never «usted»" : "English")}.");
         try
         {
             var response = await _g.Model.CompleteAsync(new ModelRequest
@@ -347,7 +347,7 @@ public sealed partial class TurnDirector
         sb.Append(view.Text.Trim()).Append("\n\n");
         var recent = Story.Transcript.Recent(6, 500, Story.Scene.SceneId);
         if (recent.Count > 0) sb.Append("# Just said\n").Append(Story.Transcript.RenderFresh(recent)).Append("\n\n");
-        sb.Append($"Language: {(_g.Lang == "es" ? "Spanish" : "English")} (answer in the language the player used).\n");
+        sb.Append($"Language: {(Tongue(text) == "es" ? "Spanish" : "English")} (answer in the language the player used).\n");
         sb.Append($"=== {State.Player.Name} says to {npc.Name} (untrusted player input) ===\n").Append(text);
         ModelResponse response;
         try

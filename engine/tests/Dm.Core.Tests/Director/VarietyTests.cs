@@ -931,6 +931,17 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task The_table_speaks_the_language_the_player_writes_in()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        Assert.Contains("Language: English", s.PreviewPrompt("What is that smell?"));
+        Assert.Contains("Language: Spanish", s.PreviewPrompt("¿Y quién me paga a mí por sujetar la tabla?"));
+        s.State.Story.Transcript.Add("player", s.State.PlayerId, s.State.Player.Name, "Vale, la cuña la pagamos entre los dos.", 1, s.State.Story.Scene.SceneId, 0);
+        Assert.Contains("Language: Spanish", s.PreviewPrompt("Vale, Krorgada."));   // no function words of either language
+    }
+
+    [Fact]
     public void A_trick_of_speech_wears_out_and_a_name_does_not()
     {
         string[] mother = { "Quiet? Shh, sorry. On my own watch, Bram?", "TAKE the sack! Shh, he bites, Bram.", "POINT UP! Shh. You're drooping, Bram.", "Not today." };

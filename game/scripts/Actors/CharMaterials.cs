@@ -81,6 +81,17 @@ public static class CharMaterials
         });
     }
 
+    /// <summary>Hanging cloth from <c>SkinnedCloth</c> (UV in metres, UV2 = fall and fold): threads, wear, shaded folds, a dirty hem.</summary>
+    public static ShaderMaterial Woven(Color c, float roughness, float fuzz, float weave) => Cached($"woven|{c.ToHtml()}|{roughness:0.00}|{fuzz:0.00}|{weave:0.00}", () =>
+    {
+        var m = NewSurface();
+        m.SetShaderParameter("base_color", c);
+        m.SetShaderParameter("roughness", roughness);
+        m.SetShaderParameter("fuzz", fuzz);
+        m.SetShaderParameter("cloth_weave", weave);
+        return m;
+    });
+
     /// <summary>Copies textures and factors of an imported glTF material into a character surface material.</summary>
     public static ShaderMaterial FromStandard(Material? src, string keyExtra = "", System.Action<ShaderMaterial>? tweak = null)
     {

@@ -208,6 +208,17 @@ public sealed partial class TurnDirector
             + "The player may have gone on talking as if it had. Here it did not: if this scene holds the very thing they missed, they come upon it new, by luck or by another way, and nothing says they followed, learned, won or were promised it.\n";
     }
 
+    /// <summary>
+    /// The language of the table: the one the player has been writing in, whatever the campaign was made in. A few words that lean
+    /// neither way ("Vale, Krorgada") change nothing.
+    /// </summary>
+    public string Tongue(string? playerText = null)
+    {
+        var said = Story.Transcript.Items.Where(u => u.Kind == "player").Select(u => u.Text).Append(playerText ?? "").Where(t => t.Length > 0).TakeLast(3);
+        int lean = said.Sum(t => Math.Clamp(Dm.Core.Knowledge.KnowledgeText.SpanishLean(Dm.Core.Knowledge.KnowledgeText.RawTokens(t)), -4, 4));
+        return lean >= 2 ? "es" : lean <= -2 ? "en" : _g.Lang;
+    }
+
     /// <summary>Angles for a lead-in, taken in turn, so the first line of a turn is not always someone's hand stopping.</summary>
     private static readonly string[] LeadInAngles =
     {
@@ -623,7 +634,7 @@ public sealed partial class TurnDirector
               .Append(". XP by stat block: ").AppendJoin(", ", costs.Select(x => $"{x.Id} {x.Xp}"))
               .Append(". A larger danger is one to avoid, bargain with, or face later with help.\n");
         }
-        sb.Append($"Language: {(_g.Lang == "es" ? "Spanish (write all narration, speech, stakes and questions in Spanish; the narrator always speaks to the player as «tú», never «usted», whatever the characters call them)" : "English")}. If the player writes in another language, answer in the player's language.\n\n");
+        sb.Append($"Language: {(Tongue(playerText) == "es" ? "Spanish (write all narration, speech, stakes and questions in Spanish; the narrator always speaks to the player as «tú», never «usted», whatever the characters call them)" : "English")}. The campaign state may be written in another language; names stay as they are.\n\n");
 
         var intents = playerText is null ? new List<string>() : IntentGuess.Guess(playerText);
         if (Packs.Knowledge is not null && playerText is not null && !lean)

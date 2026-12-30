@@ -590,7 +590,7 @@ public sealed partial class TurnDirector
             if (unknown.Count > 0)
             {
                 foreach (var l in unknown) text.Speech.Remove(l);
-                text.Narration = text.Narration.TrimEnd() + " " + string.Join(" ", unknown.Select(l => _g.Lang == "es" ? $"«{l.Text.Trim()}»" : $"“{l.Text.Trim()}”"));
+                text.Narration = text.Narration.TrimEnd() + " " + string.Join(" ", unknown.Select(l => Tongue() == "es" ? $"«{l.Text.Trim()}»" : $"“{l.Text.Trim()}”"));
                 probe.Narration = text.Narration; probe.Speech = text.Speech;
             }
             PlanValidator.Normalise(probe);

@@ -405,4 +405,34 @@ public class VarietyTests
         Assert.DoesNotContain("start their line another way", prompt);
         Assert.DoesNotContain("Let it be heard", prompt);
     }
+
+    [Fact]
+    public async Task Words_that_work_on_somebody_put_the_question_of_a_roll_and_say_how_long_it_has_been()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        const string asked = "working on somebody", dry = "No die has been rolled";
+        Assert.DoesNotContain(asked, s.PreviewPrompt("Where does the towpath go from here?"));
+        foreach (var line in new[] { "A gold piece for each sleeper you find me.", "If you're in my way I'll shove you aside.", "Te doy dos monedas de plata si me lo cuentas." })
+            Assert.Contains(asked, s.PreviewPrompt(line));
+        s.State.Story.Drama.Turn = s.State.Story.Drama.LastRollTurn + 3;
+        Assert.DoesNotContain(dry, s.PreviewPrompt("I'll pay you well for it."));
+        s.State.Story.Drama.Turn = s.State.Story.Drama.LastRollTurn + 12;
+        Assert.Contains(dry + " for 12 turns", s.PreviewPrompt("I'll pay you well for it."));
+    }
+
+    [Fact]
+    public async Task Answers_framed_by_a_chore_twice_running_are_asked_for_bare()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        void Told(string text) => s.State.Story.Transcript.Add("dm", null, "DM", text, 1, s.State.Story.Scene.SceneId, 0);
+        Told("The ice cracks under the towpath.");
+        Told("Barta goes on ladling mash while she answers.");
+        Assert.DoesNotContain("let the spoken words stand alone", s.PreviewPrompt("And you?"));
+        Told("Dollock answers without looking up from his scales.");
+        Assert.Contains("let the spoken words stand alone", s.PreviewPrompt("And you?"));
+        Told("A cart goes by."); Told("The bell rings twice.");
+        Assert.DoesNotContain("let the spoken words stand alone", s.PreviewPrompt("And you?"));
+    }
 }

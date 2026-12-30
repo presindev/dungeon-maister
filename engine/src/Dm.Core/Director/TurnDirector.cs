@@ -375,6 +375,35 @@ public sealed partial class TurnDirector
         return sb.ToString();
     }
 
+    /// <summary>After this many turns without a die the DM is told how long it has been.</summary>
+    public const int DryAfterTurns = 8;
+
+    private static readonly System.Text.RegularExpressions.Regex OffersOrThreatens = new(
+        @"\b(or else|or i('ll| will| swear)|if you (don't|do not|won't|refuse|get in|try|ever)|in my way|i('ll| will) (shove|break|make you|see you|tell everyone|tell them all|have you|drag|burn|hurt)|you('ll| will) (regret|be sorry)|i('ll| will) pay|(gold|silver|copper) (piece|coin)s?|out of my own purse|what if i (gave|paid|offered)|in return|in exchange|trust me|i swear|on my word"
+        + @"|o si no|si no (me|lo|la|te)|te (arrepentir|juro)|te (pago|pagaré|doy)|monedas? de (oro|plata|cobre)|a cambio|fíate de mí|por mi honor|como no)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static readonly System.Text.RegularExpressions.Regex AnswerFrame = new(@"\b(answers?|answering|repl(y|ies)|speaks|says|talks|contesta|responde|habla|dice)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>How many of the last three short tellings only said how somebody answers.</summary>
+    private int FramedReplies() => Story.Transcript.Items.Where(u => u.Kind == "dm").TakeLast(3).Count(u => u.Text.Length <= 240 && AnswerFrame.IsMatch(u.Text));
+
+    /// <summary>
+    /// A line that works on somebody (an offer, a threat, pressure, a lie) drifts into plain talk unless the question is put:
+    /// has the other a reason to refuse? Whether it is rolled stays the DM's ruling. Empty for any other line.
+    /// </summary>
+    private string WorksOnSomebody(string playerText, bool lean)
+    {
+        if (!State.Creatures.Values.Any(c => c.LocationId == State.CurrentLocationId && !c.Dead && !_g.IsPartyMember(c.Id))) return "";
+        bool social = IntentGuess.Guess(playerText).Any(i => i is "persuade" or "bargain" or "deceive" or "intimidate");
+        if (!social && !OffersOrThreatens.IsMatch(playerText) && !PlanValidator.Presses(playerText)) return "";
+        int dry = Story.Drama.Turn - Story.Drama.LastRollTurn;
+        return "(engine: these words may be working on somebody. If that person has a reason to refuse or something to lose by giving in, it is "
+            + (lean ? "a `ruling`, not talk" : "a `check` against their will, with what a refusal costs") + "; if they would gladly agree, or never would, there is no roll"
+            + (dry >= DryAfterTurns ? $". No die has been rolled for {dry} turns, so {(lean ? "hand this one to the ruling" : "roll for this one: if the whole of what they ask is out of reach or would be given anyway, put a true step on the table that is not (a condition named, a doubt let slip, somebody's name), and say what pushing costs if it fails")}" : "") + ")\n";
+    }
+
     /// <summary>Builds the volatile part of the prompt for one call.</summary>
     /// <param name="lean">A lean call: the lean charter as prefix, no rule cards, precedents or ruling instructions.</param>
     /// <param name="leadIn">Narration the lead-in call has already told the player this turn.</param>
@@ -460,7 +489,7 @@ public sealed partial class TurnDirector
                 sb.Append("(engine: if this is an attack, the player has already confirmed it knowing the cost; do not ask again, start the encounter)\n");
             else if (!combat && State.Pending.Question is null && AttackIntent.Declared(playerText))
                 sb.Append("(engine: if whoever they attack is not hostile yet, this turn is ask_player with no effects: the instant before the blow, then the cost and whether they go through with it)\n");
-            if (!combat) sb.Append(_g.PowerNotesFor(playerText));
+            if (!combat) sb.Append(_g.PowerNotesFor(playerText)).Append(WorksOnSomebody(playerText, lean));
             if (combat) sb.Append($"(this is {State.Creatures[_g.ActorToCommand() ?? State.PlayerId].Name}'s turn in combat)\n");
         }
         if (beatInstruction is not null)
@@ -477,6 +506,8 @@ public sealed partial class TurnDirector
         if (lean && playerText is not null)
             sb.Append("=== IF YOU WRITE A LEAD-IN ===\nThis time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
               .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer.\n");
+        if (!combat && playerText is not null && FramedReplies() >= 2)
+            sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each framed by what the speaker was doing meanwhile (\"she goes on ladling while she answers\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and not how the answer is given.\n");
         if (tail is { Length: > 0 }) sb.Append(tail.Trim()).Append('\n');
 
         packet.User = sb.ToString();

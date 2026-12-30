@@ -91,6 +91,7 @@ public sealed class DramaManager
             case SignalKind.Discovery or SignalKind.SecretRevealed or SignalKind.ThreadResolved or SignalKind.DamageTaken:
                 d.IdleTurns = 0;
                 if (sig.Kind is SignalKind.Discovery or SignalKind.SecretRevealed) d.LastDiscoveryTurn = d.Turn;
+                if (sig.Kind is SignalKind.CheckSucceeded or SignalKind.CheckFailed) d.LastRollTurn = d.Turn;
                 break;
         }
         return ticks;

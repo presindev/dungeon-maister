@@ -162,6 +162,8 @@ public sealed class DramaState
     public int LastInterjectionTurn { get; set; } = -100;
     /// <summary>The turn on which the party last found a clue or learned a secret, and the turn a clue was last asked for (0: never).</summary>
     public int LastDiscoveryTurn { get; set; }
+    /// <summary>The last turn on which the player's luck was tried: a check, or a fight.</summary>
+    public int LastRollTurn { get; set; }
     public int ClueAskedTurn { get; set; }
     public Dictionary<string, int> CompanionLastSpoke { get; set; } = new();
     public List<QueuedPortent> QueuedPortents { get; set; } = new();

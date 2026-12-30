@@ -211,8 +211,8 @@ public sealed partial class TurnDirector
     /// <summary>Angles for a lead-in, taken in turn, so the first line of a turn is not always someone's hand stopping.</summary>
     private static readonly string[] LeadInAngles =
     {
-        "the thing the protagonist goes for, still where it is and not yet touched or taken: what shows on it from here",
-        "the person addressed, or the thing gone for: what they are in the middle of, and go on with, as the words or the deed reach them",
+        "the way to what the protagonist goes for, or what stands between: never the thing itself, which is described right after this",
+        "the person addressed: what they are in the middle of, and go on with, as the words or the deed reach them",
         "someone else present who has a stake in this very matter, and what they do about it now",
         "what the deed or the words disturb, uncover or set going close by",
         "the first thing met on the way to what they go for, or, if they stay where they are, the thing they are talking about",
@@ -547,6 +547,12 @@ public sealed partial class TurnDirector
     /// <summary>Whether one of the last four tellings opened on a smell: a place has one, and it has been noticed.</summary>
     private bool SmellsLately() => Story.Transcript.Items.Where(u => u.Kind == "dm").TakeLast(4).Any(u => Smells.IsMatch(u.Text));
 
+    private static readonly System.Text.RegularExpressions.Regex LoudCover = new(@"\b(?:(?:much |far |a (?:size|little|bit|shade) )?too (?:loud(?:ly)?|fast|quickly)|very (?:fast|loudly)|(?:much )?louder than|between you and (?:it|the)|demasiado (?:alto|deprisa|r[aá]pido))\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>Has the same clumsy way of hiding something been told already, not long ago?</summary>
+    private bool HidesLoudly() => Story.Transcript.Items.Where(u => u.Kind == "dm").TakeLast(24).Any(u => LoudCover.IsMatch(u.Text));
+
     private List<string> WornThings(string playerText)
     {
         var map = State.Map;
@@ -692,6 +698,8 @@ public sealed partial class TurnDirector
         if (!combat && playerText is not null && Strangers() is { Count: > 0 } strangers)
             sb.Append("=== FIRST WORDS ===\nThe protagonist has not yet exchanged a word with ").AppendJoin(", ", strangers)
               .Append(". If one of them speaks now, they meet the protagonist as a stranger would: if the premise gives the protagonist a face, a name, a debt or a reputation that this person could recognise, it strikes them now, in their own way and once. If it gives nothing of the kind, leave it.\n");
+        if (!combat && playerText is not null && HidesLoudly())
+            sb.Append("=== IF SOMEBODY HAS SOMETHING TO HIDE ===\nPeople here have already covered up by talking or whistling too loudly or too fast, or by stepping in the way. The next one does it otherwise: agrees too readily, answers a slightly different question, tells a true thing to keep back another, lies well and shows nothing, or simply says it is none of your business.\n");
         if (!combat && playerText is not null && StoppedShort() >= 2)
             sb.Append("=== IF SOMEBODY IS STARTLED ===\nPeople here have already been told stopping short, freezing or dropping what they hold. The next one takes it another way, their own: laughs too loudly, talks on too fast, pretends to have seen nothing, turns angry, asks a favour, does sums, looks for a third person.\n");
         // Measured (docs/research/dm-latency.md, section 12): the same rulings and answers, a fifth sooner.

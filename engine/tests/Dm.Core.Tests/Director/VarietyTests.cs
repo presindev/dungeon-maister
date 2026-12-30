@@ -760,6 +760,11 @@ public class VarietyTests
         }
         else Assert.Fail("the absence should be remembered as told");
 
+        // One loud cover-up is enough.
+        Assert.DoesNotContain("IF SOMEBODY HAS SOMETHING TO HIDE", s.PreviewPrompt("Are the boats late?"));
+        story.Transcript.Add("dm", null, "DM", "The miller hurries up and talks much too loudly about pie crusts.", 1, story.Scene.SceneId, 0);
+        Assert.Contains("IF SOMEBODY HAS SOMETHING TO HIDE", s.PreviewPrompt("Are the boats late?"));
+
         // Whoever was not there does not know what happened there.
         var missed = story.Transcript.Add("dm", null, "DM", "A winch lies in the brambles.", 1, "scn:other", 0);
         (missed.LocationId, missed.Heard) = (story.Bible.Locations.First(l => l.Id != s.State.CurrentLocationId).Id, new());

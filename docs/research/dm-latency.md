@@ -890,3 +890,8 @@ fairness 4; four checks, all for lifting the same three stones. The cast answere
 No "isn't here" at all. Findings: a child leading the hero to her mother ended in a scene about something else; the lower sluice stile exists both as an object on the holm and as
 the way to the next place, and the hero was sent to it three times; a judge told of the stones as they had stood at dawn (a side effect of keeping the opening in his part);
 a man heading for the winch never got there.
+
+**Session W** (wow-002 on a new map with `ToldCounts`, the wanderer, 36 turns, with `setOutSaying` and one roll per job): coherence 3, variety 2, agency 3, voice 4, fairness 3;
+five checks of three kinds, all contradictions minor. The cast answered 10 turns (median 2.9 s; DM talk 5.7 s; ruling turns 9.5-11.1 s). The hero never left the village: a heron
+led to the hidden grain, the raked leat and the bread. Findings: a miss marched the hero to a stool; three people hid something by talking too loudly; lead-in and ruling both
+described the heron.

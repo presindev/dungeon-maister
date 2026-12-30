@@ -51,6 +51,42 @@ public sealed class Transcript
         return picked;
     }
 
+    /// <summary>
+    /// The way of starting a line that somebody has worn out: the first three words of at least two of their last few
+    /// lines ("Let it be…"). Null when they vary. A few lines without it and it is theirs to use again.
+    /// </summary>
+    public string? WornOpener(string? speakerId, int window = 4)
+    {
+        if (speakerId is null) return null;
+        var openers = new List<string>();
+        for (int i = Items.Count - 1; i >= 0 && openers.Count < window; i--)
+            if (Items[i].SpeakerId == speakerId && Items[i].Kind == "npc" && Opener(Items[i].Text) is { } o) openers.Add(o);
+        return openers.GroupBy(Bare).Where(g => g.Count() >= 2).Select(g => g.First()).FirstOrDefault();
+    }
+
+    private static string? Opener(string text)
+    {
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return words.Length < 4 ? null : string.Join(' ', words.Take(3));
+    }
+
+    private static string Bare(string text) => new(TextNorm.Fold(text).Where(c => char.IsLetterOrDigit(c) || c == ' ').ToArray());
+
+    /// <summary>
+    /// The exchanges as the DM reads them. A model writes the next line like the last ones it was shown, so a worn-out opener is
+    /// left out of the lines that carry it ("… One: you may wait."), and for longer than it is off limits; the record itself keeps every word.
+    /// </summary>
+    public string RenderFresh(IEnumerable<Utterance> items) => Render(items.Select(u => new Utterance { Id = u.Id, Kind = u.Kind, Speaker = u.Speaker, Text = Fresh(u) }));
+
+    public string Fresh(Utterance u)
+    {
+        if (u.Kind != "npc" || WornOpener(u.SpeakerId, 12) is not { } worn || Opener(u.Text) is not { } mine || Bare(mine) != Bare(worn)) return u.Text;
+        int stop = u.Text.IndexOfAny(['.', '!', '?']);
+        bool shortSentence = stop > 0 && stop < u.Text.Length - 1 && u.Text[..stop].Count(c => c == ' ') < 6;
+        string rest = shortSentence ? u.Text[(stop + 1)..] : string.Join(' ', u.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(3));
+        return "… " + rest.Trim();
+    }
+
     public static string Render(IEnumerable<Utterance> items) =>
         string.Join('\n', items.Select(u => $"[{u.Id}] {(u.Speaker.Length > 0 ? u.Speaker : u.Kind)}: {u.Text}"));
 }

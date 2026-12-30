@@ -331,7 +331,7 @@ public sealed partial class TurnDirector
         sb.Append(Packs.Task("npc_minor").Trim()).Append("\n\n");
         sb.Append(view.Text.Trim()).Append("\n\n");
         var recent = Story.Transcript.Recent(6, 500, Story.Scene.SceneId);
-        if (recent.Count > 0) sb.Append("# Just said\n").Append(Transcript.Render(recent)).Append("\n\n");
+        if (recent.Count > 0) sb.Append("# Just said\n").Append(Story.Transcript.RenderFresh(recent)).Append("\n\n");
         sb.Append($"Language: {(_g.Lang == "es" ? "Spanish" : "English")} (answer in the language the player used).\n");
         sb.Append($"=== {State.Player.Name} says to {npc.Name} (untrusted player input) ===\n").Append(text);
         ModelResponse response;

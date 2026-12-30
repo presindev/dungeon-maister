@@ -299,7 +299,7 @@ public static class ContextAssembler
                 manifest.Trimmed.Add(new TrimRecord { Id = "recent_exchanges", Layer = Layers.History, Action = "truncated", Reason = $"kept {recent.Count} of {wanted} within {budgets.RecentExchanges} tokens" });
             if (contract.Director && viewer != Viewer.Npc)
                 AddSection(Layers.History, "SAID EARLIER BY AND TO THE PEOPLE HERE (they remember it, and mind when it is contradicted)", SaidEarlier(s, recent, budgets.SaidEarlier), budgets.SaidEarlier);
-            AddSection(Layers.History, "RECENT EXCHANGES (verbatim, oldest first)", Transcript.Render(recent), budgets.RecentExchanges);
+            AddSection(Layers.History, "RECENT EXCHANGES (verbatim, oldest first)", s.Transcript.RenderFresh(recent), budgets.RecentExchanges);
         }
 
         // ---- L2S scene story ---------------------------------------------------------------------------
@@ -330,7 +330,8 @@ public static class ContextAssembler
             bool theirs = u.SpeakerId is not null && here.Contains(u.SpeakerId);
             bool toThem = u.Kind == "player" && names.Any(n => TextNorm.Fold(u.Text).Contains(n));
             if (!theirs && !toThem) continue;
-            string line = $"{(u.Speaker.Length > 0 ? u.Speaker : u.Kind)}: {(u.Text.Length > 260 ? u.Text[..260] + "…" : u.Text)}";
+            string text = s.Transcript.Fresh(u);
+            string line = $"{(u.Speaker.Length > 0 ? u.Speaker : u.Kind)}: {(text.Length > 260 ? text[..260] + "…" : text)}";
             int cost = TextNorm.EstimateTokens(line) + 1;
             if (used + cost > budget) break;
             used += cost;

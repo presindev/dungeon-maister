@@ -378,4 +378,31 @@ public class VarietyTests
         Assert.True(textures.Count >= 4, string.Join(",", textures));
         Assert.Equal(6, forms.Count);
     }
+
+    [Fact]
+    public async Task An_opener_somebody_has_worn_out_is_named_and_no_longer_shown_as_an_example()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var npc = story.Register.OfKind(EntityKinds.Npc).First(e => story.Scene.Present.Contains(e.Id) && e.Sheet is not null);
+        void Says(string line) => story.Transcript.Add("npc", npc.Id, npc.Name, line, 1, story.Scene.SceneId, 0);
+
+        Says("Let it be noted. One: the crosser is present.");
+        Assert.Null(story.Transcript.WornOpener(npc.Id));
+        Says("Let it be heard. One: you may wait.");
+        Assert.Equal("Let it be", story.Transcript.WornOpener(npc.Id));
+        string prompt = s.PreviewPrompt("I wait.");
+        Assert.Contains("start their line another way: \"Let it be…\"", prompt);
+        Assert.Contains(npc.Name + ": … One: you may wait.", prompt);
+        Assert.DoesNotContain("Let it be heard", prompt);
+        Assert.Contains("Let it be heard", story.Transcript.Items[^1].Text);
+
+        // A few lines later it is theirs to use again, but the old lines still do not teach it.
+        foreach (var line in new[] { "The irons wait with you.", "Mind the step there, will you?", "Somebody bring a lamp over here." }) Says(line);
+        Assert.Null(story.Transcript.WornOpener(npc.Id));
+        prompt = s.PreviewPrompt("I wait.");
+        Assert.DoesNotContain("start their line another way", prompt);
+        Assert.DoesNotContain("Let it be heard", prompt);
+    }
 }

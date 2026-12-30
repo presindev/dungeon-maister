@@ -21,12 +21,14 @@ public sealed class CardRenderer
     /// </summary>
     public string? TicNow(string id, IReadOnlyList<string> tics)
     {
-        if (tics.Count == 0) return null;
+        if (tics.Count == 0 || _s.Transcript.WornOpener(id) is not null) return null;
         int offset = 0;
         foreach (char ch in id) offset = (offset * 31 + ch) & 0xffff;
         int turn = _s.Drama.Turn + offset;
         return turn % 3 == 0 ? tics[(turn / 3) % tics.Count] : null;
     }
+
+    private string Worn(string id) => _s.Transcript.WornOpener(id) is { } w ? $"; worn out, start their line another way: \"{w}…\"" : "";
 
     public string Name(string? id) => id switch
     {
@@ -79,7 +81,7 @@ public sealed class CardRenderer
                 if (e.Kind == EntityKinds.Npc && _s.Relationships.Find(id) is { } r && viewer == Viewer.Dm) bits.Add(r.Attitude.ToString().ToLowerInvariant());
                 if (bits.Count > 0) sb.Append(" (").Append(string.Join("; ", bits)).Append(')');
                 if (e.Sheet is { } sheet && sheet.Voice.Register.Length > 0 && viewer != Viewer.Party)
-                    sb.Append("\n  voice: ").Append(sheet.Voice.Register).Append(TicNow(id, sheet.Voice.Tics) is { } tic ? "; this once: " + tic : "");
+                    sb.Append("\n  voice: ").Append(sheet.Voice.Register).Append(TicNow(id, sheet.Voice.Tics) is { } tic ? "; this once: " + tic : "").Append(Worn(id));
                 break;
             }
             case EntityKinds.Thread:
@@ -152,7 +154,9 @@ public sealed class CardRenderer
                         if (v.Tics.Count > 0)
                             sb.Append(TicNow(id, v.Tics) is { } tic ? "; habit (may show once this turn, lightly): " + tic : "; no verbal habit or mannerism this turn: plain speech in this register");
                         if (v.NeverSays.Count > 0) sb.Append("; never says: ").Append(string.Join(", ", v.NeverSays.Select(x => $"\"{x}\"")));
-                        if (v.Sample.Length > 0) sb.Append("; sample: \"").Append(v.Sample).Append('"');
+                        sb.Append(Worn(id));
+                        // Once they have a worn-out opener they have lines of their own to go by; the sample would only bring it back.
+                        if (v.Sample.Length > 0 && _s.Transcript.WornOpener(id) is null) sb.Append("; sample: \"").Append(v.Sample).Append('"');
                         sb.Append('\n');
                     }
                     if (sh.Method.Length > 0 && (dm || self)) sb.Append("method: ").Append(sh.Method).Append('\n');

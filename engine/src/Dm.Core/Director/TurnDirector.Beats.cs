@@ -117,6 +117,8 @@ public sealed partial class TurnDirector
         if (beat.Kind == "combat_flavour") { await RunFlavourAsync(beat, emit, trace, ct).ConfigureAwait(false); return; }
 
         string instruction = BeatInstruction(beat, out var interjection);
+        // "I climb back up and find Nannard": arriving, they look for the person they came for.
+        if (beat.Kind == "arrival" && _g.Ctx.Encounter is not { Over: false } && _lastText.Length > 0) WalkUpToWhoeverIsCalled(_lastText);
         string task = beat.Kind is "opening" or "arrival" ? "open_scene" : "beat";
         var packet = BuildPacket(task, null, null, instruction, interjection);
         var plan = await ObtainPlanAsync(packet, emit, trace, dmInitiated: true, ct,

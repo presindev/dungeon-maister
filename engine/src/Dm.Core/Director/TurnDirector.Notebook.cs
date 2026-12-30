@@ -72,7 +72,7 @@ public sealed partial class TurnDirector
                 string id = Str(m, "npc_id"), did = Str(m, "did");
                 if (did.Length == 0 || story.Register.Get(id) is not { Kind: EntityKinds.Npc } || !story.IsAlive(id) || story.Scene.Present.Contains(id)) continue;
                 story.Offstage.RemoveAll(o => o.NpcId == id);
-                story.Offstage.Add(new OffstageNote { NpcId = id, Did = did, Trace = Str(m, "trace"), Turn = turn });
+                story.Offstage.Add(new OffstageNote { NpcId = id, Did = did, Trace = Str(m, "trace"), Turn = turn, Seq = story.Transcript.Items.Count > 0 ? story.Transcript.Items[^1].Seq : 0 });
             }
         if (story.Offstage.Count > 12) story.Offstage.RemoveRange(0, story.Offstage.Count - 12);
     }
@@ -90,6 +90,8 @@ public sealed partial class TurnDirector
             sb.Append("# Told before (small things the story has already settled; keep to them)\n");
             foreach (var t in told) sb.Append("- ").Append(t.Fact).Append('\n');
         }
+        // Once somebody has spoken to the party again, they tell their own story.
+        Story.Offstage.RemoveAll(o => Story.Transcript.Items.Any(u => u.SpeakerId == o.NpcId && u.Seq > o.Seq));
         var met = Story.Offstage.Where(o => !State.PartyIds.Contains(o.NpcId)).TakeLast(5).ToList();
         if (met.Count > 0)
         {

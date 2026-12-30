@@ -1,3 +1,4 @@
+using Dm.Core.World;
 using System.Text;
 using Dm.Core.Campaign;
 using Dm.Core.Common;
@@ -200,10 +201,10 @@ public sealed partial class TurnDirector
     private static readonly string[] LeadInAngles =
     {
         "the thing the protagonist reaches for or acts on: its weight, cold, give or resistance",
-        "the place itself: light, weather, or a sound from elsewhere in the scene that has nothing to do with the person addressed",
-        "someone present who is not being addressed, doing something that bears on what the party is after here",
-        "something small that has changed here since the party last looked: moved, lit, gone, mended, fuller or emptier",
-        "the space between the protagonist and what they go for, and what stands in it",
+        "the person addressed, or the thing gone for: what they are in the middle of, and go on with, as the words or the deed reach them",
+        "someone else present who has a stake in this very matter, and what they do about it now",
+        "what the deed or the words disturb, uncover or set going close by",
+        "the first thing met on the way to what they go for, or, if they stay where they are, the thing they are talking about",
     };
 
     /// <summary>Ways of saying the stakes, taken in turn so every check does not read "Succeed and… Fail and…".</summary>
@@ -592,7 +593,7 @@ public sealed partial class TurnDirector
             sb.Append("# Adventure objects here that the party has not found (DM-only: do not name them before they turn up; when one does, move it with give_item and this item_id, never as a new item)\n").Append(unfound).Append('\n');
         if (combat) sb.Append("# Combat\n").Append(CombatCard()).Append("\n\n");
         var (nuisance, deadly, _, _) = Packs.Policy.ImprovisedDamage(_g.PartyLevel);
-        sb.Append($"# Table\nTime: {WorldTime.Format(State.WorldMinutes)}{(State.Meta.Season.Length > 0 ? ", " + State.Meta.Season : "")} (light, shadows and what people are about follow this clock: it is the same hour everywhere, and it never runs back). Party level {_g.PartyLevel}: improvised damage is {nuisance} for a setback, at most {deadly} for something deadly.\n");
+        sb.Append($"# Table\nTime: {WorldTime.Format(State.WorldMinutes)}{(State.Meta.Season.Length > 0 ? ", " + State.Meta.Season : "")} ({Daylight.Sky(State.WorldMinutes)}; light, shadows and what people are about follow this, the same everywhere, and it never runs back). Party level {_g.PartyLevel}: improvised damage is {nuisance} for a setback, at most {deadly} for something deadly.\n");
         if (!combat && Packs.Policy.Encounters.BudgetFor(Packs.Rules.Tables.EncounterXpBudgets, _g.PartyLevel, EffectOps.FightingCharacters(_g)) is { } fight)
         {
             var costs = EffectOps.AllowedStatBlocks(_g).Where(b => Packs.Rules.Monsters.ContainsKey(b)).Select(b => (Id: b, Xp: Packs.Rules.Monsters[b].Xp)).OrderBy(x => x.Xp).ThenBy(x => x.Id, StringComparer.Ordinal);
@@ -660,7 +661,7 @@ public sealed partial class TurnDirector
             sb.Append("=== IF YOU CALL A CHECK ===\nThis time, word `stakes` like this: ").Append(StakesForms[Story.Drama.Turn % StakesForms.Length])
               .Append(" Speak of the world and to the player as \"you\", never as \"I\", and never announce that something is about to be decided. Never open it with \"Succeed and\" or \"Fail and\", and do not use the words success or failure.\n").Append(FreshCosts());
         if (lean && playerText is not null)
-            sb.Append("=== IF YOU WRITE A LEAD-IN ===\nThis time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
+            sb.Append("=== IF YOU WRITE A LEAD-IN ===\nIt must have to do with what the player is doing or asking, so that the answer can follow straight on. Never weather, daylight, or a far-off sound or voice; never open with \"Between you and\". This time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
               .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer. Nor the protagonist's boots, footing, weight, limbs or breath, nor gear that knocks, drags or creaks.").Append(SmellsLately() ? " No smell, steam or warmth either: the last tellings were full of them." : "").Append('\n');
         if (!combat && playerText is not null && FramedReplies() >= 2)
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");

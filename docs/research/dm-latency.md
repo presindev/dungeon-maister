@@ -855,3 +855,9 @@ follows it); the dawn bell rang twice (not addressed).
 **Session M** (wow-003, the negotiator, 36 turns, build e26e596): coherence 3, variety 3, agency 4, voice 4, fairness 4. The cast answered 4 turns of 36
 (median 3.8 s; DM talk 8.0 s; ruling turns 10.9–15.6 s). The judge's main complaint was a scenic sentence before answer after answer: questions that took the
 ruling path because they also said "I'll go". Lines ending on a question are now talk. The notebook was added after this session.
+
+**Session O** (wow-003, the negotiator, 36 turns, build b702907): coherence 3, variety 3, agency 4, voice 4, fairness 3. The cast answered 10 turns
+(median 4.2 s; DM talk 7.0 s; ruling turns 9.7–11.5 s). Findings and what followed: "thin dawn" at 7:47 was the engine's own label (dawn lasted till 8:00;
+now 7:00, with a line on the sky); the scenic first sentence came from two lead-in angles that asked for scenery (replaced); a roll took back what a man
+had just granted (rule in `dm_turn.md`); a "meanwhile" note had someone waiting for a question he had answered (rule, and notes end when the person speaks).
+Seen in live scripts after the change, not yet judged.

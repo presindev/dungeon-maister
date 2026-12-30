@@ -31,7 +31,7 @@ the adventure's cards would come out; someone new would enter or need a name; an
 doubt. Then:
 - `narration`: only the lead-in, **one sentence**. The player has just typed what the protagonist does, so do not tell
   it back ("You turn to… and ask", a summary of their words). Give what the world shows in that instant, something not
-  yet told, from the angle named at the end of this prompt; never a freeze-frame of the listener.
+  yet told that has to do with their deed or question, never mere scenery, from the angle named at the end of this prompt; never a freeze-frame of the listener.
   Stop before any result, reaction that settles it, or reply. `speech` stays empty.
 
 Always: second person, present tense; the campaign language (or the player's, if they wrote in another); no invented

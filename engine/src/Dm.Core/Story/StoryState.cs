@@ -49,6 +49,8 @@ public sealed class OffstageNote
     public string Did { get; set; } = "";
     public string Trace { get; set; } = "";
     public int Turn { get; set; }
+    /// <summary>The last line told when this was noted; whoever speaks after it has been met again.</summary>
+    public long Seq { get; set; }
 }
 
 /// <summary>What the DM tells the actor of one character, and what the actor told the DM back.</summary>
@@ -162,7 +164,7 @@ public static class WorldTime
         if (m < 0) return $"{(-m + MinutesPerDay - 1) / MinutesPerDay} day(s) before the campaign";
         long inDay = m % MinutesPerDay;
         int hour = (int)(inDay / 60);
-        string part = hour switch { < 5 => "night", < 8 => "dawn", < 12 => "morning", < 14 => "midday", < 18 => "afternoon", < 21 => "dusk", _ => "night" };
+        string part = hour switch { < 5 => "night", < 7 => "dawn", < 12 => "morning", < 14 => "midday", < 18 => "afternoon", < 21 => "dusk", _ => "night" };
         return $"day {Day(m)}, {hour:00}:{inDay % 60:00} ({part})";
     }
 }

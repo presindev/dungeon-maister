@@ -6,7 +6,8 @@ the Dungeon Master; you do not decide it and must not anticipate it.
 Write only the lead-in: **one sentence** (two only if the first is short), second person, present tense. The player
 has just typed what the protagonist does, so do not tell it back to them: no "You turn to… and ask", no summary of
 their words, no "you lower your voice and put it to…". Give instead what the world shows in that instant, something
-not yet told, from the angle named at the end of this prompt (it changes every turn). One concrete image, then stop.
+not yet told **that has to do with their deed or question** (scenery that could stand before any answer is worthless),
+from the angle named at the end of this prompt (it changes every turn). One concrete image, then stop.
 Not a freeze-frame of the person addressed: their reaction belongs to the answer that follows.
 
 No result, no reaction that settles anything, no reply from anyone, no speech, no new people, no invented names, no

@@ -776,6 +776,49 @@ public class VarietyTests
         Assert.Contains("The reeve has been in his post seven weeks.", prompt);
         Assert.Contains("found it shut", prompt);
         Assert.Single(Dm.Core.Story.StoryState.Deserialize(story.Serialize()).Told);
+        // Met again and talking: the note has done its work.
+        story.Transcript.Add("npc", away.Id, away.Name, "Shut, it was.", 999, story.Scene.SceneId, 0);
+        Assert.DoesNotContain("found it shut", s.PreviewPrompt("And then?"));
+    }
+
+    [Theory]
+    [InlineData("Nannard, tell me again where the stones stood?", true)]
+    [InlineData("I climb back up to Pennymarket and find Nannard.", true)]
+    [InlineData("Me acerco a Nannard y le saludo.", true)]
+    [InlineData("What did Nannard say about the bees?", false)]
+    [InlineData("I tell her that Nannard, of all people, kept bees.", false)]
+    public void Calling_or_looking_for_somebody_is_told_from_talking_about_them(string text, bool seeks) => Assert.Equal(seeks, TurnDirector.CallsOrSeeks(text, "Nannard"));
+
+    [Fact]
+    public async Task Whoever_is_called_from_out_of_earshot_is_walked_to()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var npc = story.Register.OfKind(EntityKinds.Npc).First(e => story.Scene.Present.Contains(e.Id) && s.State.Creatures[e.Id].Attitude != Dm.Core.Rules.Attitude.Hostile);
+        var body = s.State.Creatures[npc.Id];
+        // Off to the farthest spot that can be walked to, and out of the scene.
+        var grid = Dm.Core.World.Spatial.MapGrid.Build(s.State.Map);
+        var far = Enumerable.Range(0, s.State.Map.Width * s.State.Map.Height).Select(i => new Dm.Core.Common.GridPos(i % s.State.Map.Width, i / s.State.Map.Width))
+            .Where(p => s.State.Map.IsWalkable(p) && s.State.Map.TileOrVoid(p).Kind != Dm.Core.World.TileKind.DeepWater
+                && Dm.Core.World.Spatial.Pathfinder.FindPath(grid, s.State.Leader.Pos, p, new Dm.Core.World.Spatial.PathOptions { ThroughClosedDoors = true }).Found)
+            .MaxBy(p => p.DistanceTo(s.State.Leader.Pos));
+        body.Pos = far;
+        story.LeaveScene(npc.Id);
+        int before = s.State.Leader.Pos.DistanceFeet(far);
+        await h.Text($"{npc.Name}, a word with you?");
+        Assert.True(s.State.Leader.Pos.DistanceFeet(far) <= 15, $"{before} → {s.State.Leader.Pos.DistanceFeet(far)}");
+        Assert.Contains(npc.Id, story.Scene.Present);
+    }
+
+    [Fact]
+    public void The_sky_never_goes_back_to_dawn_within_a_day()
+    {
+        Assert.Equal("dawn", Dm.Core.World.Daylight.TimeOfDay(6 * 60 + 30));
+        Assert.Equal("day", Dm.Core.World.Daylight.TimeOfDay(7 * 60 + 47));
+        Assert.Contains("(morning)", Dm.Core.Story.WorldTime.Format(7 * 60 + 47));
+        Assert.Contains("dawn is over", Dm.Core.World.Daylight.Sky(7 * 60 + 47));
+        Assert.Contains("night", Dm.Core.World.Daylight.Sky(1440 + 30));
     }
 
     [Fact]

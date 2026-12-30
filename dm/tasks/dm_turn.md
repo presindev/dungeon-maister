@@ -11,7 +11,10 @@ precedents, your notes from last turn, and the player's input.
   something with moral colour (mercy, deception, theft…), not for talk about it.
 - `resolution`: `none` (talk, questions, description), `auto_success`, `impossible`, `check`, or `ask_player`.
 - With `check`: the `check` object. Success hands over **everything** the stakes say there is to gain, so stake only what
-  you can give (never a name that is not on the cards) and never what somebody would tell a stranger. `on_success` and `on_failure` each carry one binding `consequence` sentence (exactly
+  you can give (never a name that is not on the cards) and never what somebody would tell a stranger. Agreeing to what
+  somebody asked for, or thanking them, is never a check. What somebody has just granted or promised stands: a miss may
+  not take it back unless the player has broken their side.
+  `on_success` and `on_failure` each carry one binding `consequence` sentence (exactly
   what that outcome means: who does what, what is gained, lost or learned) plus the effects and proposals of that
   outcome. Do **not** write the outcome's narration or speech: it is told after the roll from your consequence, and
   cannot go beyond it. The top-level narration must not give away the result.

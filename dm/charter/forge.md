@@ -22,6 +22,9 @@ Hard rules:
    party can influence.
 7. Fit the party: level range, the protagonist's hook, and companions who have their own values, hard lines and a
    private goal that can come into tension with the protagonist.
+   The opening happens in one zone of the start location (`opening.zone_id`), on ground that zone really is: the map can
+   show a landing, never a ferry in midstream; a yard, never a moving cart. Open the moment it grounds or stops. A place
+   built indoors (temple, interior, crypt…) has no quay or street in it: make the quay its own outdoor location.
 8. Keep combat optional where possible: most problems must have a social, a stealthy and a violent approach.
    Stat blocks stay within the content bounds.
 9. Avoid the habits of machine-written fantasy: no prophecy, no chosen one, no amnesia, no ancient evil awakening,

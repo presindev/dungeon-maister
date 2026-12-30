@@ -206,6 +206,8 @@ public sealed class BibleOpening
     [Describe("What is happening as the first scene opens. Never a tavern meeting unless the hand says so.")]
     public string Situation { get; set; } = "";
     public List<string> PresentNpcIds { get; set; } = new();
+    [Describe("Id of the zone of the START location's spec where the party stands as the scene opens. The scene takes place there and nowhere else: solid ground the map has, not a boat under way, a moving cart or another place.")]
+    public string ZoneId { get; set; } = "";
     [Describe("The first thing that demands a response from the players.")]
     public string FirstBeat { get; set; } = "";
     [Describe("Thread opened at the start: its title, as the party would put it.")]

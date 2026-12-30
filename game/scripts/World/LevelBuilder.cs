@@ -381,7 +381,7 @@ public sealed partial class LevelBuilder
             foreach (var (soft, ob) in overlays)
             {
                 var mat = SurfaceMaterial(_theme.SurfaceFor(SurfaceName(soft)), cut: false);
-                mat.SetShaderParameter("overlay", 1f);
+                mat.Shader = MaterialLibrary.Shader("surface_overlay");
                 ob.Commit(om, mat);
             }
             AddMesh("FloorOverlays", om, castShadow: false);

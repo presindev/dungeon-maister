@@ -252,7 +252,11 @@ public sealed partial class GameSession
 
         var spots = Story.Bible.Opening.PresentNpcIds.Select(id => State.Creatures.GetValueOrDefault(id))
             .Where(c => c is { Dead: false } && c.LocationId == map.Id && !IsPartyMember(c.Id)).Select(c => c!.Pos).ToList();
-        if (map.Ambience.Outdoors)
+        // The adventure says where its first scene stands; its people are brought there too (see Begin).
+        if (map.Zones.FirstOrDefault(z => z.Id == Story.Bible.Opening.ZoneId) is { } named
+            && (FreeCellNear(map, named.Center, 8, p => cameFrom.ContainsKey(p) && map.TileOrVoid(p).Zone == map.Zones.IndexOf(named)) ?? FreeCellNear(map, named.Center, 8, cameFrom.ContainsKey)) is { } chosen)
+            spots = new List<GridPos> { chosen };
+        else if (map.Ambience.Outdoors)
         {
             spots = spots.Where(p => !Roofed(p)).ToList();
             spots.AddRange(map.Zones.Where(z => z.Kind is "well_square" or "market").Select(z => z.Center));

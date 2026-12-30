@@ -906,7 +906,7 @@ internal static class Furnisher
         amb.SoundBed = ctx.Kind.SoundBed;
         amb.BaseLight = Daylight.BaseLight(ctx.Outdoors, ctx.Kind.BaseLight, spec.TimeOfDay, spec.Weather);
         double fog = ctx.Kind.Fog;
-        if (spec.Weather == "fog") fog += 0.4;
+        if (spec.Weather == "fog" && ctx.Outdoors) fog += 0.4;   // the fog stays outside
         if (ctx.HasFeature("fog_bank")) fog += 0.2;
         if (ctx.HasFeature("thick_fog")) fog += 0.5;
         amb.Fog = Math.Round(Math.Min(1, fog), 2);

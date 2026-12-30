@@ -63,7 +63,7 @@ public static class ForgeExample
                     if (key == "predicate") return Flags(IdPattern.Replace(s, Neutral));
                     if (!s.Contains(' '))
                     {
-                        if (key is "home_zone_id" || (key == "id" && parent == "zones")) return Local(s, "zone");
+                        if (key is "home_zone_id" or "zone_id" || (key == "id" && parent == "zones")) return Local(s, "zone");
                         if (key == "id" && !s.Contains(':')) return Local(s, parent.Length > 0 ? parent[..1] : "x");
                         if (key == "element" && s.Contains(':')) return s[..s.IndexOf(':')] + ":<row id from the hand>";
                         if (key == "tone") return "<one of the hand's tones, copied exactly as the hand words it>";

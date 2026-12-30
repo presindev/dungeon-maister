@@ -133,7 +133,7 @@ public sealed class AdventureForge
         var options = new BibleValidationOptions
         {
             Stage = BibleStage.Draft, Hand = hand, BanList = _packs.Names.BanList, Catalog = _packs.Catalog,
-            StatBlockCr = _packs.StatBlockCr, KnownItemIds = _packs.ItemIds,
+            StatBlockCr = _packs.StatBlockCr, KnownItemIds = _packs.ItemIds, RequireOpeningZone = true,
         };
         var knownKinds = _packs.Catalog.LocationKinds.Keys.ToList();
         var knownStat = _packs.StatBlockCr.Keys.ToList();

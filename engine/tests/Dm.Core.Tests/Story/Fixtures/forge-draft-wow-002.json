@@ -1262,7 +1262,7 @@
   }
  ],
  "start_location_id": "loc:village",
- "opening": {
+ "opening": {"zone_id": "holm_plot", 
   "situation": "First light on the holm of {loc:village}, the morning after the last ferry. The party's fire is where they lit it, beside {npc:wagon_cook}'s cartwheel grave, but the seven boundary stones that stood to the east of it last night now stand forty paces to the west. {npc:leat_keeper} is raking weed from the race as she does every morning. {npc:measurer} is pacing out the gap with two bushels on his shoulders. {npc:west_judge}, floury and in medals, and {npc:east_judge}, blue to the elbows, are arriving from opposite ends of the bridge with most of their neighbours behind them.",
   "present_npc_ids": [
    "npc:leat_keeper",

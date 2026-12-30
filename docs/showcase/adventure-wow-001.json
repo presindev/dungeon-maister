@@ -1490,6 +1490,7 @@
   ],
   "start_location_id": "loc:moorings",
   "opening": {
+    "zone_id": "bunk_barges",
     "situation": "Dawn of day 1 at the moorings. Grag Vorkad is going along the barges lifting blankets and writing down who slept where. A man has gone out of a porthole and stuck. Somebody's trousers are frozen to the towpath. Loreva Saleny is conducting a deafening quarrel with a husband she has been widowed from for ten years, to keep the book away from one particular barge. The protagonist has just arrived, letter from Krorgada Stokkun in hand, after a night in a borrowed bunk.",
     "present_npc_ids": [
       "npc:census_taker",

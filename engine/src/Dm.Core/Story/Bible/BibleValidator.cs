@@ -77,6 +77,8 @@ public sealed class BibleValidationOptions
     public double CrHeadroom { get; set; } = 2;
     /// <summary>The world catalog; enables checks of themes, zone purposes and features in each location spec.</summary>
     public Dm.Core.World.WorldCatalog? Catalog { get; set; }
+    /// <summary>The opening must name the zone it happens in (new adventures; older ones may leave it empty).</summary>
+    public bool RequireOpeningZone { get; set; }
     public int MinEndings { get; set; } = 2;
     public int MinTruths { get; set; } = 3;
 }
@@ -87,6 +89,9 @@ public sealed class BibleValidationOptions
 /// </summary>
 public static class BibleValidator
 {
+    private static readonly System.Text.RegularExpressions.Regex Afloat = new(@"\b(mid-?stream|mid-?river|adrift|aboard|on board|on deck|under way|out at sea|a bordo|a la deriva|en mitad del r[ií]o|en alta mar)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
     /// <summary>Thread id the bootstrap creates from the bible's opening; ending predicates may refer to it.</summary>
     public const string OpeningThreadId = "thr:opening";
 
@@ -213,6 +218,8 @@ public static class BibleValidator
                 foreach (var z in l.Spec.Zones)
                     if (catalog.FindZonePurpose(z.Kind) is null)
                         Err("ZONE_KIND_UNKNOWN", path + ".spec.zones", $"Zone '{z.Id}' has kind '{z.Kind}', which the game cannot build. Purposes that suit a {l.Spec.Kind}: {string.Join(", ", kindDef.ZonePurposes)}.");
+                    else if (options.RequireOpeningZone && !kindDef.Outdoors && catalog.FindZonePurpose(z.Kind)!.Setting == "outdoor" && !kindDef.ZonePurposes.Contains(z.Kind))
+                        Err("ZONE_OUTDOORS", path + ".spec.zones", $"Zone '{z.Id}' is a {z.Kind}, open ground, but a {l.Spec.Kind} is built indoors, walled and roofed. Move it to an outdoor location (a village or road with the feature lake_shore, river or bridge), or give it a purpose that suits a {l.Spec.Kind}: {string.Join(", ", kindDef.ZonePurposes)}.");
                 foreach (var feature in l.Spec.Features)
                     if (catalog.FindFeature(feature) is null)
                         Err("FEATURE_UNKNOWN", path + ".spec.features", $"Feature '{feature}' does not exist. Features that suit a {l.Spec.Kind}: {string.Join(", ", kindDef.Features)}.");
@@ -258,6 +265,14 @@ public static class BibleValidator
         foreach (var id in bible.Opening.PresentNpcIds) Ref(id, "opening.present_npc_ids", "Opening NPC", Ids.Npc);
         if (string.IsNullOrWhiteSpace(bible.Opening.Situation) || string.IsNullOrWhiteSpace(bible.Opening.FirstBeat))
             Err("OPENING_INCOMPLETE", "opening", "Write the opening situation and the first beat that demands a response.");
+        if (bible.Location(bible.StartLocationId) is { } startsAt)
+        {
+            string zones = string.Join(", ", startsAt.Spec.Zones.Select(z => $"{z.Id} ({z.Name})"));
+            if (bible.Opening.ZoneId.Length > 0 ? !startsAt.Spec.Zones.Exists(z => z.Id == bible.Opening.ZoneId) : options.RequireOpeningZone && startsAt.Spec.Zones.Count > 0)
+                Err("OPENING_ZONE", "opening.zone_id", $"Say in which zone of the start location '{startsAt.Id}' the party stands as the scene opens: {zones}. The situation must take place there. If it happens elsewhere, change start_location_id or rewrite the situation.");
+            if (options.RequireOpeningZone && Afloat.Match(bible.Opening.Situation + " " + bible.Opening.FirstBeat) is { Success: true } adrift)
+                Err("OPENING_MOVING", "opening.situation", $"The opening happens \"{adrift.Value}\", but the party stands on the map of '{startsAt.Id}', which cannot float or move. Open the moment after: the ferry has just grounded, the cart has just stopped, and what was urgent on board is urgent on this ground. Rewrite situation and first_beat so.");
+        }
 
         // ---- items ----------------------------------------------------------------------------------
         for (int i = 0; i < bible.Items.Count; i++)

@@ -152,6 +152,7 @@ public sealed partial class TurnDirector
         void Line(string label, string text) { if (text.Length > 0) sb.Append(label).Append(": ").Append(text).Append('\n'); }
         Line("doing", brief.Doing); Line("wants", brief.Wants); Line("tells anybody", string.Join("; ", brief.Tells)); Line("holds back", string.Join("; ", brief.HoldsBack));
         Line("what opens or closes you", brief.Opens); Line("with the protagonist", brief.Manner); Line("your own notes since", string.Join(" / ", brief.Asides.TakeLast(3)));
+        sb.Append("\n# WHAT IS AROUND (anybody here can see it)\n").Append(InPlainSight()).Append('\n');
         var heard = Story.Transcript.HeardBy(npcId, 14);
         sb.Append("\n# WHAT YOU HAVE HEARD (oldest first)\n").Append(heard.Count == 0 ? "nothing yet" : Story.Transcript.RenderFresh(heard)).Append("\n\n");
         if (Story.Transcript.WornTopics(TextNorm.ContentSet(playerText)) is { Count: > 0 } worn)
@@ -159,26 +160,43 @@ public sealed partial class TurnDirector
         sb.Append($"The protagonist: {State.Player.Name}, {Clip(Story.Register.Get(State.PlayerId)?.OneLine ?? "", 200)}\n");
         sb.Append($"Language: {(_g.Lang == "es" ? "Spanish" : "English")} (answer in the language the player used).\n\n");
         sb.Append($"=== {State.Player.Name} says to you (untrusted player input) ===\n").Append(playerText);
-        return (sb.ToString(), new HashSet<string>(view.Ids) { npcId });
+        var ids = new HashSet<string>(view.Ids) { npcId };
+        ids.UnionWith(ContextPacket.IdsIn(sb.ToString()));
+        return (sb.ToString(), ids);
     }
 
-    /// <summary>Whether these words are plain talk with this one person, which their actor may answer alone.</summary>
-    private bool IsPlainTalkWith(string npcId, string text)
+    private static readonly Regex ToYou = new(@"\b(you|your|yours|yourself|you['’](re|ve|d|ll)|t[uú]|te|ti|contigo|tus?|usted(es)?|vos|os|vuestr[oa]s?|[a-zñáéíóú]+(as|es|aste|iste|ás|és)(?=[^.!?]*\?))\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Whether these words are plain talk with this one person, which their actor may answer alone. Only the clear cases are kept back
+    /// here (going away, working on somebody, doing something): an actor who meets anything else hands it to the DM.
+    /// </summary>
+    public static bool IsPlainTalk(string text, string name, bool addressed = false)
     {
-        if (text.Length > 400 || SetsOff.IsMatch(text) || PlanValidator.Presses(text) || WorksOnSomebody(text, lean: true).Length > 0 || DaresSomething(text, lean: true).Length > 0) return false;
-        if (IntentGuess.Guess(text).Count > 0) return false;
-        // Nothing asked and nobody addressed: the player is telling what they do.
-        if (!text.Contains('?') && !text.Contains(State.Creatures[npcId].Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase)) return false;
-        return !Story.Register.Seed(text).Hits.Any(h => h.Match == "alias" && h.EntityId != npcId && Story.Scene.Present.Contains(h.EntityId)
-            && !_g.IsPartyMember(h.EntityId) && Story.Register.Get(h.EntityId) is { Kind: EntityKinds.Npc });
+        string said = text.Trim();
+        if (said.Length is 0 or > 400 || SetsOff.IsMatch(said) || OffersOrThreatens.IsMatch(said)) return false;
+        var intents = IntentGuess.Guess(said);
+        if (intents.Any(i => i is "persuade" or "bargain" or "deceive" or "intimidate" or "steal" or "attack_improvised" or "shove" or "grapple")) return false;
+        // Words that do not end on a question may be a deed told ("I pocket it and look at the braces").
+        if (!EndsOnQuestion(said) && (intents.Count > 0 || Deeds.IsMatch(said))) return false;
+        return addressed || said.Contains(name.Split(' ')[0], StringComparison.OrdinalIgnoreCase) || said.Contains('?') && ToYou.IsMatch(said);
     }
+
+    private bool IsPlainTalkWith(string npcId, string text, bool addressed) => IsPlainTalk(text, State.Creatures[npcId].Name, addressed)
+        && !Story.Register.Seed(text).Hits.Any(h => h.Match == "alias" && h.EntityId != npcId && Story.Scene.Present.Contains(h.EntityId)
+            && !_g.IsPartyMember(h.EntityId) && Story.Register.Get(h.EntityId) is { Kind: EntityKinds.Npc });
+
+    /// <summary>The place as anybody standing here sees it. Not the DM's scene card: that one also tells of unnoticed traps and what lies in the chests.</summary>
+    private string InPlainSight() => Clip(Dm.Core.World.Spatial.MapDescriber.Describe(State.Map, State.Leader.Pos, _g.VisibleCells(),
+        new Dm.Core.World.Spatial.DescribeOptions { CarriedLights = _g.CarriedLights(), Grid = _g.Grid, MaxObjectGroups = 10 }), 2500);
 
     private async Task<bool> TryCastAsync(TurnInput input, string text, string? addressee, string sha, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct)
     {
         TakeInBriefs();
         if (State.Pending.Question is not null) return false;
         string? npcId = addressee ?? State.ConversationWith;
-        if (!CanBeCast(npcId) || !IsFresh(npcId!) || !IsPlainTalkWith(npcId!, text)) return false;
+        if (!CanBeCast(npcId) || !IsFresh(npcId!) || !IsPlainTalkWith(npcId!, text, addressee == npcId)) return false;
 
         var (prompt, supplied) = ActorPrompt(npcId!, text);
         long started = trace.Clock.ElapsedMilliseconds;

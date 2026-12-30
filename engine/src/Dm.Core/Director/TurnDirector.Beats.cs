@@ -300,7 +300,7 @@ public sealed partial class TurnDirector
     private const string MinorSchema = """{"type":"object","properties":{"speech":{"type":"string"},"narration":{"type":"string"},"needs_dm":{"type":"boolean"}},"required":["speech","narration","needs_dm"],"additionalProperties":false}""";
 
     private static readonly System.Text.RegularExpressions.Regex SetsOff = new(
-        @"\b(?:I['’]ll|I\s+will|I['’]m|I\s+am|I|let['’]s|we['’]ll)\s+(?:just\s+|then\s+)?(?:go(?:ing)?|walk(?:ing)?|head(?:ing)?|leav(?:e|ing)|return(?:ing)?|cross(?:ing)?|follow(?:ing)?|set(?:ting)?\s+off)\b|\b(?:me\s+voy|voy\s+(?:a|al|hacia|por)|vamos|salgo|cruzo|camino\s+hacia|sigo\s+a|vuelvo|regreso|me\s+(?:marcho|alejo|acerco))\b",
+        @"\bI['’]m\s+off\b|\b(?:I['’]ll|I\s+will|I['’]m|I\s+am|I|let['’]s|we['’]ll)\s+(?:just\s+|then\s+)?(?:go(?:ing)?|walk(?:ing)?|head(?:ing)?|leav(?:e|ing)|return(?:ing)?|cross(?:ing)?|follow(?:ing)?|set(?:ting)?\s+off)\b|\b(?:me\s+voy|voy\s+(?:a|al|hacia|por)|vamos|salgo|cruzo|camino\s+hacia|sigo\s+a|vuelvo|regreso|me\s+(?:marcho|alejo|acerco))\b",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
 
     /// <summary>True when the text names a person of the story who is not in this scene.</summary>

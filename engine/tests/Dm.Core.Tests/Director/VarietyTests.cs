@@ -700,6 +700,8 @@ public class VarietyTests
         Assert.Contains("to be left to her work", asked.User);
         Assert.Contains("Good morning, how are you?", asked.User);
         foreach (var x in story.Trackers.Secrets.Where(x => !x.Revealed && !(story.Facts.Get(x.TruthFactId ?? x.Id)?.KnownTo(npc.Id) ?? false))) Assert.DoesNotContain(x.Text, asked.User);
+        Assert.DoesNotContain("DM only", asked.User);
+        Assert.DoesNotContain("has contents", asked.User);
         Assert.Contains("She has begun to like this one.", s.PreviewPrompt("And you?"));
 
         // What has to be decided is the DM's.
@@ -707,6 +709,18 @@ public class VarietyTests
         await h.Text("Give me your boat or I will burn it.", npc.Id);
         Assert.Equal(voiced, h.Model.Requests.Count(r => r.Role == "npc_voice"));
     }
+
+    [Theory]
+    [InlineData("Jossard, before you find your page, could you tell me what the far road looks like from the green?", true)]
+    [InlineData("Sorry, Jossard, never mind the road. What's that wooden pole leaning by the well?", true)]
+    [InlineData("Ow, my back! Is that one of the stones you were shifting?", true)]
+    [InlineData("¿Hace mucho que vives aquí?", true)]
+    [InlineData("Forget the pole, Jossard. I'm off to see what's down the stair.", false)]
+    [InlineData("Is that a little bell tied to the roof, or just a bit of tin?", false)]
+    [InlineData("I'll pocket it for later and look at those timber braces overhead.", false)]
+    [InlineData("Give me the book, Jossard, or else.", false)]
+    [InlineData("Jossard, I steal a glance at your book and grab it.", false)]
+    public void Plain_talk_goes_to_whoever_it_is_said_to(string text, bool plain) => Assert.Equal(plain, TurnDirector.IsPlainTalk(text, "Jossard Pennyby"));
 
     [Fact]
     public void A_character_hears_only_what_was_said_near_them()

@@ -455,8 +455,8 @@ public static partial class Adapters
 
         // Hit points: the engine's fixed value (ability increases chosen below may add to it retroactively).
         int con = c.Mod(Ability.Con);
-        int hp = Progression.FixedHpPerLevel(cls.HitDie, con);
-        string hpDetail = $"d{cls.HitDie} → {cls.HitDie / 2 + 1}, {UiKit.Signed(con)} Constitution";
+        int more = Progression.FeatureHpAtNextLevel(rules, c), hp = Progression.FixedHpPerLevel(cls.HitDie, con) + more;
+        string hpDetail = $"d{cls.HitDie} → {cls.HitDie / 2 + 1}, {UiKit.Signed(con)} {L("Constitution", "Constitución")}" + (more > 0 ? $", +{more} {L("features", "rasgos")}" : "");
 
         changes.Add(new(L("Hit Dice", "Dados de golpe"), $"{to}d{cls.HitDie}"));
         int pbNow = c.ProficiencyBonus, pbNext = rules.ProficiencyForLevel(to);
@@ -491,7 +491,12 @@ public static partial class Adapters
 
         if (picksSubclass)
         {
-            var opts = cls.Subclasses.Select(s => new LevelUpOptionVm(s.Id, s.Name, cls.Name + " subclass", "feature", s.Description, Cite(s))).ToList();
+            // What the path gives now: as cards when there is one path, inside the option when there are several.
+            List<FeatureDef> Gives(SubclassDef s) => (s.Features.GetValueOrDefault(to.ToString(CultureInfo.InvariantCulture)) ?? new())
+                .Where(rules.Features.ContainsKey).Select(id => rules.Features[id]).ToList();
+            if (cls.Subclasses.Count == 1) gained.AddRange(Gives(cls.Subclasses[0]).Select(f => GainedFeature(f, cls.Subclasses[0].Name)));
+            string Told(SubclassDef s) => cls.Subclasses.Count == 1 || Gives(s).Count == 0 ? s.Description : $"{s.Description} {string.Join(", ", Gives(s).Select(f => f.Name))}.";
+            var opts = cls.Subclasses.Select(s => new LevelUpOptionVm(s.Id, s.Name, cls.Name + " subclass", "feature", Told(s), Cite(s))).ToList();
             groups.Insert(0, new LevelUpGroupVm(GSubclass, "subclass", cls.Name + " subclass", "", opts));
         }
 
@@ -501,7 +506,7 @@ public static partial class Adapters
             var abilityOpts = AbilityOrder.Where(a => c.Abilities.Get(a) < 20).Select(a => new LevelUpOptionVm(
                 AbilityId(a), a switch { Ability.Str => L("Strength", "Fuerza"), Ability.Dex => L("Dexterity", "Destreza"), Ability.Con => L("Constitution", "Constitución"), Ability.Int => L("Intelligence", "Inteligencia"), Ability.Wis => L("Wisdom", "Sabiduría"), _ => L("Charisma", "Carisma") },
                 c.Abilities.Get(a).ToString(CultureInfo.InvariantCulture), AbilityId(a), "", Cite(asiDef))).ToList();
-            var feats = rules.Features.Values.Where(x => x.Kind == "feat" && x.Category == "general" && !c.Features.Contains(x.Id))
+            var feats = rules.Features.Values.Where(x => x.Kind == "feat" && x.Category == "general" && x.Id != "ability_score_improvement" && !c.Features.Contains(x.Id))
                 .OrderBy(x => x.Name, StringComparer.Ordinal).Select(x => FeatureOption(x, L("General feat", "Dote general"))).ToList();
             groups.Add(new LevelUpGroupVm(GAsi, "asi", asiDef?.Name ?? "Ability Score Improvement", asiDef?.Description ?? "", abilityOpts, 2, feats.Count > 0 ? GFeat : "", true));
             if (feats.Count > 0) groups.Add(new LevelUpGroupVm(GFeat, "feat", L("Feat", "Dote"), "", feats, 1, GAsi));
@@ -532,7 +537,7 @@ public static partial class Adapters
                 int target = sc.SpellbookStart + sc.SpellbookPerLevel * (to - 1);
                 int add = Math.Max(0, target - c.Spellbook.Count);
                 var opts = rules.Spells.Values.Where(s => OnList(s, 1, maxSpellLevel) && !c.Spellbook.Contains(s.Id))
-                    .OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.Ordinal).Select(SpellOption).ToList();
+                    .OrderByDescending(s => s.Level).ThenBy(s => s.Name, StringComparer.Ordinal).Select(SpellOption).ToList();
                 if (add > 0 && opts.Count > 0) groups.Add(new LevelUpGroupVm(GSpellbook, "spells", L("Spellbook", "Libro de conjuros"), "", opts, Math.Min(add, opts.Count)));
             }
             int newPrepared = At(sc.Prepared, to) - c.PreparedSpells.Count(s => !c.AlwaysPrepared.Contains(s));
@@ -540,8 +545,11 @@ public static partial class Adapters
             // A wizard prepares from the spellbook, which the picks above change: let the engine fill those by default.
             if (newPrepared > 0 && !sc.Spellbook)
             {
-                var opts = rules.Spells.Values.Where(s => OnList(s, 1, maxSpellLevel) && !c.PreparedSpells.Contains(s.Id) && !c.AlwaysPrepared.Contains(s.Id))
-                    .OrderBy(s => s.Level).ThenBy(s => s.Name, StringComparer.Ordinal).Select(SpellOption).ToList();
+                // Spells the path itself gives at this level are not worth a pick.
+                var path = sub ?? (picksSubclass && cls.Subclasses.Count == 1 ? cls.Subclasses[0] : null);
+                var free = path?.AlwaysPrepared.GetValueOrDefault(to.ToString(CultureInfo.InvariantCulture)) ?? new();
+                var opts = rules.Spells.Values.Where(s => OnList(s, 1, maxSpellLevel) && !c.PreparedSpells.Contains(s.Id) && !c.AlwaysPrepared.Contains(s.Id) && !free.Contains(s.Id))
+                    .OrderByDescending(s => s.Level).ThenBy(s => s.Name, StringComparer.Ordinal).Select(SpellOption).ToList();
                 if (opts.Count > 0) groups.Add(new LevelUpGroupVm(GSpells, "spells", L("Prepared spells", "Conjuros preparados"), "", opts, Math.Min(newPrepared, opts.Count)));
             }
         }
@@ -561,7 +569,7 @@ public static partial class Adapters
             if (rules.Features.TryGetValue(fid, out var rf) && rf.Resource is { MaxByLevel.Count: > 0 } rs)
             {
                 int a = At(rs.MaxByLevel, from), b = At(rs.MaxByLevel, to);
-                if (b != a || !c.Features.Contains(fid)) changes.Add(new(rf.Name, b == 1 ? "1 use" : $"{b} uses"));
+                if (b != a || !c.Features.Contains(fid)) changes.Add(new(rf.Name, b == 1 ? L("1 use", "1 uso") : L($"{b} uses", $"{b} usos")));
             }
 
         return new LevelUpVm(c.Id, c.Name, PortraitKey(c.Id), cls.Name, from, to, hp, hpDetail, c.MaxHp + hp, changes, gained, groups);

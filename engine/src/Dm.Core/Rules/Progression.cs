@@ -57,6 +57,13 @@ public static class Progression
     /// <summary>Fixed hit points gained per level after the first: half the Hit Die + 1, plus the Constitution modifier (minimum 1). SRD 5.2.1 p.23.</summary>
     public static int FixedHpPerLevel(int hitDie, int conMod) => Math.Max(1, hitDie / 2 + 1 + conMod);
 
+    /// <summary>Hit points the next level brings from features (Dwarven Toughness, Draconic Resilience), tried on a copy; ability increases are left out.</summary>
+    public static int FeatureHpAtNextLevel(Rulepack rules, Creature c)
+    {
+        var copy = System.Text.Json.JsonSerializer.Deserialize<Creature>(System.Text.Json.JsonSerializer.Serialize(c, Common.Json.Options), Common.Json.Options)!;
+        return LevelUp(rules, copy).Count > 0 ? 0 : Stats.FeatureHpBonus(rules, copy) - Stats.FeatureHpBonus(rules, c);
+    }
+
     /// <summary>
     /// Advances a character one level: hit points (fixed value), proficiency bonus, class and subclass features,
     /// spell slots, cantrips and prepared spells, resource maximums. Returns problems (and changes nothing) if the choices are illegal.

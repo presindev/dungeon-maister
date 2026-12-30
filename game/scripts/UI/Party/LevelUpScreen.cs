@@ -65,7 +65,8 @@ public partial class LevelUpScreen : Control
     {
         _vm = vm;
         _picks.Clear(); _cards.Clear(); _groupStatus.Clear(); _reveal.Clear();
-        foreach (var g in vm.Groups) _picks[g.Id] = new List<string>();
+        // A choice of one is no choice: it comes picked.
+        foreach (var g in vm.Groups) _picks[g.Id] = !g.AllowRepeat && g.ExclusiveWith == "" && g.Options.Count <= g.PickCount ? g.Options.Select(o => o.Id).ToList() : new List<string>();
         PartyUi.Clear(this);
 
         AddChild(new LevelUpBackdrop());
@@ -122,8 +123,8 @@ public partial class LevelUpScreen : Control
             card.AddChild(v);
             left.AddChild(card);
         }
-        cols.AddChild(left);
-        _reveal.Add(left);
+        if (vm.NewFeatures.Count > 0) cols.AddChild(left); else left.QueueFree();
+        if (vm.NewFeatures.Count > 0) _reveal.Add(left);
 
         var right = UiKit.VBox(UiTheme.S2);
         foreach (var g in vm.Groups)
@@ -312,6 +313,7 @@ public partial class PickCard : PanelContainer
             t.AddThemeFontOverride("font", UiTheme.Body(700));
             t.Expand();
             t.ClipText = true;
+            t.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             head.AddChild(t);
             v.AddChild(head);
             if (o.Subtitle != "")

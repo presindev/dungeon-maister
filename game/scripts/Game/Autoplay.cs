@@ -133,7 +133,7 @@ public partial class Autoplay : Node
                 var o = Options(parts);
                 bool ready = parts.Length < 2 || parts[1] != "forge";
                 var req = new NewCampaignRequestVm(o.GetValueOrDefault("premise", "").Replace('_', ' '), false, o.GetValueOrDefault("lang", _app.Settings.Vm.Language), Array.Empty<string>(), "short", "standard",
-                    "guided", "", o.GetValueOrDefault("species", "human"), o.GetValueOrDefault("class", "fighter"), o.GetValueOrDefault("background", "soldier"), o.GetValueOrDefault("name", "Mara Voss").Replace('_', ' '), o.GetValueOrDefault("lineage", ""));
+                    "guided", "", o.GetValueOrDefault("species", "human"), o.GetValueOrDefault("class", "fighter"), o.GetValueOrDefault("background", _app.Packs.Rules.Classes.GetValueOrDefault(o.GetValueOrDefault("class", "fighter"))?.Defaults.Background ?? "soldier"), o.GetValueOrDefault("name", "Mara Voss").Replace('_', ' '), o.GetValueOrDefault("lineage", ""));
                 _app.DevPreparedSpells = o.TryGetValue("spells", out var sp) ? sp.Split(',').ToList() : null;
                 _app.AutoBeginDelay = o.TryGetValue("hold", out var hold) ? F(hold) : 0;
                 var create = _app.CreateCampaign(req, ready, o.GetValueOrDefault("seed", "wow-001"), true, o.GetValueOrDefault("id"));
@@ -394,6 +394,14 @@ public partial class Autoplay : Node
                     foreach (string id in known) if (s.Packs.Rules.Spells.ContainsKey(id) && !hero.PreparedSpells.Contains(id)) hero.PreparedSpells.Add(id);
                     return true;
                 });
+                await World.ApplyView(World.Host.ViewNow());
+                break;
+            }
+            case "xp":           // xp <level>: enough experience for that level, so the player's own level-up screen can be opened
+            {
+                await Idle();
+                int goal = int.Parse(parts[1]);
+                await World.Host.Run(s => { var hero = s.State.Player; hero.Xp = Math.Max(hero.Xp, s.Packs.Rules.XpForLevel(goal)); return true; });
                 await World.ApplyView(World.Host.ViewNow());
                 break;
             }

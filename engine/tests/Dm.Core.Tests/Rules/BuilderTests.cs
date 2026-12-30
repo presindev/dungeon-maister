@@ -266,6 +266,20 @@ public class BuilderTests
         Assert.False(Progression.CanLevelUp(R, c));
     }
 
+    [Theory]
+    [InlineData("sorcerer")] [InlineData("fighter")]
+    public void The_hit_points_promised_before_a_level_are_the_ones_it_gives(string cls)
+    {
+        var c = Kit.Pc(cls);
+        foreach (int level in new[] { 2, 3 })
+        {
+            int promised = Progression.FixedHpPerLevel(R.Classes[cls].HitDie, c.Mod(Ability.Con)) + Progression.FeatureHpAtNextLevel(R, c), before = c.MaxHp;
+            Assert.Equal(level - 1, c.Level);
+            Assert.Empty(Progression.LevelUp(R, c));
+            Assert.Equal(before + promised, c.MaxHp);
+        }
+    }
+
     [Fact]
     public void LevelUp_ConstitutionIncrease_IsRetroactive()
     {

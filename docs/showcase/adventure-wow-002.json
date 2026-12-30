@@ -756,6 +756,18 @@
             "tags": [
               "boundary",
               "inherited_plot"
+            ],
+            "folk": [
+              {
+                "who": "villagers from the west bank",
+                "count": 2,
+                "doing": "talking"
+              },
+              {
+                "who": "villagers from the east bank",
+                "count": 2,
+                "doing": "talking"
+              }
             ]
           },
           {
@@ -774,6 +786,18 @@
             ],
             "tags": [
               "work_board"
+            ],
+            "folk": [
+              {
+                "who": "women reading the work board",
+                "count": 2,
+                "doing": "standing"
+              },
+              {
+                "who": "a boy chalking a name",
+                "count": 1,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -792,6 +816,13 @@
             ],
             "tags": [
               "hidden_grain"
+            ],
+            "folk": [
+              {
+                "who": "mill hands with sacks",
+                "count": 2,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -812,6 +843,18 @@
             "tags": [
               "judgment_place",
               "feast"
+            ],
+            "folk": [
+              {
+                "who": "old soldiers over their soup",
+                "count": 3,
+                "doing": "sitting"
+              },
+              {
+                "who": "a mess cook",
+                "count": 1,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -936,6 +979,18 @@
             ],
             "tags": [
               "noise"
+            ],
+            "folk": [
+              {
+                "who": "fullers signing to each other",
+                "count": 2,
+                "doing": "talking"
+              },
+              {
+                "who": "hammer hands",
+                "count": 2,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -954,6 +1009,13 @@
             ],
             "tags": [
               "private_talk"
+            ],
+            "folk": [
+              {
+                "who": "dyers with blue arms",
+                "count": 2,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -972,6 +1034,13 @@
             ],
             "tags": [
               "mask"
+            ],
+            "folk": [
+              {
+                "who": "a girl grinding ochre",
+                "count": 1,
+                "doing": "sitting"
+              }
             ]
           },
           {
@@ -1134,6 +1203,28 @@
             ],
             "tags": [
               "soup_line"
+            ],
+            "folk": [
+              {
+                "who": "pilgrims in the soup line",
+                "count": 4,
+                "doing": "standing"
+              },
+              {
+                "who": "tired pilgrims by their carts",
+                "count": 3,
+                "doing": "sitting"
+              },
+              {
+                "who": "children being counted",
+                "count": 2,
+                "doing": "standing"
+              },
+              {
+                "who": "a wheelwright at an axle",
+                "count": 1,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -1421,7 +1512,14 @@
             "occupants": [
               "tough"
             ],
-            "tags": []
+            "tags": [],
+            "folk": [
+              {
+                "who": "a pilgrim on watch in good boots",
+                "count": 1,
+                "doing": "standing"
+              }
+            ]
           },
           {
             "id": "grinding_floor",
@@ -1441,6 +1539,23 @@
             ],
             "tags": [
               "congregation"
+            ],
+            "folk": [
+              {
+                "who": "pilgrims eating broth",
+                "count": 3,
+                "doing": "sitting"
+              },
+              {
+                "who": "sleeping pilgrims",
+                "count": 2,
+                "doing": "lying"
+              },
+              {
+                "who": "pilgrims folding blankets",
+                "count": 2,
+                "doing": "working"
+              }
             ]
           },
           {

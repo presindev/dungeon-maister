@@ -649,6 +649,13 @@
             ],
             "tags": [
               "boundary"
+            ],
+            "folk": [
+              {
+                "who": "cutters arguing over a boundary stone",
+                "count": 2,
+                "doing": "talking"
+              }
             ]
           },
           {
@@ -667,6 +674,18 @@
             ],
             "tags": [
               "gossip"
+            ],
+            "folk": [
+              {
+                "who": "customers at the half-door",
+                "count": 2,
+                "doing": "talking"
+              },
+              {
+                "who": "an old woman with a pie",
+                "count": 1,
+                "doing": "sitting"
+              }
             ]
           },
           {
@@ -703,6 +722,13 @@
             ],
             "tags": [
               "five_graves"
+            ],
+            "folk": [
+              {
+                "who": "a widow in grey",
+                "count": 1,
+                "doing": "standing"
+              }
             ]
           }
         ],
@@ -811,7 +837,14 @@
               "sign"
             ],
             "occupants": [],
-            "tags": []
+            "tags": [],
+            "folk": [
+              {
+                "who": "a tool clerk",
+                "count": 1,
+                "doing": "working"
+              }
+            ]
           },
           {
             "id": "cutting_terraces",
@@ -830,6 +863,18 @@
             ],
             "tags": [
               "fallen_ladder"
+            ],
+            "folk": [
+              {
+                "who": "stone-cutters",
+                "count": 4,
+                "doing": "working"
+              },
+              {
+                "who": "dusty cutters on their break",
+                "count": 2,
+                "doing": "sitting"
+              }
             ]
           },
           {
@@ -848,6 +893,13 @@
             ],
             "tags": [
               "bell"
+            ],
+            "folk": [
+              {
+                "who": "a sick child in a cot",
+                "count": 1,
+                "doing": "lying"
+              }
             ]
           },
           {
@@ -867,6 +919,13 @@
             ],
             "tags": [
               "locked"
+            ],
+            "folk": [
+              {
+                "who": "a survey apprentice",
+                "count": 1,
+                "doing": "working"
+              }
             ]
           }
         ],
@@ -1184,6 +1243,13 @@
             "occupants": [],
             "tags": [
               "mill_date"
+            ],
+            "folk": [
+              {
+                "who": "saw-mill hands",
+                "count": 2,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -1203,6 +1269,13 @@
             ],
             "tags": [
               "mud"
+            ],
+            "folk": [
+              {
+                "who": "dockers shifting blocks",
+                "count": 2,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -1222,6 +1295,23 @@
             ],
             "tags": [
               "night_shift"
+            ],
+            "folk": [
+              {
+                "who": "barge mothers at their washing lines",
+                "count": 2,
+                "doing": "working"
+              },
+              {
+                "who": "grandfathers in the stern",
+                "count": 2,
+                "doing": "sitting"
+              },
+              {
+                "who": "barge folk gossiping",
+                "count": 3,
+                "doing": "talking"
+              }
             ]
           }
         ],
@@ -1339,6 +1429,13 @@
             "occupants": [],
             "tags": [
               "exchange"
+            ],
+            "folk": [
+              {
+                "who": "a cutter reading a slate",
+                "count": 1,
+                "doing": "standing"
+              }
             ]
           },
           {

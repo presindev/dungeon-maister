@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1843 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1847 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
@@ -33,6 +33,11 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 - Wounds are real: `spawn_creature` takes `state: hurt | badly_hurt` and a bible person `health` (`GameSession.ArriveWounded`), so healing them restores
   hit points (seen live). Touch magic and "I kneel beside them" bring the hero to the person; nobody stops standing in a bed (`OnFurniture`).
+
+- Repairs (each costs the player 5-7 s): most `NAME_UNKNOWN` were false alarms; `CanonValidator.NameResolves` now knows sentence openers, short forms, joints and
+  weekdays, and a tired phrase alone is let through. Two short live sessions on 2026-12-30: a druid in rat shape (one repair, since fixed) and a Spanish monk (none).
+  Still caught, rightly or not: pet names and endearments ("Biscuit", "Buttercup").
+- A turn's time passes before its effects (`TurnDirector.Turn.cs`); `dm new --level N` starts a party above level 1.
 
 ## Next
 
@@ -55,7 +60,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   location summaries are DM notes: players see appearance and the place's description only (`PlayerJournal.Look`).
   Nameless people (`LocationSpec` zone `folk`, `GameSession.Folk.cs`): the forge says who fills a place, the engine puts them on real beds, seats
   and work spots, the DM is told each one's id and look, and `spawn_creature` with `from_id: folk:n` makes that very figure a person. In a
-  fight only the bedridden stay; at night the streets empty. Older adventures have none. A village building looked into has its own lamp
+  fight only the bedridden stay; at night the streets empty. They gather where the life is (fire, well, counter, named people), in the first scene
+  round the party. All three showcase adventures and the demo have them. A village building looked into has its own lamp
   (`LevelView.LightRoom`) and no rain inside (`rain.gdshader`, `EnvironmentDirector.Indoors`).
   The first scene opens beside the people the opening names (`StepIntoOpening`), not at the map's edge,
   in the zone `opening.zone_id` names (required when forging; no opening afloat or moving, no quay inside a temple). By day, roofed places

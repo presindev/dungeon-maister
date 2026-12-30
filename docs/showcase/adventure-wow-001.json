@@ -735,6 +735,23 @@
             ],
             "tags": [
               "count_begins"
+            ],
+            "folk": [
+              {
+                "who": "barge women hanging out frozen washing",
+                "count": 2,
+                "doing": "working"
+              },
+              {
+                "who": "bargemen warming their hands",
+                "count": 3,
+                "doing": "talking"
+              },
+              {
+                "who": "barge children on a gangplank",
+                "count": 2,
+                "doing": "sitting"
+              }
             ]
           },
           {
@@ -752,7 +769,19 @@
             "occupants": [
               "npc:captain"
             ],
-            "tags": []
+            "tags": [],
+            "folk": [
+              {
+                "who": "sledge guards in borrowed scarves",
+                "count": 2,
+                "doing": "standing"
+              },
+              {
+                "who": "caravan porters lashing canvas",
+                "count": 2,
+                "doing": "working"
+              }
+            ]
           },
           {
             "id": "ox_lines",
@@ -770,6 +799,18 @@
             ],
             "tags": [
               "gift_fodder"
+            ],
+            "folk": [
+              {
+                "who": "drovers with crowbars",
+                "count": 2,
+                "doing": "talking"
+              },
+              {
+                "who": "a fodder boy",
+                "count": 1,
+                "doing": "working"
+              }
             ]
           }
         ],
@@ -872,6 +913,18 @@
             "occupants": [],
             "tags": [
               "free_water"
+            ],
+            "folk": [
+              {
+                "who": "hamlet women with buckets",
+                "count": 3,
+                "doing": "talking"
+              },
+              {
+                "who": "old men on the bench",
+                "count": 2,
+                "doing": "sitting"
+              }
             ]
           },
           {
@@ -891,6 +944,13 @@
             ],
             "tags": [
               "hearing"
+            ],
+            "folk": [
+              {
+                "who": "the umpire's weigh-boy",
+                "count": 1,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -910,6 +970,18 @@
             ],
             "tags": [
               "guards_lodge"
+            ],
+            "folk": [
+              {
+                "who": "off-duty lodge guards",
+                "count": 2,
+                "doing": "sitting"
+              },
+              {
+                "who": "a cobbler at his last",
+                "count": 1,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -928,6 +1000,13 @@
             ],
             "tags": [
               "geese"
+            ],
+            "folk": [
+              {
+                "who": "a goose girl with a switch",
+                "count": 1,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -1049,6 +1128,13 @@
             "occupants": [],
             "tags": [
               "crossing"
+            ],
+            "folk": [
+              {
+                "who": "a caravan guard pulling off his boots",
+                "count": 1,
+                "doing": "sitting"
+              }
             ]
           },
           {
@@ -1065,6 +1151,18 @@
             "occupants": [],
             "tags": [
               "four_plates"
+            ],
+            "folk": [
+              {
+                "who": "barge families at the long table",
+                "count": 5,
+                "doing": "sitting"
+              },
+              {
+                "who": "drovers waiting for a second helping",
+                "count": 2,
+                "doing": "talking"
+              }
             ]
           },
           {
@@ -1085,6 +1183,13 @@
             "tags": [
               "flour_bin",
               "blue_bowl"
+            ],
+            "folk": [
+              {
+                "who": "volunteers at the washing-up",
+                "count": 2,
+                "doing": "working"
+              }
             ]
           },
           {
@@ -1101,6 +1206,13 @@
             "occupants": [],
             "tags": [
               "east_hatch"
+            ],
+            "folk": [
+              {
+                "who": "snoring bargemen",
+                "count": 2,
+                "doing": "lying"
+              }
             ]
           },
           {
@@ -1250,7 +1362,19 @@
             "occupants": [
               "npc:reedcutter"
             ],
-            "tags": []
+            "tags": [],
+            "folk": [
+              {
+                "who": "reed-cutters mending sickles",
+                "count": 2,
+                "doing": "sitting"
+              },
+              {
+                "who": "a reed-cutter tying sheaves",
+                "count": 1,
+                "doing": "working"
+              }
+            ]
           },
           {
             "id": "hauling_lane",

@@ -18,6 +18,8 @@ public sealed partial class GameSession
     public const int MaxFolk = 16;
     private static readonly GridPos[] Beside = { new(0, -1), new(1, 0), new(0, 1), new(-1, 0) };
     private static readonly string[] Beds = { "bed", "bunk_bed", "cot", "bedroll" };
+    private static readonly string[] Gathers = { "campfire", "well", "hearth", "fireplace", "stove", "bar_counter", "long_table", "market_stall", "stall", "notice_board", "fountain", "cauldron", "oven" };
+    private static readonly Regex NotWork = new("tree|rock|boulder|stump|bush|log|grave|statue|pillar|column|stalagmite|bed$", RegexOptions.Compiled);
     private static readonly string[] Seats = { "chair", "stool", "bench", "pew" };
 
     /// <summary>A bed or a seat stands here: it can be climbed over, but nobody stops to talk standing on it.</summary>
@@ -42,7 +44,7 @@ public sealed partial class GameSession
     }
 
     /// <summary>Gives everybody a bed, a seat, a bench to work at or a spot to stand. Drawn from the map's own seed, never from the rules' dice.</summary>
-    private void PlaceFolk(LocationMap map, BibleLocation loc)
+    private void PlaceFolk(LocationMap map, BibleLocation loc, GridPos? scene = null)
     {
         if (map.Folk.Count > 0) return;
         var rng = Rng.FromSeed(map.CosmeticSeed.ToString(System.Globalization.CultureInfo.InvariantCulture), "folk");
@@ -61,15 +63,21 @@ public sealed partial class GameSession
                     if (map.Tiles[y * map.Width + x] is { Kind: TileKind.Floor } t && t.Zone == zi) cells.Add(new GridPos(x, y));
             var inZone = cells.ToHashSet();
             var things = map.Objects.Where(o => !o.Flag("hidden") && o.Cells().Any(inZone.Contains)).OrderBy(o => o.Id, StringComparer.Ordinal).ToList();
+            // People are where the life of the place is: round the fire, at the well, near whoever counts here.
+            var hearts = things.Where(o => Gathers.Contains(o.Kind)).Select(o => o.Pos)
+                .Concat(State.Creatures.Values.Where(c => c.LocationId == map.Id && !c.Dead && !IsPartyMember(c.Id) && inZone.Contains(c.Pos)).OrderBy(c => c.Id, StringComparer.Ordinal).Select(c => c.Pos)).ToList();
+            if (scene is { } here && inZone.Contains(here)) hearts = new List<GridPos> { here };
+            if (hearts.Count == 0) hearts.Add(zone.Center);
+            int Away(GridPos p) => hearts.Min(h => h.DistanceTo(p));
             bool Free(GridPos p) => map.IsWalkable(p) && !taken.Contains(p) && !map.ObjectsAt(p).Any();
             foreach (var group in zs.Folk)
             {
-                GridPos? partner = null;
+                GridPos? partner = null; int ring = 0;
                 for (int n = 0; n < group.Count && map.Folk.Count < MaxFolk; n++)
                 {
                     var f = new FolkFigure { Who = group.Who.Trim(), ZoneId = zone.Id, Pose = group.Doing };
                     MapObject? on = group.Doing is "lying" or "sitting"
-                        ? things.FirstOrDefault(o => (group.Doing == "lying" ? Beds : Seats).Contains(o.Kind) && !used.Contains(o.Id) && !o.Cells().Any(taken.Contains))
+                        ? things.OrderBy(o => Away(o.Pos)).FirstOrDefault(o => (group.Doing == "lying" ? Beds : Seats).Contains(o.Kind) && !used.Contains(o.Id) && !o.Cells().Any(taken.Contains))
                         : null;
                     if (on is not null)
                     {
@@ -83,7 +91,7 @@ public sealed partial class GameSession
                         var open = cells.Where(Free).ToList();
                         if (open.Count == 0) break;
                         var bench = f.Pose != "working" ? null
-                            : things.Where(o => o.BlocksMove && !o.Tags.Contains("trap") && !used.Contains(o.Id) && o.Cells().Any(c => Beside.Any(d => Free(c + d) && inZone.Contains(c + d)))).ToList() is { Count: > 0 } work ? rng.Pick(work) : null;
+                            : things.Where(o => o.BlocksMove && !NotWork.IsMatch(o.Kind) && !o.Tags.Contains("trap") && !used.Contains(o.Id) && o.Cells().Any(c => Beside.Any(d => Free(c + d) && inZone.Contains(c + d)))).ToList() is { Count: > 0 } work ? rng.Pick(work.OrderBy(o => Away(o.Pos)).Take(4).ToList()) : null;
                         if (bench is not null)
                         {
                             used.Add(bench.Id);
@@ -93,13 +101,14 @@ public sealed partial class GameSession
                         }
                         else if (partner is { } with && open.Where(p => p.DistanceTo(with) == 1).ToList() is { Count: > 0 } beside)
                         {
-                            f.Pos = rng.Pick(beside); f.Facing = with; partner = null;
-                            map.Folk[^1].Facing = f.Pos;
+                            f.Pos = rng.Pick(beside); f.Facing = with;
+                            if (ring++ == 0) map.Folk[^1].Facing = f.Pos;
+                            else { partner = null; ring = 0; }   // three make a circle; the next begins another
                         }
                         else
                         {
                             // not in a doorway's line, not on top of the others
-                            f.Pos = open.OrderByDescending(p => Math.Min(4, taken.Count == 0 ? 4 : taken.Min(q => q.DistanceTo(p))) + rng.NextDouble() * 2).First();
+                            f.Pos = open.OrderByDescending(p => 1.2 * Math.Min(3, taken.Count == 0 ? 3 : taken.Min(q => q.DistanceTo(p))) - Math.Max(0, Away(p) - 2) + rng.NextDouble() * 2.5).First();
                             f.Facing = zone.Center;
                             if (f.Pose == "talking") partner = f.Pos;
                         }
@@ -125,10 +134,10 @@ public sealed partial class GameSession
     /// <summary>What this one looks like at a glance, so the picture and the DM's words agree.</summary>
     private static string Someone(string who, Rng rng)
     {
-        bool women = Regex.IsMatch(who, @"\b(women|widows|nuns|sisters|midwives|washerwomen|mothers|girls)\b", RegexOptions.IgnoreCase);
-        bool men = Regex.IsMatch(who, @"\b(men|monks|brothers|fathers|boys|widowers)\b", RegexOptions.IgnoreCase);
+        bool women = Regex.IsMatch(who, @"\b(women|widows|nuns|sisters|midwives|washerwomen|mothers|girls|girl|woman|widow|mother|grandmothers)\b", RegexOptions.IgnoreCase);
+        bool men = Regex.IsMatch(who, @"\b(men|monks|brothers|fathers|boys|boy|widowers|bargemen|grandfathers|man)\b", RegexOptions.IgnoreCase);
         bool woman = women || (!men && rng.Next(2) == 0);
-        if (Regex.IsMatch(who, @"\b(children|boys|girls|orphans|pupils)\b", RegexOptions.IgnoreCase)) return woman ? "a girl" : "a boy";
+        if (Regex.IsMatch(who, @"\b(children|child|boys|boy|girls|girl|orphans|orphan|pupils|pupil)\b", RegexOptions.IgnoreCase)) return woman ? "a girl" : "a boy";
         return rng.Next(10) switch { < 3 => woman ? "an old woman" : "an old man", < 5 => woman ? "a young woman" : "a young man", _ => woman ? "a woman" : "a man" };
     }
 

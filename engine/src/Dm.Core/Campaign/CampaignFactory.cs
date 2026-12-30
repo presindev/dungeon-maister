@@ -416,6 +416,9 @@ public sealed partial class GameSession
             c.Pos = cell.Value;
             c.LocationId = State.CurrentLocationId;
         }
+        // The crowd is where the scene is: everybody gets a place again now that its people stand where they will be seen.
+        State.Map.Folk.Clear();
+        if (bible.Location(start) is { } first) PlaceFolk(State.Map, first, leader.Pos);
         UpdatePerception();
         foreach (var id in bible.Opening.PresentNpcIds)
             if (State.Creatures.TryGetValue(id, out var c) && c.LocationId == State.CurrentLocationId) State.MetThisScene.Add(id);

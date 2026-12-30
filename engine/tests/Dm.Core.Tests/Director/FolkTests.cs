@@ -21,6 +21,7 @@ public class FolkTests : IDisposable
         spec.Kind = "interior"; spec.Theme = "timber_interior"; spec.Features.Clear(); spec.TimeOfDay = "day";
         var zone = spec.Zones.Single(z => z.Id == bible.Opening.ZoneId);
         zone.Kind = "hall"; zone.Size = "large";
+        foreach (var z in spec.Zones) z.Folk.Clear();
         zone.Folk = new() { new() { Who = "caravan patients", Count = 5, Doing = "lying" }, new() { Who = "gossips", Count = 2, Doing = "talking" }, new() { Who = "porters", Count = 1, Doing = "working" } };
         File.WriteAllText(_bible, Json.Serialize(bible));
         return await Harness.StartAsync(biblePath: _bible);

@@ -78,6 +78,7 @@ public sealed partial class LevelBuilder
     {
         ClassifyCells();
         SetPlants();
+        LightEnergyScale = DmGame.Render.EnvironmentDirector.Daylit(_map.Ambience) ? 0.5f : 1f;   // flames pale beside daylight
         _view.HasWater = Array.Exists(_map.Tiles, t => t.Kind is TileKind.ShallowWater or TileKind.DeepWater);
         _view.WaterLevel = _theme.Family == "built" ? -0.24f : _theme.Water.Frozen ? -0.1f : -0.16f;
         _view.CausticStrength = (_theme.Water.Frozen ? 0f : 1f) * _theme.Water.Caustics * (_map.Ambience.Outdoors && _map.Ambience.TimeOfDay == "night" ? 0.35f : 1f);

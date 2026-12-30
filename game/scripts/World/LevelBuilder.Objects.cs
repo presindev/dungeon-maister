@@ -473,7 +473,8 @@ public sealed partial class LevelBuilder
         {
             Name = "Light", Position = lightPos, LightColor = color,
             OmniRange = Mathf.Clamp(brightM * 1.75f, 3f, 26f), OmniAttenuation = 1.15f,
-            LightEnergy = 1f, LightSpecular = 0.7f, LightSize = _q.OmniLightSize,
+            LightEnergy = 1f, LightSpecular = LightEnergyScale < 1f ? 0.2f : 0.7f,   // no white blobs on a daylit floor
+            LightSize = _q.OmniLightSize,
             ShadowEnabled = false, ShadowBias = 0.06f, ShadowNormalBias = 1.2f, ShadowBlur = 1.6f,
             LightVolumetricFogEnergy = 2.6f, OmniShadowMode = OmniLight3D.ShadowMode.Cube,
             DistanceFadeEnabled = true, DistanceFadeBegin = 70f, DistanceFadeLength = 20f, DistanceFadeShadow = 45f,

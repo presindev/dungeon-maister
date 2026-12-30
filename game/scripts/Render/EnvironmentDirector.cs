@@ -47,6 +47,9 @@ public partial class EnvironmentDirector : Node3D
         public Color Background;
     }
 
+    /// <summary>A roofed place above ground (temple, house, tavern, tower) while there is light outside.</summary>
+    public static bool Daylit(Ambience a) => !a.Outdoors && a.TimeOfDay != "night" && a.BaseLight != "dark" && a.SoundBed is "temple" or "interior" or "tavern" or "wind";
+
     public void Apply(Ambience a, QualityPreset q, ThemeKit? theme = null)
     {
         Current = a; Quality = q;
@@ -96,6 +99,15 @@ public partial class EnvironmentDirector : Node3D
             L.AmbientEnergy = envArt.AmbientEnergy * baseE * 3.0f; L.AmbientSky = 0f;
             // A soft shadowed "moon through the void" key so shapes read even away from torches.
             L.SunColor = L.AmbientColor.Lerp(Colors.White, 0.25f); L.SunEnergy = 0.85f * baseE; L.SunPitch = -58f; L.SunYaw = 35f;
+            if (Daylit(a))
+            {
+                // By day a house or a temple above ground has windows: soft daylight fills it and the flames are only accents.
+                bool low = time is "dawn" or "dusk";
+                var sky = low ? new Color(0.86f, 0.74f, 0.68f) : overcast ? new Color(0.72f, 0.77f, 0.82f) : new Color(0.80f, 0.85f, 0.92f);
+                L.AmbientColor = L.AmbientColor.Lerp(sky, 0.75f);
+                L.SunColor = low ? new Color(1f, 0.78f, 0.58f) : overcast ? new Color(0.88f, 0.93f, 1f) : new Color(1f, 0.95f, 0.85f);
+                L.SunEnergy = overcast ? 1.2f : 1.9f; L.SunPitch = low ? -34f : -52f;
+            }
             L.FillColor = L.AmbientColor; L.FillEnergy = 0.16f * baseE;
             L.FogColor = MaterialLibrary.ParseColor(envArt.FogColor, new Color(0.5f, 0.56f, 0.66f));
             L.FogDensity = (0.006f + (float)a.Fog * 0.06f) * envArt.FogDensity;

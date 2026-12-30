@@ -881,13 +881,15 @@ internal static class Furnisher
         var rng = ctx.Rng;
         var map = ctx.Map;
         bool indoor = !ctx.Outdoors;
+        // Somebody sweeps a temple in use; a sunken or defiled one is left to the damp.
+        bool kept = ctx.Spec.Kind == "temple" && (ctx.Spec.Theme is null or "" or "marble_temple" or "sun_temple");
         for (int i = 0; i < map.Tiles.Length; i++)
         {
             ref Tile t = ref map.Tiles[i];
             if (indoor && t.Kind != TileKind.Void && t.Kind != TileKind.Wall && !(ctx.Family == "interior" && t.Zone < 0 && t.Surface == Surface.Cobble && ctx.PathCell[i]))
                 t.Flags |= TileFlags.Roofed;
             // Subtle wear on plain masonry so large floors are not uniform.
-            if (indoor && ctx.Family is "rooms" or "cave" && t.Kind == TileKind.Floor && t.Surface is Surface.Stone or Surface.Flagstone or Surface.Rock)
+            if (indoor && !kept && ctx.Family is "rooms" or "cave" && t.Kind == TileKind.Floor && t.Surface is Surface.Stone or Surface.Flagstone or Surface.Rock)
             {
                 var p = ctx.P(i);
                 if (ctx.Noise2.At(p.X + 500, p.Y + 500, 4) > 0.7) t.Surface = Surface.Moss;

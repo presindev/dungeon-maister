@@ -85,6 +85,19 @@ public class MagicOutsideCombatTests
     }
 
     [Fact]
+    public async Task A_spell_promised_only_if_needed_is_left_to_the_DM()
+    {
+        var (h, c) = await Start("cleric");
+        using var _ = h;
+        c.PreparedSpells.Add("cure_wounds");
+        int slots = c.SlotsLeft(1);
+        h.Model.Enqueue(PlanObject("The palms are red, the skin is whole.", "auto_success", "attempt", Hero).ToJsonString());
+        Assert.True(Result(await h.Text("I look at the hands. If the rope tore them, I cast Cure Wounds.")).Ok);
+        Assert.DoesNotContain(h.Model.Requests, r => r.User.Contains("SPELL_NOT_CAST"));
+        Assert.Equal(slots, c.SlotsLeft(1));
+    }
+
+    [Fact]
     public async Task Typed_magic_reaches_the_engine_through_the_DM()
     {
         var (h, c) = await Start("wizard");

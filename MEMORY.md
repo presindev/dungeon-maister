@@ -50,7 +50,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   journal may say: jobs, never drama roles ("antagonist" used to show); open questions with their notes, checked for
   leaks; scenes with place and time. Check client pages against a real long save, not only the lab's mock data. The bible's one-liners and
   location summaries are DM notes: players see appearance and the place's description only (`PlayerJournal.Look`).
-  The first scene opens beside the people the opening names (`StepIntoOpening`), not at the map's edge. Going to another spot of
+  The first scene opens beside the people the opening names (`StepIntoOpening`), not at the map's edge,
+  in the zone `opening.zone_id` names (required when forging; no opening afloat or moving, no quay inside a temple). By day, roofed places
+  above ground are daylit (`EnvironmentDirector.Daylit`); outdoor fog stays outside; temples in use have no moss. Going to another spot of
   the same place is the `walk_to` effect (a talk turn adds it by itself when the player goes back to somebody). A minor
   NPC's local model gets 3.5 s; a cold one keeps loading while the DM answers. First words wait on the model's hidden thinking (correlation 0.75), not on prompt length (-0.06).
   A purpose nobody mentions for 10 turns is brought up again (`DramaManager.Unspoken`); seen working in

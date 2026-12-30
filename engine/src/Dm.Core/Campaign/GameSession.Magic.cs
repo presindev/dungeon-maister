@@ -192,6 +192,9 @@ public sealed partial class GameSession
 
     private static readonly Regex CastVerb = new(@"\b(cast|casts|casting|lanz\w*|conjur\w*)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    /// <summary>"If he is hurt I cast…", "could I cast…?": the DM judges whether it comes to that.</summary>
+    private static readonly Regex OnlyIf = new(@"\b(if|unless|could|would|should|si|a menos que|podr[ií]a)\b|\?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     /// <summary>A spell the text names. A one-word name (light, aid, sleep) counts only next to a verb of casting.</summary>
     internal IEnumerable<SpellDef> SpellsNamedIn(string text)
     {
@@ -206,7 +209,7 @@ public sealed partial class GameSession
 
     /// <summary>The spell the player says the protagonist casts, when the protagonist can cast it now.</summary>
     internal SpellDef? CastDeclared(string text) =>
-        CastVerb.IsMatch(text) ? SpellsNamedIn(text).FirstOrDefault(s => Spellcasting.CanCastNow(Ctx, State.Creatures[State.PlayerId], s.Id, out _)) : null;
+        CastVerb.IsMatch(text) && !OnlyIf.IsMatch(text) ? SpellsNamedIn(text).FirstOrDefault(s => Spellcasting.CanCastNow(Ctx, State.Creatures[State.PlayerId], s.Id, out _)) : null;
 
     /// <summary>For the DM's prompt: which of the spells and features the player names are really there, and what is left to pay for them.</summary>
     public string PowerNotesFor(string text)

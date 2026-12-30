@@ -422,6 +422,22 @@ public sealed partial class TurnDirector
             + (works && dry >= DryAfterTurns ? $". No die has been rolled for {dry} turns, so {(lean ? "hand this one to the ruling" : "roll for this one: if the whole of what they ask is out of reach or would be given anyway, roll for a true step towards that same thing (a condition named, a doubt let slip, who to see about it), and say what pushing costs if it fails")}" : "") + ")\n" + refused;
     }
 
+    private static readonly System.Text.RegularExpressions.Regex Deeds = new(
+        @"\b(climb|clamber|scrambl|jump|leap|cross|crawl|squeez|swim|wade|div(e|es|ing)\b|balanc|sneak|creep|slip|follow|track|chas|lift|push|pull|pry|prise|force|break|dig|catch|grab|reach|touch|pok(e|es|ing)\b|open|search|rummag|examin|inspect|stud(y|ies|ying)\b|squint|peer|peek|listen|lean|trep|escal|salt|cruz|nad(o|ar|a)\b|colarme|sigo|seguir|rastre|levant|empuj|tir(o|ar) de|forz|romp|cav|atrap|toc(o|ar)\b|abr(o|ir)\b|busc|registr|examin|inspeccion|escuch|asom)",
+        System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// The same for the body and the senses: after a long time without a die, somebody who climbs, handles, follows or looks closely is
+    /// asked about once, so that a player who only wanders meets the dice too. Whether anything can go wrong stays the DM's ruling.
+    /// </summary>
+    private string DaresSomething(string playerText, bool lean)
+    {
+        int dry = Story.Drama.Turn - Story.Drama.LastRollTurn;
+        if (dry < DryAfterTurns || !Deeds.IsMatch(System.Text.RegularExpressions.Regex.Replace(playerText, "[\"“«][^\"”»]*[\"”»]", " "))) return "";
+        return $"(engine: no die has been rolled for {dry} turns, and the player is doing something with their body or their senses. If anything already told makes it chancy (a drop, loose or wet ground, the dark, a weight, a creature, somebody who must not notice), or a close look could find or miss something that is really there, it is "
+            + (lean ? "a `ruling`, not talk" : "a `check`, with a gain worth having and a miss that changes the situation") + ". If nothing can go wrong and nothing is there to find, no roll.)\n";
+    }
+
     /// <summary>What the last failures cost, so the next one costs something else; and a word when every DC has been the same.</summary>
     private string FreshCosts()
     {
@@ -604,7 +620,7 @@ public sealed partial class TurnDirector
                 sb.Append("(engine: if this is an attack, the player has already confirmed it knowing the cost; do not ask again, start the encounter)\n");
             else if (!combat && State.Pending.Question is null && AttackIntent.Declared(playerText))
                 sb.Append("(engine: if whoever they attack is not hostile yet, this turn is ask_player with no effects: the instant before the blow, then the cost and whether they go through with it)\n");
-            if (!combat) sb.Append(_g.PowerNotesFor(playerText)).Append(WorksOnSomebody(playerText, lean))
+            if (!combat) sb.Append(_g.PowerNotesFor(playerText)).Append(WorksOnSomebody(playerText, lean)).Append(DaresSomething(playerText, lean))
                 .Append(PlanValidator.AsksThenGoes(playerText) ? "(engine: they ask first and mean to go afterwards. Give the answer here, where both of them stand; the going waits for their next words.)\n" : "");
             if (combat) sb.Append($"(this is {State.Creatures[_g.ActorToCommand() ?? State.PlayerId].Name}'s turn in combat)\n");
         }

@@ -665,6 +665,21 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task A_wanderer_meets_the_dice_too_after_a_long_time_without_them()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        const string note = "doing something with their body or their senses";
+        s.State.Story.Drama.LastRollTurn = s.State.Story.Drama.Turn;
+        Assert.DoesNotContain(note, s.PreviewPrompt("I climb down the ledge after the gulls."));
+        s.State.Story.Drama.Turn += TurnDirector.DryAfterTurns;
+        Assert.Contains(note, s.PreviewPrompt("I climb down the ledge after the gulls."));
+        Assert.Contains(note, s.PreviewPrompt("Me asomo al pozo."));
+        Assert.DoesNotContain(note, s.PreviewPrompt("Do you like this weather?"));
+        Assert.DoesNotContain(note, s.PreviewPrompt("I tell Barta: \"You should climb it.\""));
+    }
+
+    [Fact]
     public async Task Somebody_who_has_not_spoken_yet_meets_the_hero_as_a_stranger()
     {
         using var h = await StartLeanAsync();

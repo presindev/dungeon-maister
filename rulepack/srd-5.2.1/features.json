@@ -1444,5 +1444,137 @@
     ]
    }
   ]
+ },
+ {
+  "id": "bardic_inspiration",
+  "name": "Bardic Inspiration",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 31,
+   "section": "Bard"
+  },
+  "kind": "class_feature",
+  "description": "Bonus Action: give a creature within 60 feet a Bardic Inspiration die (d6, d8 at level 5). Within the next hour, when it fails a D20 Test, it rolls the die and adds it, perhaps turning the failure into a success. Uses equal your Charisma modifier, back on a Long Rest.",
+  "resource": {
+   "id": "bardic_inspiration",
+   "max_from": "cha_mod_min1",
+   "recharge": "long_rest"
+  },
+  "scale": {
+   "die": [
+    6,
+    6,
+    6,
+    6,
+    8,
+    8,
+    8,
+    8,
+    8,
+    10,
+    10,
+    10,
+    10,
+    10,
+    12
+   ]
+  },
+  "actions": [
+   {
+    "id": "bardic_inspiration",
+    "name": "Bardic Inspiration",
+    "description": "Inspire somebody else within 60 feet: a die to add to a failed roll within the hour.",
+    "cost": "bonus",
+    "resource": "bardic_inspiration",
+    "target": "ally",
+    "range_ft": 60,
+    "handler": "bardic_inspiration"
+   }
+  ]
+ },
+ {
+  "id": "spellcasting_bard",
+  "name": "Spellcasting",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 32,
+   "section": "Bard"
+  },
+  "kind": "class_feature",
+  "description": "You cast Bard spells using Charisma, with a musical instrument as your focus."
+ },
+ {
+  "id": "expertise_bard",
+  "name": "Expertise",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 33,
+   "section": "Bard"
+  },
+  "kind": "class_feature",
+  "description": "Expertise in two of your skill proficiencies. Performance and Persuasion are recommended.",
+  "grants": {
+   "expertise_count": 2
+  }
+ },
+ {
+  "id": "jack_of_all_trades",
+  "name": "Jack of All Trades",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 33,
+   "section": "Bard"
+  },
+  "kind": "class_feature",
+  "description": "Add half your Proficiency Bonus to any ability check that uses a skill you are not proficient in."
+ },
+ {
+  "id": "bonus_proficiencies",
+  "name": "Bonus Proficiencies",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 35,
+   "section": "College of Lore"
+  },
+  "kind": "class_feature",
+  "description": "You gain proficiency with three skills of your choice.",
+  "grants": {
+   "skill_choice": {
+    "count": 3,
+    "from": []
+   }
+  }
+ },
+ {
+  "id": "cutting_words",
+  "name": "Cutting Words",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 35,
+   "section": "College of Lore"
+  },
+  "kind": "class_feature",
+  "description": "Reaction, when a creature you can see within 60 feet hits with an attack roll: spend a use of Bardic Inspiration, roll the die and subtract it from the roll, perhaps turning the hit into a miss."
+ },
+ {
+  "id": "font_of_inspiration",
+  "name": "Font of Inspiration",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 33,
+   "section": "Bard"
+  },
+  "kind": "class_feature",
+  "description": "Your Bardic Inspiration comes back on a Short Rest too, and you can expend a spell slot to regain one use.",
+  "actions": [
+   {
+    "id": "font_of_inspiration",
+    "name": "Font of Inspiration",
+    "description": "Expend your lowest spell slot to regain one use of Bardic Inspiration.",
+    "cost": "free",
+    "target": "self",
+    "handler": "font_of_inspiration"
+   }
+  ]
  }
 ]

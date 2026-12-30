@@ -93,6 +93,47 @@ public static class AddOns
                 Prim(head(), new SphereMesh { Radius = 0.115f, Height = 0.16f, IsHemisphere = true, RadialSegments = 14, Rings = 5 }, straw, new Vector3(0, 0.185f, -0.01f), new Vector3(0, 1f, -0.08f), Vector3.One, "HatDome");
                 break;
             }
+            case "feathered_cap":
+            {
+                // a soft cap worn to one side, with a long plume
+                var felt = CharMaterials.Flat(look.Cloth.Darkened(0.15f), 0.92f, 0f, 0.4f);
+                var plume = CharMaterials.Flat(look.Cloth2.Lerp(Colors.White, 0.35f), 0.8f, 0f, 0.6f);
+                Prim(head(), new CylinderMesh { TopRadius = 0.15f, BottomRadius = 0.165f, Height = 0.02f, RadialSegments = 20 }, felt, new Vector3(0, 0.168f, -0.01f), new Vector3(0.16f, 1f, -0.1f), new Vector3(1f, 1f, 1.1f), "CapBrim");
+                Prim(head(), new SphereMesh { Radius = 0.5f, Height = 0.5f, IsHemisphere = true, RadialSegments = 16, Rings = 6 }, felt, new Vector3(-0.01f, 0.17f, -0.02f), new Vector3(0.24f, 1f, -0.2f), new Vector3(0.27f, 0.2f, 0.3f), "CapCrown");
+                Prim(head(), new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 8, Rings = 6 }, plume, new Vector3(0.12f, 0.265f, -0.13f), new Vector3(0.3f, 0.7f, -0.9f), new Vector3(0.012f, 0.34f, 0.07f), "Plume");
+                break;
+            }
+            case "lute":
+            {
+                var back = Attach(sk, "spine_03", "Lute");
+                var wood = CharMaterials.Flat(new Color("7a4520"), 0.45f, 0f, 0.3f);
+                var board = CharMaterials.Flat(new Color("d9a860"), 0.5f, 0f, 0.3f);
+                var dark = CharMaterials.Flat(new Color("20140c"), 0.6f, 0f);
+                var up = new Vector3(0.62f, 1f, 0.05f).Normalized();
+                var c = new Vector3(-0.05f, -0.06f, -0.235f);
+                Prim(back, new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 18, Rings = 9 }, wood, c, up, new Vector3(0.27f, 0.36f, 0.13f), "Bowl");
+                Prim(back, new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 18, Rings = 9 }, board, c + new Vector3(0, 0, -0.045f), up, new Vector3(0.25f, 0.335f, 0.055f), "Board");
+                Prim(back, new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 12, Rings = 5 }, dark, c + up * 0.03f + new Vector3(0, 0, -0.07f), up, new Vector3(0.075f, 0.075f, 0.012f), "Hole");
+                Prim(back, new BoxMesh { Size = new Vector3(0.034f, 0.34f, 0.022f) }, dark, c + up * 0.31f + new Vector3(0, 0, -0.045f), up, Vector3.One, "Neck");
+                Prim(back, new BoxMesh { Size = new Vector3(0.05f, 0.1f, 0.02f) }, wood, c + up * 0.5f + new Vector3(0, 0, -0.03f), up, Vector3.One, "Pegs");
+                break;
+            }
+            case "quiver":
+            {
+                var back = Attach(sk, "spine_03", "Quiver");
+                var hide = CharMaterials.Flat(look.Leather, 0.85f, 0f, 0.4f);
+                var fletch = CharMaterials.Flat(new Color("d8d0bc"), 0.9f, 0f, 0.4f);
+                var up = new Vector3(-0.45f, 1f, -0.04f).Normalized();
+                var c = new Vector3(-0.04f, -0.02f, -0.225f);
+                Prim(back, new CylinderMesh { TopRadius = 0.055f, BottomRadius = 0.042f, Height = 0.44f, RadialSegments = 12 }, hide, c, up, Vector3.One, "Case");
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = i * Mathf.Tau / 6f;
+                    var off = new Vector3(Mathf.Cos(a) * 0.028f, 0, Mathf.Sin(a) * 0.028f);
+                    Prim(back, new BoxMesh { Size = new Vector3(0.006f, 0.2f, 0.024f) }, fletch, c + up * (0.27f + (i % 3) * 0.012f) + off, up, Vector3.One, "Arrow");
+                }
+                break;
+            }
             case "crown":
             {
                 var gold = CharMaterials.Flat(new Color("f0c84a"), 0.25f, 1f);
@@ -174,9 +215,9 @@ public static class AddOns
                     rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.07f, halfWidthBottom: 0.085f, yTop: 1.5f, yBottom: 0.62f, hemZ: overRobe ? 0.27f : 0.235f, lift: 0.03f, wrap: 0.4f, xCentre: sx * 0.145f), wool, sx < 0 ? "CloakEdgeR" : "CloakEdgeL");
                 break;
             }
-            case "fur_collar":
+            case "fur_collar": case "fur_collar_dark":
             {
-                var fur = CharMaterials.Flat(Archetypes.FurTone(look), 0.98f, 0f, 1f);
+                var fur = CharMaterials.Flat(id == "fur_collar" ? Archetypes.FurTone(look) : new Color("33261c"), 0.98f, 0f, 1f);
                 var chest = Attach(sk, "spine_03", "FurCollar");
                 Prim(chest, new TorusMesh { InnerRadius = 0.07f, OuterRadius = 0.2f, Rings = 18, RingSegments = 8 }, fur, new Vector3(0, 0.165f, 0.005f), new Vector3(0, 1f, 0.12f), new Vector3(1.0f, 0.62f, 0.82f), "Collar");
                 break;

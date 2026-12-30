@@ -22,13 +22,13 @@ D&D **System Reference Document 5.2.1** (the 2024 rules), the slice needed for c
 | `weapons.json` | `WeaponDef` | 38 | Every SRD weapon: damage, properties, range, mastery. |
 | `armor.json` | `ArmorDef` | 13 | Every SRD armor and the Shield. |
 | `gear.json` | `GearDef` | 111 | Adventuring gear, ammunition, tools, packs, Potion of Healing. |
-| `spells.json` | `SpellDef` | 45 | Seed spells, levels 0–3, for Cleric, Wizard, Ranger and Paladin. |
+| `spells.json` | `SpellDef` | 80 | Seed spells, levels 0–3, for Cleric, Wizard, Bard, Ranger and Paladin. |
 | `monsters.json` | `MonsterDef` | 55 | Stat blocks, CR 0–4. |
-| `features.json` | `FeatureDef` | 71 | Species traits and class features, levels 1–5. |
+| `features.json` | `FeatureDef` | 77 | Species traits and class features, levels 1–5. |
 | `feats.json` | `FeatureDef` | 8 | Origin feats and Fighting Style feats. |
 | `species.json` | `SpeciesDef` | 5 | Human, Elf (three lineages), Dwarf, Halfling, Orc. |
 | `backgrounds.json` | `BackgroundDef` | 4 | Acolyte, Criminal, Sage, Soldier. |
-| `classes.json` | `ClassDef` | 7 | Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), Barbarian (Berserker), Ranger (Hunter), Paladin (Devotion), levels 1–5. |
+| `classes.json` | `ClassDef` | 8 | Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), Barbarian (Berserker), Ranger (Hunter), Paladin (Devotion), Bard (Lore), levels 1–5. |
 | `tables.json` | `RuleTables` | 1 | XP thresholds, proficiency bonus, CR→XP, DC ladder, encounter budgets, travel pace. |
 | `rules_patches.json` | `RulesPatchFile` | 1 | Versioned errata applied on top of the pinned text. |
 
@@ -1036,7 +1036,7 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
 ### Scope limits
 
 1. **Levels 1–5 only**, seven classes with one subclass each (Fighter/Champion, Rogue/Thief, Cleric/Life Domain,
-   Wizard/Evoker, Barbarian/Berserker, Ranger/Hunter, Paladin/Devotion), five species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
+   Wizard/Evoker, Barbarian/Berserker, Ranger/Hunter, Paladin/Devotion, Bard/Lore), five species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
    spell-list names.
 2. **Seed spell list**: 45 spells of levels 0–3. Consequences: a level-5 Cleric can prepare 9 spells but the
    seed list (beyond the always-prepared Life Domain spells) offers fewer, so the builder prepares what exists;
@@ -1167,3 +1167,14 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
 40. Area damage is rolled once and applied to every target; saves are rolled in creature-id order. This fixes
     the dice order so that a seed always replays identically.
 41. An encounter stops as a `stalemate` after `EncounterSettings.MaxRounds` (default 200) rounds.
+42. **Bard**: the holder's Bardic Inspiration die is rolled by the engine on the first failed D20 Test it could still turn
+    into a success; there is no choice to save it for later. Cutting Words answers attack rolls that hit, not damage
+    rolls or ability checks; a player is asked, a companion uses it at even odds or better. Superior features start at
+    level 6 and are out of range.
+43. **Tactical Mind** (Fighter) is used automatically on a failed check the DM asks for; Second Wind is spent only if it helps.
+44. **Command** is always "Grovel" in a fight (Prone, and the next turn is lost); the other words are for the story.
+    **Dissonant Whispers** moves the target 30 feet in a straight line without provoking and without using its Reaction.
+    **Hypnotic Pattern** cannot be shaken off by an ally's action. **Suggestion** and **Charm Person** set the Charmed
+    condition; what the charmed creature does is the Dungeon Master's to tell.
+45. Spells with no `effects` (Minor Illusion, Knock, Disguise Self, Detect Thoughts…) are paid for and seen; what they do is
+    told by the Dungeon Master within the printed text.

@@ -87,6 +87,8 @@ public sealed class SaveSpec
     public bool IgnoreCover { get; set; }
     /// <summary>The target may use the better of this ability and <see cref="Ability"/> (grapple/shove: Str or Dex).</summary>
     public Ability? Or { get; set; }
+    /// <summary>The target saves with Advantage while there is fighting (Charm Person).</summary>
+    public bool AdvantageInFight { get; set; }
 }
 
 public enum TurnPhase { Start, End }
@@ -101,6 +103,8 @@ public sealed class SaveEndsSpec
     public int? Dc { get; set; }
     /// <summary>If set, a FAILED repeat save replaces this effect with the given one (Sleep: Incapacitated → Unconscious). The original effect ends either way.</summary>
     public Effect? Escalate { get; set; }
+    /// <summary>The save is also repeated, with Advantage, each time the creature takes damage (Hideous Laughter).</summary>
+    public bool OnDamage { get; set; }
 }
 
 public sealed class ScalingSpec
@@ -170,6 +174,8 @@ public enum ModStat
     /// <summary>Darkvision range in feet (highest wins).</summary>
     Darkvision,
     PassivePerception,
+    /// <summary>A die held back until it can turn a failed D20 Test into a success (Bardic Inspiration); see <see cref="Inspiration"/>.</summary>
+    Inspiration,
 }
 
 /// <summary>
@@ -184,6 +190,8 @@ public sealed class Modifier
     public string? ValueFrom { get; set; }
     /// <summary>Bonus die rolled and added, e.g. "1d4" (Bless).</summary>
     public string? Dice { get; set; }
+    /// <summary><see cref="Dice"/> is subtracted instead of added (Bane).</summary>
+    public bool Penalty { get; set; }
     /// <summary>Advantage or disadvantage granted on the roll.</summary>
     public AdvantageState? Adv { get; set; }
     /// <summary>Limit to these abilities (saves/checks/attacks using them).</summary>
@@ -251,6 +259,8 @@ public sealed class Effect
     /// <summary>Damage the affected creature takes at the start of each of its turns while a condition or modify effect lasts, e.g. "1d6" + "fire"; grows with <see cref="Scaling"/>.</summary>
     public string? TurnDamage { get; set; }
     public string? TurnDamageType { get; set; }
+    /// <summary>While a modify effect lasts, the creature gains the caster's ability modifier in Temporary Hit Points at the start of each of its turns (Heroism).</summary>
+    public bool TurnTempHp { get; set; }
     /// <summary>Creatures the effect does not apply to are passed over without an event (Divine Smite's extra die against Undead).</summary>
     public bool Quiet { get; set; }
     /// <summary>Only affects creatures of this size or smaller.</summary>

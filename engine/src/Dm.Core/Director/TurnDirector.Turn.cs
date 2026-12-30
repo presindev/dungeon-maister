@@ -548,7 +548,7 @@ public sealed partial class TurnDirector
             var ability = EffectOps.ParseAbility(check.Ability) ?? Rules.Data.Ability.Wis;
             var roll = Checks.AbilityCheck(ctx, actor, ability, check.Skill.Length > 0 ? check.Skill : null, check.Dc, new RollOptions
             {
-                Advantage = check.Advantage == "advantage", Disadvantage = check.Advantage == "disadvantage", Reason = check.Basis, Label = info.Label,
+                Advantage = check.Advantage == "advantage", Disadvantage = check.Advantage == "disadvantage", Reason = check.Basis, Label = info.Label, UseTacticalMind = true,
             });
             int margin = roll.Total - check.Dc;
             band = roll.Success ? (margin >= 5 && check.OnGreatSuccess is not null ? "great_success" : "success") : (margin <= -5 && check.OnBadFailure is not null ? "bad_failure" : "failure");
@@ -556,7 +556,7 @@ public sealed partial class TurnDirector
             var rollInfo = new RollInfo
             {
                 ActorId = actor.Id, Label = info.Label, Natural = roll.Natural, OtherDie = roll.Roll.Other, Total = roll.Total, Dc = State.Settings.ShowDcs ? check.Dc : null,
-                Success = roll.Success, Band = band, Modifiers = roll.Modifiers.Select(m => $"{m.Label} {m.Value:+0;-0}").ToList(),
+                Success = roll.Success, Band = band, Modifiers = roll.Modifiers.Select(m => $"{m.Label} {m.Value:+0;-0}").Concat(roll.BonusDice.Select(b => $"{b.Label} {b.Total:+0;-0}")).ToList(),
             };
             result.Roll = rollInfo;
             result.Outcome = band;

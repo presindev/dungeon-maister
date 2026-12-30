@@ -142,6 +142,12 @@ public static class Health
         if (total > 0)
             foreach (var e in target.Effects.Where(e => e.EndsOnDamage).ToList())
                 Lifecycle.Remove(ctx, target, e, "damage");
+        // Pain may bring a creature back to its senses: the save is repeated with Advantage (Hideous Laughter).
+        if (total > 0 && !res.Downed && deathReason is null)
+            foreach (var e in target.Effects.Where(e => e.SaveEnds is { OnDamage: true }).ToList())
+                if (Checks.SavingThrow(ctx, target, e.SaveEnds!.Ability ?? e.SaveAbility, e.SaveEnds.Dc ?? e.SaveDc,
+                        new RollOptions { Advantage = true, Reason = "hurt", VsCondition = e.Condition, OtherId = e.SourceId, Key = e.Key }).Success)
+                    Lifecycle.Remove(ctx, target, e, "saved");
 
         if (deathReason is not null || res.Downed || knockedOut) Spellcasting.QuarryFell(ctx, target.Id);
         if (deathReason is not null) Kill(ctx, target, deathReason, opts.SourceId);

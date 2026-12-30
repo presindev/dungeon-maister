@@ -162,6 +162,8 @@ public static class Lifecycle
                     Health.ApplyDamage(ctx, self, new[] { new DamagePacket(DiceExpr.Parse(e.TurnDamage!).Roll(ctx.Rng).Total, e.TurnDamageType ?? "force") }, new DamageOptions { SourceId = e.SourceId, Key = e.Key });
                     if (self.Dead) break;
                 }
+            if (phase == TurnPhase.Start && self.Hp > 0)
+                foreach (var e in self.Effects.Where(e => e.TurnTempHp > 0).ToList()) Health.GrantTempHp(ctx, self, e.TurnTempHp, e.Key);
             foreach (var e in self.Effects.Where(e => e.SaveEnds is not null && e.SaveEnds.When == phase).ToList())
             {
                 if (!self.Effects.Contains(e)) continue;

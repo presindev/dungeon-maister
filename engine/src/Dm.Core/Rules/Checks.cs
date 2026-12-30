@@ -124,7 +124,7 @@ public sealed class D20Test
             if (filter is not null && !filter(sm)) continue;
             int v = Stats.ValueOf(bearer, m);
             if (v != 0) Mods.Add(new ModEntry(sm.Label, v));
-            if (m.Dice is not null) Dice.Add((sm.Label, m.Dice));
+            if (m.Dice is not null) Dice.Add((sm.Label, m.Penalty ? "-" + m.Dice : m.Dice));
             if (m.Adv == AdvantageState.Advantage) Adv.Add(sm.Label);
             else if (m.Adv == AdvantageState.Disadvantage) Dis.Add(sm.Label);
             if (m.Uses is not null && sm.Effect is not null) Consumables.Add((bearer, sm.Effect, m));
@@ -156,9 +156,10 @@ public static class Checks
         int flat = t.Mods.Sum(m => m.Value);
         foreach (var (label, dice) in t.Dice)
         {
-            var dr = DiceExpr.Parse(dice).Roll(ctx.Rng);
-            result.BonusDice.Add(new BonusDie(label, dice, dr.Total));
-            flat += dr.Total;
+            bool minus = dice.StartsWith('-');
+            int rolled = DiceExpr.Parse(minus ? dice[1..] : dice).Roll(ctx.Rng).Total * (minus ? -1 : 1);
+            result.BonusDice.Add(new BonusDie(label, dice, rolled));
+            flat += rolled;
         }
         bool Passes(D20Roll r)
         {
@@ -175,6 +176,15 @@ public static class Checks
             result.Rerolled = "heroic_inspiration";
             ctx.Emit(new GameEvent(RuleEvents.InspirationChanged, $"{actor.Name} spends Heroic Inspiration to reroll.", actor.Id)
                 .With("has", false).With("reason", "reroll"));
+        }
+        // Bardic Inspiration: the die is rolled when it can still turn the failure into a success (SRD 5.2.1 p.32).
+        if (!Passes(roll) && !result.AutoFail && t.Target is int need && !(t.NaturalExtremes && roll.Natural == 1)
+            && Inspiration.Held(actor) is { } held && need - roll.Natural - flat <= held.Sides)
+        {
+            int d = ctx.Rng.Die(held.Sides);
+            result.BonusDice.Add(new BonusDie(Inspiration.Label, $"1d{held.Sides}", d));
+            flat += d;
+            Lifecycle.Remove(ctx, actor, held.Effect, "used");
         }
         result.Roll = roll;
         result.Total = roll.Natural + flat;
@@ -326,5 +336,32 @@ public static class Resources
         var r = c.Resources[id];
         ctx.Emit(new GameEvent(RuleEvents.ResourceChanged, $"{c.Name}: {id} {r.Current}/{r.Max}.", c.Id)
             .With("resource", id).With("current", r.Current).With("max", r.Max).With("delta", delta));
+    }
+}
+
+/// <summary>The Bard's Bardic Inspiration (SRD 5.2.1 pp.31–32): a die given to somebody else, kept up to an hour for the test that needs it.</summary>
+public static class Inspiration
+{
+    public const string Key = "bardic_inspiration";
+    public const string Label = "Bardic Inspiration";
+
+    /// <summary>The size of a Bard's die: d6, d8 from level 5, d10 from 10, d12 from 15.</summary>
+    public static int Sides(RulesContext ctx, Creature bard) =>
+        ctx.Rules.Features.TryGetValue(Key, out var f) ? f.ScaleAt("die", bard.Level, 6) : 6;
+
+    public static (ActiveEffect Effect, int Sides)? Held(Creature c)
+    {
+        foreach (var e in c.Effects)
+            foreach (var m in e.Modifiers)
+                if (m.Stat == ModStat.Inspiration && DiceExpr.TryParse(m.Dice, out var d)) return (e, d.Sides);
+        return null;
+    }
+
+    public static void Give(RulesContext ctx, Creature bard, Creature to)
+    {
+        var e = new ActiveEffect { Key = Key, Label = Label, SourceId = bard.Id };
+        e.Modifiers.Add(new Modifier { Stat = ModStat.Inspiration, Dice = $"1d{Sides(ctx, bard)}", Label = Label });
+        Lifecycle.SetDuration(ctx, e, DurationSpec.Hours(1), bard.Id, to.Id);
+        Lifecycle.Add(ctx, to, e);
     }
 }

@@ -2160,5 +2160,1425 @@
       }
     ],
     "handler": null
+  },
+  {
+    "id": "vicious_mockery",
+    "name": "Vicious Mockery",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 171,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "enchantment",
+    "classes": [
+      "bard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You unleash a string of insults laced with subtle enchantments at one creature you can see or hear within range. The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have Disadvantage on the next attack roll it makes before the end of its next turn.",
+    "higher_levels": "The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d6",
+        "damage_type": "psychic",
+        "save": {
+          "ability": "wis"
+        },
+        "scaling": {
+          "cantrip": true
+        },
+        "on_fail": [
+          {
+            "type": "modify",
+            "modifiers": [
+              {
+                "stat": "attack",
+                "adv": "disadvantage",
+                "uses": 1
+              }
+            ],
+            "duration": {
+              "unit": "target_turn_end",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "starry_wisp",
+    "name": "Starry Wisp",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 165,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "evocation",
+    "classes": [
+      "bard",
+      "druid"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You launch a mote of light at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 Radiant damage, and until the end of your next turn, it emits Dim Light in a 10-foot radius and can’t benefit from the Invisible condition.",
+    "higher_levels": "The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d8",
+        "damage_type": "radiant",
+        "attack": {
+          "kind": "ranged_spell",
+          "range_ft": 60
+        },
+        "scaling": {
+          "cantrip": true
+        },
+        "on_hit": [
+          {
+            "type": "light",
+            "dim": 10,
+            "duration": {
+              "unit": "source_turn_end",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "dissonant_whispers",
+    "name": "Dissonant Whispers",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 124,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "classes": [
+      "bard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "One creature of your choice that you can see within range hears a discordant melody in its mind. The target makes a Wisdom saving throw. On a failed save, it takes 3d6 Psychic damage and must immediately use its Reaction, if available, to move as far away from you as it can, using the safest route. On a successful save, the target takes half as much damage only.",
+    "higher_levels": "The damage increases by 1d6 for each spell slot level above 1.",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "3d6",
+        "damage_type": "psychic",
+        "save": {
+          "ability": "wis",
+          "on_success": "half"
+        },
+        "scaling": {
+          "dice_per_slot_level": "1d6"
+        },
+        "on_fail": [
+          {
+            "type": "move",
+            "feet": 30,
+            "direction": "away"
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "charm_person",
+    "name": "Charm Person",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 115,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "druid",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 30,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "One Humanoid you can see within range makes a Wisdom saving throw. It does so with Advantage if you or your allies are fighting it. On a failed save, the target has the Charmed condition until the spell ends or until you or your allies damage it. The Charmed creature is Friendly to you. When the spell ends, the target knows it was Charmed by you.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 1.",
+    "role": "utility",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy",
+      "count_per_slot_level": 1,
+      "creature_types": [
+        "humanoid"
+      ]
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "charmed",
+        "duration": {
+          "unit": "hours",
+          "amount": 1
+        },
+        "save": {
+          "ability": "wis",
+          "advantage_in_fight": true
+        },
+        "ends_on_damage": true
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "color_spray",
+    "name": "Color Spray",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 116,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a pinch of colorful sand",
+    "range_ft": 0,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You launch a dazzling array of flashing, colorful light. Each creature in a 15-foot Cone originating from you must succeed on a Constitution saving throw or have the Blinded condition until the end of your next turn.",
+    "role": "control",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "cone",
+        "size_ft": 15,
+        "origin": "self"
+      }
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "blinded",
+        "duration": {
+          "unit": "source_turn_end",
+          "amount": 1
+        },
+        "save": {
+          "ability": "con"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "hideous_laughter",
+    "name": "Hideous Laughter",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 140,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a tart and a feather",
+    "range_ft": 30,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "One creature of your choice that you can see within range makes a Wisdom saving throw. On a failed save, it has the Prone and Incapacitated conditions for the duration. During that time, it laughs uncontrollably if it’s capable of laughter, and it can’t end the Prone condition on itself. At the end of each of its turns and each time it takes damage, it makes another Wisdom saving throw. The target has Advantage on the save if the save is triggered by damage. On a successful save, the spell ends.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 1.",
+    "role": "control",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy",
+      "count_per_slot_level": 1
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "incapacitated",
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "save": {
+          "ability": "wis"
+        },
+        "save_ends": {
+          "when": "end",
+          "on_damage": true
+        },
+        "on_fail": [
+          {
+            "type": "condition",
+            "condition": "prone"
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "heroism",
+    "name": "Heroism",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 140,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "paladin"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "A willing creature you touch is imbued with bravery. Until the spell ends, the creature is immune to the Frightened condition and gains Temporary Hit Points equal to your spellcasting ability modifier at the start of each of its turns.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 1.",
+    "role": "buff",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "count_per_slot_level": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "condition_immunity",
+            "condition": "frightened"
+          }
+        ],
+        "turn_temp_hp": true,
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "bane",
+    "name": "Bane",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 112,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "cleric",
+      "warlock"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a drop of blood",
+    "range_ft": 30,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "Up to three creatures of your choice that you can see within range must each make a Charisma saving throw. Whenever a target that fails this save makes an attack roll or a saving throw before the spell ends, the target must subtract 1d4 from the attack roll or save.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 1.",
+    "role": "control",
+    "targeting": {
+      "kind": "creature",
+      "count": 3,
+      "filter": "enemy",
+      "count_per_slot_level": 1
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "attack",
+            "dice": "1d4",
+            "penalty": true
+          },
+          {
+            "stat": "save",
+            "dice": "1d4",
+            "penalty": true
+          }
+        ],
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "save": {
+          "ability": "cha"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "command",
+    "name": "Command",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 116,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "cleric",
+      "paladin"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You speak a one-word command to a creature you can see within range. The target must succeed on a Wisdom saving throw or follow the command on its next turn. Choose the command from these options: Approach. The target moves toward you by the shortest and most direct route, ending its turn if it moves within 5 feet of you. Drop. The target drops whatever it is holding and then ends its turn. Flee. The target spends its turn moving away from you by the fastest available means. Grovel. The target has the Prone condition and then ends its turn. Halt. On its turn, the target doesn’t move and takes no action or Bonus Action.",
+    "higher_levels": "You can affect one additional creature for each spell slot level above 1.",
+    "role": "control",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy",
+      "count_per_slot_level": 1
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "prone",
+        "save": {
+          "ability": "wis"
+        },
+        "on_fail": [
+          {
+            "type": "condition",
+            "condition": "incapacitated",
+            "duration": {
+              "unit": "target_turn_end",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "invisibility",
+    "name": "Invisibility",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 143,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "an eyelash in gum arabic",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "A creature you touch has the Invisible condition until the spell ends. The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 2.",
+    "role": "utility",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "count_per_slot_level": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "invisible",
+        "duration": {
+          "unit": "hours",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "suggestion",
+    "name": "Suggestion",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 166,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,M",
+    "material": "a drop of honey",
+    "range_ft": 30,
+    "duration": {
+      "unit": "hours",
+      "amount": 8
+    },
+    "concentration": true,
+    "description": "You suggest a course of activity—described in no more than 25 words—to one creature you can see within range that can hear and understand you. The suggestion must sound achievable and not involve anything that would obviously deal damage to the target or its allies. For example, you could say, “Fetch the key to the cult’s treasure vault, and give the key to me.” Or you could say, “Stop fighting, leave this library peacefully, and don’t return.” The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration or until you or your allies deal damage to the target. The Charmed target pursues the suggestion to the best of its ability. The suggested activity can continue for the entire duration, but if the suggested activity can be completed in a shorter time, the spell ends for the target upon completing it.",
+    "role": "utility",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "charmed",
+        "duration": {
+          "unit": "hours",
+          "amount": 8
+        },
+        "save": {
+          "ability": "wis"
+        },
+        "ends_on_damage": true
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "hypnotic_pattern",
+    "name": "Hypnotic Pattern",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 141,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "S,M",
+    "material": "a pinch of confetti",
+    "range_ft": 120,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You create a twisting pattern of colors in a 30-foot Cube within range. The pattern appears for a moment and vanishes. Each creature in the area who can see the pattern must succeed on a Wisdom saving throw or have the Charmed condition for the duration. While Charmed, the creature has the Incapacitated condition and a Speed of 0. The spell ends for an affected creature if it takes any damage or if someone else uses an action to shake the creature out of its stupor.",
+    "role": "control",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "cube",
+        "size_ft": 30,
+        "origin": "point"
+      }
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "incapacitated",
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "save": {
+          "ability": "wis"
+        },
+        "ends_on_damage": true,
+        "on_fail": [
+          {
+            "type": "modify",
+            "label": "entranced",
+            "modifiers": [
+              {
+                "stat": "speed",
+                "value": -1000
+              }
+            ],
+            "duration": {
+              "unit": "minutes",
+              "amount": 1
+            },
+            "ends_on_damage": true
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "dancing_lights",
+    "name": "Dancing Lights",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 121,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a bit of phosphorus",
+    "range_ft": 120,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You create up to four torch-size lights within range, making them appear as torches, lanterns, or glowing orbs that hover for the duration. Alternatively, you combine the four lights into one glowing Medium form that is vaguely humanlike. Whichever form you choose, each light sheds Dim Light in a 10- foot radius. As a Bonus Action, you can move the lights up to 60 feet to a space within range. A light must be within 20 feet of another light created by this spell, and a light vanishes if it exceeds the spell’s range.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "message",
+    "name": "Message",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 148,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "classes": [
+      "bard",
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "S,M",
+    "material": "a copper wire",
+    "range_ft": 120,
+    "duration": {
+      "unit": "rounds",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "You point toward a creature within range and whisper a message. The target (and only the target) hears the message and can reply in a whisper that only you can hear. You can cast this spell through solid objects if you are familiar with the target and know it is beyond the barrier. Magical silence; 1 foot of stone, metal, or wood; or a thin sheet of lead blocks the spell.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "minor_illusion",
+    "name": "Minor Illusion",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 149,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "S,M",
+    "material": "a bit of fleece",
+    "range_ft": 30,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "You create a sound or an image of an object within range that lasts for the duration. See the descriptions below for the effects of each. The illusion ends if you cast this spell again. If a creature takes a Study action to examine the sound or image, the creature can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the illusion becomes faint to the creature. Sound. If you create a sound, its volume can range from a whisper to a scream. It can be your voice, someone else’s voice, a lion’s roar, a beating of drums, or any other sound you choose. The sound continues unabated throughout the duration, or you can make discrete sounds at different times before the spell ends. Image. If you create an image of an object—such as a chair, muddy footprints, or a small chest—it must be no larger than a 5-foot Cube. The image can’t create sound, light, smell, or any other sensory effect. Physical interaction with the image reveals it to be an illusion, since things can pass through it.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "comprehend_languages",
+    "name": "Comprehend Languages",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 117,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "divination",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": true,
+    "components": "V,S,M",
+    "material": "a pinch of soot and salt",
+    "range_ft": 0,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "For the duration, you understand the literal meaning of any language that you hear or see signed. You also understand any written language that you see, but you must be touching the surface on which the words are written. It takes about 1 minute to read one page of text. This spell doesn’t decode symbols or secret messages.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "disguise_self",
+    "name": "Disguise Self",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 124,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 0,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "You make yourself—including your clothing, armor, weapons, and other belongings on your person— look different until the spell ends. You can seem 1 foot shorter or taller and can appear heavier or lighter. You must adopt a form that has the same basic arrangement of limbs as you have. Otherwise, the extent of the illusion is up to you. The changes wrought by this spell fail to hold up to physical inspection. For example, if you use this spell to add a hat to your outfit, objects pass through the hat, and anyone who touches it would feel nothing. To discern that you are disguised, a creature must take the Study action to inspect your appearance and succeed on an Intelligence (Investigation) check against your spell save DC.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "silent_image",
+    "name": "Silent Image",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 162,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a bit of fleece",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 15-foot Cube. The image appears at a spot within range and lasts for the duration. The image is purely visual; it isn’t accompanied by sound, smell, or other sensory effects. As a Magic action, you can cause the image to move to any spot within range. As the image changes location, you can alter its appearance so that its movements appear natural for the image. For example, if you create an image of a creature and move it, you can alter the image so that it appears to be walking. Physical interaction with the image reveals it to be an illusion, since things can pass through it. A creature that takes a Study action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "speak_with_animals",
+    "name": "Speak with Animals",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 164,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "divination",
+    "classes": [
+      "bard",
+      "druid",
+      "ranger",
+      "warlock"
+    ],
+    "casting_time": "action",
+    "ritual": true,
+    "components": "V,S",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": false,
+    "description": "For the duration, you can comprehend and verbally communicate with Beasts, and you can use any of the Influence action’s skill options with them. Most Beasts have little to say about topics that don’t pertain to survival or companionship, but at minimum, a Beast can give you information about nearby locations and monsters, including whatever it has perceived within the past day.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "identify",
+    "name": "Identify",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 142,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "divination",
+    "classes": [
+      "bard",
+      "wizard"
+    ],
+    "casting_time": "minute",
+    "ritual": true,
+    "components": "V,S,M",
+    "material": "a pearl worth 100+ GP",
+    "material_cost_gp": 100,
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You touch an object throughout the spell’s casting. If the object is a magic item or some other magical object, you learn its properties and how to use them, whether it requires Attunement, and how many charges it has, if any. You learn whether any ongoing spells are affecting the item and what they are. If the item was created by a spell, you learn that spell’s name. If you instead touch a creature throughout the casting, you learn which ongoing spells, if any, are currently affecting it.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "unseen_servant",
+    "name": "Unseen Servant",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 171,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "classes": [
+      "bard",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": true,
+    "components": "V,S,M",
+    "material": "a bit of string and of wood",
+    "range_ft": 60,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "This spell creates an Invisible, mindless, shapeless, Medium force that performs simple tasks at your command until the spell ends. The servant springs into existence in an unoccupied space on the ground within range. It has AC 10, 1 Hit Point, and a Strength of 2, and it can’t attack. If it drops to 0 Hit Points, the spell ends. Once on each of your turns as a Bonus Action, you can mentally command the servant to move up to 15 feet and interact with an object. The servant can perform simple tasks that a human could do, such as fetching things, cleaning, mending, folding clothes, lighting fires, serving food, and pouring drinks. Once you give the command, the servant performs the task to the best of its ability until it completes the task, then waits for your next command. If you command the servant to perform a task that would move it more than 60 feet away from you, the spell ends.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "illusory_script",
+    "name": "Illusory Script",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 142,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "minute",
+    "ritual": true,
+    "components": "S,M",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 240
+    },
+    "concentration": false,
+    "description": "You write on parchment, paper, or another suitable material and imbue it with an illusion that lasts for the duration. To you and any creatures you designate when you cast the spell, the writing appears normal, seems to be written in your hand, and conveys whatever meaning you intended when you wrote the text. To all others, the writing appears as if it were written in an unknown or magical script that is unintelligible. Alternatively, the illusion can alter the meaning, handwriting, and language of the text, though the language must be one you know. If the spell is dispelled, the original script and the illusion both disappear. A creature that has Truesight can read the hidden message.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "animal_friendship",
+    "name": "Animal Friendship",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 107,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "druid",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a morsel of food",
+    "range_ft": 30,
+    "duration": {
+      "unit": "hours",
+      "amount": 24
+    },
+    "concentration": false,
+    "description": "Target a Beast that you can see within range. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. If you or one of your allies deals damage to the target, the spells ends.",
+    "higher_levels": "You can target one additional Beast for each spell slot level above 1.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "detect_thoughts",
+    "name": "Detect Thoughts",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 123,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "divination",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "1 Copper Piece",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns. Sense Thoughts. You sense the presence of thoughts within 30 feet of yourself that belong to creatures that know languages or are telepathic. You don’t read the thoughts, but you know that a thinking creature is present. The spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead. Read Thoughts. Target one creature you can see within 30 feet of yourself or one creature within 30 feet of yourself that you detected with the Sense Thoughts option. You learn what is most on the target’s mind right now. If the target doesn’t know any languages and isn’t telepathic, you learn nothing. As a Magic action on your next turn, you can try to probe deeper into the target’s mind. If you probe deeper, the target makes a Wisdom saving throw. On a failed save, you discern the target’s reasoning, emotions, and something that looms large in its mind (such as a worry, love, or hate). On a successful save, the spell ends. Either way, the target knows that you are probing into its mind, and until you shift your attention away from the target’s mind, the target can take an action on its turn to make an Intelligence (Arcana) check against your spell save DC, ending the spell on a success.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "calm_emotions",
+    "name": "Calm Emotions",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 114,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "cleric"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "Each Humanoid in a 20-foot-radius Sphere centered on a point you choose within range must succeed on a Charisma saving throw or be affected by one of the following effects (choose for each creature): - The creature has Immunity to the Charmed and Frightened conditions until the spell ends. If the creature was already Charmed or Frightened, those conditions are suppressed for the duration. - The creature becomes Indifferent about creatures of your choice that it’s Hostile toward. This indifference ends if the target takes damage or witnesses its allies taking damage. When the spell ends, the creature’s attitude returns to normal.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "knock",
+    "name": "Knock",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 143,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "Choose an object that you can see within range. The object can be a door, a box, a chest, a set of manacles, a padlock, or another object that contains a mundane or magical means that prevents access. A target that is held shut by a mundane lock or that is stuck or barred becomes unlocked, unstuck, or unbarred. If the object has multiple locks, only one of them is unlocked. If the target is held shut by Arcane Lock, that spell is suppressed for 10 minutes, during which time the target can be opened and closed. When you cast the spell, a loud knock, audible up to 300 feet away, emanates from the target.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "zone_of_truth",
+    "name": "Zone of Truth",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 175,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "cleric",
+      "paladin"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": false,
+    "description": "You create a magical zone that guards against deception in a 15-foot-radius Sphere centered on a point within range. Until the spell ends, a creature that enters the spell’s area for the first time on a turn or starts its turn there makes a Charisma saving throw. On a failed save, a creature can’t speak a deliberate lie while in the radius. You know whether a creature succeeds or fails on this save. An affected creature is aware of the spell and can avoid answering questions to which it would normally respond with a lie. Such a creature can be evasive yet must be truthful.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "enthrall",
+    "name": "Enthrall",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 128,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "classes": [
+      "bard",
+      "warlock"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You weave a distracting string of words, causing creatures of your choice that you can see within range to make a Wisdom saving throw. Any creature you or your companions are fighting automatically succeeds on this save. On a failed save, a target has a −10 penalty to Wisdom (Perception) checks and Passive Perception until the spell ends.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "locate_object",
+    "name": "Locate Object",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 145,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "divination",
+    "classes": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a forked twig",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "Describe or name an object that is familiar to you. You sense the direction to the object’s location if that object is within 1,000 feet of you. If the object is in motion, you know the direction of its movement. The spell can locate a specific object known to you if you have seen it up close—within 30 feet—at least once. Alternatively, the spell can locate the nearest object of a particular kind, such as a certain kind of apparel, jewelry, furniture, tool, or weapon. This spell can’t locate an object if any thickness of lead blocks a direct path between you and the object.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "see_invisibility",
+    "name": "See Invisibility",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 160,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "divination",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a pinch of talc",
+    "range_ft": 0,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "For the duration, you see creatures and objects that have the Invisible condition as if they were visible, and you can see into the Ethereal Plane. Creatures and objects there appear ghostly.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "magic_mouth",
+    "name": "Magic Mouth",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 146,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "wizard"
+    ],
+    "casting_time": "minute",
+    "ritual": true,
+    "components": "V,S,M",
+    "range_ft": 30,
+    "duration": {
+      "unit": "permanent"
+    },
+    "concentration": false,
+    "description": "You implant a message within an object in range—a message that is uttered when a trigger condition is met. Choose an object that you can see and that isn’t being worn or carried by another creature. Then speak the message, which must be 25 words or fewer, though it can be delivered over as long as 10 minutes. Finally, determine the circumstance that will trigger the spell to deliver your message. When that trigger occurs, a magical mouth appears on the object and recites the message in your voice and at the same volume you spoke. If the object you chose has a mouth or something that looks like a mouth (for example, the mouth of a statue), the magical mouth appears there, so the words appear to come from the object’s mouth. When you cast this spell, you can have the spell end after it delivers its message, or it can remain and repeat its message whenever the trigger occurs. The trigger can be as general or as detailed as you like, though it must be based on visual or audible conditions that occur within 30 feet of the object. For example, you could instruct the mouth to speak when any creature moves within 30 feet of the object or when a silver bell rings within 30 feet of it.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "major_image",
+    "name": "Major Image",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 147,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a bit of fleece",
+    "range_ft": 120,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 20-foot Cube. The image appears at a spot that you can see within range and lasts for the duration. It seems real, including sounds, smells, and temperature appropriate to the thing depicted, but it can’t deal damage or cause conditions. If you are within range of the illusion, you can take a Magic action to cause the image to move to any other spot within range. As the image changes location, you can alter its appearance so that its movements appear natural for the image. For example, if you create an image of a creature and move it, you can alter the image so that it appears to be walking. Similarly, you can cause the illusion to make different sounds at different times, even making it carry on a conversation, for example. Physical interaction with the image reveals it to be an illusion, for things can pass through it. A creature that takes a Study action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and its other sensory qualities become faint to the creature.",
+    "higher_levels": "The spell lasts until dispelled, without requiring Concentration, if cast with a level 4+ spell slot.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "tongues",
+    "name": "Tongues",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 169,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "divination",
+    "classes": [
+      "bard",
+      "cleric",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,M",
+    "material": "a miniature ziggurat",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "This spell grants the creature you touch the ability to understand any spoken or signed language that it hears or sees. Moreover, when the target communicates by speaking or signing, any creature that knows at least one language can understand it if that creature can hear the speech or see the signing.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "sending",
+    "name": "Sending",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 161,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "divination",
+    "classes": [
+      "bard",
+      "cleric",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a copper wire",
+    "range_ft": 9999,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You send a short message of 25 words or fewer to a creature you have met or a creature described to you by someone who has met it. The target hears the message in its mind, recognizes you as the sender if it knows you, and can answer in a like manner immediately. The spell enables targets to understand the meaning of your message. You can send the message across any distance and even to other planes of existence, but if the target is on a different plane than you, there is a 5 percent chance that the message doesn’t arrive. You know if the delivery fails. Upon receiving your message, a creature can block your ability to reach it again with this spell for 8 hours. If you try to send another message during that time, you learn that you are blocked, and the spell fails.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "speak_with_dead",
+    "name": "Speak with Dead",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 164,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "necromancy",
+    "classes": [
+      "bard",
+      "cleric",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "burning incense",
+    "range_ft": 10,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": false,
+    "description": "You grant the semblance of life to a corpse of your choice within range, allowing it to answer questions you pose. The corpse must have a mouth, and this spell fails if the deceased creature was Undead when it died. The spell also fails if the corpse was the target of this spell within the past 10 days. Until the spell ends, you can ask the corpse up to five questions. The corpse knows only what it knew in life, including the languages it knew. Answers are usually brief, cryptic, or repetitive, and the corpse is under no compulsion to offer a truthful answer if you are antagonistic toward it or it recognizes you as an enemy. This spell doesn’t return the creature’s soul to its body, only its animating spirit. Thus, the corpse can’t learn new information, doesn’t comprehend anything that has happened since it died, and can’t speculate about future events.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
   }
 ]

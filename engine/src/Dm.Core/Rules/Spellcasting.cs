@@ -273,6 +273,7 @@ public static class Spellcasting
 
         // Casting a spell with a Verbal component ends hiding (SRD 5.2.1 Rules Glossary, Hide).
         if (spell.Verbal) Lifecycle.RemoveByKey(ctx, c, "hidden", "cast_spell");
+        Lifecycle.RemoveByKey(ctx, c, "invisibility", "cast_spell");
         if (req.Narrative) return problems;
         if (spell.AfterHit is not null) ectx.Crit = ctx.Encounter?.Turn.LastHitCrit ?? false;
         // A mark moved to a new quarry keeps the time it had left.

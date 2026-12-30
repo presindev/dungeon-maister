@@ -109,6 +109,7 @@ public partial class ActorLab : Node3D
                 switch (m.Trim())
                 {
                     case "lineup": await Lineup(); break;
+                    case "classes": await Classes(); break;
                     case "items": await Items(); break;
                     case "one": await One(); break;
                     case "beasts": await Beasts(); break;

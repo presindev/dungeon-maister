@@ -513,13 +513,18 @@ public static partial class CombatEngine
     internal static string? FeatureProblem(RulesContext ctx, Creature actor, FeatureAction fa)
     {
         if (fa.Handler == "rage" && actor.Equipped.Armor is { } worn && ctx.Rules.Armor.TryGetValue(worn, out var a) && a.Category == "heavy") return "Nobody can rage in Heavy armor.";
+        if (fa.Handler == "font_of_inspiration")
+        {
+            if (!actor.Resources.TryGetValue(Inspiration.Key, out var dice) || dice.Current >= dice.Max) return "No use of Bardic Inspiration has been spent.";
+            if (Spellcasting.LowestSlot(actor, 1) == 0) return "No spell slot is left.";
+        }
         return null;
     }
 
     /// <summary>What a creature's features can do when nobody is fighting: heal, cure, sense.</summary>
     public static IEnumerable<(FeatureDef Feature, FeatureAction Action)> RestfulFeatures(RulesContext ctx, Creature actor) =>
         actor.Features.Where(ctx.Rules.Features.ContainsKey).Select(f => ctx.Rules.Features[f]).SelectMany(f => f.Actions.Select(a => (f, a)))
-            .Where(x => x.a.Handler is "lay_on_hands" or "second_wind" or "divine_spark" or "preserve_life" or "divine_sense" || x.a.Id == "lay_on_hands_cure");
+            .Where(x => x.a.Handler is "lay_on_hands" or "second_wind" or "divine_spark" or "preserve_life" or "divine_sense" or "bardic_inspiration" or "font_of_inspiration" || x.a.Id == "lay_on_hands_cure");
 
     /// <summary>Uses a feature outside combat. The party is taken to gather round, so reach does not matter. Returns the reason if it cannot be used.</summary>
     public static string? UseOutsideCombat(RulesContext ctx, Creature actor, string actionId, string? targetId = null, string? option = null)
@@ -602,6 +607,10 @@ public static partial class CombatEngine
             case "lay_on_hands":
                 if (targets[0].Hp >= Stats.MaxHp(rules, targets[0])) return $"{targets[0].Name} is not hurt.";
                 break;
+            case "bardic_inspiration":
+                if (targets[0].Id == actor.Id) return "Inspire somebody else.";
+                if (Inspiration.Held(targets[0]) is not null) return $"{targets[0].Name} already has a Bardic Inspiration die.";
+                break;
             case "divine_spark":
                 if (cmd.Option is not (null or "heal" or "radiant" or "necrotic")) return "Divine Spark option must be heal, radiant or necrotic.";
                 break;
@@ -630,6 +639,13 @@ public static partial class CombatEngine
                 return null;
             case "lay_on_hands":
                 LayOnHands(ctx, actor, targets[0], fa, int.TryParse(cmd.Option, out int asked) ? asked : null);
+                return null;
+            case "bardic_inspiration":
+                Inspiration.Give(ctx, actor, targets[0]);
+                return null;
+            case "font_of_inspiration":
+                Resources.Spend(ctx, actor, Creature.SlotKey(Spellcasting.LowestSlot(actor, 1)), 1);
+                Resources.Restore(ctx, actor, Inspiration.Key, 1);
                 return null;
             case "divine_sense":
             {

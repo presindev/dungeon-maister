@@ -165,7 +165,7 @@ public class BuilderTests
         switch (what)
         {
             case "species": s.Species = "dragon"; break;
-            case "class": s.Class = "bard"; break;
+            case "class": s.Class = "artificer"; break;
             case "background": s.Background = "pirate"; break;
             case "skill": s.Skills = new() { "arcana", "stealth" }; break;
             case "increase": s.BackgroundIncreases = new() { [Ability.Str] = 2, [Ability.Cha] = 1 }; break;

@@ -248,6 +248,8 @@ public static class Stats
             parts.Add(new ModEntry("expertise", c.ProficiencyBonus * 2));
         else if ((skill is not null && c.SkillProficiencies.Contains(skill)) || toolProficient)
             parts.Add(new ModEntry("proficiency", c.ProficiencyBonus));
+        else if (skill is not null && c.HasFeature("jack_of_all_trades"))
+            parts.Add(new ModEntry("Jack of All Trades", c.ProficiencyBonus / 2));
         return (parts.Sum(p => p.Value), parts);
     }
 

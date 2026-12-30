@@ -98,7 +98,9 @@ public static partial class VfxLibrary
         ["hold_person"] = "hold_person",
         ["spiritual_weapon"] = "spiritual_weapon",
         ["guidance"] = "buff", ["resistance"] = "buff", ["aid"] = "buff", ["heroism"] = "buff",
-        ["bane"] = "debuff", ["inflict_wounds"] = "debuff", ["chill_touch"] = "debuff", ["ray_of_sickness"] = "debuff",
+        ["bane"] = "debuff", ["vicious_mockery"] = "debuff", ["dissonant_whispers"] = "debuff", ["command"] = "debuff",
+        ["hideous_laughter"] = "debuff", ["charm_person"] = "sleep", ["suggestion"] = "sleep", ["hypnotic_pattern"] = "sleep", ["starry_wisp"] = "guiding_bolt",
+        ["bardic_inspiration"] = "buff", ["inflict_wounds"] = "debuff", ["chill_touch"] = "debuff", ["ray_of_sickness"] = "debuff",
     };
 
     public static IReadOnlyList<string> EffectIds { get; } = Defs.Keys.ToArray();

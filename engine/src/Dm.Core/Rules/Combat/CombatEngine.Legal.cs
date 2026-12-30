@@ -196,13 +196,13 @@ public static partial class CombatEngine
                 if (fa.Resource is not null && me.ResourceLeft(fa.Resource) < fa.ResourceCost && !(fa.Handler == "rage" && Rage.Active(me))) continue;
                 if (fa.Handler == "steady_aim" && turn.MovementUsedFt > 0) continue;
                 if (fa.Handler == "action_surge" && turn.ActionSurgeUsed) continue;
-                if (fa.Handler == "rage" && FeatureProblem(ctx, me, fa) is not null) continue;
+                if (FeatureProblem(ctx, me, fa) is not null) continue;
                 if (fa.Handler == "reckless_attack" && (turn.AttackRolled || me.Effects.Exists(e => e.Key == "reckless_attack"))) continue;
                 var la = new LegalAction { Type = CommandType.UseFeature, Label = fa.Name, Cost = fa.Cost == "magic" ? "action" : fa.Cost, FeatureId = fid, ActionId = fa.Id, RangeFt = fa.RangeFt };
                 if (fa.Target is "creature" or "ally" or "enemy")
                 {
                     IEnumerable<Creature> pool = fa.Target == "enemy" ? foes : fa.Target == "ally" ? everyone.Where(c => !Sides.AreEnemies(ctx, me, c)) : everyone;
-                    la.TargetIds = pool.Where(c => c.Id == me.Id ? fa.Target != "enemy" : me.Pos.DistanceFeet(c.Pos) <= Math.Max(5, fa.RangeFt) && ctx.Field.HasLineOfSight(me.Pos, c.Pos)).Where(c => fa.Handler != "lay_on_hands" || c.Hp < Stats.MaxHp(rules, c)).Where(c => fa.Id != "lay_on_hands_cure" || Stats.Has(rules, c, "poisoned")).Select(c => c.Id).ToList();
+                    la.TargetIds = pool.Where(c => c.Id == me.Id ? fa.Target != "enemy" : me.Pos.DistanceFeet(c.Pos) <= Math.Max(5, fa.RangeFt) && ctx.Field.HasLineOfSight(me.Pos, c.Pos)).Where(c => fa.Handler != "bardic_inspiration" || c.Id != me.Id && c.Hp > 0 && Inspiration.Held(c) is null).Where(c => fa.Handler != "lay_on_hands" || c.Hp < Stats.MaxHp(rules, c)).Where(c => fa.Id != "lay_on_hands_cure" || Stats.Has(rules, c, "poisoned")).Select(c => c.Id).ToList();
                     if (la.TargetIds.Count == 0) continue;
                 }
                 list.Add(la);

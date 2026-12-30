@@ -304,6 +304,7 @@ public static class CampaignFactory
 
     private static readonly (string Id, string[] Words)[] ClassWords =
     {
+        ("bard", new[] { "bard", "minstrel", "troubadour", "musician", "fiddler", "lutenist", "storyteller", "balladeer", "skald", "juglar", "trovador", "músic", "violinista", "cuentacuentos" }),
         ("paladin", new[] { "paladin", "paladín", "holy warrior", "crusader", "templar", "cruzad" }),
         ("ranger", new[] { "ranger", "hunter", "huntress", "tracker", "trapper", "forester", "gamekeeper", "cazador", "rastread", "trampero", "montaraz", "guardabosq" }),
         ("barbarian", new[] { "barbarian", "berserk", "bárbar", "barbar" }),
@@ -363,7 +364,7 @@ public static class CampaignFactory
     private static string CompanionClass(Rulepack rules, string hint, HashSet<string> taken)
     {
         if (ClassFromText(rules, hint) is { } fromHint) return fromHint;
-        foreach (var id in new[] { "cleric", "rogue", "wizard", "fighter", "ranger", "paladin", "barbarian" })
+        foreach (var id in new[] { "cleric", "rogue", "wizard", "fighter", "bard", "ranger", "paladin", "barbarian" })
             if (rules.Classes.ContainsKey(id) && !taken.Contains(id)) return id;
         return rules.Classes.ContainsKey("fighter") ? "fighter" : rules.Classes.Keys.OrderBy(k => k).First();
     }

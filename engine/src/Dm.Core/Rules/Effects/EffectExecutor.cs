@@ -129,6 +129,7 @@ public static partial class EffectExecutor
                 var cover = Sight.Cover(ctx, ectx.OriginPos ?? source?.Pos ?? target.Pos, target, ectx.SourceId);
                 if (Sight.CoverBonus(cover) > 0) { opts.Bonus = Sight.CoverBonus(cover); opts.BonusLabel = "cover"; }
             }
+            if (save.AdvantageInFight && ctx.Encounter is { Over: false }) { opts.Advantage = true; opts.Reason = "in a fight"; }
             if (ectx.Protected.Contains(target.Id)) { opts.AutoSucceed = true; opts.AutoSucceedReason = "protected"; }
             // Sleep: creatures that don't sleep (Trance) or are immune to Exhaustion automatically succeed (SRD 5.2.1 p.163).
             if (ectx.Key == "sleep" && (target.HasFeature("trance") || Stats.ImmuneToCondition(ctx.Rules, target, "exhaustion")))
@@ -203,7 +204,8 @@ public static partial class EffectExecutor
                     a.EscapeDc = e.EscapeBySaveDc ? a.SaveDc : e.EscapeDc;
                     a.Rooted = e.EscapeBySaveDc;
                     TurnDamage(ectx, e, a);
-                    a.ConcentrationGroup = ectx.ConcentrationGroup;
+                    // Someone knocked down stays down on their own account: it is not what the caster concentrates on.
+                    a.ConcentrationGroup = e.Condition == "prone" && e.Duration is null ? null : ectx.ConcentrationGroup;
                 });
                 return null;
             case EffectType.RemoveCondition:
@@ -229,6 +231,7 @@ public static partial class EffectExecutor
                     a.Modifiers.Add(copy);
                 }
                 TurnDamage(ectx, e, a);
+                if (e.TurnTempHp) a.TurnTempHp = Math.Max(1, ectx.AbilityMod);
                 Lifecycle.SetDuration(ctx, a, e.Duration, ectx.SourceId, recipient.Id);
                 // The same effect key keeps separate entries for modifiers, lights and conditions (see Lifecycle.Add).
                 Lifecycle.Add(ctx, recipient, a);

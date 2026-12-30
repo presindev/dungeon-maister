@@ -520,12 +520,14 @@ public static class CharacterBuilder
             foreach (var fid in _c.Features)
             {
                 if (!_rules.Features.TryGetValue(fid, out var f) || f.Resource is not { } spec) continue;
-                int max = spec.MaxFrom == "proficiency" ? _c.ProficiencyBonus
+                int max = spec.MaxFrom is { } from ? Math.Max(1, Stats.Named(_c, from))
                     : spec.MaxByLevel.Count == 0 ? 1 : spec.MaxByLevel[Math.Clamp(_c.Level - 1, 0, spec.MaxByLevel.Count - 1)];
                 if (!_c.Resources.TryGetValue(spec.Id, out var pool))
                     _c.Resources[spec.Id] = new ResourcePool { Current = max, Max = max, Recharge = spec.Recharge, ShortRestRegain = spec.ShortRestRegain };
                 else { pool.Current += Math.Max(0, max - pool.Max); pool.Max = max; }
             }
+            // Font of Inspiration (Bard 5): the dice come back on a Short Rest too.
+            if (_c.HasFeature("font_of_inspiration") && _c.Resources.TryGetValue(Inspiration.Key, out var dice)) dice.Recharge = "short_rest";
             if (!_c.Resources.TryGetValue("hit_dice", out var hd))
                 _c.Resources["hit_dice"] = new ResourcePool { Current = _c.Level, Max = _c.Level, Recharge = "long_rest" };
             else { hd.Current += Math.Max(0, _c.Level - hd.Max); hd.Max = _c.Level; }

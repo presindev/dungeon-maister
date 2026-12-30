@@ -57,6 +57,24 @@ public partial class ActorLab
         return img.GetRegion(new Rect2I((int)(x0 * w), (int)(y0 * h), (int)((x1 - x0) * w), (int)((y1 - y0) * h)));
     }
 
+    /// <summary>Every class as a man and a woman, from the front and from behind.</summary>
+    async Task Classes()
+    {
+        ClearStage();
+        await Frames(2);
+        var kinds = Archetypes.PlayerClasses;
+        for (int i = 0; i < kinds.Length; i++)
+            for (int row = 0; row < 2; row++)
+                Spawn(kinds[i] + (row == 0 ? "+m" : "+f"), new Vector3((i - (kinds.Length - 1) / 2f) * 1.35f, 0, -row * 2.6f), 180, (ulong)(11 + i * 7 + row), row == 0 ? kinds[i] : "");
+        await Frames(50);
+        Look(new Vector3(0, 2.6f, 8.4f), new Vector3(0, 0.9f, -1.1f), 26);
+        await Frames(6);
+        await Shot("actors-classes-front");
+        Look(new Vector3(0, 2.6f, -11.0f), new Vector3(0, 0.9f, -1.4f), 26);
+        await Frames(6);
+        await Shot("actors-classes-back");
+    }
+
     async Task Lineup()
     {
         ClearStage();

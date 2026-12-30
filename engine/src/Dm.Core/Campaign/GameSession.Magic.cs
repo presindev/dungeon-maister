@@ -137,6 +137,15 @@ public sealed partial class GameSession
             switch (a.Id)
             {
                 case "divine_sense": break;   // what is sensed is for the DM to tell
+                case "bardic_inspiration":
+                    power.Mode = "each";
+                    power.Targets.AddRange(party.Where(m => !m.Dead && m.Id != c.Id).Select(m => On(m, Inspiration.Held(m) is null ? null : es ? $"{m.Name} ya está inspirado." : $"{m.Name} is already inspired.")));
+                    if (power.Targets.Count == 0) continue;
+                    break;
+                case "font_of_inspiration":
+                    power.Mode = "self"; power.Targets.Add(On(c, null));
+                    if (CombatEngine.FeatureProblem(Ctx, c, a) is { } empty) power.Problem = es ? "No hay ninguna inspiración que recuperar, o no quedan espacios de conjuro." : empty;
+                    break;
                 case "second_wind": power.Mode = "self"; power.Targets.Add(On(c, Unhurt(c))); break;
                 case "lay_on_hands_cure": power.Mode = "each"; power.Targets.AddRange(party.Where(m => !m.Dead).Select(m => On(m, NotAiling(m, new[] { "poisoned" })))); break;
                 case "preserve_life":

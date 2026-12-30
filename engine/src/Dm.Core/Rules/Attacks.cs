@@ -297,21 +297,24 @@ public static class Attacks
 
         // Attacking reveals a hidden attacker (SRD 5.2.1 Rules Glossary, Hide).
         Lifecycle.RemoveByKey(ctx, attacker, "hidden", "attacked");
+        Lifecycle.RemoveByKey(ctx, attacker, "invisibility", "attacked");
 
         if (result.Success)
         {
             var options = ReactionOptions(ctx, req, p, attacker, target, result.Total, ac);
+            var decider = target;
+            if (options.Count == 0 && Mocker(ctx, req, attacker, target, result.Total - ac) is { } bard) { decider = bard; options.Add("cutting_words"); }
             if (options.Count > 0)
             {
-                bool ask = target.PlayerControlled && ctx.Encounter is { Over: false } enc && !enc.Settings.AutoReactions;
+                bool ask = decider.PlayerControlled && ctx.Encounter is { Over: false } enc && !enc.Settings.AutoReactions;
                 if (ask)
                 {
-                    ctx.Encounter!.Pending = new PendingReaction { DeciderId = target.Id, Options = options, Attack = req };
-                    ctx.Emit(new GameEvent(RuleEvents.ReactionOffered, $"{target.Name} may react to {attacker.Name}'s {p.Name}.", target.Id, attacker.Id)
+                    ctx.Encounter!.Pending = new PendingReaction { DeciderId = decider.Id, Options = options, Attack = req };
+                    ctx.Emit(new GameEvent(RuleEvents.ReactionOffered, $"{decider.Name} may react to {attacker.Name}'s {p.Name}.", decider.Id, attacker.Id)
                         .With("options", options).With("attacker", attacker.Id).With("attack_total", result.Total).With("name", p.Name));
                     return;
                 }
-                Finish(ctx, req, options[0], auto: true);
+                Finish(ctx, req, options[0], auto: true, decider);
                 return;
             }
         }
@@ -335,6 +338,22 @@ public static class Attacks
         return options;
     }
 
+    /// <summary>Cutting Words (College of Lore 3): a Bard within 60 feet who sees the attacker, when the die has a fair chance of turning the hit into a miss.</summary>
+    private static Creature? Mocker(RulesContext ctx, AttackRequest req, Creature attacker, Creature target, int margin)
+    {
+        if (ctx.Encounter is not { Over: false } enc || req.Rolled!.Natural == 20) return null;
+        foreach (var b in Sides.EnemiesOf(ctx, attacker).OrderBy(c => c.Id, StringComparer.Ordinal))
+        {
+            if (!b.HasFeature("cutting_words") || b.ResourceLeft(Inspiration.Key) <= 0 || Sides.AreEnemies(ctx, b, target)) continue;
+            if (enc.Find(b.Id) is not { ReactionUsed: false } || !Stats.CanAct(ctx.Rules, b)) continue;
+            if (b.Pos.DistanceFeet(attacker.Pos) > 60 || !Sight.CanSee(ctx, b, attacker)) continue;
+            // A hit by "margin" is undone by any roll above it; a player may gamble on it, an automatic Bard wants even odds.
+            int sides = Inspiration.Sides(ctx, b), winning = sides - margin;
+            if (winning > 0 && (b.PlayerControlled && !enc.Settings.AutoReactions || winning * 2 >= sides)) return b;
+        }
+        return null;
+    }
+
     /// <summary>Answers a pending reaction: <paramref name="choice"/> is one of the offered options or null to decline. Then continues queued attacks.</summary>
     public static bool ResolvePending(RulesContext ctx, string? choice)
     {
@@ -342,12 +361,12 @@ public static class Attacks
         if (enc?.Pending is not { } pending) return false;
         if (choice is not null && !pending.Options.Contains(choice)) return false;
         enc.Pending = null;
-        Finish(ctx, pending.Attack, choice, auto: false);
+        Finish(ctx, pending.Attack, choice, auto: false, ctx.Find(pending.DeciderId));
         RunQueue(ctx);
         return true;
     }
 
-    private static void Finish(RulesContext ctx, AttackRequest req, string? reaction, bool auto)
+    private static void Finish(RulesContext ctx, AttackRequest req, string? reaction, bool auto, Creature? reactor = null)
     {
         var rules = ctx.Rules;
         var attacker = ctx.Get(req.AttackerId);
@@ -356,11 +375,12 @@ public static class Attacks
         var result = req.Rolled!;
         bool hit = result.Success;
         bool halve = false;
-        var cb = ctx.Encounter?.Find(target.Id);
+        reactor ??= target;
+        var cb = ctx.Encounter?.Find(reactor.Id);
         if (hit && reaction is not null)
         {
             if (cb is not null) cb.ReactionUsed = true;
-            ctx.Emit(new GameEvent(RuleEvents.ReactionTaken, $"{target.Name} reacts: {reaction.Replace('_', ' ')}.", target.Id, attacker.Id)
+            ctx.Emit(new GameEvent(RuleEvents.ReactionTaken, $"{reactor.Name} reacts: {reaction.Replace('_', ' ')}.", reactor.Id, attacker.Id)
                 .With("reaction", reaction).With("auto", auto));
             switch (reaction)
             {
@@ -373,6 +393,15 @@ public static class Attacks
                 case "uncanny_dodge":
                     halve = true;
                     break;
+                case "cutting_words":
+                {
+                    int sides = Inspiration.Sides(ctx, reactor), d = ctx.Rng.Die(sides);
+                    Resources.Spend(ctx, reactor, Inspiration.Key, 1);
+                    result.BonusDice.Add(new BonusDie("Cutting Words", $"-1d{sides}", -d));
+                    result.Total -= d;
+                    if (result.Total < (result.Target ?? 0)) hit = false;
+                    break;
+                }
             }
             if (reaction == "shield")
             {

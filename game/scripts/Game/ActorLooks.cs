@@ -21,8 +21,8 @@ public static class ActorLooks
 
     public static string ForClass(string? classId) => (classId ?? "").ToLowerInvariant() switch
     {
-        "fighter" or "barbarian" or "paladin" => "fighter",
-        "rogue" or "ranger" or "bard" or "monk" => "rogue",
+        "bard" or "ranger" or "paladin" or "barbarian" => classId!.ToLowerInvariant(),
+        "rogue" or "monk" => "rogue",
         "wizard" or "sorcerer" or "warlock" => "wizard",
         "cleric" or "druid" => "cleric",
         _ => "fighter",
@@ -35,7 +35,7 @@ public static class ActorLooks
     /// <summary>A person whose description says what they are ("an old dwarf with…") gets that build.</summary>
     static string WithSpecies(string kind, string look)
     {
-        if (!Archetypes.Townsfolk.Contains(kind) && kind is not ("bandit" or "cultist" or "rogue" or "wizard" or "fighter" or "cleric")) return kind;
+        if (!Archetypes.Townsfolk.Contains(kind) && !Archetypes.PlayerClasses.Contains(kind) && kind is not ("bandit" or "cultist")) return kind;
         foreach (string s in Archetypes.SpeciesKinds)
             if (System.Text.RegularExpressions.Regex.IsMatch(look, $@"\b{(s == "orc" ? "(half-)?orc" : s)}(ish|en|ven)?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return kind + "+" + s;
         foreach (var (word, s) in new[] { ("enan[oa]", "dwarf"), ("elf[oa]", "elf"), ("median[oa]", "halfling"), ("orc[oa]", "orc") })

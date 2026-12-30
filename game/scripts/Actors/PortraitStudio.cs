@@ -127,7 +127,7 @@ public partial class PortraitStudio : Node
             float hs = ch.Look.Scale * ch.Look.Head * Mathf.Lerp(1f, ch.Look.TorsoHeight, 0.5f);
             focus = head + new Vector3(0, 0.055f * hs, 0);
             frame = 0.58f * hs * Mathf.Max(1f, ch.Look.TorsoWidth * 0.95f);
-            if (ch.Look.HasAddOn("wizard_hat")) { focus += new Vector3(0, 0.09f * hs, 0); frame *= 1.3f; }
+            if (ch.Look.HasAddOn("wizard_hat") || ch.Look.HasAddOn("feathered_cap")) { focus += new Vector3(0, 0.09f * hs, 0); frame *= 1.3f; }
             if (ch.Look.HasAddOn("ears_goblin")) frame *= 1.15f;
         }
         else

@@ -95,6 +95,8 @@ public sealed class ActiveEffect
     /// <summary>Damage dice and type the bearer takes at the start of each of its turns (Searing Smite, Ensnaring Strike).</summary>
     public string? TurnDamage { get; set; }
     public string? TurnDamageType { get; set; }
+    /// <summary>Temporary Hit Points the bearer gains at the start of each of its turns (Heroism).</summary>
+    public int TurnTempHp { get; set; }
     /// <summary>The marked creature has fallen: the spell can be moved to a new one without a slot (Hunter's Mark).</summary>
     public bool Movable { get; set; }
     /// <summary>Stealth total while hidden: the DC to find the creature.</summary>

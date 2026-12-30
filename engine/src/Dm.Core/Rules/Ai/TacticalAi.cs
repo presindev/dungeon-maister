@@ -362,7 +362,7 @@ public static class TacticalAi
                 break;
             }
             case EffectType.Condition:
-                v = e.Condition switch { "paralyzed" or "stunned" or "unconscious" => 14, "restrained" or "blinded" or "frightened" => 7, "prone" or "poisoned" or "grappled" => 4, _ => 3 };
+                v = e.Condition switch { "paralyzed" or "stunned" or "unconscious" => 14, "restrained" or "blinded" or "frightened" => 7, "incapacitated" => 9, "prone" or "poisoned" or "grappled" => 4, _ => 3 };
                 break;
             case EffectType.Modify: v = 3; break;
             case EffectType.Move: v = 1; break;
@@ -650,6 +650,16 @@ public static class TacticalAi
                         // One point is enough to wake a dying friend; the rest stays in the pool for the next one.
                         if (Health.IsDying(hurt)) cmd.Option = Math.Max(1, me.ResourceLeft("lay_on_hands") / 2).ToString();
                         options.Add(new Option(Health.IsDying(hurt) ? 28 : 9, cmd));
+                        break;
+                    }
+                    case "bardic_inspiration":
+                    {
+                        // To whoever is about to need it: a fighter beside an enemy first, the hero before the rest.
+                        var friend = Sides.AlliesOf(ctx, me).Where(a => a.Id != me.Id && !a.IsDown && Inspiration.Held(a) is null && me.Pos.DistanceFeet(a.Pos) <= fa.RangeFt && ctx.Field.HasLineOfSight(me.Pos, a.Pos))
+                            .OrderByDescending(a => foes.Any(f => f.Pos.DistanceFeet(a.Pos) <= 5)).ThenByDescending(a => a.Kind == CreatureKind.Pc).ThenBy(a => a.Id, StringComparer.Ordinal).FirstOrDefault();
+                        if (friend is null) break;
+                        cmd.TargetId = friend.Id;
+                        options.Add(new Option(4, cmd));
                         break;
                     }
                     case "second_wind":

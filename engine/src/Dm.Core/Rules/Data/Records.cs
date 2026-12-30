@@ -246,7 +246,7 @@ public sealed class ResourceSpec
     public string Id { get; set; } = "";
     /// <summary>Maximum uses by character level (index 0 = level 1; the last entry extends upward).</summary>
     public List<int> MaxByLevel { get; set; } = new();
-    /// <summary>Alternative: "proficiency" = uses equal the proficiency bonus.</summary>
+    /// <summary>Alternative: uses from the bearer's numbers, at least one: "proficiency", "cha_mod"… (see <see cref="Stats.Named"/>).</summary>
     public string? MaxFrom { get; set; }
     /// <summary>"short_rest" or "long_rest": when all uses return.</summary>
     public string Recharge { get; set; } = "long_rest";

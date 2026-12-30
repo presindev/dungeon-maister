@@ -413,7 +413,8 @@ public static partial class Adapters
         string title = sp?.Name ?? f?.Name ?? Sentence(option);
         string icon = sp is not null ? SpellIcon(sp) : Icons.Has("reaction") ? "reaction" : "action";
         string decider = CName(session, r.DeciderId), attacker = CName(session, r.AttackerId);
-        string trigger = attacker.Length > 0 ? $"{attacker} attacks {decider}." : $"{decider} can react.";
+        string victim = session.State.Encounter?.Pending is { } p0 ? CName(session, p0.Attack.TargetId) : decider;   // Cutting Words: a friend may be the one attacked
+        string trigger = attacker.Length > 0 ? L($"{attacker} attacks {victim}.", $"{attacker} ataca a {victim}.") : L($"{decider} can react.", $"{decider} puede reaccionar.");
         string rollText = "", effect = sp?.Description ?? f?.Description ?? "", cost = "Your reaction";
         var pending = session.State.Encounter?.Pending;
         if (pending is not null && pending.DeciderId == r.DeciderId && pending.Attack.Rolled is { } rolled)
@@ -423,7 +424,7 @@ public static partial class Adapters
             else if (pending.Attack.ActionId is { } aid && r.AttackerId is not null && session.State.Creatures.TryGetValue(r.AttackerId, out var atk))
                 attackName = atk.Actions.Concat(atk.BonusActions).Concat(atk.Reactions).FirstOrDefault(x => x.Id == aid)?.Name ?? "";
             string head = attackName.Length > 0 ? UiKit.Esc(attackName) + ": " : "";
-            rollText = $"{head}[b]{rolled.Total}[/b] {L("to hit", "al ataque")}" + (rolled.Target is int ac ? $" vs your AC {ac}" : "") + (pending.Attack.Crit ? " — critical hit" : " — hits");
+            rollText = $"{head}[b]{rolled.Total}[/b] {L("to hit", "al ataque")}" + (rolled.Target is int ac ? (victim == decider ? L($" vs your AC {ac}", $" contra tu CA {ac}") : L($" vs AC {ac}", $" contra CA {ac}")) : "") + (pending.Attack.Crit ? " — critical hit" : " — hits");
         }
         if (sp is { Level: > 0 } && v.Party.FirstOrDefault(p => p.Sheet.Id == r.DeciderId)?.Sheet is { } me)
         {

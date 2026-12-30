@@ -419,6 +419,8 @@ public static class EventSfxMap
         ["thunderwave"] = "thunder", ["aid"] = "buff", ["hold_person"] = "debuff", ["lesser_restoration"] = "healing", ["misty_step"] = "teleport",
         ["scorching_ray"] = "fire", ["shatter"] = "thunder", ["spiritual_weapon"] = "force", ["fireball"] = "fire", ["lightning_bolt"] = "thunder",
         ["mass_healing_word"] = "healing", ["revivify"] = "healing",
+        ["vicious_mockery"] = "debuff", ["dissonant_whispers"] = "debuff", ["charm_person"] = "debuff", ["hideous_laughter"] = "debuff", ["bane"] = "debuff", ["command"] = "debuff",
+        ["suggestion"] = "debuff", ["hypnotic_pattern"] = "debuff", ["color_spray"] = "radiant", ["starry_wisp"] = "radiant", ["dancing_lights"] = "radiant", ["heroism"] = "buff", ["invisibility"] = "teleport", ["knock"] = "thunder",
     };
 
     /// <summary>fire, frost, radiant, necrotic, thunder, force, healing, buff, debuff, teleport, acid or generic.</summary>

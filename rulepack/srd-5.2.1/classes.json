@@ -1411,5 +1411,221 @@
     "aid"
    ]
   }
+ },
+ {
+  "id": "bard",
+  "name": "Bard",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 31,
+   "section": "Bard"
+  },
+  "description": "An artist whose words and music work magic.",
+  "hit_die": 8,
+  "primary_abilities": [
+   "cha"
+  ],
+  "save_proficiencies": [
+   "dex",
+   "cha"
+  ],
+  "skill_choices": {
+   "count": 3,
+   "from": [
+    "acrobatics",
+    "animal_handling",
+    "arcana",
+    "athletics",
+    "deception",
+    "history",
+    "insight",
+    "intimidation",
+    "investigation",
+    "medicine",
+    "nature",
+    "perception",
+    "performance",
+    "persuasion",
+    "religion",
+    "sleight_of_hand",
+    "stealth",
+    "survival"
+   ]
+  },
+  "weapon_training": [
+   "simple"
+  ],
+  "armor_training": [
+   "light"
+  ],
+  "tool_proficiencies": [
+   "musical_instrument"
+  ],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "leather_armor",
+      "qty": 1
+     },
+     {
+      "item": "dagger",
+      "qty": 2
+     },
+     {
+      "item": "musical_instrument",
+      "qty": 1
+     },
+     {
+      "item": "entertainers_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 19
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 90
+   }
+  ],
+  "spellcasting": {
+   "ability": "cha",
+   "cantrips_known": [
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "prepared": [
+    4,
+    5,
+    6,
+    7,
+    9
+   ],
+   "slots": [
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     4,
+     3,
+     2
+    ]
+   ]
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "bardic_inspiration",
+     "spellcasting_bard"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "expertise_bard",
+     "jack_of_all_trades"
+    ]
+   },
+   {
+    "level": 3,
+    "features": []
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "font_of_inspiration"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "lore",
+    "name": "College of Lore",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 35,
+     "section": "College of Lore"
+    },
+    "description": "Plumb the depths of magical knowledge.",
+    "features": {
+     "3": [
+      "bonus_proficiencies",
+      "cutting_words"
+     ]
+    },
+    "always_prepared": {}
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 8,
+    "dex": 14,
+    "con": 13,
+    "int": 10,
+    "wis": 12,
+    "cha": 15
+   },
+   "background": "criminal",
+   "skills": [
+    "performance",
+    "persuasion",
+    "deception"
+   ],
+   "expertise": [
+    "performance",
+    "persuasion"
+   ],
+   "equipment_package": "a",
+   "cantrips": [
+    "vicious_mockery",
+    "minor_illusion",
+    "message"
+   ],
+   "prepared_spells": [
+    "charm_person",
+    "dissonant_whispers",
+    "healing_word",
+    "hideous_laughter"
+   ],
+   "asi_order": [
+    "cha"
+   ],
+   "spell_priority": [
+    "disguise_self",
+    "heroism",
+    "faerie_fire",
+    "suggestion",
+    "invisibility",
+    "hold_person",
+    "shatter",
+    "hypnotic_pattern",
+    "mass_healing_word",
+    "tongues"
+   ]
+  }
  }
 ]

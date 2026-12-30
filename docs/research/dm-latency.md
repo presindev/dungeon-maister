@@ -810,4 +810,8 @@ dice at 19.6 s), so the time to the dice in long play is still not known. LEFT_B
 Acted on: two wagons and a load of salt, denied by the DM at dawn, were taken for real by the afternoon because the player went on
 speaking of them. What the player claims and does not have is now listed as a claim on every turn (`TurnDirector.ClaimedOnly`; a list of
 goods worth lying about, English and Spanish). Live: "that's a lot of nothing you've got parked there".
-Open: a rope and spears across a path forgotten on the way back; footing and gear-knocking filler; pet names in every line.
+Then: the rope and spears across a path, forgotten on the way back, were on the map all along, but only landmarks were listed when out of
+view; whatever play has put in a place is now always listed there, with its description. Replayed: the rope is met, its owner owns up, and
+ducking under it has consequences. The filler about boots and knocking gear (16 of 52 tellings mention the hero's body or gear) was asked
+for by our own list of lead-in angles; that angle and "what the person addressed goes on doing" were replaced. Eight live lines: none.
+Open: pet names in every line. The next judged session should tell whether coherence moves.

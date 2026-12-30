@@ -201,9 +201,10 @@ public sealed partial class TurnDirector
     {
         "the thing the protagonist reaches for or acts on: its weight, cold, give or resistance",
         "the place itself: light, weather, or a sound from elsewhere in the scene that has nothing to do with the person addressed",
-        "the protagonist's own body in the act: footing, breath, grip, what their gear does",
+        "a smell, a taste in the air or a warmth or cold that belongs to this place and to no other",
         "someone present who is not being addressed, going on with their own business",
-        "what the person addressed is in the middle of doing, and goes on doing",
+        "a few words that two other people are exchanging about their own affairs, half heard, reported and not quoted",
+        "something small that has changed here since the party last looked: moved, lit, gone, mended, fuller or emptier",
         "the space between the protagonist and what they go for, and what stands in it",
     };
 
@@ -610,7 +611,7 @@ public sealed partial class TurnDirector
               .Append(" Never open it with \"Succeed and\" or \"Fail and\", and do not use the words success or failure.\n").Append(FreshCosts());
         if (lean && playerText is not null)
             sb.Append("=== IF YOU WRITE A LEAD-IN ===\nThis time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
-              .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer.\n");
+              .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer. Nor the protagonist's boots, footing, weight, limbs or breath, nor gear that knocks, drags or creaks.\n");
         if (!combat && playerText is not null && FramedReplies() >= 2)
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
         if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)

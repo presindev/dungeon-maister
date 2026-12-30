@@ -192,6 +192,25 @@ public sealed partial class TurnDirector
         return (sb.ToString(), ids);
     }
 
+    /// <summary>
+    /// Little words and tricks of speech that turned up in three or more of somebody's last five lines: set off by punctuation
+    /// ("shh", "my duck", "One, … Two, …"), or shouting in capitals. A manner of speaking is for now and then. Names do not count.
+    /// </summary>
+    public static List<string> WornTricks(IEnumerable<string> lastLines, IEnumerable<string> names)
+    {
+        var lines = lastLines.TakeLast(5).ToList();
+        if (lines.Count < 3) return new();
+        var skip = new HashSet<string>(names.SelectMany(n => TextNorm.Tokens(n)), StringComparer.Ordinal);
+        var worn = lines.SelectMany(l => System.Text.RegularExpressions.Regex.Split(l, @"[.,;:!?…—“”""()]+").Select(p => string.Join(' ', TextNorm.Tokens(p)))
+                .Where(p => p.Length > 1 && p.Split(' ') is { Length: <= 2 } w && !w.Any(skip.Contains) && p is not ("yes" or "no" or "sí" or "si")).Distinct())
+            .GroupBy(p => p, StringComparer.Ordinal).Where(g => g.Count() >= 3).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(3).Select(g => $"\"{g.Key}\"").ToList();
+        if (lines.Count(l => System.Text.RegularExpressions.Regex.IsMatch(l, @"\b\p{Lu}{3,}\b")) >= 3) worn.Add("words shouted in CAPITALS");
+        return worn;
+    }
+
+    private List<string> WornTricks(string npcId) => WornTricks(Story.Transcript.Items.Where(u => u.SpeakerId == npcId).TakeLast(5).Select(u => u.Text),
+        Story.Register.OfKind(EntityKinds.Npc).SelectMany(e => e.AllNames()).Append(State.Player.Name));
+
     /// <summary>What this person will not stop bringing up, names of people aside.</summary>
     private List<string> HarpsOn(string npcId, string playerText)
     {
@@ -222,6 +241,7 @@ public sealed partial class TurnDirector
         var sb = new StringBuilder("# YOUR OWN LAST LINES\n");
         foreach (var line in own) sb.Append("- ").Append(line).Append('\n');
         sb.Append("Whatever they have in common (the kind of insult or pet name, an offer, a refusal, a warning, how they begin or end) is used up: this time speak without it. What they told is told.\n");
+        if (WornTricks(npcId) is { Count: > 0 } tricks) sb.Append("Worn out for now, however much it is your way of speaking: ").AppendJoin(", ", tricks).Append(".\n");
         if (rounds >= WearyAfter)
             sb.Append($"This has gone {rounds} rounds. Nobody goes round for ever: in a few words say the one thing you have not said yet, or come to what you want of them, or have done with it and turn back to your own work.\n");
         return sb.Append('\n').ToString();

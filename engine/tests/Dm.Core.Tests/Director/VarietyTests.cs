@@ -931,6 +931,16 @@ public class VarietyTests
     }
 
     [Fact]
+    public void A_trick_of_speech_wears_out_and_a_name_does_not()
+    {
+        string[] mother = { "Quiet? Shh, sorry. On my own watch, Bram?", "TAKE the sack! Shh, he bites, Bram.", "POINT UP! Shh. You're drooping, Bram.", "Not today." };
+        var worn = TurnDirector.WornTricks(mother, new[] { "Bram Oster" });
+        Assert.Equal("\"shh\"", Assert.Single(worn));
+        Assert.Contains("words shouted in CAPITALS", TurnDirector.WornTricks(mother.Append("HUSH, he's nearly off."), new[] { "Bram Oster" }));
+        Assert.Empty(TurnDirector.WornTricks(new[] { "Good morning.", "The mill is shut, sir.", "Ask the judge, he knows." }, Array.Empty<string>()));
+    }
+
+    [Fact]
     public async Task What_the_protagonist_did_comes_back_before_what_was_only_shown()
     {
         using var h = await StartLeanAsync();

@@ -213,8 +213,10 @@ public sealed partial class TurnDirector
     {
         "the way to what the protagonist goes for, or what stands between: never the thing itself, which is described right after this",
         "the person addressed: what they are in the middle of, and go on with, as the words or the deed reach them",
+        "the thing the words or the deed are about: one side of it that shows only now, and that everybody here can see",
         "someone else present who has a stake in this very matter, and what they do about it now",
-        "what the deed or the words disturb or set going close by",
+        "what the deed or the words set going close by (never that a voice, shout or demand carries, rings or echoes)",
+        "how those present stand towards each other in this matter: who draws nearer to whom, who makes room, who turns their back",
         "the first thing met on the way to what they go for, or, if they stay where they are, the thing they are talking about",
     };
 
@@ -698,6 +700,9 @@ public sealed partial class TurnDirector
         if (!combat && playerText is not null)
             foreach (var (who, harps) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, HarpsOn(id, playerText))).Where(x => x.Item2.Count > 0).Take(3))
                 sb.Append($"{Story.Register.NameOf(who)} keeps coming back to: ").AppendJoin(", ", harps).Append(". Not this time, unless asked; if it matters that much to them, let them do something about it instead.\n");
+        if (!combat && playerText is not null)
+            foreach (var (who, tricks) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, WornTricks(id))).Where(x => x.Item2.Count > 0).Take(3))
+                sb.Append($"{Story.Register.NameOf(who)} has worn out a way of speaking: ").AppendJoin(", ", tricks).Append(". Their next lines do without it; the voice shows in what they say and how they see it.\n");
         if (!combat && playerText is not null && Strangers() is { Count: > 0 } strangers)
             sb.Append("=== FIRST WORDS ===\nThe protagonist has not yet exchanged a word with ").AppendJoin(", ", strangers)
               .Append(". If one of them speaks now, they meet the protagonist as a stranger would: if the premise gives the protagonist a face, a name, a debt or a reputation that this person could recognise, it strikes them now, in their own way and once. If it gives nothing of the kind, leave it.\n");

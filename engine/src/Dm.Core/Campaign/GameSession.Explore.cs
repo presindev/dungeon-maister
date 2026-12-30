@@ -39,6 +39,14 @@ public sealed partial class GameSession
         return ExploreMove(cell, outcome);
     });
 
+    /// <summary>In irons, in a web, under somebody's hands: nobody strolls out of that. Setting off is trying to get loose, and the DM rules on it.</summary>
+    private bool HeldFast(CommandOutcome outcome)
+    {
+        if (State.Leader.Speed <= 0 || Stats.Speed(Packs.Rules, State.Leader) > 0) return false;
+        outcome.Escalate = Lang == "es" ? "Intento soltarme." : "I try to get loose.";
+        return true;
+    }
+
     private string? CombatMove(Encounter enc, GridPos cell)
     {
         if (enc.Pending is not null) return "A reaction is waiting for an answer.";
@@ -79,6 +87,7 @@ public sealed partial class GameSession
         var leader = State.Leader;
         if (leader.IsDown) return "Nobody in the party can walk.";
         if (leader.Pos == cell) return null;
+        if (!told && HeldFast(outcome)) return null;
         // Outside combat people step aside: only hostile creatures block the way. Nobody ends a walk inside another's cell.
         bool Blocks(GridPos p) => State.Creatures.Values.Any(c => c.LocationId == State.CurrentLocationId && !c.Dead && c.Pos == p
                                                                   && !State.PartyIds.Contains(c.Id) && c.Attitude == Attitude.Hostile);
@@ -114,6 +123,11 @@ public sealed partial class GameSession
             if (!path.Found) return "No path there.";
         }
         var followers = State.Party.Where(m => m.Id != leader.Id && !m.IsDown && m.LocationId == State.CurrentLocationId).ToList();
+        foreach (var down in followers.Append(leader).Where(m => Stats.ConditionIds(Packs.Rules, m).Contains("prone")).ToList())
+        {
+            Lifecycle.RemoveCondition(Ctx, down, "prone", "stood_up");
+            Emit(new GameEvent(RuleEvents.StoodUp, $"{down.Name} stands up.", down.Id).With("feet", 0));
+        }
         var walked = new Dictionary<string, List<GridPos>> { [leader.Id] = new() };
         var starts = new Dictionary<string, GridPos> { [leader.Id] = leader.Pos };
         foreach (var f in followers) { walked[f.Id] = new(); starts[f.Id] = f.Pos; }
@@ -411,6 +425,7 @@ public sealed partial class GameSession
         if (!exit.Cells.Any(c => State.Map.InBounds(c) && State.Map.Explored[State.Map.Index(c)])) return "You have not found that way yet.";
         if (exit.ToLocationId is not { Length: > 0 } dest || Story.Bible.Location(dest) is null) return "That way leads nowhere you can go.";
         var leader = State.Leader;
+        if (HeldFast(outcome)) return null;
         if (exit.Cells.Min(c => c.DistanceTo(leader.Pos)) > 2)
         {
             var target = exit.Cells.OrderBy(c => c.DistanceTo(leader.Pos)).First();

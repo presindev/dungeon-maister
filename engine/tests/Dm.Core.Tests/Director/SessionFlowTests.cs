@@ -158,6 +158,36 @@ public class SessionFlowTests
     }
 
     [Fact]
+    public async Task A_bound_hero_must_get_loose_first_and_a_fallen_one_stands_up_to_walk()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var hero = s.State.Player;
+        var plan = PlanObject("The irons close and a boot takes your legs away.", "auto_success");
+        plan["effects"] = new System.Text.Json.Nodes.JsonArray(
+            Effect("condition", ("target_ids", Ids(hero.Id)), ("condition", "restrained"), ("duration_minutes", 60)),
+            Effect("condition", ("target_ids", Ids(hero.Id)), ("condition", "prone")));
+        h.Model.Enqueue(plan.ToJsonString());
+        Assert.True(Result(await h.Text("I hold out my wrists.")).Ok);
+
+        var from = hero.Pos;
+        var goal = GridPos.Neighbours8.Select(d => from + d + d).First(p => s.State.Map.InBounds(p) && s.State.Map.At(p).Walkable && !s.State.Map.ObjectsAt(p).Any()
+            && !s.State.Creatures.Values.Any(c => c.LocationId == hero.LocationId && c.Pos == p));
+        var bound = s.MoveTo(goal);
+        Assert.Contains("get loose", bound.Escalate ?? "");
+        Assert.Equal(from, hero.Pos);
+
+        var freed = PlanObject("The irons come off.", "auto_success");
+        freed["effects"] = new System.Text.Json.Nodes.JsonArray(Effect("remove_condition", ("target_ids", Ids(hero.Id)), ("condition", "restrained")));
+        h.Model.Enqueue(freed.ToJsonString());
+        Assert.True(Result(await h.Text("I wait for the key.")).Ok);
+        Assert.Contains("prone", s.View().Party[0].Conditions);
+        Assert.True(s.MoveTo(goal).Ok);
+        Assert.NotEqual(from, hero.Pos);
+        Assert.DoesNotContain("prone", s.View().Party[0].Conditions);
+    }
+
+    [Fact]
     public async Task Weather_the_dm_brings_on_is_really_there_and_passes()
     {
         using var h = await StartAsync();

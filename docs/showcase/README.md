@@ -52,5 +52,7 @@ off a list, the nickname "Dumpling").
   findings were fixed afterwards, two are open (a deadline and a thread that nobody mentions again), one was wrong.
 - `session-the-loaf-and-the-lock.md` — four parts of one campaign, 2026-12-29: two secrets come out and the hero reaches
   level 2. Two parts are a model player; the two confrontations are lines written by the developer.
+- `session-the-bridge.md` — one campaign, 2026-12-30: a fallen bridge, an arrest by force and a confession in irons. The
+  player's lines are the developer's; the page says what was replayed and why.
 
 The players of the long sessions are a model playing a persona (`evals/sim/`), not people.

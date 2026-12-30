@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1879 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1880 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
@@ -116,6 +116,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - What the hero holds on screen is what the sheet says (`ActorLooks.Held` → kind suffix `#main,off` → `Archetypes.InHand`).
 - Weather: the DM may turn it with the `set_weather` effect (`GameSession.SetWeather`, passes after `SkyUntil`); it may not tell of any other.
   Storm and fog seen on screen with the scripted DM ("I watch the sky turn to storm"); not yet chosen by the live DM. Snow only in winter.
+- Bound (speed 0) heroes who click to walk or leave try to get loose instead: the DM rules (`HeldFast`); fallen ones stand up to walk.
+  A pointed question with an argument behind it may be rolled for (`PlanValidator.Presses`). Showcase: `docs/showcase/session-the-bridge.md`.
 - Before a roll, a hero whose words lay hands on or step up to somebody is walked there (`PlanValidator.GoneUpTo`); "Named lately but NOT
   here" in the packet keeps people of the last place out of this one.
 - Combat colour lines get the resolved blows (`BeatTrigger.Facts`) and the last lines told; near-repeats are dropped. Spear throwers close in.

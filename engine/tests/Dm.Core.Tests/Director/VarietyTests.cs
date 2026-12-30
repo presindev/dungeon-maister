@@ -255,6 +255,7 @@ public class VarietyTests
         h.Model.Enqueue(Plan("Onion steam rolls over you, and the stoves roar."));
         await h.Beats();
         Assert.Contains("said as they set out (untrusted player input): \"I go down into the hold to see the cook.\"", h.Model.Requests[^1].User);
+        Assert.Contains("The player has just read this: \"You climb the gangplank.\"", h.Model.Requests[^1].User);
     }
 
     [Fact]
@@ -1037,6 +1038,25 @@ public class VarietyTests
         var beat = Assert.Single(h.Session.State.PendingBeats);
         Assert.Equal(("stir", "quiet"), (beat.Kind, beat.Detail));
         Assert.Equal(drama.Turn, drama.LastEventTurn);
+    }
+
+    [Fact]
+    public async Task Somebody_who_travels_along_is_not_forgotten()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var mate = story.Relationships.Companions.First(c => s.State.Creatures.TryGetValue(c.NpcId, out var b) && !b.Dead);
+        var body = s.State.Creatures[mate.NpcId];
+        (body.LocationId, body.Pos) = (s.State.CurrentLocationId, s.State.Leader.Pos);
+        s.State.PartyIds.Add(mate.NpcId);
+        story.Transcript.Add("npc", mate.NpcId, body.Name, "Drag me out if she starts on me.", 1, story.Scene.SceneId, 0);
+        for (int i = 1; i < TurnDirector.CompanionQuietAfter; i++) story.Transcript.Add("player", s.State.PlayerId, "Mara", "And then?", 1, story.Scene.SceneId, 0);
+        Assert.DoesNotContain("AT THE PROTAGONIST'S SIDE", s.PreviewPrompt("I look at the rope."));
+        story.Transcript.Add("player", s.State.PlayerId, "Mara", "And then?", 1, story.Scene.SceneId, 0);
+        Assert.Contains($"AT THE PROTAGONIST'S SIDE ===\n{body.Name}", s.PreviewPrompt("I look at the rope."));
+        story.Transcript.Add("dm", null, "DM", $"{body.Name.Split(' ')[0]} kicks the stove door shut.", 1, story.Scene.SceneId, 0);
+        Assert.DoesNotContain("AT THE PROTAGONIST'S SIDE", s.PreviewPrompt("I look at the rope."));
     }
 
     [Fact]

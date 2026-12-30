@@ -970,3 +970,8 @@ against 16. First text on the 13 one-voice turns: median 8.0 to 9.0 s against 3.
 the secrets. It is now given secrets, clues and looks, and also flags secrets given away. Same transcript judged again: 4 / 3 / 4 / 4 / 3 (the judge changed, not the game; earlier scores were given without this).
 Real faults fixed: a newcomer's line was told after the answer to it (`Deliver`), a secret half-confessed unasked and a roll for something nobody tried to get (prompt rules). One-voice rulings took
 12 to 20 s to the first word on 4 turns: after `SilenceMs` (7 s) the opening line already written steps in (path `talk>ruling+leadin`).
+
+**Session AN** (same adventure and persona as AM, with its fixes; the judge knows the secrets): 3 / 3 / 4 / 4 / 4. The silence limit worked once (first text at 7.0 s on a ruling that took 16.7 s). Two of the
+"secrets given away" were village gossip and a slip forced out by a flour bin over the fire: the judge's wording was too strict and is corrected. Real faults, now handled: an arrival told twice (it is given
+what the player has just read) and a companion silent for the rest of the session (`SilentCompanion`, after 8 turns). "Tonight" and "dinner" at eight in the morning: the hour now stands where the DM starts to write.
+Not in AN: the seven-turn limit without a world event (`QuietAfter`). Session AO tries it.

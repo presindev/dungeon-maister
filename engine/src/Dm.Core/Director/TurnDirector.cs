@@ -720,7 +720,7 @@ public sealed partial class TurnDirector
         if (!combat)
             foreach (var (who, look) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, WornLook(id))).Where(x => x.Item2.Count > 0).Take(3))
                 sb.Append($"{Story.Register.NameOf(who)} has been shown again and again with: ").AppendJoin(", ", look).Append(". It is established: leave it out, and if they are seen doing something, let it be something else.\n");
-        if (!combat && playerText is not null) sb.Append(AlreadyInside()).Append(AlreadyWritten(playerText)).Append(WorthAsking()).Append(lean ? "" : LeftStanding(playerText));
+        if (!combat && playerText is not null) sb.Append(AlreadyInside()).Append(AlreadyWritten(playerText)).Append(WorthAsking()).Append(SilentCompanion()).Append(lean ? "" : LeftStanding(playerText));
         if (!combat) sb.Append(WhatWasReallySaid(playerText, Story.Transcript.Items.TakeLast(80)));
         if (!combat && playerText is not null && Strangers() is { Count: > 0 } strangers)
             sb.Append("=== FIRST WORDS ===\nThe protagonist has not yet exchanged a word with ").AppendJoin(", ", strangers)
@@ -731,7 +731,7 @@ public sealed partial class TurnDirector
             sb.Append("=== IF SOMEBODY IS STARTLED ===\nPeople here have already been told stopping short, freezing or dropping what they hold. The next one takes it another way, their own: pretends to have seen nothing, turns angry, asks a favour, does sums, looks for a third person.\n");
         // Measured (docs/research/dm-latency.md, section 12): the same rulings and answers, a fifth sooner.
         if (playerText is not null && task is "dm_turn" or "talk")
-            sb.Append("=== NOW ===\nThe table is waiting. Start writing the JSON straight away, `").Append(task == "talk" ? "route" : "resolution").Append("` first, without weighing it up beforehand.\n");
+            sb.Append("=== NOW ===\nIt is ").Append(WorldTime.Format(State.WorldMinutes)).Append(": meals, greetings, light and what people call \"tonight\" go by that hour.\nThe table is waiting. Start writing the JSON straight away, `").Append(task == "talk" ? "route" : "resolution").Append("` first, without weighing it up beforehand.\n");
         if (tail is { Length: > 0 }) sb.Append(tail.Trim()).Append('\n');
 
         packet.User = sb.ToString();

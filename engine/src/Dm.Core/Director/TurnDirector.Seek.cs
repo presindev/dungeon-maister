@@ -159,6 +159,37 @@ public sealed partial class TurnDirector
             + "It must agree with everything on record and with what they said before; if it touches what they hide, they let slip that there is something they would rather not say. No \"I saw nobody\", no \"couldn't tell you\".\n";
     }
 
+    /// <summary>After so many turns without a word or a deed told of them, somebody who travels with the party is due one.</summary>
+    public const int CompanionQuietAfter = 8;
+
+    private string SilentCompanion()
+    {
+        var items = Story.Transcript.Items;
+        foreach (string id in State.PartyIds.Where(id => id != State.PlayerId))
+        {
+            if (!State.Creatures.TryGetValue(id, out var c) || c.Dead || c.Hp <= 0 || c.LocationId != State.CurrentLocationId) continue;
+            string first = c.Name.Split(' ')[0];
+            int quiet = 0;
+            bool known = false;
+            for (int i = items.Count - 1; i >= 0 && !known; i--)
+            {
+                if (items[i].Kind == "player") quiet++;
+                else known = items[i].SpeakerId == id || items[i].Kind == "dm" && items[i].Text.Contains(first, StringComparison.OrdinalIgnoreCase);
+            }
+            if (known && quiet >= CompanionQuietAfter)
+                return $"=== AT THE PROTAGONIST'S SIDE ===\n{c.Name} [{id}] is right here and has neither said nor done anything for {quiet} turns. This time they take part: one line or one deed of their own, out of what they want and what has just happened here. "
+                    + "They do not answer a question put to somebody else, and do not sum up or comment on the protagonist.\n";
+        }
+        return "";
+    }
+
+    /// <summary>What was told of the way here, when the leaving already ran on into the place: it is not told twice.</summary>
+    private string ToldOnTheWay()
+    {
+        var last = Story.Transcript.Items.LastOrDefault(u => u.Kind is "dm" or "player");
+        return last is { Kind: "dm" } ? $" The player has just read this: \"{Clip(last.Text, 700)}\" The scene goes on from its last word: nothing it already showed (a sight, a smell, a thing, somebody's gesture) is shown or done again." : "";
+    }
+
     private static readonly string[] StirKinds =
     {
         "somebody arrives who has business here, with news or a demand of their own.",

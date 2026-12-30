@@ -243,6 +243,7 @@ public static class EffectOps
                     if (!AllowedStatBlocks(g).Contains(e.StatBlock!))
                         P("STAT_BLOCK_OUT_OF_BOUNDS", $"stat_block '{e.StatBlock}' is outside this adventure's content bounds. Allowed: {string.Join(", ", AllowedStatBlocks(g))}.");
                     if (!string.IsNullOrEmpty(e.Attitude) && ParseAttitude(e.Attitude) is null) P("ATTITUDE_UNKNOWN", "attitude must be hostile, indifferent or friendly.");
+                    if (!string.IsNullOrEmpty(e.State) && !GameSession.Wounds.Contains(e.State)) P("EFFECT_FIELD_INVALID", "state of somebody who appears is hurt or badly_hurt; leave it out for the healthy.");
                     if (e.FromId is not null && e.FromId.StartsWith("folk:", StringComparison.Ordinal) && g.FolkMeant(e.FromId, null) is null)
                         P("FOLK_UNKNOWN", $"from_id '{e.FromId}' is nobody who is here now. Use an id listed under 'Nameless people really here', or leave from_id out for somebody who arrives.");
                     if (!string.IsNullOrEmpty(e.Where) && WhereProblem(g, e.Where!, scope) is { } wp) P("WHERE_INVALID", wp);
@@ -717,6 +718,7 @@ public static class EffectOps
                         id = known[0];
                     var c = g.SpawnFromStatBlock(statBlock, state.CurrentLocationId, pos, string.IsNullOrWhiteSpace(e.Name) ? null : e.Name, e.Role, ParseAttitude(e.Attitude),
                         announce: true, id: id, oneLine: e.OneLine ?? (figure is null ? null : $"{figure.Look}, one of the {figure.Who}"));
+                    GameSession.ArriveWounded(c, e.State);
                     if (figure is not null) g.BecomeSomebody(figure, c);
                     if (e.NewId is not null) newIds[e.NewId] = c.Id;
                     g.TouchVisibility();
@@ -1080,21 +1082,25 @@ public static class EffectOps
     }
 
     /// <summary>Where someone arrives when the DM did not say: at the nearest exit the party is not standing on, else a few steps away.</summary>
+    /// <summary>Where somebody appears when nobody said where: at a way in the party can see, else in sight a few steps off, else at the nearest way in.</summary>
     private static GridPos DefaultArrival(GameSession g)
     {
         var state = g.State;
         var map = state.Map;
         var leader = state.Leader.Pos;
+        var visible = g.VisibleCells();
         var cells = map.Exits.SelectMany(x => x.Cells).Where(c => c.DistanceTo(leader) >= 3).OrderBy(c => c.DistanceTo(leader)).ToList();
-        foreach (var anchor in cells.Append(leader))
-            for (int r = anchor == leader ? 3 : 0; r <= 8; r++)
-                for (int dy = -r; dy <= r; dy++)
-                    for (int dx = -r; dx <= r; dx++)
-                    {
-                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
-                        var p = new GridPos(anchor.X + dx, anchor.Y + dy);
-                        if (map.IsWalkable(p) && !state.Creatures.Values.Any(c => c.LocationId == map.Id && !c.Dead && c.Pos == p)) return p;
-                    }
+        foreach (bool seen in new[] { true, false })
+            foreach (var anchor in cells.Where(c => !seen || visible.Contains(c)).Append(leader))
+                for (int r = anchor == leader ? 3 : 0; r <= 8; r++)
+                    for (int dy = -r; dy <= r; dy++)
+                        for (int dx = -r; dx <= r; dx++)
+                        {
+                            if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
+                            var p = new GridPos(anchor.X + dx, anchor.Y + dy);
+                            if (seen && !visible.Contains(p)) continue;
+                            if (map.IsWalkable(p) && !state.Creatures.Values.Any(c => c.LocationId == map.Id && !c.Dead && c.Pos == p)) return p;
+                        }
         return leader;
     }
 }

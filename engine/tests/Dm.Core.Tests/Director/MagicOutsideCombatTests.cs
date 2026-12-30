@@ -191,4 +191,24 @@ public class MagicOutsideCombatTests
         Assert.NotNull(Inspiration.Held(h.Session.State.Creatures[npc.Id]));
         Assert.Equal(uses - 1, h.Session.State.Creatures[Hero].ResourceLeft("bardic_inspiration"));
     }
+
+    [Fact]
+    public async Task Somebody_brought_in_wounded_can_really_be_healed()
+    {
+        var (h, _) = await Start("cleric");
+        using var __ = h;
+        var plan = PlanObject("A drover is carried in, grey with lost blood.", "auto_success", "attempt", Hero);
+        plan["effects"] = new JsonArray(Effect("spawn_creature", ("new_id", "new:hurt_drover"), ("stat_block", "commoner"), ("role", "drover"), ("state", "badly_hurt")));
+        h.Model.Enqueue(plan.ToJsonString());
+        var before = h.Session.State.Creatures.Keys.ToHashSet();
+        Assert.True(Result(await h.Text("I look who is at the door.")).Ok);
+        var hurt = h.Session.State.Creatures.Values.Single(x => !before.Contains(x.Id));
+        Assert.Equal(1, hurt.Hp);
+        Assert.True(hurt.MaxHp > 1);
+        var heal = PlanObject("The bleeding stops.", "auto_success", "attempt", Hero);
+        heal["effects"] = new JsonArray(Effect("cast_spell", ("spell_id", "cure_wounds"), ("target_ids", Ids(hurt.Id))));
+        h.Model.Enqueue(heal.ToJsonString());
+        Assert.True(Result(await h.Text("I cast Cure Wounds on the drover.")).Ok);
+        Assert.Equal(hurt.MaxHp, hurt.Hp);
+    }
 }

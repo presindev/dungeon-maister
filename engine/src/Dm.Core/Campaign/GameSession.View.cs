@@ -98,6 +98,15 @@ public sealed partial class GameSession
         return copy;
     }
 
+    /// <summary>Somebody the story brings in already wounded: "hurt" is half of what they have, "badly_hurt" next to nothing. The model says which; the number is ours.</summary>
+    public static readonly string[] Wounds = { "hurt", "badly_hurt" };
+
+    internal static void ArriveWounded(Creature c, string? state)
+    {
+        if (state == "hurt") c.Hp = Math.Max(1, c.MaxHp / 2);
+        else if (state == "badly_hurt") c.Hp = Math.Max(1, c.MaxHp / 5);
+    }
+
     internal static string HpBand(Creature c)
     {
         if (c.Dead) return "dead";

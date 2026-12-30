@@ -181,6 +181,7 @@ public static class CampaignFactory
             c.Kind = CreatureKind.Npc;
             c.Attitude = GameSession.ToRulesAttitude(npc.AttitudeToParty);
             c.Appearance["look"] = npc.Appearance;
+            GameSession.ArriveWounded(c, npc.Health);
             state.Creatures[c.Id] = c;
         }
 

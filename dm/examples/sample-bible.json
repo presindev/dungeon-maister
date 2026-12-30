@@ -90,7 +90,7 @@
       },
       "knows": ["tru:two_halves", "tru:nine_days", "tru:spring_tide", "sec:within_tolerance", "sec:short_chain"],
       "stat_block_ref": "noble", "home_location_id": "loc:counting_house", "home_zone_id": "board_room",
-      "status": "alive", "attitude_to_party": "indifferent"
+      "status": "alive", "health": "well", "attitude_to_party": "indifferent"
     },
     {
       "id": "npc:pilot", "culture": "ostrel", "gender": "m", "role": "missing person", "occupation": "licensed pilot",
@@ -109,7 +109,7 @@
       },
       "knows": ["tru:two_halves", "tru:nine_days", "tru:spring_tide", "tru:old_works_hold", "tru:cut_floods", "sec:alive", "sec:short_chain"],
       "stat_block_ref": "scout", "home_location_id": "loc:works", "home_zone_id": "drowned_store",
-      "status": "missing", "attitude_to_party": "indifferent"
+      "status": "missing", "health": "well", "attitude_to_party": "indifferent"
     },
     {
       "id": "npc:eeler", "culture": "ostrel", "gender": "f", "role": "ally", "occupation": "eel-catcher",
@@ -128,7 +128,7 @@
       },
       "knows": ["tru:two_halves", "tru:nine_days", "tru:spring_tide", "tru:old_works_hold"],
       "stat_block_ref": "scout", "home_location_id": "loc:marsh", "home_zone_id": "pan_platforms",
-      "status": "alive", "attitude_to_party": "indifferent"
+      "status": "alive", "health": "well", "attitude_to_party": "indifferent"
     },
     {
       "id": "npc:clerk", "culture": "pellish", "gender": "m", "role": "witness", "occupation": "committee clerk",
@@ -147,7 +147,7 @@
       },
       "knows": ["tru:two_halves", "tru:nine_days", "tru:spring_tide", "sec:within_tolerance"],
       "stat_block_ref": "commoner", "home_location_id": "loc:counting_house", "home_zone_id": "clerks_office",
-      "status": "alive", "attitude_to_party": "indifferent"
+      "status": "alive", "health": "well", "attitude_to_party": "indifferent"
     },
     {
       "id": "npc:keeper", "culture": "ostrel", "gender": "m", "role": "witness", "occupation": "sluice keeper",
@@ -166,7 +166,7 @@
       },
       "knows": ["tru:two_halves", "tru:spring_tide", "tru:old_works_hold", "sec:alive"],
       "stat_block_ref": "commoner", "home_location_id": "loc:works", "home_zone_id": "gate_hall",
-      "status": "alive", "attitude_to_party": "indifferent"
+      "status": "alive", "health": "well", "attitude_to_party": "indifferent"
     },
     {
       "id": "npc:surveyor", "culture": "pellish", "gender": "f", "role": "witness", "occupation": "hired surveyor",
@@ -185,7 +185,7 @@
       },
       "knows": ["tru:spring_tide", "sec:short_chain", "sec:within_tolerance"],
       "stat_block_ref": "commoner", "home_location_id": "loc:causeway", "home_zone_id": "diggers_camp",
-      "status": "alive", "attitude_to_party": "indifferent"
+      "status": "alive", "health": "well", "attitude_to_party": "indifferent"
     },
     {
       "id": "npc:auctioneer", "culture": "pellish", "gender": "m", "role": "bystander", "occupation": "auctioneer",
@@ -204,7 +204,7 @@
       },
       "knows": ["tru:nine_days", "tru:spring_tide"],
       "stat_block_ref": "commoner", "home_location_id": "loc:town", "home_zone_id": "quay",
-      "status": "alive", "attitude_to_party": "indifferent"
+      "status": "alive", "health": "well", "attitude_to_party": "indifferent"
     }
   ],
   "locations": [

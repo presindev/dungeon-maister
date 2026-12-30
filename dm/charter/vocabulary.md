@@ -39,6 +39,8 @@ People and creatures:
 - `spawn_creature` — `new_id` (`new:something`), `stat_block` (from the allowed list), optional `role`, `culture`,
   `attitude`, `where`, `one_line`, `name`. With a `role` and no `name`, a person gets a minted name: write `{new:something}`
   in prose. Without a role they stay anonymous ("the wolf", "a guard").
+  Somebody who is wounded when they appear gets `state`: `hurt` or `badly_hurt` (the engine sets their hit points, so that
+  healing them is real). Illness or grief is not a wound: leave it out.
   When the person is one of the "Nameless people really here", give `from_id: "folk:<n>"` and no `where`: that figure
   becomes this person where they lie, sit or stand. Keep to what they look like (an old man stays an old man). A crowd may
   murmur or answer in passing in the narration without it; anyone who has a conversation needs it. Never tell of people,

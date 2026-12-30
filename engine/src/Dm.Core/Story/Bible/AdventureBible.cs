@@ -164,6 +164,9 @@ public sealed class BibleNpc
     public string HomeLocationId { get; set; } = "";
     public string? HomeZoneId { get; set; }
     [OneOf("alive", "dead", "missing", "unknown")] public string Status { get; set; } = "alive";
+    [OneOf("well", "hurt", "badly_hurt")]
+    [Describe("Wounds when the story starts: hurt or badly_hurt only for somebody with a real wound a healer could close; otherwise well (illness is not a wound).")]
+    public string Health { get; set; } = "well";
     public Attitude AttitudeToParty { get; set; } = Attitude.Indifferent;
 }
 

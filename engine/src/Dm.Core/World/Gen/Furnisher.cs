@@ -525,6 +525,30 @@ internal static class Furnisher
                 if (placed < count) placed += PlaceByRuleScattered(ctx, zone, def, count - placed);
                 return placed;
             }
+            case "line":
+            {
+                // Evenly along the longer way of the zone, on whichever parallel leaves them straightest.
+                bool wide = zone.Zone.W >= zone.Zone.H;
+                int length = wide ? zone.Zone.W : zone.Zone.H, breadth = wide ? zone.Zone.H : zone.Zone.W;
+                var spots = Anywhere(ctx, zone, def);
+                List<GridPos> Along(int across) => Enumerable.Range(0, count).Select(n => (int)Math.Floor((n + 0.5) * length / count))
+                    .Select(t => wide ? new GridPos(zone.Zone.X + t, zone.Zone.Y + across) : new GridPos(zone.Zone.X + across, zone.Zone.Y + t)).ToList();
+                var line = Enumerable.Range(0, breadth).Select(Along)
+                    .OrderBy(cells => cells.Sum(t => spots.Count == 0 ? 16 : Math.Min(16, spots.Min(s => Dist2(FootCentre(def, s), t))))).FirstOrDefault() ?? new();
+                foreach (var target in line)
+                {
+                    Spot? best = null;
+                    int bestD = 10;
+                    foreach (var s in spots)
+                    {
+                        int d = Dist2(FootCentre(def, s), target);
+                        if (d < bestD && ctx.CanPlace(def, s.Pos, s.Rot, zone)) { bestD = d; best = s; }
+                    }
+                    if (best != null) Put(best.Value);
+                }
+                if (placed < count) placed += PlaceByRuleScattered(ctx, zone, def, count - placed);
+                return placed;
+            }
             case "rows":
             {
                 int stepX = def.BlocksMove ? def.W + 1 : 1, stepY = def.H + 1;
@@ -633,6 +657,8 @@ internal static class Furnisher
         }
     }
 
+    private const int MostTold = 14;
+
     private static void ZoneProps(GenContext ctx, ZonePlan zone)
     {
         var rng = ctx.Rng;
@@ -641,9 +667,19 @@ internal static class Furnisher
         if (area == 0) return;
         bool hasPillars = ctx.Map.Objects.Exists(o => o.Kind == "pillar" && ctx.T(o.Pos).Zone == zone.Index);
         // Story-requested props first: they have priority for space.
+        var counted = new HashSet<string>(StringComparer.Ordinal);
         foreach (string kind in zone.Request.Props)
         {
             var (want, groupRule) = RequestedGroup(ctx, zone, kind, area);
+            // The story says how many there are: that many, as far as the ground holds them.
+            if (ctx.Catalog.FindObjectKind(kind) is { } sort && ToldCounts.Read(zone.Request.Description, kind) is { } told && counted.Add(kind))
+            {
+                int room = Math.Max(1, area / (sort.W * sort.H * (sort.BlocksMove ? 5 : 3)));
+                want = Math.Min(told.Count, Math.Min(room, MostTold));
+                bool line = told.InLine || kind == "standing_stone" && zone.Request.HasTag("boundary");
+                if (line && !zone.Enclosed) groupRule = "line";
+                if (want < told.Count) ctx.Report.Warn($"Zone '{zone.Request.Id}' tells of {told.Count} '{kind}'; there is room for {want}.");
+            }
             int got = PlaceByRule(ctx, zone, kind, want, groupRule);
             if (got == 0 && ctx.Catalog.FindObjectKind(kind) is { } def)
             {
@@ -653,6 +689,7 @@ internal static class Furnisher
         }
         foreach (var rule in purpose.Props)
         {
+            if (counted.Contains(rule.Kind)) continue;
             if (rule.Kind == "pillar" && hasPillars) continue;
             // A place has one well and one notice board; the purpose's own list does not add another to one already standing.
             if (rule.Kind is "well" or "fountain" or "notice_board" && ctx.Map.Objects.Exists(o => o.Kind == rule.Kind)) continue;

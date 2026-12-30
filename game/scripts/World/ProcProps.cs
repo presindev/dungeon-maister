@@ -1469,12 +1469,12 @@ public static partial class ProcProps
     private static void Obelisk(PropBuilder b)
     {
         bool standing = b.Is("standing"); bool idol = b.Is("idol");
-        var s = b.M(standing ? "rock_mossy" : "stone_dark");
+        var s = b.M(standing ? "rock" : "stone_dark");
         if (standing)
         {
             float h = b.Range(2.2f, 3.2f, 1);
             s.Push(new Transform3D(Basis.FromEuler(V(b.Range(-0.08f, 0.08f, 2), b.R(3) * 6f, b.Range(-0.08f, 0.08f, 4))), Vector3.Zero));
-            s.Rock(V(0, h * 0.45f, 0), V(0.5f, h * 0.62f, 0.34f), b.Seed, 0.16f, 9, 10);
+            s.Rock(V(0, h * 0.45f, 0), V(b.Range(0.46f, 0.62f, 5), h * 0.6f, b.Range(0.24f, 0.32f, 6)), b.Seed, 0.2f, 7, 7);   // a split slab, not a trunk
             s.Pop();
             b.M("glow:#8fd0ff:1.6").Box(V(0, 1.3f, 0.0f), V(0.02f, 0.02f, 0.02f));
             return;

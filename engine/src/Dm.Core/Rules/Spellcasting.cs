@@ -25,6 +25,8 @@ public sealed class CastRequest
     public bool Gathered { get; set; }
     /// <summary>Cast at something the engine does not model (a rope, a mood, a far window): it is paid for and seen, and has no mechanical effect.</summary>
     public bool Narrative { get; set; }
+    /// <summary>Metamagic option shaping this casting (see <see cref="Metamagic"/>); the caller has checked that it fits.</summary>
+    public string? Metamagic { get; set; }
 }
 
 public sealed class CastPlan
@@ -166,7 +168,7 @@ public static class Spellcasting
             }
             case "creature":
             {
-                int max = MaxTargets(spell, plan.SlotLevel);
+                int max = MaxTargets(spell, plan.SlotLevel) + (req.Metamagic == Metamagic.Twinned ? 1 : 0);
                 if (req.TargetIds.Count == 0) { p.Add("Choose a target."); break; }
                 if (req.TargetIds.Count > max) p.Add($"{spell.Name} can target at most {max} creature(s) at this level.");
                 if (!tg.AllowRepeat && req.TargetIds.Distinct().Count() != req.TargetIds.Count) p.Add("Each target must be different.");
@@ -238,6 +240,7 @@ public static class Spellcasting
             SlotLevel = slotLevel, BaseLevel = spell.Level, IsSpell = true, IsCantrip = spell.Level == 0,
             OriginPos = origin ?? c.Pos, Point = req?.Point, SkillChoice = req?.Skill, RangeFt = spell.Touch ? 5 : spell.RangeFt,
         };
+        if (req?.Metamagic == Metamagic.Empowered) ectx.Empowered = Math.Max(1, c.Mod(Ability.Cha));
         // Disciple of Life (Life Domain 3): +2 + slot level to healing from spells cast with a slot.
         if (c.HasFeature("disciple_of_life") && slotLevel >= 1 && spell.Effects.Any(e => e.Type == EffectType.Heal))
             ectx.HealBonus = 2 + slotLevel;
@@ -265,6 +268,8 @@ public static class Spellcasting
             .With("spell", spell.Id).With("name", spell.Name).With("slot_level", plan.SlotLevel)
             .With("targets", plan.Targets.Select(t => t.Id).ToList()).With("components", spell.Components)
             .With("concentration", spell.Concentration).With("free_cast", !plan.UsesSlot && spell.Level > 0);
+        if (req.Metamagic == Metamagic.Heightened) ectx.HeightenedId = plan.Targets.Where(t => Combat.Sides.AreEnemies(ctx, c, t)).OrderByDescending(t => t.Hp).ThenBy(t => t.Id, StringComparer.Ordinal).FirstOrDefault()?.Id;
+        if (req.Metamagic is not null) ev.With("metamagic", req.Metamagic);
         if (req.Point is { } pt) ev.With("point", pt);
         if (spell.Material is not null) ev.With("material", spell.Material);
         if (spell.MaterialCostGp > 0) ev.With("material_cost_gp", spell.MaterialCostGp);

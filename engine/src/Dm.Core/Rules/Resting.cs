@@ -55,6 +55,7 @@ public static class Resting
                 else if (pool.ShortRestRegain > 0 && pool.Current < pool.Max) Resources.Restore(ctx, c, id, pool.ShortRestRegain);
             }
             if (c.HasFeature("arcane_recovery")) ArcaneRecovery(ctx, c, ch?.ArcaneRecovery);
+            if (c.HasFeature("sorcerous_restoration")) Metamagic.Restore(ctx, c);
             if (c.HasFeature("memorize_spell") && ch?.PreparedSpells is { } prep)
             {
                 // Memorize Spell: replace one prepared spell with another from the spellbook.

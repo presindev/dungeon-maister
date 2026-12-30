@@ -309,7 +309,8 @@ public static class CampaignFactory
         ("paladin", new[] { "paladin", "paladín", "holy warrior", "crusader", "templar", "cruzad" }),
         ("ranger", new[] { "ranger", "hunter", "huntress", "tracker", "trapper", "forester", "gamekeeper", "cazador", "rastread", "trampero", "montaraz", "guardabosq" }),
         ("barbarian", new[] { "barbarian", "berserk", "bárbar", "barbar" }),
-        ("wizard", new[] { "wizard", "mage", "sorcer", "arcan", "scholar", "spellbook", "mago", "maga", "hechicer", "erudit" }),
+        ("sorcerer", new[] { "sorcer", "wild magic", "born with magic", "dragon-blooded", "hechicer", "sangre de dragón" }),
+        ("wizard", new[] { "wizard", "mage", "arcan", "scholar", "spellbook", "mago", "maga", "erudit" }),
         ("cleric", new[] { "cleric", "priest", "healer", "acolyte", "monk", "pious", "faith", "clérig", "clerig", "sacerdot", "sanador", "curander" }),
         ("rogue", new[] { "rogue", "thief", "burglar", "smuggler", "spy", "scout", "poacher", "sneak", "pícar", "picar", "ladr", "contraband", "espía", "furtiv" }),
         ("fighter", new[] { "fighter", "soldier", "guard", "warrior", "knight", "mercenary", "veteran", "brawler", "guerrer", "soldad", "guardia", "mercenari", "caballer" }),
@@ -365,7 +366,7 @@ public static class CampaignFactory
     private static string CompanionClass(Rulepack rules, string hint, HashSet<string> taken)
     {
         if (ClassFromText(rules, hint) is { } fromHint) return fromHint;
-        foreach (var id in new[] { "cleric", "rogue", "wizard", "fighter", "bard", "ranger", "paladin", "barbarian" })
+        foreach (var id in new[] { "cleric", "rogue", "wizard", "fighter", "bard", "ranger", "paladin", "barbarian", "sorcerer" })
             if (rules.Classes.ContainsKey(id) && !taken.Contains(id)) return id;
         return rules.Classes.ContainsKey("fighter") ? "fighter" : rules.Classes.Keys.OrderBy(k => k).First();
     }

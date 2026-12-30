@@ -40,6 +40,14 @@ public sealed class EffectContext
     /// <summary>Range in feet of attack-gated effects (from the spell).</summary>
     public int RangeFt { get; set; }
 
+    /// <summary>Heightened Spell: this creature has Disadvantage on its first save against the spell.</summary>
+    public string? HeightenedId { get; set; }
+    /// <summary>Empowered Spell: how many low damage dice are rolled again, once.</summary>
+    public int Empowered { get; set; }
+
+    /// <summary>The dice of the last damage roll, and who a leaping spell has already gone for.</summary>
+    [JsonIgnore] internal List<int> LastDice { get; } = new();
+    [JsonIgnore] internal HashSet<string> Struck { get; } = new();
     [JsonIgnore] internal Dictionary<Effect, List<DamagePacket>> SharedRolls { get; } = new();
 }
 
@@ -66,24 +74,65 @@ public static partial class EffectExecutor
         var source = ctx.Find(ectx.SourceId);
         int total = e.Amount ?? 0;
         int up = Math.Max(0, ectx.SlotLevel - ectx.BaseLevel);
+        ectx.LastDice.Clear();
         if (e.Dice is not null)
         {
             var d = DiceExpr.Parse(e.Dice);
             if (e.Scaling?.Cantrip == true && source is not null) d = d with { Count = d.Count * CantripTier(source.Level) };
             if (crit) d = d.Critical();
-            total += d.Roll(ctx.Rng).Total;
+            total += Roll(d);
+            for (int i = 0, extra = 0; e.Bursts && i < ectx.LastDice.Count && extra < ectx.AbilityMod; i++)
+                if (ectx.LastDice[i] == d.Sides) { extra++; total += Roll(d with { Count = 1, Modifier = 0 }); }
         }
         if (up > 0 && e.Scaling?.DicePerSlotLevel is { } per)
         {
             var d = DiceExpr.Parse(per);
             d = d with { Count = d.Count * up, Modifier = d.Modifier * up };
             if (crit) d = d.Critical();
-            total += d.Roll(ctx.Rng).Total;
+            total += Roll(d);
+        }
+        if (ectx.Empowered > 0 && e.Type == EffectType.Damage && e.Dice is not null)
+        {
+            // Empowered Spell: the lowest dice go back in the hand, those below the middle only; the new rolls stand.
+            int sides = DiceExpr.Parse(e.Dice).Sides;
+            foreach (int low in ectx.LastDice.Where(r => r * 2 <= sides).OrderBy(r => r).Take(ectx.Empowered).ToList())
+            {
+                int again = ctx.Rng.Die(sides);
+                ectx.LastDice[ectx.LastDice.IndexOf(low)] = again;
+                total += again - low;
+            }
+            ectx.Empowered = 0;
         }
         if (up > 0 && e.Scaling?.AmountPerSlotLevel is int flat) total += flat * up;
         if (e.AddAbilityMod || e.AmountFrom == "ability_mod") total += ectx.AbilityMod;
         else if (e.AmountFrom is not null && source is not null) total += Stats.Named(source, e.AmountFrom);
         return Math.Max(0, total);
+
+        int Roll(DiceExpr d)
+        {
+            var r = d.Roll(ctx.Rng);
+            ectx.LastDice.AddRange(r.Rolls);
+            return r.Total;
+        }
+    }
+
+    /// <summary>The damage type the caster picks for this target when the spell leaves it open.</summary>
+    internal static string TypeFor(RulesContext ctx, Effect e, Creature target) =>
+        e.DamageTypes is { Count: > 0 } open
+            ? open.OrderBy(t => Stats.IsImmune(ctx.Rules, target, t) ? 3 : Stats.IsResistant(ctx.Rules, target, t) ? 2 : Stats.IsVulnerable(ctx.Rules, target, t) ? 0 : 1).First()
+            : e.DamageType ?? "force";
+
+    /// <summary>Chromatic Orb: matching dice send it on to the nearest enemy it has not touched yet.</summary>
+    internal static void Leap(RulesContext ctx, EffectContext ectx, Effect e, Creature from)
+    {
+        ectx.Struck.Add(from.Id);
+        if (e.LeapFt is not int feet || ectx.Struck.Count > Math.Max(1, ectx.SlotLevel) || ctx.Find(ectx.SourceId) is not { } caster) return;
+        if (ectx.LastDice.Distinct().Count() == ectx.LastDice.Count) return;
+        var next = Combat.Sides.Participants(ctx).Where(c => !c.Dead && c.Hp > 0 && !ectx.Struck.Contains(c.Id) && Combat.Sides.AreEnemies(ctx, caster, c) && c.Pos.DistanceFeet(from.Pos) <= feet)
+            .OrderBy(c => c.Pos.DistanceFeet(from.Pos)).ThenBy(c => c.Id, StringComparer.Ordinal).FirstOrDefault();
+        if (next is null) return;
+        ctx.Emit(new GameEvent(RuleEvents.RiderApplied, $"{ectx.Label} leaps to {next.Name}.", caster.Id, next.Id).With("rider", "leap").With("name", ectx.Label).With("from", from.Id));
+        Attacks.Enqueue(ctx, new AttackRequest { AttackerId = caster.Id, TargetId = next.Id, Source = AttackSource.Effect, Effect = e, EffectCtx = ectx });
     }
 
     private static bool Eligible(RulesContext ctx, EffectContext ectx, Effect e, Creature target)
@@ -130,6 +179,7 @@ public static partial class EffectExecutor
                 if (Sight.CoverBonus(cover) > 0) { opts.Bonus = Sight.CoverBonus(cover); opts.BonusLabel = "cover"; }
             }
             if (save.AdvantageInFight && ctx.Encounter is { Over: false }) { opts.Advantage = true; opts.Reason = "in a fight"; }
+            if (ectx.HeightenedId == target.Id) { opts.Disadvantage = true; opts.Reason = "heightened"; ectx.HeightenedId = null; }
             if (ectx.Protected.Contains(target.Id)) { opts.AutoSucceed = true; opts.AutoSucceedReason = "protected"; }
             // Sleep: creatures that don't sleep (Trance) or are immune to Exhaustion automatically succeed (SRD 5.2.1 p.163).
             if (ectx.Key == "sleep" && (target.HasFeature("trance") || Stats.ImmuneToCondition(ctx.Rules, target, "exhaustion")))
@@ -174,7 +224,7 @@ public static partial class EffectExecutor
                 if (e.Save is not null && e.Attack is null && ectx.SharedRolls.TryGetValue(e, out var shared)) packets = shared;
                 else
                 {
-                    packets = new List<DamagePacket> { new(RollAmount(ctx, ectx, e, crit), e.DamageType ?? "force") };
+                    packets = new List<DamagePacket> { new(RollAmount(ctx, ectx, e, crit), TypeFor(ctx, e, target)) };
                     if (e.Save is not null && e.Attack is null) ectx.SharedRolls[e] = packets;
                 }
                 if (half) packets = packets.Select(p => p with { Amount = p.Amount / 2 }).ToList();

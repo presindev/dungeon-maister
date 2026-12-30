@@ -1628,5 +1628,211 @@
     "tongues"
    ]
   }
+ },
+ {
+  "id": "sorcerer",
+  "name": "Sorcerer",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 64,
+   "section": "Sorcerer"
+  },
+  "description": "Magic runs in the blood, asked for or not.",
+  "hit_die": 6,
+  "primary_abilities": [
+   "cha"
+  ],
+  "save_proficiencies": [
+   "con",
+   "cha"
+  ],
+  "skill_choices": {
+   "count": 2,
+   "from": [
+    "arcana",
+    "deception",
+    "insight",
+    "intimidation",
+    "persuasion",
+    "religion"
+   ]
+  },
+  "weapon_training": [
+   "simple"
+  ],
+  "armor_training": [],
+  "tool_proficiencies": [],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "spear",
+      "qty": 1
+     },
+     {
+      "item": "dagger",
+      "qty": 2
+     },
+     {
+      "item": "dungeoneers_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 28
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 50
+   }
+  ],
+  "spellcasting": {
+   "ability": "cha",
+   "cantrips_known": [
+    4,
+    4,
+    4,
+    5,
+    5
+   ],
+   "prepared": [
+    2,
+    4,
+    6,
+    7,
+    9
+   ],
+   "slots": [
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     4,
+     3,
+     2
+    ]
+   ]
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "spellcasting_sorcerer",
+     "innate_sorcery"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "font_of_magic",
+     "metamagic",
+     "metamagic_second"
+    ]
+   },
+   {
+    "level": 3,
+    "features": []
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "sorcerous_restoration"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "draconic",
+    "name": "Draconic Sorcery",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 69,
+     "section": "Draconic Sorcery"
+    },
+    "description": "Breathe the magic of dragons.",
+    "features": {
+     "3": [
+      "draconic_resilience",
+      "draconic_spells"
+     ]
+    },
+    "always_prepared": {
+     "3": [
+      "alter_self",
+      "chromatic_orb",
+      "command"
+     ],
+     "5": [
+      "fear",
+      "fly"
+     ]
+    }
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 8,
+    "dex": 14,
+    "con": 13,
+    "int": 10,
+    "wis": 12,
+    "cha": 15
+   },
+   "background": "sage",
+   "skills": [
+    "persuasion",
+    "intimidation"
+   ],
+   "equipment_package": "a",
+   "cantrips": [
+    "sorcerous_burst",
+    "shocking_grasp",
+    "light",
+    "minor_illusion",
+    "prestidigitation"
+   ],
+   "prepared_spells": [
+    "burning_hands",
+    "sleep"
+   ],
+   "asi_order": [
+    "cha"
+   ],
+   "spell_priority": [
+    "shield",
+    "magic_missile",
+    "scorching_ray",
+    "misty_step",
+    "hold_person",
+    "web",
+    "fireball",
+    "shatter",
+    "lightning_bolt",
+    "hypnotic_pattern"
+   ],
+   "feature_choices": {
+    "metamagic": "quickened_spell",
+    "metamagic_second": "empowered_spell"
+   }
+  }
  }
 ]

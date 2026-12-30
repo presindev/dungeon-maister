@@ -179,6 +179,13 @@ public static class TacticalAi
             var bonus = new List<Option>();
             AddHeals(ctx, me, bonus, bonusOnly: true);
             AddSpells(ctx, me, foes, bonus, turn, bonusOnly: true);
+            // A sorcerer with points to spare throws a second spell in the same breath.
+            if (turn.ActionUsed && !turn.SpellSlotSpent && me.HasFeature(Metamagic.Quickened) && me.ResourceLeft(Metamagic.Points) >= Metamagic.Cost(Metamagic.Quickened))
+            {
+                var quick = new List<Option>();
+                AddSpells(ctx, me, foes, quick, turn, bonusOnly: false);
+                foreach (var o in quick.Where(o => ctx.Rules.Spells[o.Command.SpellId!].Role == "damage")) { o.Command.Metamagic = Metamagic.Quickened; bonus.Add(o with { Score = o.Score - 1 }); }
+            }
             AddFeatureActions(ctx, me, foes, bonus, turn, wantBonus: true);
             AddWeaponAttacks(ctx, me, foes, flood, bonus, knockOut, lightExtra: true);
             foreach (var s in Summons.Of(me))

@@ -145,7 +145,8 @@ public static partial class CombatEngine
         foreach (var id in Stats.CastableSpells(me).OrderBy(x => x, StringComparer.Ordinal))
         {
             if (!rules.Spells.TryGetValue(id, out var sp) || sp.CastingTime is not ("action" or "bonus")) continue;
-            string cost = sp.CastingTime == "bonus" ? "bonus" : "magic";
+            string? meta = Metamagic.Ready(ctx, me, sp);
+            string cost = sp.CastingTime == "bonus" || meta == Metamagic.Quickened ? "bonus" : "magic";
             if (CostProblem(turn, cost) is not null && !(cost == "magic" && turn.ExtraActions > 0 && !turn.MagicActionTaken)) continue;
             if (!Spellcasting.CanCastNow(ctx, me, id, out _)) continue;
             var la = new LegalAction { Type = CommandType.Magic, Label = $"Cast {sp.Name}", Cost = cost == "magic" ? "action" : "bonus", SpellId = id, RangeFt = sp.Touch ? 5 : sp.RangeFt };
@@ -160,7 +161,7 @@ public static partial class CombatEngine
                     la.TargetIds = new List<string> { struck.Id };
                     break;
                 case "creature":
-                    la.MaxTargets = Spellcasting.MaxTargets(sp, la.SlotLevels.Count > 0 ? la.SlotLevels[0] : sp.Level);
+                    la.MaxTargets = Spellcasting.MaxTargets(sp, la.SlotLevels.Count > 0 ? la.SlotLevels[0] : sp.Level) + (meta == Metamagic.Twinned ? 1 : 0);
                     IEnumerable<Creature> pool = tg.Filter switch
                     {
                         "enemy" => foes,

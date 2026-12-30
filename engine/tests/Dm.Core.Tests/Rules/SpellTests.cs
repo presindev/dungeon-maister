@@ -50,7 +50,7 @@ public class SpellTests
                 Assert.NotEmpty(Spellcasting.Validate(ctx, req, out _).Concat(new[] { "reaction spells are cast by their trigger" }));
                 continue;
             }
-            if (spell.CastingTime == "minute") { CombatEngine.EndEncounter(ctx, "ended"); ctx.Encounter = null; }
+            if (spell.CastingTime is "minute" or "ten_minutes") { CombatEngine.EndEncounter(ctx, "ended"); ctx.Encounter = null; }
             if (spell.AfterHit is not null) { var t = ctx.Encounter!.Turn; t.LastHitId = "foe"; t.LastHitMelee = t.LastHitWeapon = true; }
             int events = ctx.Events.Count;
             var problems = Spellcasting.Cast(ctx, req);

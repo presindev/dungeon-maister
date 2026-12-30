@@ -1576,5 +1576,285 @@
     "handler": "font_of_inspiration"
    }
   ]
+ },
+ {
+  "id": "spellcasting_sorcerer",
+  "name": "Spellcasting",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 64,
+   "section": "Sorcerer"
+  },
+  "kind": "class_feature",
+  "description": "You cast Sorcerer spells using Charisma, with an arcane focus."
+ },
+ {
+  "id": "innate_sorcery",
+  "name": "Innate Sorcery",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 65,
+   "section": "Sorcerer"
+  },
+  "kind": "class_feature",
+  "description": "Bonus Action: for 1 minute the save DC of your spells rises by 1 and you have Advantage on their attack rolls. Twice per Long Rest.",
+  "resource": {
+   "id": "innate_sorcery",
+   "max_by_level": [
+    2
+   ],
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "innate_sorcery",
+    "name": "Innate Sorcery",
+    "description": "For 1 minute: +1 to your spell save DC and Advantage on spell attacks.",
+    "cost": "bonus",
+    "target": "self",
+    "resource": "innate_sorcery",
+    "effects": [
+     {
+      "type": "modify",
+      "modifiers": [
+       {
+        "stat": "spell_dc",
+        "value": 1
+       },
+       {
+        "stat": "attack",
+        "adv": "advantage",
+        "when": "spell"
+       }
+      ],
+      "duration": {
+       "unit": "minutes",
+       "amount": 1
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "font_of_magic",
+  "name": "Font of Magic",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 65,
+   "section": "Sorcerer"
+  },
+  "kind": "class_feature",
+  "description": "Sorcery Points fuel your Metamagic. You can turn a spell slot into points equal to its level, or, as a Bonus Action, points into a spell slot (2 for level 1, 3 for level 2, 5 for level 3).",
+  "resource": {
+   "id": "sorcery_points",
+   "max_by_level": [
+    0,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ],
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "slot_to_points",
+    "name": "Slot to Points",
+    "description": "Expend your lowest spell slot for as many Sorcery Points as its level.",
+    "cost": "free",
+    "target": "self",
+    "handler": "slot_to_points"
+   },
+   {
+    "id": "points_to_slot",
+    "name": "Points to Slot",
+    "description": "Spend Sorcery Points (2, 3 or 5) to regain your best spent spell slot of level 1, 2 or 3.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "points_to_slot"
+   }
+  ]
+ },
+ {
+  "id": "quickened_spell",
+  "name": "Quickened Spell",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 66,
+   "section": "Sorcerer"
+  },
+  "kind": "class_feature",
+  "description": "A spell that takes an action takes a Bonus Action instead. Cost: 2 Sorcery Points.",
+  "actions": [
+   {
+    "id": "quickened_spell",
+    "name": "Quickened Spell",
+    "description": "A spell that takes an action takes a Bonus Action instead. Shapes your next spell this turn for 2 Sorcery Points; choose it again to put it away.",
+    "cost": "free",
+    "target": "self",
+    "handler": "metamagic"
+   }
+  ]
+ },
+ {
+  "id": "twinned_spell",
+  "name": "Twinned Spell",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 66,
+   "section": "Sorcerer"
+  },
+  "kind": "class_feature",
+  "description": "A spell that could take one more target with a higher slot takes one more target. Cost: 1 Sorcery Point.",
+  "actions": [
+   {
+    "id": "twinned_spell",
+    "name": "Twinned Spell",
+    "description": "A spell that could take one more target with a higher slot takes one more target. Shapes your next spell this turn for 1 Sorcery Point; choose it again to put it away.",
+    "cost": "free",
+    "target": "self",
+    "handler": "metamagic"
+   }
+  ]
+ },
+ {
+  "id": "heightened_spell",
+  "name": "Heightened Spell",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 66,
+   "section": "Sorcerer"
+  },
+  "kind": "class_feature",
+  "description": "One target has Disadvantage on its first save against the spell. Cost: 2 Sorcery Points.",
+  "actions": [
+   {
+    "id": "heightened_spell",
+    "name": "Heightened Spell",
+    "description": "One target has Disadvantage on its first save against the spell. Shapes your next spell this turn for 2 Sorcery Points; choose it again to put it away.",
+    "cost": "free",
+    "target": "self",
+    "handler": "metamagic"
+   }
+  ]
+ },
+ {
+  "id": "empowered_spell",
+  "name": "Empowered Spell",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 66,
+   "section": "Sorcerer"
+  },
+  "kind": "class_feature",
+  "description": "Roll the lowest damage dice again, as many as your Charisma modifier. Cost: 1 Sorcery Point.",
+  "actions": [
+   {
+    "id": "empowered_spell",
+    "name": "Empowered Spell",
+    "description": "Roll the lowest damage dice again, as many as your Charisma modifier. Shapes your next spell this turn for 1 Sorcery Point; choose it again to put it away.",
+    "cost": "free",
+    "target": "self",
+    "handler": "metamagic"
+   }
+  ]
+ },
+ {
+  "id": "metamagic",
+  "name": "Metamagic",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 65,
+   "section": "Sorcerer"
+  },
+  "kind": "class_feature",
+  "description": "You learn to shape your spells. Choose Quickened Spell or Twinned Spell.",
+  "options": [
+   "quickened_spell",
+   "twinned_spell"
+  ]
+ },
+ {
+  "id": "metamagic_second",
+  "name": "Metamagic, second option",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 65,
+   "section": "Sorcerer"
+  },
+  "kind": "class_feature",
+  "description": "Your second way to shape a spell. Choose Empowered Spell or Heightened Spell.",
+  "options": [
+   "empowered_spell",
+   "heightened_spell"
+  ]
+ },
+ {
+  "id": "sorcerous_restoration",
+  "name": "Sorcerous Restoration",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 66,
+   "section": "Sorcerer"
+  },
+  "kind": "class_feature",
+  "description": "Once per Long Rest, when you finish a Short Rest you regain Sorcery Points up to half your level.",
+  "resource": {
+   "id": "sorcerous_restoration",
+   "max_by_level": [
+    1
+   ],
+   "recharge": "long_rest"
+  }
+ },
+ {
+  "id": "draconic_resilience",
+  "name": "Draconic Resilience",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 69,
+   "section": "Draconic Sorcery"
+  },
+  "kind": "class_feature",
+  "description": "Your Hit Point maximum rises by 1 for each Sorcerer level. While you wear no armor, your base Armor Class is 10 plus your Dexterity and Charisma modifiers.",
+  "modifiers": [
+   {
+    "stat": "hp_per_level",
+    "value": 1
+   },
+   {
+    "stat": "ac_base",
+    "value": 10,
+    "value_from": "cha_mod",
+    "when": "unarmored"
+   }
+  ]
+ },
+ {
+  "id": "draconic_spells",
+  "name": "Draconic Spells",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 69,
+   "section": "Draconic Sorcery"
+  },
+  "kind": "class_feature",
+  "description": "The gift of a dragon: Alter Self, Chromatic Orb and Command are always prepared, and from level 5 Fear and Fly."
  }
 ]

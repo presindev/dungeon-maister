@@ -423,14 +423,18 @@ public static partial class CombatEngine
         var turn = enc.Turn;
         if (cmd.SpellId is null || !ctx.Rules.Spells.TryGetValue(cmd.SpellId, out var spell)) return $"Unknown spell '{cmd.SpellId}'.";
         if (spell.CastingTime == "reaction") return $"{spell.Name} is cast as a reaction to its trigger.";
-        string cost = spell.CastingTime == "bonus" ? "bonus" : "magic";
+        string? meta = cmd.Metamagic ?? Metamagic.Ready(ctx, actor, spell);
+        if (cmd.Metamagic is not null && Metamagic.Problem(ctx, actor, spell, cmd.Metamagic) is { } unfit) return unfit;
+        string cost = spell.CastingTime == "bonus" || meta == Metamagic.Quickened ? "bonus" : "magic";
         if (CostProblem(turn, cost) is { } cp) return cp;
         var ids = cmd.TargetIds.Count > 0 ? cmd.TargetIds : cmd.TargetId is not null ? new List<string> { cmd.TargetId } : new List<string>();
-        var req = new CastRequest { CasterId = actor.Id, SpellId = spell.Id, SlotLevel = cmd.SlotLevel, TargetIds = ids, Point = cmd.Point, Skill = cmd.Skill };
+        var req = new CastRequest { CasterId = actor.Id, SpellId = spell.Id, SlotLevel = cmd.SlotLevel, TargetIds = ids, Point = cmd.Point, Skill = cmd.Skill, Metamagic = meta };
         var problems = Spellcasting.Validate(ctx, req, out _);
         if (problems.Count > 0) return problems[0];
         Pay(turn, cost);
+        if (meta is not null) { Metamagic.Pay(ctx, actor, meta); turn.Metamagic = null; }
         Spellcasting.Cast(ctx, req);
+        if (meta == Metamagic.Quickened) turn.SpellSlotSpent = true;   // after a quickened spell, only cantrips
         return null;
     }
 
@@ -518,13 +522,28 @@ public static partial class CombatEngine
             if (!actor.Resources.TryGetValue(Inspiration.Key, out var dice) || dice.Current >= dice.Max) return "No use of Bardic Inspiration has been spent.";
             if (Spellcasting.LowestSlot(actor, 1) == 0) return "No spell slot is left.";
         }
+        if (fa.Handler == "metamagic" && actor.ResourceLeft(Metamagic.Points) < Metamagic.Cost(fa.Id)) return "Not enough Sorcery Points.";
+        if (fa.Handler == "slot_to_points")
+        {
+            if (!actor.Resources.TryGetValue(Metamagic.Points, out var pool) || pool.Current >= pool.Max) return "No Sorcery Points have been spent.";
+            if (Spellcasting.LowestSlot(actor, 1) == 0) return "No spell slot is left.";
+        }
+        if (fa.Handler == "points_to_slot" && SlotToMake(actor) is null) return "No spent spell slot can be made anew with the Sorcery Points left.";
+        return null;
+    }
+
+    /// <summary>The best spent slot the points at hand can make anew.</summary>
+    private static int? SlotToMake(Creature c)
+    {
+        for (int l = 5; l >= 1; l--)
+            if (Metamagic.SlotCost(l, c.Level) is int cost && c.ResourceLeft(Metamagic.Points) >= cost && c.Resources.TryGetValue(Creature.SlotKey(l), out var pool) && pool.Current < pool.Max) return l;
         return null;
     }
 
     /// <summary>What a creature's features can do when nobody is fighting: heal, cure, sense.</summary>
     public static IEnumerable<(FeatureDef Feature, FeatureAction Action)> RestfulFeatures(RulesContext ctx, Creature actor) =>
         actor.Features.Where(ctx.Rules.Features.ContainsKey).Select(f => ctx.Rules.Features[f]).SelectMany(f => f.Actions.Select(a => (f, a)))
-            .Where(x => x.a.Handler is "lay_on_hands" or "second_wind" or "divine_spark" or "preserve_life" or "divine_sense" or "bardic_inspiration" or "font_of_inspiration" || x.a.Id == "lay_on_hands_cure");
+            .Where(x => x.a.Handler is "lay_on_hands" or "second_wind" or "divine_spark" or "preserve_life" or "divine_sense" or "bardic_inspiration" or "font_of_inspiration" or "slot_to_points" or "points_to_slot" || x.a.Id == "lay_on_hands_cure");
 
     /// <summary>Uses a feature outside combat. The party is taken to gather round, so reach does not matter. Returns the reason if it cannot be used.</summary>
     public static string? UseOutsideCombat(RulesContext ctx, Creature actor, string actionId, string? targetId = null, string? option = null)
@@ -643,6 +662,23 @@ public static partial class CombatEngine
             case "bardic_inspiration":
                 Inspiration.Give(ctx, actor, targets[0]);
                 return null;
+            case "metamagic":
+                turn.Metamagic = turn.Metamagic == fa.Id ? null : fa.Id;
+                return null;
+            case "slot_to_points":
+            {
+                int slot = Spellcasting.LowestSlot(actor, 1);
+                Resources.Spend(ctx, actor, Creature.SlotKey(slot), 1);
+                Resources.Restore(ctx, actor, Metamagic.Points, slot);
+                return null;
+            }
+            case "points_to_slot":
+            {
+                int slot = SlotToMake(actor)!.Value;
+                Resources.Spend(ctx, actor, Metamagic.Points, Metamagic.SlotCost(slot, actor.Level)!.Value);
+                Resources.Restore(ctx, actor, Creature.SlotKey(slot), 1);
+                return null;
+            }
             case "font_of_inspiration":
                 Resources.Spend(ctx, actor, Creature.SlotKey(Spellcasting.LowestSlot(actor, 1)), 1);
                 Resources.Restore(ctx, actor, Inspiration.Key, 1);

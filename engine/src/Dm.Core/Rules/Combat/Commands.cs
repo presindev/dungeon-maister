@@ -69,6 +69,8 @@ public sealed class CombatCommand
     public string? ActionId { get; set; }
     public string? SpellId { get; set; }
     public int? SlotLevel { get; set; }
+    /// <summary>Magic: the Metamagic option to shape it with; null = the one made ready this turn, if any.</summary>
+    public string? Metamagic { get; set; }
     public string? ItemId { get; set; }
     public string? FeatureId { get; set; }
     public string? Option { get; set; }

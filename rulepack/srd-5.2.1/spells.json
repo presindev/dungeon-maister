@@ -3580,5 +3580,1168 @@
     },
     "effects": [],
     "handler": null
+  },
+  {
+    "id": "sorcerous_burst",
+    "name": "Sorcerous Burst",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 163,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "evocation",
+    "classes": [
+      "sorcerer"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 120,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You cast sorcerous energy at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 damage of a type you choose: Acid, Cold, Fire, Lightning, Poison, Psychic, or Thunder. If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell’s damage equals your spellcasting ability modifier.",
+    "higher_levels": "The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d8",
+        "damage_type": "fire",
+        "damage_types": [
+          "fire",
+          "lightning",
+          "cold",
+          "acid",
+          "thunder",
+          "psychic",
+          "poison"
+        ],
+        "bursts": true,
+        "attack": {
+          "kind": "ranged_spell",
+          "range_ft": 120
+        },
+        "scaling": {
+          "cantrip": true
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "chromatic_orb",
+    "name": "Chromatic Orb",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 115,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a diamond worth 50+ GP",
+    "material_cost_gp": 50,
+    "range_ft": 90,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You hurl an orb of energy at a target within range. Choose Acid, Cold, Fire, Lightning, Poison, or Thunder for the type of orb you create, and then make a ranged spell attack against the target. On a hit, the target takes 3d8 damage of the chosen type. If you roll the same number on two or more of the d8s, the orb leaps to a different target of your choice within 30 feet of the target. Make an attack roll against the new target, and make a new damage roll. The orb can’t leap again unless you cast the spell with a level 2+ spell slot.",
+    "higher_levels": "The damage increases by 1d8 for each spell slot level above 1. The orb can leap a maximum number of times equal to the level of the slot expended, and a creature can be targeted only once by each casting of this spell.",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "3d8",
+        "damage_type": "fire",
+        "damage_types": [
+          "fire",
+          "lightning",
+          "cold",
+          "acid",
+          "thunder",
+          "poison"
+        ],
+        "leap_ft": 30,
+        "attack": {
+          "kind": "ranged_spell",
+          "range_ft": 90
+        },
+        "scaling": {
+          "dice_per_slot_level": "1d8"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "ray_of_sickness",
+    "name": "Ray of Sickness",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 158,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "necromancy",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the Poisoned condition until the end of your next turn.",
+    "higher_levels": "The damage increases by 1d8 for each spell slot level above 1.",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "2d8",
+        "damage_type": "poison",
+        "attack": {
+          "kind": "ranged_spell",
+          "range_ft": 60
+        },
+        "scaling": {
+          "dice_per_slot_level": "1d8"
+        },
+        "on_hit": [
+          {
+            "type": "condition",
+            "condition": "poisoned",
+            "duration": {
+              "unit": "source_turn_end",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "grease",
+    "name": "Grease",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 137,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a bit of pork rind or butter",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "Nonflammable grease covers the ground in a 10- foot square centered on a point within range and turns it into Difficult Terrain for the duration. When the grease appears, each creature standing in its area must succeed on a Dexterity saving throw or have the Prone condition. A creature that enters the area or ends its turn there must also succeed on that save or fall Prone.",
+    "role": "control",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "cube",
+        "size_ft": 10,
+        "origin": "point"
+      }
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "prone",
+        "save": {
+          "ability": "dex"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "blindness_deafness",
+    "name": "Blindness/Deafness",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 113,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "classes": [
+      "bard",
+      "cleric",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 120,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "One creature that you can see within range must succeed on a Constitution saving throw, or it has the Blinded or Deafened condition (your choice) for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 2.",
+    "role": "control",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy",
+      "count_per_slot_level": 1
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "blinded",
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "save": {
+          "ability": "con"
+        },
+        "save_ends": {
+          "when": "end"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "blur",
+    "name": "Blur",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 114,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "illusion",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "Your body becomes blurred. For the duration, any creature has Disadvantage on attack rolls against you. An attacker is immune to this effect if it perceives you with Blindsight or Truesight.",
+    "role": "defense",
+    "targeting": {
+      "kind": "self"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "attacked",
+            "adv": "disadvantage"
+          }
+        ],
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "web",
+    "name": "Web",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 174,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "conjuration",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a bit of spiderweb",
+    "range_ft": 60,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You conjure a mass of sticky webbing at a point within range. The webs fill a 20-foot Cube there for the duration. The webs are Difficult Terrain, and the area within them is Lightly Obscured. If the webs aren’t anchored between two solid masses (such as walls or trees) or layered across a floor, wall, or ceiling, the web collapses on itself, and the spell ends at the start of your next turn. Webs layered over a flat surface have a depth of 5 feet. The first time a creature enters the webs on a turn or starts its turn there, it must succeed on a Dexterity saving throw or have the Restrained condition while in the webs or until it breaks free. A creature Restrained by the webs can take an action to make a Strength (Athletics) check against your spell save DC. If it succeeds, it is no longer Restrained. The webs are flammable. Any 5-foot Cube of webs exposed to fire burns away in 1 round, dealing 2d4 Fire damage to any creature that starts its turn in the fire.",
+    "role": "control",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "cube",
+        "size_ft": 20,
+        "origin": "point"
+      }
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "restrained",
+        "duration": {
+          "unit": "hours",
+          "amount": 1
+        },
+        "save": {
+          "ability": "dex"
+        },
+        "escape_by_save_dc": true
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "fear",
+    "name": "Fear",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 130,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "illusion",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a white feather",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "Each creature in a 30-foot Cone must succeed on a Wisdom saving throw or drop whatever it is holding and have the Frightened condition for the duration. A Frightened creature takes the Dash action and moves away from you by the safest route on each of its turns unless there is nowhere to move. If the creature ends its turn in a space where it doesn’t have line of sight to you, the creature makes a Wisdom saving throw. On a successful save, the spell ends on that creature.",
+    "role": "control",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "cone",
+        "size_ft": 30,
+        "origin": "self"
+      }
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "frightened",
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "save": {
+          "ability": "wis"
+        },
+        "save_ends": {
+          "when": "end"
+        },
+        "on_fail": [
+          {
+            "type": "move",
+            "feet": 30,
+            "direction": "away"
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "stinking_cloud",
+    "name": "Stinking Cloud",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 165,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "conjuration",
+    "classes": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a rotten egg",
+    "range_ft": 90,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You create a 20-foot-radius Sphere of yellow, nauseating gas centered on a point within range. The cloud is Heavily Obscured. The cloud lingers in the air for the duration or until a strong wind (such as the one created by Gust of Wind) disperses it. Each creature that starts its turn in the Sphere must succeed on a Constitution saving throw or have the Poisoned condition until the end of the current turn. While Poisoned in this way, the creature can’t take an action or a Bonus Action.",
+    "role": "control",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "sphere",
+        "size_ft": 20,
+        "origin": "point"
+      }
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "poisoned",
+        "duration": {
+          "unit": "target_turn_end",
+          "amount": 1
+        },
+        "save": {
+          "ability": "con"
+        },
+        "on_fail": [
+          {
+            "type": "condition",
+            "condition": "incapacitated",
+            "duration": {
+              "unit": "target_turn_end",
+              "amount": 1
+            }
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "elementalism",
+    "name": "Elementalism",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 127,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "classes": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 30,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You exert control over the elements, creating one of the following effects within range. Beckon Air. You create a breeze strong enough to ripple cloth, stir dust, rustle leaves, and close open doors and shutters, all in a 5-foot Cube. Doors and shutters being held open by someone or something aren’t affected. Beckon Earth. You create a thin shroud of dust or sand that covers surfaces in a 5-foot-square area, or you cause a single word to appear in your handwriting in a patch of dirt or sand. Beckon Fire. You create a thin cloud of harmless embers and colored, scented smoke in a 5-foot Cube. You choose the color and scent, and the embers can light candles, torches, or lamps in that area. The smoke’s scent lingers for 1 minute. Beckon Water. You create a spray of cool mist that lightly dampens creatures and objects in a 5-foot Cube. Alternatively, you create 1 cup of clean water either in an open container or on a surface, and the water evaporates in 1 minute. Sculpt Element. You cause dirt, sand, fire, smoke, mist, or water that can fit in a 1-foot Cube to assume a crude shape (such as that of a creature) for 1 hour.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "expeditious_retreat",
+    "name": "Expeditious Retreat",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 129,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "transmutation",
+    "classes": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "bonus",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "fog_cloud",
+    "name": "Fog Cloud",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 133,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "classes": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 120,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You create a 20-foot-radius Sphere of fog centered on a point within range. The Sphere is Heavily Obscured. It lasts for the duration or until a strong wind (such as one created by Gust of Wind) disperses it.",
+    "higher_levels": "The fog’s radius increases by 20 feet for each spell slot level above 1.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "jump",
+    "name": "Jump",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 143,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "transmutation",
+    "classes": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "bonus",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a grasshopper’s hind leg",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "You touch a willing creature. Once on each of its turns until the spell ends, that creature can jump up to 30 feet by spending 10 feet of movement.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 1.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "alter_self",
+    "name": "Alter Self",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 107,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 0,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You alter your physical form. Choose one of the following options. Its effects last for the duration, during which you can take a Magic action to replace the option you chose with a different one. Aquatic Adaptation. You sprout gills and grow webs between your fingers. You can breathe underwater and gain a Swim Speed equal to your Speed. Change Appearance. You alter your appearance. You decide what you look like, including your height, weight, facial features, sound of your voice, hair length, coloration, and other distinguishing characteristics. You can make yourself appear as a member of another species, though none of your statistics change. You can’t appear as a creature of a different size, and your basic shape stays the same; if you’re bipedal, you can’t use this spell to become quadrupedal, for instance. For the duration, you can take a Magic action to change your appearance in this way again. Natural Weapons. You grow claws (Slashing), fangs (Piercing), horns (Piercing), or hooves (Bludgeoning). When you use your Unarmed Strike to deal damage with that new growth, it deals 1d6 damage of the type in parentheses instead of dealing the normal damage for your Unarmed Strike, and you use your spellcasting ability modifier for the attack and damage rolls rather than using Strength.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "darkness",
+    "name": "Darkness",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 122,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "evocation",
+    "classes": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,M",
+    "material": "bat fur and a piece of coal",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "For the duration, magical Darkness spreads from a point within range and fills a 15-foot-radius Sphere. Darkvision can’t see through it, and nonmagical light can’t illuminate it. Alternatively, you cast the spell on an object that isn’t being worn or carried, causing the Darkness to fill a 15-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the Darkness. If any of this spell’s area overlaps with an area of Bright Light or Dim Light created by a spell of level 2 or lower, that other spell is dispelled.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "darkvision",
+    "name": "Darkvision",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 122,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "classes": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a dried carrot",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 8
+    },
+    "concentration": false,
+    "description": "For the duration, a willing creature you touch has Darkvision with a range of 150 feet.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "enhance_ability",
+    "name": "Enhance Ability",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 127,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "classes": [
+      "bard",
+      "cleric",
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "fur or a feather",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Charisma. For the duration, the target has Advantage on ability checks using the chosen ability.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 2. You can choose a different ability for each target.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "enlarge_reduce",
+    "name": "Enlarge/Reduce",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 127,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "classes": [
+      "bard",
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a pinch of powdered iron",
+    "range_ft": 30,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "For the duration, the spell enlarges or reduces a creature or an object you can see within range (see the chosen effect below). A targeted object must be neither worn nor carried. If the target is an unwilling creature, it can make a Constitution saving throw. On a successful save, the spell has no effect. Everything that a targeted creature is wearing and carrying changes size with it. Any item it drops returns to normal size at once. A thrown weapon or piece of ammunition returns to normal size immediately after it hits or misses a target. Enlarge. The target’s size increases by one category—from Medium to Large, for example. The target also has Advantage on Strength checks and Strength saving throws. The target’s attacks with its enlarged weapons or Unarmed Strikes deal an extra 1d4 damage on a hit. Reduce. The target’s size decreases by one category—from Medium to Small, for example. The target also has Disadvantage on Strength checks and Strength saving throws. The target’s attacks with its reduced weapons or Unarmed Strikes deal 1d4 less damage on a hit (this can’t reduce the damage below 1).",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "levitate",
+    "name": "Levitate",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 144,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "classes": [
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a metal spring",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "One creature or loose object of your choice that you can see within range rises vertically up to 20 feet and remains suspended there for the duration. The spell can levitate an object that weighs up to 500 pounds. An unwilling creature that succeeds on a Constitution saving throw is unaffected. The target can move only by pushing or pulling against a fixed object or surface within reach (such as a wall or a ceiling), which allows it to move as if it were climbing. You can change the target’s altitude by up to 20 feet in either direction on your turn. If you are the target, you can move up or down as part of your move. Otherwise, you can take a Magic action to move the target, which must remain within the spell’s range. When the spell ends, the target floats gently to the ground if it is still aloft.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "spider_climb",
+    "name": "Spider Climb",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 164,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "classes": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a drop of bitumen and a spider",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "Until the spell ends, one willing creature you touch gains the ability to move up, down, and across vertical surfaces and along ceilings, while leaving its hands free. The target also gains a Climb Speed equal to its Speed.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 2.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "gust_of_wind",
+    "name": "Gust of Wind",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 138,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "evocation",
+    "classes": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a legume seed",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "A Line of strong wind 60 feet long and 10 feet wide blasts from you in a direction you choose for the duration. Each creature in the Line must succeed on a Strength saving throw or be pushed 15 feet away from you in a direction following the Line. A creature that ends its turn in the Line must make the same save. Any creature in the Line must spend 2 feet of movement for every 1 foot it moves when moving closer to you. The gust disperses gas or vapor, and it extinguishes candles and similar unprotected flames in the area. It causes protected flames, such as those of lanterns, to dance wildly and has a 50 percent chance to extinguish them. As a Bonus Action on your later turns, you can change the direction in which the Line blasts from you.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "clairvoyance",
+    "name": "Clairvoyance",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 115,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "divination",
+    "classes": [
+      "bard",
+      "cleric",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "ten_minutes",
+    "ritual": false,
+    "components": "V,S,M",
+    "range_ft": 5280,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "You create an Invisible sensor within range in a location familiar to you (a place you have visited or seen before) or in an obvious location that is unfamiliar to you (such as behind a door, around a corner, or in a grove of trees). The intangible, invulnerable sensor remains in place for the duration. When you cast the spell, choose seeing or hearing. You can use the chosen sense through the sensor as if you were in its space. As a Bonus Action, you can switch between seeing and hearing. A creature that sees the sensor (such as a creature benefiting from See Invisibility or Truesight) sees a luminous orb about the size of your fist.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "daylight",
+    "name": "Daylight",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 122,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "evocation",
+    "classes": [
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger",
+      "sorcerer"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "For the duration, sunlight spreads from a point within range and fills a 60-foot-radius Sphere. The sunlight’s area is Bright Light and sheds Dim Light for an additional 60 feet. Alternatively, you cast the spell on an object that isn’t being worn or carried, causing the sunlight to fill a 60-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the sunlight. If any of this spell’s area overlaps with an area of Darkness created by a spell of level 3 or lower, that other spell is dispelled.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "dispel_magic",
+    "name": "Dispel Magic",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 124,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "abjuration",
+    "classes": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 120,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "Choose one creature, object, or magical effect within range. Any ongoing spell of level 3 or lower on the target ends. For each ongoing spell of level 4 or higher on the target, make an ability check using your spellcasting ability (DC 10 plus that spell’s level). On a successful check, the spell ends.",
+    "higher_levels": "You automatically end a spell on the target if the spell’s level is equal to or less than the level of the spell slot you use.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "fly",
+    "name": "Fly",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 133,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "transmutation",
+    "classes": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a feather",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "You touch a willing creature. For the duration, the target gains a Fly Speed of 60 feet and can hover. When the spell ends, the target falls if it is still aloft unless it can stop the fall.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 3.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "gaseous_form",
+    "name": "Gaseous Form",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 134,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "transmutation",
+    "classes": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a bit of gauze",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "A willing creature you touch shape-shifts, along with everything it’s wearing and carrying, into a misty cloud for the duration. The spell ends on the target if it drops to 0 Hit Points or if it takes a Magic action to end the spell on itself. While in this form, the target’s only method of movement is a Fly Speed of 10 feet, and it can hover. The target can enter and occupy the space of another creature. The target has Resistance to Bludgeoning, Piercing, and Slashing damage; it has Immunity to the Prone condition; and it has Advantage on Strength, Dexterity, and Constitution saving throws. The target can pass through narrow openings, but it treats liquids as though they were solid surfaces. The target can’t talk or manipulate objects, and any objects it was carrying or holding can’t be dropped, used, or otherwise interacted with. Finally, the target can’t attack or cast spells.",
+    "higher_levels": "You can target one additional creature for each spell slot level above 3.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "water_breathing",
+    "name": "Water Breathing",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 173,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "transmutation",
+    "classes": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": true,
+    "components": "V,S,M",
+    "material": "a short reed",
+    "range_ft": 30,
+    "duration": {
+      "unit": "hours",
+      "amount": 24
+    },
+    "concentration": false,
+    "description": "This spell grants up to ten willing creatures of your choice within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "water_walk",
+    "name": "Water Walk",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 173,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "transmutation",
+    "classes": [
+      "cleric",
+      "druid",
+      "ranger",
+      "sorcerer"
+    ],
+    "casting_time": "action",
+    "ritual": true,
+    "components": "V,S,M",
+    "material": "a piece of cork",
+    "range_ft": 30,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "This spell grants the ability to move across any liquid surface—such as water, acid, mud, snow, quicksand, or lava—as if it were harmless solid ground (creatures crossing molten lava can still take damage from the heat). Up to ten willing creatures of your choice within range gain this ability for the duration. An affected target must take a Bonus Action to pass from the liquid’s surface into the liquid itself and vice versa, but if the target falls into the liquid, the target passes through the surface into the liquid below.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "protection_from_energy",
+    "name": "Protection from Energy",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 157,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "abjuration",
+    "classes": [
+      "cleric",
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "For the duration, the willing creature you touch has Resistance to one damage type of your choice: Acid, Cold, Fire, Lightning, or Thunder.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
   }
 ]

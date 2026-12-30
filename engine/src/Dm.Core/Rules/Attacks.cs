@@ -448,6 +448,7 @@ public static class Attacks
             var res = EffectExecutor.ApplyBody(ctx, req.EffectCtx!, StripGate(req.Effect!), target, saved: false, crit: req.Crit, dopts);
             dealt = res is { Total: > 0 };
             foreach (var r in req.Effect!.OnHit ?? new()) EffectExecutor.ApplyOne(ctx, req.EffectCtx!, r, target);
+            if (req.Effect!.LeapFt is not null) EffectExecutor.Leap(ctx, req.EffectCtx!, req.Effect, target);
             return;
         }
 

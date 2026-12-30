@@ -176,6 +176,8 @@ public enum ModStat
     PassivePerception,
     /// <summary>A die held back until it can turn a failed D20 Test into a success (Bardic Inspiration); see <see cref="Inspiration"/>.</summary>
     Inspiration,
+    /// <summary>The bearer's spell save DC (Innate Sorcery: +1).</summary>
+    SpellDc,
 }
 
 /// <summary>
@@ -239,6 +241,12 @@ public sealed class Effect
     /// <summary>Named amount added: "level" (source's level), "proficiency", "ability_mod" (same as AddAbilityMod).</summary>
     public string? AmountFrom { get; set; }
     public string? DamageType { get; set; }
+    /// <summary>The caster chooses among these: the first that the target neither resists nor ignores, a weakness before all.</summary>
+    public List<string>? DamageTypes { get; set; }
+    /// <summary>Every die that shows its highest number is rolled again and added, up to the caster's ability modifier in extra dice (Sorcerous Burst).</summary>
+    public bool Bursts { get; set; }
+    /// <summary>When two of the damage dice match, the attack leaps to another enemy within this many feet, at most once per slot level (Chromatic Orb).</summary>
+    public int? LeapFt { get; set; }
     /// <summary>Add the source's spellcasting (or supplied) ability modifier.</summary>
     public bool AddAbilityMod { get; set; }
     public ScalingSpec? Scaling { get; set; }

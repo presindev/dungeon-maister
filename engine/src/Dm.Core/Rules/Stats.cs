@@ -290,7 +290,7 @@ public static class Stats
 
     /// <summary>Spell save DC = 8 + spellcasting ability modifier + Proficiency Bonus (SRD 5.2.1 p.104).</summary>
     public static int SpellSaveDc(Rulepack rules, Creature c) =>
-        c.SpellSaveDcOverride ?? 8 + c.Mod(SpellAbility(rules, c)) + c.ProficiencyBonus;
+        c.SpellSaveDcOverride ?? 8 + c.Mod(SpellAbility(rules, c)) + c.ProficiencyBonus + SumFlat(rules, c, ModStat.SpellDc, new RollInfo());
 
     /// <summary>Spell attack modifier = spellcasting ability modifier + Proficiency Bonus.</summary>
     public static int SpellAttackBonus(Rulepack rules, Creature c) =>

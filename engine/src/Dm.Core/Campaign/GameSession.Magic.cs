@@ -149,6 +149,10 @@ public sealed partial class GameSession
                     power.Mode = "self"; power.Targets.Add(On(c, null));
                     if (CombatEngine.FeatureProblem(Ctx, c, a) is { } empty) power.Problem = es ? "No hay ninguna inspiración que recuperar, o no quedan espacios de conjuro." : empty;
                     break;
+                case "slot_to_points": case "points_to_slot":
+                    power.Mode = "self"; power.Targets.Add(On(c, null));
+                    if (CombatEngine.FeatureProblem(Ctx, c, a) is { } not) power.Problem = es ? "No hay nada gastado que recuperar así, o no alcanza para ello." : not;
+                    break;
                 case "second_wind": power.Mode = "self"; power.Targets.Add(On(c, Unhurt(c))); break;
                 case "lay_on_hands_cure": power.Mode = "each"; power.Targets.AddRange(party.Where(m => !m.Dead).Select(m => On(m, NotAiling(m, new[] { "poisoned" })))); break;
                 case "preserve_life":
@@ -171,7 +175,7 @@ public sealed partial class GameSession
         var problems = Spellcasting.Cast(Ctx, req);
         if (problems.Count > 0) return problems[0];
         var spell = Packs.Rules.Spells[spellId];
-        if (spell.CastingTime == "minute") Lifecycle.AdvanceTime(Ctx, 1);
+        if (spell.CastingTime is "minute" or "ten_minutes") Lifecycle.AdvanceTime(Ctx, spell.CastingTime == "minute" ? 1 : 10);
         // Detect Magic and its kind change no number, but they last: the sheet and the DM can see that they are up.
         if (spell.Effects.Count == 0 && spell.Duration.Unit is DurationUnit.Minutes or DurationUnit.Hours)
         {

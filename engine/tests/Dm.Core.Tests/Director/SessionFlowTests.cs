@@ -315,6 +315,19 @@ public class SessionFlowTests
             var c = h.Session.State.Creatures[caller];
             Assert.Equal("over", Zone(c.Pos));
             Assert.Equal(Dm.Core.Rules.Attitude.Indifferent, c.Attitude);
+
+            // Walking up to the wreck ends on this bank; the other bank is something to attempt, unless the DM has ruled on it.
+            var s = h.Session;
+            bool Dry() => map.At(s.State.Leader.Pos).Kind != Dm.Core.World.TileKind.DeepWater;
+            var wreck = map.Objects.First(o => o.Kind == "broken_bridge").Pos;
+            s.WalkWithin(wreck);
+            Assert.True(Dry() && s.State.Leader.Pos.DistanceTo(wreck) <= 3, $"{s.State.Leader.Pos} for {wreck}");
+            var at = s.State.Leader.Pos;
+            var click = s.MoveTo(c.Pos + new GridPos(1, 0));
+            Assert.Contains("cross the water", click.Escalate ?? "");
+            Assert.Equal(at, s.State.Leader.Pos);
+            s.WalkWithin(c.Pos);
+            Assert.True(s.State.Leader.Pos.DistanceTo(c.Pos) <= 1, "the DM's word takes them over");
         }
         finally { File.Delete(path); }
     }

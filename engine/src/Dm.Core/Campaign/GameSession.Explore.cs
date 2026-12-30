@@ -62,14 +62,19 @@ public sealed partial class GameSession
     /// The player said they go somewhere in this same place: the party really walks there, by the rules of any walk
     /// (doors, traps, whoever comes into view). An unreachable spot leaves them where they are.
     /// </summary>
-    internal void WalkWithin(GridPos cell)
+    public void WalkWithin(GridPos cell)
     {
         var talking = State.ConversationWith;
-        ExploreMove(cell, new CommandOutcome());
+        ExploreMove(cell, new CommandOutcome(), told: true);
         if (talking is not null && Ctx.Find(talking) is { Dead: false } c && c.LocationId == State.CurrentLocationId && c.Pos.DistanceFeet(State.Leader.Pos) <= 15) State.ConversationWith = talking;
     }
 
-    private string? ExploreMove(GridPos cell, CommandOutcome outcome)
+    /// <summary>
+    /// Nobody swims by accident: a walk keeps out of deep water. What stands in it or at its edge (the stump of a bridge, a
+    /// moored boat) is gone up to on this side. A place beyond it is a thing to attempt: a click hands the words to the DM,
+    /// and when the DM has already ruled on the crossing (<paramref name="told"/>) the party is taken over.
+    /// </summary>
+    private string? ExploreMove(GridPos cell, CommandOutcome outcome, bool told = false)
     {
         var leader = State.Leader;
         if (leader.IsDown) return "Nobody in the party can walk.";
@@ -78,7 +83,27 @@ public sealed partial class GameSession
         bool Blocks(GridPos p) => State.Creatures.Values.Any(c => c.LocationId == State.CurrentLocationId && !c.Dead && c.Pos == p
                                                                   && !State.PartyIds.Contains(c.Id) && c.Attitude == Attitude.Hostile);
         bool Taken(GridPos p) => Occupied(p) && !State.Party.Any(m => m.Pos == p);
-        var options = new PathOptions { Occupied = Blocks, ThroughClosedDoors = true };
+        bool Deep(GridPos p) => State.Map.TileOrVoid(p).Kind == World.TileKind.DeepWater;
+        var options = new PathOptions { Occupied = Blocks, ThroughClosedDoors = true, AllowDeepWater = Deep(leader.Pos) };
+        if (!options.AllowDeepWater && !WorldPathfinder.FindPath(Grid, leader.Pos, cell, options).Found && !WorldPathfinder.FindPathAdjacent(Grid, leader.Pos, cell, options).Found)
+        {
+            var swim = new PathOptions { Occupied = Blocks, ThroughClosedDoors = true };
+            var over = WorldPathfinder.FindPath(Grid, leader.Pos, cell, swim);
+            if (over.Found && over.Cells.Any(Deep))
+            {
+                var bank = over.Cells.TakeWhile(p => !Deep(p)).Append(leader.Pos).MinBy(p => p.DistanceTo(cell));
+                if (Deep(cell) && bank.DistanceTo(cell) <= 3) { if (bank == leader.Pos) return null; cell = bank; }
+                else if (told) options = swim;
+                else
+                {
+                    int z = State.Map.TileOrVoid(cell).Zone;
+                    string name = z >= 0 && z < State.Map.Zones.Count ? State.Map.Zones[z].Name : "";
+                    outcome.Escalate = Lang == "es" ? $"Intento cruzar el agua{(name.Length > 0 ? $" hacia {name}" : "")}." : $"I try to cross the water{(name.Length > 0 ? $" to {name}" : "")}.";
+                    return null;
+                }
+            }
+            else options = swim;
+        }
         var path = Taken(cell) ? PathResult.NotFound : WorldPathfinder.FindPath(Grid, leader.Pos, cell, options);
         if (!path.Found)
         {
@@ -391,7 +416,7 @@ public sealed partial class GameSession
             var target = exit.Cells.OrderBy(c => c.DistanceTo(leader.Pos)).First();
             string? moveError = ExploreMove(target, outcome);
             if (moveError is not null) return moveError;
-            if (outcome.StopReason is not null) return null;   // something interrupted the walk; the party has not left
+            if (outcome.StopReason is not null || outcome.Escalate is not null) return null;   // something interrupted the walk; the party has not left
             if (exit.Cells.Min(c => c.DistanceTo(State.Leader.Pos)) > 2) return "The way out is not reachable from here.";
         }
         if (exit.Locked)

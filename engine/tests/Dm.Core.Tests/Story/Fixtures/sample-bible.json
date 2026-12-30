@@ -339,6 +339,7 @@
   "start_location_id": "loc:town",
   "opening": {
     "zone_id": "quay",
+    "elsewhere": [{ "npc_id": "npc:eeler", "zone_id": "lower_town" }],
     "situation": "Low tide, mid-morning, on the quay of {loc:town}. The auction of the missing pilot's goods has reached lot five. {npc:auctioneer} is working the crowd with his bell; {npc:eeler} stands in a punt below the quay singing a formal objection over every bid; {npc:clerk} is writing all of it down. Lot six is a locked strongbox with the party's unpaid wages in it. Lot nine is the tide right.",
     "present_npc_ids": ["npc:auctioneer", "npc:eeler", "npc:clerk"],
     "first_beat": "{npc:auctioneer.short} raises his bell over lot six and asks, as the rules require, whether anyone present disputes the lot.",

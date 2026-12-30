@@ -21,14 +21,18 @@ public sealed class CardRenderer
     /// </summary>
     public string? TicNow(string id, IReadOnlyList<string> tics)
     {
-        if (tics.Count == 0 || _s.Transcript.WornOpener(id) is not null) return null;
+        if (tics.Count == 0 || IsWorn(id)) return null;
         int offset = 0;
         foreach (char ch in id) offset = (offset * 31 + ch) & 0xffff;
         int turn = _s.Drama.Turn + offset;
         return turn % 3 == 0 ? tics[(turn / 3) % tics.Count] : null;
     }
 
-    private string Worn(string id) => _s.Transcript.WornOpener(id) is { } w ? $"; worn out, start their line another way: \"{w}…\"" : "";
+    private bool IsWorn(string id) => _s.Transcript.WornOpener(id) is not null || _s.Transcript.WornTags(id).Count > 0 || _s.Transcript.CountsOff(id);
+
+    private string Worn(string id) => (_s.Transcript.WornOpener(id) is { } w ? $"; worn out, start their line another way: \"{w}…\"" : "")
+        + (_s.Transcript.WornTags(id) is { Count: > 0 } tags ? "; worn out, say none of it for now, nor a new pet name or aside in its place: " + string.Join(", ", tags.Select(t => $"\"{t}\"")) : "")
+        + (_s.Transcript.CountsOff(id) ? "; worn out, no counting off of points (one, two, three)" : "");
 
     public string Name(string? id) => id switch
     {
@@ -156,7 +160,7 @@ public sealed class CardRenderer
                         if (v.NeverSays.Count > 0) sb.Append("; never says: ").Append(string.Join(", ", v.NeverSays.Select(x => $"\"{x}\"")));
                         sb.Append(Worn(id));
                         // Once they have a worn-out opener they have lines of their own to go by; the sample would only bring it back.
-                        if (v.Sample.Length > 0 && _s.Transcript.WornOpener(id) is null) sb.Append("; sample: \"").Append(v.Sample).Append('"');
+                        if (v.Sample.Length > 0 && !IsWorn(id)) sb.Append("; sample: \"").Append(v.Sample).Append('"');
                         sb.Append('\n');
                     }
                     if (sh.Method.Length > 0 && (dm || self)) sb.Append("method: ").Append(sh.Method).Append('\n');
@@ -204,7 +208,7 @@ public sealed class CardRenderer
                 {
                     sb.Append("advances on: ").Append(string.Join(", ", c.AdvancesOn)).Append(c.ReducesOn.Count > 0 ? " · reduced by: " + string.Join(", ", c.ReducesOn) : "").Append('\n');
                     sb.Append("at full: ").Append(c.ConsequenceAtFull).Append('\n');
-                    if (c.NextPortent is { } next) sb.Append("next portent (foreshadow): ").Append(next).Append('\n');
+                    if (c.NextPortent is { } next) sb.Append(_s.Transcript.AlreadyTold(next) is null ? "next portent (foreshadow): " : "next portent (word of it is already out: no news to anybody who told it or heard it): ").Append(next).Append('\n');
                 }
                 for (int i = 0; i < c.Filled && i < c.Portents.Count; i++) sb.Append("- happened: ").Append(c.Portents[i]).Append(i >= c.PortentsDelivered ? " (not yet perceived by the party)" : "").Append('\n');
                 foreach (var h in c.History.TakeLast(3)) sb.Append("- tick ").Append($"{h.Delta:+0;-0}").Append(' ').Append(WorldTime.Format(h.WorldMinutes)).Append(": ").Append(h.Why).Append(" [").Append(h.EventId).Append("]\n");

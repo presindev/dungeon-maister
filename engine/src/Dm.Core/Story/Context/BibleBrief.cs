@@ -43,7 +43,7 @@ public static class BibleBrief
             var sb = new StringBuilder("clocks:\n");
             foreach (var c in s.Trackers.Clocks)
                 sb.Append("- ").Append(c.Name).Append(" [").Append(c.Id).Append("] ").Append(c.Filled).Append('/').Append(c.Segments)
-                    .Append(c.NextPortent is { } next ? " — next: " + next : " — FULL: " + c.ConsequenceAtFull).Append('\n');
+                    .Append(c.NextPortent is { } next ? (s.Transcript.AlreadyTold(next) is null ? " — next: " : " — next (word of it is already out): ") + next : " — FULL: " + c.ConsequenceAtFull).Append('\n');
             blocks.Add(("clocks", sb.ToString(), true));
         }
 

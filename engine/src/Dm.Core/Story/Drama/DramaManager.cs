@@ -468,7 +468,10 @@ public sealed class DramaManager
         var nearest = s.Trackers.Clocks.Where(c => !c.IsFull && !c.Frozen && c.NextPortent is not null)
             .OrderByDescending(c => (double)c.Filled / c.Segments).ThenBy(c => c.Id, StringComparer.Ordinal).FirstOrDefault();
         if (nearest is not null && d.Phase != TensionPhase.Peak)
+        {
             note.Foreshadow = new QueuedPortent { ClockId = nearest.Id, Segment = nearest.Filled + 1, Text = nearest.NextPortent! };
+            if (s.Transcript.AlreadyTold(nearest.NextPortent!) is { } told) note.ForeshadowTold = (told.Kind == "npc" ? told.Speaker + ": " : "") + (told.Text.Length > 240 ? told.Text[..240] + "…" : told.Text);
+        }
         note.StaleThreads = s.Trackers.Threads.Where(t => t.IsOpen && (t.Status == ThreadStatus.Dormant || s.Scene.Number - t.LastTouchedScene >= Config.DormantAfterScenes))
             .OrderBy(t => t.LastTouchedScene).Select(t => t.Id).ToList();
         note.DuePromises = s.Trackers.DuePromises(s.Scene.WorldMinutes).Select(p => p.Id).ToList();

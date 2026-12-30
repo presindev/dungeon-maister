@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Dm.Core.Story.Text;
 
 namespace Dm.Core.Story.Context;
@@ -17,7 +18,7 @@ public sealed class Utterance
 }
 
 /// <summary>Ring of the most recent exchanges, verbatim. Older text lives in the event log and in summaries.</summary>
-public sealed class Transcript
+public sealed partial class Transcript
 {
     public int Capacity { get; set; } = 200;
     public List<Utterance> Items { get; set; } = new();
@@ -106,6 +107,52 @@ public sealed class Transcript
     public string RenderFresh(IEnumerable<Utterance> items) => Render(items.Select(u => new Utterance { Id = u.Id, Kind = u.Kind, Speaker = u.Speaker, Text = Fresh(u) }));
 
     public string Fresh(Utterance u)
+    {
+        string text = FreshOpener(u);
+        if (u.Kind != "npc") return text;
+        foreach (var tag in WornTags(u.SpeakerId, 16))
+            text = tag[0] == '(' ? Regex.Replace(text, @"\s*\([^()]{1,40}\)", m => Bare(m.Value).Trim() == Bare(tag).Trim() ? "" : m.Value)
+                : Regex.Replace(text, @",\s+" + Regex.Escape(tag) + @"(?=[,.!?…;:])", "", RegexOptions.IgnoreCase);
+        return text.Trim();
+    }
+
+    [GeneratedRegex(@"\([^()]{1,40}\)")] private static partial Regex Aside();
+    [GeneratedRegex(@",\s+(?<w>\p{L}{4,})(?=[,.!?…;:])")] private static partial Regex Address();
+
+    /// <summary>
+    /// Pet names and asides that somebody hangs on line after line ("noodle", "(Shh, lamb.)"): those in at least three of
+    /// their last <paramref name="window"/> lines. Charming once; on every line it is all one hears.
+    /// </summary>
+    public List<string> WornTags(string? speakerId, int window = 8)
+    {
+        if (speakerId is null) return new();
+        var lines = Items.Where(u => u.Kind == "npc" && u.SpeakerId == speakerId).TakeLast(window).ToList();
+        return lines.SelectMany(u => Aside().Matches(u.Text).Select(m => m.Value).Concat(Address().Matches(Aside().Replace(u.Text, "")).Select(m => m.Groups["w"].Value))
+                .Where(t => t[0] == '(' || !TextNorm.IsStopword(TextNorm.Fold(t)) && !Plain.Contains(TextNorm.Fold(t))).DistinctBy(t => Bare(t).Trim()))
+            .GroupBy(t => (t[0] == '(', Bare(t).Trim())).Where(g => g.Count() >= 3).OrderByDescending(g => g.Count()).Select(g => g.Last()).Take(3).ToList();
+    }
+
+    /// <summary>Whether they have taken to counting off their points ("One, … Two, …") line after line.</summary>
+    public bool CountsOff(string? speakerId, int window = 8) => speakerId is not null
+        && Items.Where(u => u.Kind == "npc" && u.SpeakerId == speakerId).TakeLast(window).Count(u => Counting().IsMatch(u.Text)) >= 3;
+
+    [GeneratedRegex(@"\b(one|uno|primero)[,:.].*\b(two|dos|segundo)[,:.]", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Counting();
+
+    /// <summary>
+    /// Where a piece of news has already been told or said: the first passage that carries most of one of its sentences.
+    /// Null when nobody has heard it yet.
+    /// </summary>
+    public Utterance? AlreadyTold(string news)
+    {
+        var parts = news.Split(['.', '!', '?', ';'], StringSplitOptions.RemoveEmptyEntries).Select(TextNorm.ContentSet).Where(p => p.Count >= 4).ToList();
+        return parts.Count == 0 ? null : Items.Where(u => u.Kind is "dm" or "npc").FirstOrDefault(u =>
+        {
+            var said = TextNorm.ContentSet(u.Text);
+            return parts.Any(p => p.Count(said.Contains) >= Math.Max(3, (int)Math.Ceiling(p.Count * 0.6)));
+        });
+    }
+
+    private string FreshOpener(Utterance u)
     {
         if (u.Kind != "npc" || WornOpener(u.SpeakerId, 12) is not { } worn || Opener(u.Text) is not { } mine || Bare(mine) != Bare(worn)) return u.Text;
         int stop = u.Text.IndexOfAny(['.', '!', '?']);

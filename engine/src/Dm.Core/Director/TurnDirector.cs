@@ -492,14 +492,12 @@ public sealed partial class TurnDirector
         return Story.Transcript.WornThings(Story.Scene.SceneId, needed);
     }
 
-    private static readonly string[] SocialSkills = { "persuasion", "deception", "intimidation", "performance" };
-
     /// <summary>SRD 5.2.1, Influence: after a failed check one waits 24 hours before urging the same creature in the same way.</summary>
     private string RefusedToday()
     {
-        var no = State.Rulings.Where(r => r.Resolution == "check" && r.Outcome.EndsWith("failure", StringComparison.Ordinal) && SocialSkills.Contains(r.Skill) && State.WorldMinutes - r.WorldMinutes < 24 * 60)
-            .Select(r => (Ruling: r, Who: r.TargetIds.Select(id => State.Creatures.GetValueOrDefault(id)).FirstOrDefault(c => c is { Dead: false } && c.LocationId == State.CurrentLocationId && !_g.IsPartyMember(c.Id))))
-            .Where(x => x.Who is not null).TakeLast(3).Select(x => $"{x.Who!.Name}, by {x.Ruling.Skill}: {Clip(x.Ruling.Intent, 110).TrimEnd('.')}").ToList();
+        var no = State.Rulings.Where(r => PlanValidator.RefusedToday(_g, r))
+            .Select(r => (Ruling: r, Who: PlanValidator.Refusers(_g, r)))
+            .Where(x => x.Who.Count > 0).TakeLast(3).Select(x => $"{string.Join(" and ", x.Who.Select(c => c.Name))}, by {x.Ruling.Skill}: {Clip(x.Ruling.Intent, 110).TrimEnd('.')}").ToList();
         return no.Count == 0 ? "" : "(engine: tried and failed today: " + string.Join("; ", no)
             + ". Asked for the same thing in the same way they hold to their answer, with no roll. Another approach, something new in hand, or another matter is judged afresh.)\n";
     }

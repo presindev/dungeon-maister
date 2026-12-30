@@ -203,6 +203,8 @@ public sealed class DirectorNote
     public NoteAllowances Allow { get; set; } = new();
     public List<QueuedPortent> PendingPortents { get; set; } = new();
     public QueuedPortent? Foreshadow { get; set; }
+    /// <summary>How the foreshadowed portent was first told in play, when it already has been.</summary>
+    public string? ForeshadowTold { get; set; }
     public List<string> StaleThreads { get; set; } = new();
     public List<string> DuePromises { get; set; } = new();
     public RandomEventSeed? RandomEvent { get; set; }
@@ -231,7 +233,10 @@ public sealed class DirectorNote
         sb.Append(Note).Append('\n');
         sb.Append("allowed: new threat ").Append(Allow.NewThreat ? "yes" : "no").Append(" · interrupt ").Append(Allow.Interrupt).Append(" · floating clue ").Append(Allow.FloatingClue ? "yes" : "no").Append('\n');
         foreach (var p in PendingPortents) sb.Append("show this portent now if perceivable here: ").Append(p.Text).Append(" [").Append(p.ClockId).Append("]\n");
-        if (Foreshadow is not null) sb.Append("foreshadow (not yet happened): ").Append(Foreshadow.Text).Append(" [").Append(Foreshadow.ClockId).Append("]\n");
+        if (Foreshadow is not null && ForeshadowTold is { } told)
+            sb.Append("word of this is already out, so nobody announces it again or hears it as news, and whoever spoke of it stands by what they said; show what people do about it, or leave it be: ").Append(Foreshadow.Text)
+                .Append(" [").Append(Foreshadow.ClockId).Append("] — first told: \"").Append(told).Append("\"\n");
+        else if (Foreshadow is not null) sb.Append("foreshadow (not yet happened): ").Append(Foreshadow.Text).Append(" [").Append(Foreshadow.ClockId).Append("]\n");
         if (StaleThreads.Count > 0) sb.Append("stale threads — return to one or let its consequence land: ").Append(string.Join(", ", StaleThreads.Select(t => $"[{t}]"))).Append('\n');
         if (LooseEnds.Count > 0)
         {

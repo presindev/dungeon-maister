@@ -128,6 +128,26 @@ public static class PlanValidator
             && !plan.Effects.Any(e => e.Type == "move_creature" && e.TargetIds.Contains(c.Id)));
     }
 
+    private static readonly string[] SocialSkills = { "persuasion", "deception", "intimidation", "performance" };
+
+    /// <summary>SRD 5.2.1, Influence: after a failed check one waits 24 hours before urging the same creature in the same way.</summary>
+    public static bool RefusedToday(GameSession g, RulingRecord r) => r.Resolution == "check" && r.Outcome.EndsWith("failure", StringComparison.Ordinal)
+        && SocialSkills.Contains(r.Skill) && g.State.WorldMinutes - r.WorldMinutes < 24 * 60;
+
+    /// <summary>Everybody the failed words were meant for who is still here: the check names them all, and any of them may be the one who refused.</summary>
+    public static List<Dm.Core.Rules.Creature> Refusers(GameSession g, RulingRecord r) => r.TargetIds.Select(id => g.State.Creatures.GetValueOrDefault(id))
+        .Where(c => c is { Dead: false } && c.LocationId == g.State.CurrentLocationId && !g.IsPartyMember(c.Id)).Select(c => c!).Distinct().ToList();
+
+    /// <summary>Who gives up a secret unrolled today after refusing on a failed check: the dice would have counted for nothing.</summary>
+    public static Dm.Core.Rules.Creature? RefusalUndone(GameSession g, TurnPlan plan)
+    {
+        if (plan.Resolution == "check" || plan.Effects.Any(e => e.Type is "give_item" or "transfer_coins")) return null;
+        var told = plan.Proposals.Where(p => p.Kind == ProposalKinds.RevealSecret).Select(p => p.Quote ?? "").Where(q => q.Length > 0).ToList();
+        if (told.Count == 0) return null;
+        return g.State.Rulings.Where(r => RefusedToday(g, r)).SelectMany(r => Refusers(g, r))
+            .FirstOrDefault(c => plan.Speech.Any(l => l.SpeakerId == c.Id && told.Any(q => l.Text.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase))));
+    }
+
     /// <summary>Whether a question comes with something said to move the other: a full sentence that is not itself a question.</summary>
     public static bool Presses(string? playerText) => playerText is not null && playerText.Contains('?')
         && Regex.Matches(playerText, @"[^.!?…]+[.!?…]?").Any(m => !m.Value.EndsWith('?') && m.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 5);
@@ -390,6 +410,10 @@ public static class PlanValidator
 
         if (!dmInitiated && LeftBehind(g, plan, playerText) is { } behind)
             problems.Add("LEFT_BEHIND", $"{behind.Name} answers from where the protagonist has just walked away. The answer comes first, face to face: tell it where they both stand and leave `walk_to` out (they can go with their next words); or, if {behind.Name} goes along, add move_creature for them to the same place.");
+
+        if (!dmInitiated && !combat && RefusalUndone(g, plan) is { } refuser)
+            problems.Add("REFUSAL_UNDONE", $"{refuser.Name} refused today on a failed check and now gives the secret up for the asking. Either they hold to their answer (no reveal_secret; they may show what it costs them), "
+                + "or, if the player has brought something new, make it a check with stakes.");
 
         // A spell the hero really casts is paid for: telling it without the effect would make magic free.
         if (!dmInitiated && !combat && playerText is not null && plan.Resolution is "auto_success" or "check" && (kinds.Count == 0 || anyAttempt)

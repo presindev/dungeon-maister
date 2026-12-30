@@ -604,8 +604,55 @@ public class VarietyTests
         Assert.DoesNotContain(refused, s.PreviewPrompt(line));
         s.State.Rulings.Add(new RulingRecord { Id = 1, WorldMinutes = s.State.WorldMinutes, ActorId = s.State.PlayerId, Intent = "Ask what the wager was.", Resolution = "check", Skill = "persuasion", Dc = 15, Outcome = "failure", TargetIds = new() { npc.Id } });
         Assert.Contains(refused + ": " + npc.Name + ", by persuasion: Ask what the wager was", s.PreviewPrompt(line));
+        // The words were meant for two people and the second is the one who refused: both are named.
+        var other = s.State.Creatures.Values.First(c => c.LocationId == s.State.CurrentLocationId && !c.Dead && !s.State.PartyIds.Contains(c.Id) && c.Id != npc.Id);
+        s.State.Rulings[^1].TargetIds.Add(other.Id);
+        Assert.Contains($"{npc.Name} and {other.Name}, by persuasion", s.PreviewPrompt(line));
+
+        var plan = new TurnPlan { Resolution = "none", Speech = { new() { SpeakerId = other.Id, Text = "Fine. It was the miller who moved them." } }, Proposals = { new() { Kind = "reveal_secret", Quote = "It was the miller who moved them.", SecretId = "sec:x" } } };
+        Assert.Equal(other.Id, PlanValidator.RefusalUndone(s, plan)?.Id);
+        plan.Resolution = "check";
+        Assert.Null(PlanValidator.RefusalUndone(s, plan));
+        plan.Resolution = "none";
         s.State.WorldMinutes += 24 * 60;
+        Assert.Null(PlanValidator.RefusalUndone(s, plan));
         Assert.DoesNotContain(refused, s.PreviewPrompt(line));
+    }
+
+    [Fact]
+    public async Task A_pet_name_on_every_line_is_named_as_worn_and_no_longer_shown()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var npc = story.Register.OfKind(EntityKinds.Npc).First(e => story.Scene.Present.Contains(e.Id) && e.Sheet is not null);
+        void Says(string line) => story.Transcript.Add("npc", npc.Id, npc.Name, line, 1, story.Scene.SceneId, 0);
+        Says("Marks, noodle, not stones.");
+        Says("Oiled. (Shh, lamb.) I gave no order for it, noodle.");
+        Assert.Empty(story.Transcript.WornTags(npc.Id));
+        Says("Not my order. (Shh, lamb.) Ask the baker, noodle, and bring bread, salt and flour.");
+        Says("Wait there. (Shh, lamb.) He sleeps.");
+        Assert.Equal(new[] { "(Shh, lamb.)", "noodle" }, story.Transcript.WornTags(npc.Id).Order(StringComparer.Ordinal));
+        string prompt = s.PreviewPrompt("I wait.");
+        Assert.Contains("say none of it for now", prompt);
+        Assert.Contains(npc.Name + ": Marks, not stones.", prompt);
+        Assert.Contains(npc.Name + ": Oiled. I gave no order for it.", prompt);
+        Assert.Contains("(Shh, lamb.)", story.Transcript.Items[^1].Text);   // the record keeps every word
+        Assert.False(story.Transcript.CountsOff(npc.Id));
+        foreach (var l in new[] { "One, the line is sacred. Two, have a bun.", "One: flour. Two: salt.", "Veswick. One, the mill. Two, a winch." }) Says(l);
+        Assert.True(story.Transcript.CountsOff(npc.Id));
+    }
+
+    [Fact]
+    public void News_once_told_is_not_news_again()
+    {
+        var t = new Dm.Core.Story.Context.Transcript();
+        const string news = "The west bank's spears come down from the rafters 'to be oiled'. The east bank borrows a grindstone.";
+        t.Add("dm", null, "DM", "A cart goes by on the west bank, down toward the mill.", 1, "scn:1", 0);
+        t.Add("player", "pc:a", "Mara", "Are the west bank's spears coming down from the rafters to be oiled?", 1, "scn:1", 0);
+        Assert.Null(t.AlreadyTold(news));
+        var said = t.Add("dm", null, "DM", "Xiqi whispers over her shoulder that the west's spears are coming down from the rafters today, \"to be oiled.\"", 1, "scn:1", 0);
+        Assert.Same(said, t.AlreadyTold(news));
     }
 
     [Fact]

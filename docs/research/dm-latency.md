@@ -814,4 +814,14 @@ Then: the rope and spears across a path, forgotten on the way back, were on the 
 view; whatever play has put in a place is now always listed there, with its description. Replayed: the rope is met, its owner owns up, and
 ducking under it has consequences. The filler about boots and knocking gear (16 of 52 tellings mention the hero's body or gear) was asked
 for by our own list of lead-in angles; that angle and "what the person addressed goes on doing" were replaced. Eight live lines: none.
-Open: pet names in every line. The next judged session should tell whether coherence moves.
+
+**Session H** (2026-12-30; the same adventure and hero, 40 turns, with the changes above): coherence 3 / variety 2 / agency 4 / voice 4 /
+fairness 3. No better than session G. Hero's body or gear in 3 of 63 tellings (G: 16 of 52); talk 5.5 s, ruling turns 11.6 s, three checks with
+the dice at 12.0, 12.9 and 15.9 s. Three faults of ours behind the judge's findings, all fixed:
+- Pet names and asides on every line although the card rationed them: the model copied them from the characters' own lines quoted in the
+  prompt. Three uses in eight lines now make one worn out (`Transcript.WornTags`, `CountsOff`): named as such and left out of the quoted lines.
+- The next portent was given as "not yet happened" for the whole session after it had been told, so it was announced four times and its
+  own teller was surprised by it. `Transcript.AlreadyTold` now marks it as already out.
+- A failed check undone one turn later: the reminder named only the first of the two people addressed, the wrong one. Both are named now, and a
+  secret given up unrolled by somebody who refused today is sent back (REFUSAL_UNDONE).
+Eight live turns from the end of that session: no worn pet name, the spears are no longer news. Open: an unnamed baby changed from "he" to "she".

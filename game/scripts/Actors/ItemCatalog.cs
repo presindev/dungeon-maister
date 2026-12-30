@@ -29,7 +29,7 @@ public static class ItemCatalog
             new ItemDef("sword2", Leg + "Sword_2.glb", ItemKind.Weapon, 0.9f, 0.11f, MetalBoost: true),
             new ItemDef("sword_big", Leg + "Sword_Big.glb", ItemKind.Weapon, 1.15f, 0.12f, MetalBoost: true),
             new ItemDef("sword_golden", Leg + "Sword_Golden.glb", ItemKind.Weapon, 0.95f, 0.11f, MetalBoost: true),
-            new ItemDef("claymore", Leg + "Claymore.glb", ItemKind.Weapon, 1.45f, 0.14f, TwoHanded: true, MetalBoost: true),
+            new ItemDef("claymore", Leg + "Sword_Big.glb", ItemKind.Weapon, 1.45f, 0.14f, TwoHanded: true, MetalBoost: true),
             new ItemDef("sword_bronze", Pr + "Sword_Bronze.gltf", ItemKind.Weapon, 0.95f, 0.1f),
             new ItemDef("dagger", Leg + "Dagger.glb", ItemKind.Weapon, 0.42f, 0.2f, MetalBoost: true),
             new ItemDef("dagger2", Leg + "Dagger_2.glb", ItemKind.Weapon, 0.42f, 0.2f, MetalBoost: true),

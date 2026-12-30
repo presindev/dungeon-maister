@@ -116,6 +116,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - What the hero holds on screen is what the sheet says (`ActorLooks.Held` → kind suffix `#main,off` → `Archetypes.InHand`).
 - Weather: the DM may turn it with the `set_weather` effect (`GameSession.SetWeather`, passes after `SkyUntil`); it may not tell of any other.
   Storm and fog seen on screen with the scripted DM ("I watch the sky turn to storm"); not yet chosen by the live DM. Snow only in winter.
+- Harbour town at High, 1600x900, Mac mini: about 19 ms clear, 20.5 ms in storm (the water's mirror was the biggest cost; it now redraws
+  every 4th frame at rest). Weigh an effect in autoplay with `off <effect>` + `fps` under `DM_BENCH=1`.
 - Bound (speed 0) heroes who click to walk or leave try to get loose instead: the DM rules (`HeldFast`); fallen ones stand up to walk.
   A pointed question with an argument behind it may be rolled for (`PlanValidator.Presses`). Showcase: `docs/showcase/session-the-bridge.md`.
 - Before a roll, a hero whose words lay hands on or step up to somebody is walked there (`PlanValidator.GoneUpTo`); "Named lately but NOT

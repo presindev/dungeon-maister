@@ -129,6 +129,10 @@ public static class TacticalAi
                 && foes.Any(t => me.Pos.DistanceFeet(t.Pos) <= w.Range!.Normal && ctx.Field.HasLineOfSight(me.Pos, t.Pos)))
             && !foes.Any(t => t.Pos.DistanceFeet(me.Pos) <= 5))
             return new CombatCommand { Type = CommandType.UseFeature, ActorId = actorId, FeatureId = "steady_aim", ActionId = "steady_aim" };
+        // ---- Stunning Strike (Monk 5): right after the hit, on somebody worth the point
+        if (me.HasFeature("stunning_strike") && !turn.StunTried && me.ResourceLeft(MartialArts.Focus) > 0
+            && ctx.Find(turn.LastHitMonkId) is { Dead: false, Hp: >= 12 } struck && !Stats.Has(rules, struck, "stunned") && Sides.AreEnemies(ctx, me, struck) && me.Pos.DistanceFeet(struck.Pos) <= 5)
+            return new CombatCommand { Type = CommandType.UseFeature, ActorId = actorId, FeatureId = "stunning_strike", ActionId = "stunning_strike", TargetId = struck.Id };
         if (BeforeAttacking(ctx, me, foes, turn, actionFree && !attacking) is { } first) return first;
         if (actionFree || attacking)
         {
@@ -383,6 +387,8 @@ public static class TacticalAi
     {
         var rules = ctx.Rules;
         var turn = ctx.Encounter!.Turn;
+        // The Attack action is worth all its blows when weighed against a spell.
+        int swings = !lightExtra && turn.AttacksLeft == 0 ? Stats.AttacksPerAction(ctx.Rules, me) : 1;
         if (lightExtra)
         {
             // The Light property's extra attack with the other hand (Bonus Action, or free with Nick).
@@ -429,6 +435,7 @@ public static class TacticalAi
                     if (ranged && adjacentFoe && path.Count == 0) chance *= 0.6;
                     double exp = chance * p.Damage.Sum(d => d.Dice.Average);
                     if (me.HasFeature("sneak_attack") && (w.Has("finesse") || w.Ranged)) exp += chance * 2;
+                    exp *= swings;
                     double score = DamageValue(t, exp) + (equipped ? 0.3 : 0) - path.Count * 0.01 - (thrown ? 0.5 : 0) - (LeavesReach(ctx, me, foes, path, turn) ? 4 : 0);
                     options.Add(new Option(score, new CombatCommand { Type = CommandType.Attack, ActorId = me.Id, TargetId = t.Id, WeaponId = w.Id, Option = thrown ? "thrown" : null, KnockOut = knockOut && !ranged },
                         path.Count > 0 ? path : null));
@@ -440,7 +447,8 @@ public static class TacticalAi
             {
                 var path = PathIntoRange(ctx, me, t, 5, false, flood);
                 if (path is null) continue;
-                double exp = HitChance(ctx, t, me.Mod(Ability.Str) + me.ProficiencyBonus) * Math.Max(1, 1 + me.Mod(Ability.Str));
+                var fists = Attacks.BuildProfile(ctx, new AttackRequest { AttackerId = me.Id, TargetId = t.Id, Source = AttackSource.Unarmed }, me);
+                double exp = HitChance(ctx, t, fists.Bonus.Sum(b => b.Value)) * Math.Max(1, fists.Damage.Sum(d => d.Dice.Average)) * swings;
                 options.Add(new Option(DamageValue(t, exp), new CombatCommand { Type = CommandType.Attack, ActorId = me.Id, TargetId = t.Id, Option = "damage", KnockOut = knockOut }, path.Count > 0 ? path : null));
             }
     }
@@ -700,6 +708,16 @@ public static class TacticalAi
                     {
                         var hurt = Sides.AlliesOf(ctx, me).Append(me).Where(a => !a.Dead && a.Hp > 0 && a.Hp * 2 <= Stats.MaxHp(rules, a) && me.Pos.DistanceFeet(a.Pos) <= 30).ToList();
                         if (hurt.Count >= 2) options.Add(new Option(7.0 * hurt.Count, cmd));
+                        break;
+                    }
+                    case "bonus_strike" or "flurry":
+                    {
+                        // A flurry for whoever will still be standing after one blow; the plain strike costs nothing.
+                        if (MartialArts.Problem(ctx, me, fa) is not null) break;
+                        var near = foes.Where(t => t.Hp > 0 && t.Pos.DistanceFeet(me.Pos) <= 5).OrderBy(t => t.Hp).ThenBy(t => t.Id, StringComparer.Ordinal).FirstOrDefault();
+                        if (near is null || fa.Handler == "flurry" && (fa.Id != "flurry_of_blows" || near.Hp < 6 && foes.Count < 2)) break;
+                        cmd.TargetId = near.Id;
+                        options.Add(new Option(fa.Handler == "flurry" ? 7 : 5, cmd));
                         break;
                     }
                     case "adrenaline_rush":

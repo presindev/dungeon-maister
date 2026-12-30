@@ -206,7 +206,7 @@ public sealed class Modifier
     public string? Condition { get; set; }
     /// <summary>
     /// Situational tags that must all hold, comma separated: "melee", "ranged", "weapon", "spell", "unarmed",
-    /// "armored" (wearing armor), "unarmored", "sight" (checks relying on sight), "hearing".
+    /// "armored" (wearing armor), "unarmored", "unshielded", "sight" (checks relying on sight), "hearing".
     /// </summary>
     public string? When { get; set; }
     /// <summary>The modifier is consumed after applying to this many rolls (Guiding Bolt, Help, Vex: 1).</summary>

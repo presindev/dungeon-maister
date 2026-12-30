@@ -204,6 +204,7 @@ public static partial class CombatEngine
                 {
                     IEnumerable<Creature> pool = fa.Target == "enemy" ? foes : fa.Target == "ally" ? everyone.Where(c => !Sides.AreEnemies(ctx, me, c)) : everyone;
                     la.TargetIds = pool.Where(c => c.Id == me.Id ? fa.Target != "enemy" : me.Pos.DistanceFeet(c.Pos) <= Math.Max(5, fa.RangeFt) && ctx.Field.HasLineOfSight(me.Pos, c.Pos)).Where(c => fa.Handler != "bardic_inspiration" || c.Id != me.Id && c.Hp > 0 && Inspiration.Held(c) is null).Where(c => fa.Handler != "lay_on_hands" || c.Hp < Stats.MaxHp(rules, c)).Where(c => fa.Id != "lay_on_hands_cure" || Stats.Has(rules, c, "poisoned")).Select(c => c.Id).ToList();
+                    if (fa.Handler == "stunning_strike") la.TargetIds = la.TargetIds.Where(id => id == turn.LastHitMonkId).ToList();
                     if (la.TargetIds.Count == 0) continue;
                 }
                 list.Add(la);

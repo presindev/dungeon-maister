@@ -312,10 +312,11 @@ public static class CampaignFactory
         ("paladin", new[] { "paladin", "paladín", "holy warrior", "crusader", "templar", "cruzad" }),
         ("ranger", new[] { "ranger", "hunter", "huntress", "tracker", "trapper", "forester", "gamekeeper", "cazador", "rastread", "trampero", "montaraz", "guardabosq" }),
         ("barbarian", new[] { "barbarian", "berserk", "bárbar", "barbar" }),
+        ("monk", new[] { "monk", "martial artist", "bare hands", "bare-handed", "fists", "monje", "monja", "artes marciales", "puños" }),
         ("sorcerer", new[] { "sorcer", "wild magic", "born with magic", "dragon-blooded", "hechicer", "sangre de dragón" }),
         ("warlock", new[] { "warlock", "pact with", "dark patron", "witch", "bruj", "pacto con" }),
         ("wizard", new[] { "wizard", "mage", "arcan", "scholar", "spellbook", "mago", "maga", "erudit" }),
-        ("cleric", new[] { "cleric", "priest", "healer", "acolyte", "monk", "pious", "faith", "clérig", "clerig", "sacerdot", "sanador", "curander" }),
+        ("cleric", new[] { "cleric", "priest", "healer", "acolyte", "pious", "faith", "clérig", "clerig", "sacerdot", "sanador", "curander" }),
         ("rogue", new[] { "rogue", "thief", "burglar", "smuggler", "spy", "scout", "poacher", "sneak", "pícar", "picar", "ladr", "contraband", "espía", "furtiv" }),
         ("fighter", new[] { "fighter", "soldier", "guard", "warrior", "knight", "mercenary", "veteran", "brawler", "guerrer", "soldad", "guardia", "mercenari", "caballer" }),
     };

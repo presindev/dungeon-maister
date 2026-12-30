@@ -24,11 +24,11 @@ D&D **System Reference Document 5.2.1** (the 2024 rules), the slice needed for c
 | `gear.json` | `GearDef` | 111 | Adventuring gear, ammunition, tools, packs, Potion of Healing. |
 | `spells.json` | `SpellDef` | 117 | Seed spells, levels 0–3, for Cleric, Wizard, Bard, Sorcerer, Warlock, Ranger and Paladin. |
 | `monsters.json` | `MonsterDef` | 55 | Stat blocks, CR 0–4. |
-| `features.json` | `FeatureDef` | 130 | Species traits and class features, levels 1–5. |
+| `features.json` | `FeatureDef` | 139 | Species traits and class features, levels 1–5. |
 | `feats.json` | `FeatureDef` | 8 | Origin feats and Fighting Style feats. |
 | `species.json` | `SpeciesDef` | 9 | Human, Elf (three lineages), Dwarf, Halfling, Orc, Dragonborn (ten ancestries), Gnome (two lineages), Goliath (six giants), Tiefling (three legacies). |
 | `backgrounds.json` | `BackgroundDef` | 4 | Acolyte, Criminal, Sage, Soldier. |
-| `classes.json` | `ClassDef` | 10 | Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), Barbarian (Berserker), Ranger (Hunter), Paladin (Devotion), Bard (Lore), Sorcerer (Draconic), Warlock (Fiend), levels 1–5. |
+| `classes.json` | `ClassDef` | 11 | Monk (Warrior of the Open Hand), Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), Barbarian (Berserker), Ranger (Hunter), Paladin (Devotion), Bard (Lore), Sorcerer (Draconic), Warlock (Fiend), levels 1–5. |
 | `tables.json` | `RuleTables` | 1 | XP thresholds, proficiency bonus, CR→XP, DC ladder, encounter budgets, travel pace. |
 | `rules_patches.json` | `RulesPatchFile` | 1 | Versioned errata applied on top of the pinned text. |
 
@@ -1043,8 +1043,8 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
 
 ### Scope limits
 
-1. **Levels 1–5 only**, ten classes with one subclass each (Fighter/Champion, Rogue/Thief, Cleric/Life Domain,
-   Wizard/Evoker, Barbarian/Berserker, Ranger/Hunter, Paladin/Devotion, Bard/Lore, Sorcerer/Draconic, Warlock/Fiend), nine species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
+1. **Levels 1–5 only**, eleven classes with one subclass each (Fighter/Champion, Rogue/Thief, Cleric/Life Domain,
+   Wizard/Evoker, Barbarian/Berserker, Ranger/Hunter, Paladin/Devotion, Bard/Lore, Sorcerer/Draconic, Warlock/Fiend, Monk/Open Hand), nine species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
    spell-list names.
 2. **Seed spell list**: 117 spells of levels 0–3. Consequences: a level-5 Cleric can prepare 9 spells but the
    seed list (beyond the always-prepared Life Domain spells) offers fewer, so the builder prepares what exists;
@@ -1208,3 +1208,9 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
     gives the Advantage and the Speed but not the larger space. A Forest Gnome casts Speak with Animals free once per Long
     Rest, not Proficiency Bonus times; a Rock Gnome's clockwork devices are left to the story. Lineage spells use the best of
     Intelligence, Wisdom and Charisma unless the class already sets one. A lineage nobody named is drawn from the character's name.
+51. **Monk**: tools are always a musical instrument. The Martial Arts die replaces a Monk weapon's own whenever its average is
+    better. Flurry of Blows aims both blows at one creature; the second finds another enemy within reach if the first falls. With
+    the Open Hand the plain flurry topples, and Push and Addle are flurries of their own (one technique for both blows); Addle
+    takes away every Reaction, not only Opportunity Attacks. Step of the Wind does not change jumping. Stunning Strike is chosen
+    after the hit. Uncanny Metabolism is used by itself when half the Focus Points or Hit Points are gone. A deflected blow
+    can only be thrown back at the attacker, and that is chosen together with the reaction. Slow Fall is automatic.

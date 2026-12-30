@@ -284,7 +284,15 @@ public static class Health
         ctx.Emit(new GameEvent(RuleEvents.Fell, $"{c.Name} falls {feet} feet.", null, c.Id).With("feet", feet).With("dice", dice));
         if (dice <= 0) return new DamageResult { TargetId = c.Id, HpBefore = c.Hp, HpAfter = c.Hp };
         int dmg = new DiceExpr(dice, 6, 0).Roll(ctx.Rng).Total;
-        var res = ApplyDamage(ctx, c, new[] { new DamagePacket(dmg, "bludgeoning") }, new DamageOptions { Key = "fall" });
+        // Slow Fall (Monk 4): a Reaction takes five times the level off the damage.
+        int softened = 0;
+        if (c.HasFeature("slow_fall") && Stats.CanAct(ctx.Rules, c) && ctx.Encounter?.Find(c.Id) is not { ReactionUsed: true })
+        {
+            softened = 5 * c.Level;
+            if (ctx.Encounter?.Find(c.Id) is { } cb) cb.ReactionUsed = true;
+            ctx.Emit(new GameEvent(RuleEvents.ReactionTaken, $"{c.Name} reacts: slow fall.", c.Id).With("reaction", "slow_fall").With("auto", true));
+        }
+        var res = ApplyDamage(ctx, c, new[] { new DamagePacket(dmg, "bludgeoning") }, new DamageOptions { Key = "fall", Reduce = softened });
         if (res.Total > 0 && !c.Dead) Lifecycle.ApplyCondition(ctx, c, "prone", "prone", null);
         return res;
     }

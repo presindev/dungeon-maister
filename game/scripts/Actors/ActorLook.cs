@@ -173,7 +173,7 @@ public struct LookRng
 /// <summary>Deterministic look generators per archetype.</summary>
 public static class Archetypes
 {
-    public static readonly string[] PlayerClasses = { "fighter", "rogue", "wizard", "cleric", "bard", "ranger", "paladin", "barbarian", "sorcerer", "warlock" };
+    public static readonly string[] PlayerClasses = { "fighter", "rogue", "wizard", "cleric", "bard", "ranger", "paladin", "barbarian", "sorcerer", "warlock", "monk" };
     public static readonly string[] Townsfolk = { "commoner", "villager", "guard", "noble", "merchant", "innkeeper", "priest" };
     public static readonly string[] Hostiles = { "bandit", "cultist", "zombie", "goblin", "kobold", "hobgoblin", "bugbear", "gnoll", "orc", "ogre", "ogre_zombie", "ghoul", "shadow", "animated_armor", "skeleton", "skeleton_minion", "skeleton_archer", "skeleton_mage" };
     public static IEnumerable<string> All => PlayerClasses.Concat(Townsfolk).Concat(Hostiles);
@@ -511,6 +511,19 @@ public static class Archetypes
                     Cloth = r.Pick(C("6a3a22"), C("4a4236"), C("5a2a22")), Cloth2 = C("3a2e24"), Leather = C("4a3220"), Metal = C("8a8880"), Grime = 0.25f,
                     MainHand = "axe", OffHand = "", AddOns = "fur_collar_dark", TorsoWidth = 1.14f, LimbThickness = 1.14f, Scale = r.Range(1.05f, 1.1f),
                     Hair = "Long", Beard = l.Body == BodyType.Male,
+                };
+            }
+            case "monk":
+            {
+                // nothing to hide behind: a plain tunic, a broad sash, wrapped forearms and a string of beads
+                var l = Human(ref r, archetype);
+                var habit = r.Pick(C("b0581c"), C("8a2a1c"), C("c2952e"), C("3a4f6a"), C("6a6a52"));
+                return l with
+                {
+                    Torso = l.Body == BodyType.Male ? "Peasant" : "Ranger", Arms = "", Legs = "Peasant", Feet = "Peasant", Bracers = true, Belts = false,
+                    Cloth = habit, Cloth2 = r.Pick(C("3a2a20"), C("d8ccac"), C("2c2c34")), Leather = C("cfc2a2"), Metal = C("a89868"),
+                    MainHand = "", OffHand = "", AddOns = "sash,beads", TorsoWidth = 0.99f, Scale = r.Range(0.98f, 1.03f), Beard = l.Body == BodyType.Male && r.Chance(0.3f),
+                    Hair = l.Body == BodyType.Male ? r.Pick("", "", "Buzzed") : r.Pick("Buns", "BuzzedFemale"),
                 };
             }
             case "wizard":

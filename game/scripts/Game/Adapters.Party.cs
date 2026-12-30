@@ -199,6 +199,7 @@ public static partial class Adapters
             int toHit = mod + (Stats.TrainedWith(c, w) ? c.ProficiencyBonus : 0);
             bool equipped = c.Equipped.MainHand == id;
             string dice = !w.Ranged && w.VersatileDamage is not null && equipped && Attacks.CanTwoHand(c, w) ? w.VersatileDamage : w.Damage;
+            if (MartialArts.IsMonkWeapon(w) && MartialArts.Active(rules, c) && DiceExpr.TryParse(dice, out var own) && MartialArts.Die(rules, c) is var fist && fist.Average > own.Average) dice = fist.ToString();
             string damage = DiceExpr.TryParse(dice, out var d) ? d.AddModifier(mod).ToString() : dice;
             bool mastery = Stats.HasMastery(c, w);
             list.Add(new AttackVm(id, w.Name, w.Ranged ? "ranged" : "weapon", toHit, damage, w.DamageType, RangeText(w), PropertyWords(w),
@@ -212,9 +213,10 @@ public static partial class Adapters
         }
         if (c.ClassId is not null)
         {
-            // Unarmed Strike, as Attacks.BuildProfile resolves it: Strength + proficiency to hit, 1 + Strength damage.
-            int str = c.Mod(Ability.Str);
-            list.Add(new AttackVm("unarmed", L("Unarmed Strike", "Ataque sin armas"), "unarmed", str + c.ProficiencyBonus, Math.Max(0, 1 + str).ToString(CultureInfo.InvariantCulture),
+            // Unarmed Strike, as Attacks.BuildProfile resolves it: Strength + proficiency to hit, 1 + Strength damage; a Monk's art does better.
+            bool art = MartialArts.Active(rules, c);
+            int str = c.Mod(art ? MartialArts.Best(c) : Ability.Str);
+            list.Add(new AttackVm("unarmed", L("Unarmed Strike", "Ataque sin armas"), "unarmed", str + c.ProficiencyBonus, art ? MartialArts.Die(rules, c).AddModifier(str).ToString() : Math.Max(0, 1 + str).ToString(CultureInfo.InvariantCulture),
                 "bludgeoning", "5 ft", Array.Empty<string>()));
         }
         return list;

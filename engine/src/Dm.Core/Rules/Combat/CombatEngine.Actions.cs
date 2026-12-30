@@ -153,7 +153,7 @@ public static partial class CombatEngine
             return null;
         }
         // Grapple / Shove: the target makes a Strength or Dexterity save (its choice) against 8 + Str modifier + PB (SRD 5.2.1 Unarmed Strike).
-        int dc = 8 + actor.Mod(Ability.Str) + actor.ProficiencyBonus;
+        int dc = 8 + actor.Mod(MartialArts.Active(rules, actor) ? MartialArts.Best(actor) : Ability.Str) + actor.ProficiencyBonus;
         var ability = Stats.SaveBonus(rules, target, Ability.Dex).Total > Stats.SaveBonus(rules, target, Ability.Str).Total ? Ability.Dex : Ability.Str;
         Lifecycle.RemoveByKey(ctx, actor, "hidden", "attacked");
         Rage.Extend(ctx, actor);
@@ -188,6 +188,16 @@ public static partial class CombatEngine
 
     // ------------------------------------------------------------------ Dash, Disengage, Dodge, Hide
 
+    /// <summary>The Dodge action's effect, however it was paid for.</summary>
+    private static void TakeDodge(RulesContext ctx, Creature actor)
+    {
+        var e = new ActiveEffect { Key = "dodge", Label = "Dodge", SourceId = actor.Id };
+        e.Modifiers.Add(new Modifier { Stat = ModStat.Attacked, Adv = AdvantageState.Disadvantage, Label = "Dodge" });
+        e.Modifiers.Add(new Modifier { Stat = ModStat.Save, Adv = AdvantageState.Advantage, Abilities = new() { Ability.Dex }, Label = "Dodge" });
+        Lifecycle.SetDuration(ctx, e, new DurationSpec(DurationUnit.TargetTurnStart), actor.Id, actor.Id);
+        Lifecycle.Add(ctx, actor, e);
+    }
+
     private static string? DoStandard(RulesContext ctx, Encounter enc, Creature actor, CombatCommand cmd)
     {
         var turn = enc.Turn;
@@ -210,11 +220,7 @@ public static partial class CombatEngine
             {
                 Pay(turn, cost);
                 Used(ctx, actor, "dodge", cost);
-                var e = new ActiveEffect { Key = "dodge", Label = "Dodge", SourceId = actor.Id };
-                e.Modifiers.Add(new Modifier { Stat = ModStat.Attacked, Adv = AdvantageState.Disadvantage, Label = "Dodge" });
-                e.Modifiers.Add(new Modifier { Stat = ModStat.Save, Adv = AdvantageState.Advantage, Abilities = new() { Ability.Dex }, Label = "Dodge" });
-                Lifecycle.SetDuration(ctx, e, new DurationSpec(DurationUnit.TargetTurnStart), actor.Id, actor.Id);
-                Lifecycle.Add(ctx, actor, e);
+                TakeDodge(ctx, actor);
                 break;
             }
             case CommandType.Hide:
@@ -528,6 +534,7 @@ public static partial class CombatEngine
             if (!actor.Resources.TryGetValue(Metamagic.Points, out var pool) || pool.Current >= pool.Max) return "No Sorcery Points have been spent.";
             if (Spellcasting.LowestSlot(actor, 1) == 0) return "No spell slot is left.";
         }
+        if (MartialArts.Problem(ctx, actor, fa) is { } mp) return mp;
         if (fa.Handler == "magical_cunning" && ctx.Encounter is { Over: false }) return "The rite takes a minute.";
         if (fa.Handler == "magical_cunning" && PactPool(actor) is not { } pact) return "No Pact Magic slot has been spent.";
         if (fa.Handler == "points_to_slot" && SlotToMake(actor) is null) return "No spent spell slot can be made anew with the Sorcery Points left.";
@@ -634,6 +641,9 @@ public static partial class CombatEngine
             case "steady_aim":
                 if (turn.MovementUsedFt > 0) return "Steady Aim requires not having moved this turn.";
                 break;
+            case "stunning_strike":
+                if (turn.LastHitMonkId != targets[0].Id) return $"{targets[0].Name} is not the creature you just hit.";
+                break;
             case "action_surge":
                 if (turn.ActionSurgeUsed) return "Action Surge can be used only once per turn.";
                 break;
@@ -669,6 +679,26 @@ public static partial class CombatEngine
                 // One additional action, except the Magic action (SRD 5.2.1 p.48).
                 turn.ActionSurgeUsed = true;
                 if (turn.ActionUsed) turn.ActionUsed = false; else turn.ExtraActions++;
+                return null;
+            case "bonus_strike" or "flurry":
+                for (int i = 0; i < (fa.Handler == "flurry" ? 2 : 1); i++)
+                    Attacks.Enqueue(ctx, new AttackRequest
+                    {
+                        AttackerId = actor.Id, TargetId = targets[0].Id, Source = AttackSource.Unarmed, KnockOut = cmd.KnockOut,
+                        Flurry = fa.Handler != "flurry" ? null : fa.Id switch { "flurry_push" => "push", "flurry_addle" => "addle", _ => "topple" },
+                    });
+                return null;
+            case "stunning_strike":
+                turn.StunTried = true;
+                MartialArts.Stun(ctx, actor, targets[0]);
+                return null;
+            case "patient_defense":
+                turn.Disengaged = true;
+                TakeDodge(ctx, actor);
+                return null;
+            case "step_of_the_wind":
+                turn.Disengaged = true;
+                turn.ExtraMovementFt += Stats.Speed(rules, actor);
                 return null;
             case "rage":
                 if (keepRaging) Rage.Extend(ctx, actor); else Rage.Begin(ctx, actor);

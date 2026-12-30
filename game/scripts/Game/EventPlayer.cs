@@ -365,7 +365,7 @@ public sealed class EventPlayer(WorldScene world)
         var target = Actor(e.TargetId);
         bool hit = Flag(e.Data, "hit"), crit = Flag(e.Data, "crit");
         bool ranged = Str(e.Data, "kind") == "ranged";
-        bool spell = e.Data["spell_id"] is not null;
+        bool spell = e.Data["spell_id"] is not null, fists = Flag(e.Data, "unarmed");
         bool done = false;
         void Impact()
         {
@@ -385,7 +385,7 @@ public sealed class EventPlayer(WorldScene world)
                 target.PlayDodge();
                 Hud.Floating.Spawn(target.GlobalPosition + new Vector3(0, target.Height * 0.95f, 0), new FloatingTextVm(FloatingTextKind.Miss));
             }
-            if (attacker != null && !ranged && !spell) ActorVfxBridge.Slash(attacker, target, hit);
+            if (attacker != null && !ranged && !spell) { if (fists) ActorVfxBridge.Punch(attacker, target, hit); else ActorVfxBridge.Slash(attacker, target, hit); }
         }
         if (attacker is null || target is null || attacker.IsDead) { Impact(); await Wait(0.3f); return; }
         world.Rig.FocusOn((attacker.GlobalPosition + target.GlobalPosition) * 0.5f, 0.35f);
@@ -409,7 +409,7 @@ public sealed class EventPlayer(WorldScene world)
             if (OnHitMoment is { } hook) { OnHitMoment = null; await hook(); }
         }
         if (spell) await attacker.Cast(target.AimPoint, Str(e.Data, "spell_id"), 0.3f, null, AtHit);
-        else await attacker.Attack(target.GlobalPosition, ranged ? AttackKind.Ranged : AttackKind.Melee, AtHit);
+        else await attacker.Attack(target.GlobalPosition, ranged ? AttackKind.Ranged : fists ? AttackKind.Unarmed : AttackKind.Melee, AtHit);
         if (!done) { await Wait(0.25f); Impact(); }
         await Wait(0.2f);
     }

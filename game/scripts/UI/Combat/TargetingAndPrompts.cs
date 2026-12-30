@@ -262,6 +262,13 @@ public partial class ReactionPrompt : Control
         var no = UiKit.Button(Loc.T("combat.reaction.decline"), ButtonStyle.Normal, "", () => Answer(false));
         var yes = UiKit.Button(Loc.T("combat.reaction.accept", vm.Title), ButtonStyle.Primary, vm.Icon, () => Answer(true));
         buttons.AddChild(UiKit.HBox(6, UiKit.Key("N"), no));
+        for (int i = 0; vm.Others != null && i < vm.Others.Count && i < OtherKeys.Length; i++)
+        {
+            var other = vm.Others[i];
+            var b = UiKit.Button(other.Title, ButtonStyle.Normal, "", () => Answer(true, other.ReactionId));
+            b.TooltipText = other.Tip;
+            buttons.AddChild(UiKit.HBox(6, UiKit.Key(OtherKeys[i].ToString()), b));
+        }
         buttons.AddChild(UiKit.HBox(6, UiKit.Key("Y"), yes));
         v.AddChild(buttons);
 
@@ -279,12 +286,14 @@ public partial class ReactionPrompt : Control
 
     public override void _Ready() => Motion.FadeIn(this, Motion.Normal);
 
-    void Answer(bool accept)
+    static readonly Key[] OtherKeys = { Key.T, Key.U };
+
+    void Answer(bool accept, string? instead = null)
     {
         if (_done || _vm == null) return;
         _done = true;
         UiServices.PlaySound(accept ? "combat.reaction_accept" : "combat.reaction_decline");
-        Answered?.Invoke(_vm.ReactionId, accept);
+        Answered?.Invoke(instead ?? _vm.ReactionId, accept);
         Motion.FadeOut(this, Motion.Fast);
     }
 
@@ -293,6 +302,8 @@ public partial class ReactionPrompt : Control
         if (_done || _vm == null || !IsVisibleInTree()) return;
         if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
         if (GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit) return;
+        int other = Array.IndexOf(OtherKeys, k.Keycode);
+        if (other >= 0 && _vm.Others is { } more && other < more.Count) { GetViewport().SetInputAsHandled(); Answer(true, more[other].ReactionId); return; }
         bool? a = k.Keycode switch { Key.Y or Key.Enter or Key.KpEnter => true, Key.N or Key.Escape => false, _ => null };
         if (a is { } accept) { GetViewport().SetInputAsHandled(); Answer(accept); }
     }

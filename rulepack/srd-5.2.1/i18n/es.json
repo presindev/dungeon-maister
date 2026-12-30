@@ -429,7 +429,23 @@
   "breath_cold": "Arma de aliento (frío)",
   "breath_fire": "Arma de aliento (fuego)",
   "breath_lightning": "Arma de aliento (relámpago)",
-  "breath_poison": "Arma de aliento (veneno)"
+  "breath_poison": "Arma de aliento (veneno)",
+  "martial_arts": "Artes marciales",
+  "unarmored_defense_monk": "Defensa sin armadura",
+  "monks_focus": "Foco del monje",
+  "unarmored_movement": "Movimiento sin armadura",
+  "uncanny_metabolism": "Metabolismo asombroso",
+  "deflect_attacks": "Desviar ataques",
+  "deflect_and_return": "Desviar y devolver",
+  "slow_fall": "Caída lenta",
+  "stunning_strike": "Golpe aturdidor",
+  "open_hand_technique": "Técnica de la mano abierta",
+  "bonus_strike": "Golpe sin armas adicional",
+  "flurry_of_blows": "Ráfaga de golpes",
+  "flurry_push": "Ráfaga: empujar",
+  "flurry_addle": "Ráfaga: aturullar",
+  "patient_defense": "Defensa paciente",
+  "step_of_the_wind": "Paso del viento"
  },
  "monsters": {
   "rat": "Rata",
@@ -535,7 +551,8 @@
   "paladin": "Paladín",
   "bard": "Bardo",
   "sorcerer": "Hechicero",
-  "warlock": "Brujo"
+  "warlock": "Brujo",
+  "monk": "Monje"
  },
  "species": {
   "human": "Humano",

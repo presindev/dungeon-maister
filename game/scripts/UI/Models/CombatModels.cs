@@ -86,7 +86,10 @@ public sealed record TargetPreviewVm(
 public sealed record ReactionPromptVm(
     string ReactionId, string Title, string Icon, string DeciderName, string PortraitKey,
     string TriggerText, string RollText = "", string EffectText = "", string CostText = "", string Citation = "",
-    string TriggerPortraitKey = "");
+    string TriggerPortraitKey = "", IReadOnlyList<ReactionChoiceVm>? Others = null);
+
+/// <summary>Another reaction to the same trigger.</summary>
+public sealed record ReactionChoiceVm(string ReactionId, string Title, string Tip = "");
 
 public enum FloatingTextKind { Damage, Heal, Miss, Crit, Save, Resisted, ConditionGained, ConditionLost, Xp, Note }
 

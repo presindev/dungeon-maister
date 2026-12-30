@@ -133,6 +133,7 @@ public static class Stats
                     "unarmed" => info.Unarmed,
                     "armored" => WearingArmor(bearer),
                     "unarmored" => !WearingArmor(bearer),
+                    "unshielded" => bearer.Equipped.Shield is null,
                     "sight" => info.Sight,
                     "hearing" => info.Hearing,
                     "" => true,
@@ -356,6 +357,7 @@ public static class Stats
     public static bool TrainedWith(Creature c, WeaponDef w)
     {
         if (c.WeaponTraining.Contains(w.Category) || c.WeaponTraining.Contains(w.Id) || !w.Ranged && c.HasFeature("pact_of_the_blade")) return true;
+        if (w.Category == "martial" && w.Has("light") && c.WeaponTraining.Contains("martial_light")) return true;
         return w.Category == "martial" && c.WeaponTraining.Contains("martial_finesse_or_light") && (w.Has("finesse") || w.Has("light"));
     }
 

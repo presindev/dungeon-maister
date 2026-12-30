@@ -8,7 +8,7 @@ using Godot;
 namespace DmGame.Actors;
 
 public enum ActorHighlight { None, Hover, Selected, Enemy, Ally }
-public enum AttackKind { Melee, Ranged, Spell }
+public enum AttackKind { Melee, Ranged, Spell, Unarmed }
 
 /// <summary>
 /// The one node the game layer drives for any creature on the board. Forward is -Z (Godot convention).
@@ -351,7 +351,7 @@ public partial class ActorView : Node3D
         if (IsDead) { onHitMoment?.Invoke(); return; }
         await FaceTowards(targetPos, 0.25f);
         Animator.SetLookTarget(targetPos + new Vector3(0, 1.4f, 0));
-        var info = Animator.Play(kind switch { AttackKind.Ranged => ActionKind.RangedAttack, AttackKind.Spell => ActionKind.CastRelease, _ => ActionKind.MeleeAttack }, variant);
+        var info = Animator.Play(kind switch { AttackKind.Ranged => ActionKind.RangedAttack, AttackKind.Spell => ActionKind.CastRelease, AttackKind.Unarmed => ActionKind.UnarmedAttack, _ => ActionKind.MeleeAttack }, variant);
         await Wait(info.HitTime);
         onHitMoment?.Invoke();
         await Wait(Mathf.Max(0.05f, info.Duration - info.HitTime - 0.2f));

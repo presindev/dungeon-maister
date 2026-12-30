@@ -50,6 +50,7 @@ public static partial class CombatEngine
         ctx.Emit(new GameEvent(RuleEvents.CombatStarted, "Combat begins.")
             .With("encounter_id", enc.Id)
             .With("order", enc.Combatants.Select(c => new { id = c.CreatureId, initiative = c.Initiative, side = c.Side }).ToList()));
+        foreach (var cb in enc.Combatants) MartialArts.Metabolism(ctx, ctx.Get(cb.CreatureId));
         ctx.Emit(new GameEvent(RuleEvents.RoundStarted, "Round 1.").With("round", 1));
         enc.ActiveIndex = 0;
         StartTurns(ctx);

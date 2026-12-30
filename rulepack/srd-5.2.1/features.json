@@ -2651,5 +2651,237 @@
     ]
    }
   ]
+ },
+ {
+  "id": "martial_arts",
+  "name": "Martial Arts",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 49,
+   "section": "Monk"
+  },
+  "kind": "class_feature",
+  "description": "While you wear no armor or Shield and hold nothing but Monk weapons (simple melee weapons and light martial ones): your Unarmed Strikes and Monk weapons roll a 1d6 (1d8 at level 5) if that is better and use Dexterity or Strength, whichever is higher, and you can make an Unarmed Strike as a Bonus Action.",
+  "scale": {
+   "die": [
+    6,
+    6,
+    6,
+    6,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    12
+   ]
+  },
+  "actions": [
+   {
+    "id": "bonus_strike",
+    "name": "Bonus Unarmed Strike",
+    "description": "One Unarmed Strike as a Bonus Action.",
+    "cost": "bonus",
+    "target": "enemy",
+    "handler": "bonus_strike",
+    "range_ft": 5
+   }
+  ]
+ },
+ {
+  "id": "unarmored_defense_monk",
+  "name": "Unarmored Defense",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 49,
+   "section": "Monk"
+  },
+  "kind": "class_feature",
+  "description": "While you wear no armor or Shield, your base Armor Class is 10 plus your Dexterity and Wisdom modifiers.",
+  "modifiers": [
+   {
+    "stat": "ac_base",
+    "value": 10,
+    "value_from": "wis_mod",
+    "when": "unarmored,unshielded"
+   }
+  ]
+ },
+ {
+  "id": "monks_focus",
+  "name": "Monk's Focus",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 49,
+   "section": "Monk"
+  },
+  "kind": "class_feature",
+  "description": "Focus Points equal to your Monk level fuel your techniques; all return on a Short or Long Rest. You can Disengage or Dash as a Bonus Action, or spend a point for more.",
+  "resource": {
+   "id": "focus",
+   "max_by_level": [
+    0,
+    2,
+    3,
+    4,
+    5
+   ],
+   "recharge": "short_rest"
+  },
+  "grants": {
+   "bonus_action_options": [
+    "disengage",
+    "dash"
+   ]
+  },
+  "actions": [
+   {
+    "id": "flurry_of_blows",
+    "name": "Flurry of Blows",
+    "description": "1 Focus Point: two Unarmed Strikes. From level 3 each hit also topples (Dexterity save or Prone).",
+    "cost": "bonus",
+    "target": "enemy",
+    "handler": "flurry",
+    "resource": "focus",
+    "range_ft": 5
+   },
+   {
+    "id": "patient_defense",
+    "name": "Patient Defense",
+    "description": "1 Focus Point: Disengage and Dodge as one Bonus Action.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "patient_defense",
+    "resource": "focus"
+   },
+   {
+    "id": "step_of_the_wind",
+    "name": "Step of the Wind",
+    "description": "1 Focus Point: Disengage and Dash as one Bonus Action.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "step_of_the_wind",
+    "resource": "focus"
+   }
+  ]
+ },
+ {
+  "id": "unarmored_movement",
+  "name": "Unarmored Movement",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 49,
+   "section": "Monk"
+  },
+  "kind": "class_feature",
+  "description": "Your Speed is 10 feet higher while you wear no armor or Shield.",
+  "modifiers": [
+   {
+    "stat": "speed",
+    "value": 10,
+    "when": "unarmored,unshielded"
+   }
+  ]
+ },
+ {
+  "id": "uncanny_metabolism",
+  "name": "Uncanny Metabolism",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 49,
+   "section": "Monk"
+  },
+  "kind": "class_feature",
+  "description": "When a fight begins you can regain all your Focus Points and heal your Martial Arts die plus your level. Once per Long Rest; used by itself when half your points or Hit Points are gone.",
+  "resource": {
+   "id": "uncanny_metabolism",
+   "max_by_level": [0, 1],
+   "recharge": "long_rest"
+  }
+ },
+ {
+  "id": "deflect_attacks",
+  "name": "Deflect Attacks",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 50,
+   "section": "Monk"
+  },
+  "kind": "class_feature",
+  "description": "Reaction, when an attack that deals Bludgeoning, Piercing or Slashing damage hits you: take 1d10 plus your Dexterity modifier and level off the damage. If nothing is left of it, 1 Focus Point throws it back at the attacker (Dexterity save or two Martial Arts dice plus your Dexterity modifier)."
+ },
+ {
+  "id": "slow_fall",
+  "name": "Slow Fall",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 50,
+   "section": "Monk"
+  },
+  "kind": "class_feature",
+  "description": "Reaction, when you fall: take five times your level off the damage."
+ },
+ {
+  "id": "stunning_strike",
+  "name": "Stunning Strike",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 50,
+   "section": "Monk"
+  },
+  "kind": "class_feature",
+  "description": "Once per turn, right after you hit with an Unarmed Strike or a Monk weapon, 1 Focus Point forces a Constitution save. Failure: Stunned until the start of your next turn. Success: its Speed is halved and the next attack against it has Advantage.",
+  "actions": [
+   {
+    "id": "stunning_strike",
+    "name": "Stunning Strike",
+    "description": "1 Focus Point, on the creature you just hit: Constitution save or Stunned until your next turn.",
+    "cost": "free",
+    "target": "enemy",
+    "handler": "stunning_strike",
+    "resource": "focus",
+    "range_ft": 60
+   }
+  ]
+ },
+ {
+  "id": "open_hand_technique",
+  "name": "Open Hand Technique",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 51,
+   "section": "Warrior of the Open Hand"
+  },
+  "kind": "class_feature",
+  "description": "Each hit of your Flurry of Blows also topples (Dexterity save or Prone), pushes (Strength save or 15 feet away) or addles (no Reactions until its next turn).",
+  "actions": [
+   {
+    "id": "flurry_push",
+    "name": "Flurry of Blows: Push",
+    "description": "1 Focus Point: two Unarmed Strikes; each hit pushes 15 feet away (Strength save).",
+    "cost": "bonus",
+    "target": "enemy",
+    "handler": "flurry",
+    "resource": "focus",
+    "range_ft": 5
+   },
+   {
+    "id": "flurry_addle",
+    "name": "Flurry of Blows: Addle",
+    "description": "1 Focus Point: two Unarmed Strikes; whoever is hit takes no Reactions until its next turn.",
+    "cost": "bonus",
+    "target": "enemy",
+    "handler": "flurry",
+    "resource": "focus",
+    "range_ft": 5
+   }
+  ]
  }
 ]

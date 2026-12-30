@@ -2048,5 +2048,158 @@
     "eldritch_invocation_deep": "repelling_blast"
    }
   }
+ },
+ {
+  "id": "monk",
+  "name": "Monk",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 49,
+   "section": "Monk"
+  },
+  "description": "A fighter whose weapon is the body, trained until it answers like breath.",
+  "hit_die": 8,
+  "primary_abilities": [
+   "dex",
+   "wis"
+  ],
+  "save_proficiencies": [
+   "str",
+   "dex"
+  ],
+  "skill_choices": {
+   "count": 2,
+   "from": [
+    "acrobatics",
+    "athletics",
+    "history",
+    "insight",
+    "religion",
+    "stealth"
+   ]
+  },
+  "weapon_training": [
+   "simple",
+   "martial_light"
+  ],
+  "armor_training": [],
+  "tool_proficiencies": [
+   "musical_instrument"
+  ],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "spear",
+      "qty": 1
+     },
+     {
+      "item": "dagger",
+      "qty": 5
+     },
+     {
+      "item": "musical_instrument",
+      "qty": 1
+     },
+     {
+      "item": "explorers_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 11
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 50
+   }
+  ],
+  "weapon_mastery_count": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "martial_arts",
+     "unarmored_defense_monk"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "monks_focus",
+     "unarmored_movement",
+     "uncanny_metabolism"
+    ]
+   },
+   {
+    "level": 3,
+    "features": [
+     "deflect_attacks"
+    ]
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement",
+     "slow_fall"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "extra_attack",
+     "stunning_strike"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "open_hand",
+    "name": "Warrior of the Open Hand",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 51,
+     "section": "Warrior of the Open Hand"
+    },
+    "description": "Master of unarmed combat, who topples, pushes and addles.",
+    "features": {
+     "3": [
+      "open_hand_technique"
+     ]
+    }
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 12,
+    "dex": 15,
+    "con": 13,
+    "int": 10,
+    "wis": 14,
+    "cha": 8
+   },
+   "background": "acolyte",
+   "skills": [
+    "acrobatics",
+    "stealth",
+    "athletics",
+    "insight"
+   ],
+   "expertise": [],
+   "equipment_package": "a",
+   "weapon_masteries": [],
+   "asi_order": [
+    "dex",
+    "wis"
+   ]
+  }
  }
 ]

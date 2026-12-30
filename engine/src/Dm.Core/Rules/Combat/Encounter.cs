@@ -81,6 +81,10 @@ public sealed class TurnState
     public bool AttackRolled { get; set; }
     /// <summary>The creature last hit with a weapon or Unarmed Strike this turn, for spells cast right after a hit.</summary>
     public string? LastHitId { get; set; }
+    /// <summary>The creature last hit this turn with an Unarmed Strike or a Monk weapon (Stunning Strike).</summary>
+    public string? LastHitMonkId { get; set; }
+    /// <summary>Stunning Strike has been tried this turn.</summary>
+    public bool StunTried { get; set; }
     public bool LastHitMelee { get; set; }
     public bool LastHitWeapon { get; set; }
     public bool LastHitCrit { get; set; }

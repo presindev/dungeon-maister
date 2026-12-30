@@ -219,6 +219,30 @@ public static class AddOns
                 else Prim(chest, new SphereMesh { Radius = 0.014f, Height = 0.028f, RadialSegments = 8, Rings = 4 }, m, p, Vector3.Up, Vector3.One, "Gem");
                 break;
             }
+            case "sash":
+            {
+                // a broad cloth belt, knotted at the hip, its ends hanging
+                var silk = CharMaterials.Flat(look.Cloth2, 0.85f, 0f, 0.4f);
+                var pel = Attach(sk, "pelvis", "PelvisAddOns");
+                Prim(pel, new CylinderMesh { TopRadius = 0.5f, BottomRadius = 0.5f, Height = 1f, RadialSegments = 24, Rings = 1, CapTop = false, CapBottom = false }, silk, new Vector3(0, 0.1f, 0.006f), Vector3.Up, new Vector3(0.37f, 0.12f, 0.3f), "Sash");
+                Prim(pel, new SphereMesh { Radius = 0.032f, Height = 0.055f, RadialSegments = 10, Rings = 5 }, silk, new Vector3(0.075f, 0.09f, 0.135f), Vector3.Up, Vector3.One, "Knot");
+                Prim(pel, new BoxMesh { Size = new Vector3(0.05f, 0.34f, 0.012f) }, silk, new Vector3(0.06f, -0.08f, 0.155f), new Vector3(-0.05f, 1f, -0.1f), Vector3.One, "TailA");
+                Prim(pel, new BoxMesh { Size = new Vector3(0.045f, 0.27f, 0.012f) }, silk, new Vector3(0.1f, -0.045f, 0.145f), new Vector3(0.12f, 1f, -0.1f), Vector3.One, "TailB");
+                break;
+            }
+            case "beads":
+            {
+                var wood = CharMaterials.Flat(new Color("4a2414"), 0.35f);
+                var chest = Attach(sk, "spine_03", "ChestAddOns");
+                const int n = 26;
+                for (int i = 0; i < n; i++)
+                {
+                    float a = Mathf.Tau * i / n, front = 0.5f + 0.5f * Mathf.Cos(a);
+                    var p = new Vector3(Mathf.Sin(a) * 0.115f, 0.175f - 0.15f * front * front, Mathf.Lerp(-0.075f, 0.178f, Mathf.Sqrt(front)));
+                    Prim(chest, new SphereMesh { Radius = 0.0135f, Height = 0.027f, RadialSegments = 8, Rings = 4 }, wood, p, Vector3.Up, Vector3.One, "Bead");
+                }
+                break;
+            }
             case "pouch":
             {
                 var pel = Attach(sk, "pelvis", "PelvisAddOns");

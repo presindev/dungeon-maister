@@ -32,6 +32,8 @@ public sealed class AttackRequest
     public bool UseInspiration { get; set; }
     /// <summary>Cunning Strike option: "poison", "trip" or "withdraw".</summary>
     public string? CunningStrike { get; set; }
+    /// <summary>A blow of a Flurry of Blows, with the open hand's technique: "topple", "push" or "addle".</summary>
+    public string? Flurry { get; set; }
     public Effect? Effect { get; set; }
     public EffectContext? EffectCtx { get; set; }
     /// <summary>Where a melee attack originates when not from the attacker's space (Spiritual Weapon).</summary>
@@ -79,7 +81,7 @@ public static class Attacks
     public static Ability WeaponAbility(Creature c, WeaponDef w)
     {
         if (c.HasFeature("pact_of_the_blade") && !w.Ranged && c.Mod(Ability.Cha) > Math.Max(c.Mod(Ability.Str), w.Has("finesse") ? c.Mod(Ability.Dex) : -5)) return Ability.Cha;
-        if (w.Has("finesse")) return c.Mod(Ability.Dex) > c.Mod(Ability.Str) ? Ability.Dex : Ability.Str;
+        if (w.Has("finesse") || c.HasFeature(MartialArts.Key) && c.Equipped.Armor is null && c.Equipped.Shield is null && MartialArts.IsMonkWeapon(w)) return c.Mod(Ability.Dex) > c.Mod(Ability.Str) ? Ability.Dex : Ability.Str;
         return w.Ranged ? Ability.Dex : Ability.Str;
     }
 
@@ -106,16 +108,19 @@ public static class Attacks
                 p.TwoHanded = w.Has("two_handed") || (p.Melee && (req.TwoHanded || CanTwoHand(attacker, w)));
                 string dice = p.Melee && p.TwoHanded && w.VersatileDamage is not null ? w.VersatileDamage : w.Damage;
                 var d = DiceExpr.Parse(dice);
+                if (MartialArts.IsMonkWeapon(w) && MartialArts.Active(rules, attacker) && MartialArts.Die(rules, attacker) is var fist && fist.Average > d.Average) d = fist;
                 int mod = req.NoAbilityDamage && p.AbilityMod > 0 ? 0 : p.AbilityMod;
                 p.Damage.Add((d.AddModifier(mod), w.DamageType, true));
                 p.Mastery = Stats.HasMastery(attacker, w);
                 break;
             }
             case AttackSource.Unarmed:
-                p.Unarmed = true; p.Name = "Unarmed Strike"; p.Ability = Ability.Str; p.AbilityMod = attacker.Mod(Ability.Str);
-                p.Bonus.Add(new ModEntry("Str", p.AbilityMod));
+                p.Unarmed = true; p.Name = "Unarmed Strike";
+                bool trained = MartialArts.Active(rules, attacker);
+                p.Ability = trained ? MartialArts.Best(attacker) : Ability.Str; p.AbilityMod = attacker.Mod(p.Ability);
+                p.Bonus.Add(new ModEntry(p.Ability.ToString(), p.AbilityMod));
                 p.Bonus.Add(new ModEntry("proficiency", attacker.ProficiencyBonus));
-                p.Damage.Add((new DiceExpr(0, 0, Math.Max(0, 1 + p.AbilityMod)), "bludgeoning", false));
+                p.Damage.Add((trained ? MartialArts.Die(rules, attacker).AddModifier(p.AbilityMod) : new DiceExpr(0, 0, Math.Max(0, 1 + p.AbilityMod)), "bludgeoning", false));
                 break;
             case AttackSource.Monster:
             {
@@ -187,6 +192,7 @@ public static class Attacks
         var rules = ctx.Rules;
         var attacker = ctx.Find(req.AttackerId);
         var target = ctx.Find(req.TargetId);
+        if (attacker is not null && target is not null) { MartialArts.Redirect(ctx, req, attacker, target); target = ctx.Find(req.TargetId); }
         if (attacker is null || target is null || attacker.Dead || target.Dead) return;
         if (attacker.Hp <= 0 || Stats.Incapacitated(rules, attacker)) return;
         if (!Sides.InFight(ctx, target)) return;
@@ -337,6 +343,7 @@ public static class Attacks
         if (target.HasFeature("uncanny_dodge") && Sight.CanSee(ctx, target, attacker))
             options.Add("uncanny_dodge");
         if (target.HasFeature("stones_endurance") && target.ResourceLeft(Giant) > 0) options.Add("stones_endurance");
+        options.AddRange(MartialArts.Deflections(ctx, req, p, attacker, target));
         return options;
     }
 
@@ -437,6 +444,9 @@ public static class Attacks
                     Resources.Spend(ctx, reactor, Giant, 1);
                     reduce = Math.Max(0, ctx.Rng.Die(12) + reactor.Mod(Ability.Con));
                     break;
+                case "deflect_attacks" or "deflect_and_return":
+                    reduce = Math.Max(0, MartialArts.Deflected(ctx, reactor));
+                    break;
                 case "cutting_words":
                 {
                     int sides = Inspiration.Sides(ctx, reactor), d = ctx.Rng.Die(sides);
@@ -464,6 +474,7 @@ public static class Attacks
         ev.With("name", p.Name).With("kind", p.Melee ? "melee" : "ranged").With("ac", result.Target ?? 0).With("hit", hit).With("crit", req.Crit)
           .With("natural", result.Natural).With("cover", req.Cover).With("from", origin).With("to", target.Pos);
         if (req.WeaponId is not null) ev.With("weapon_id", req.WeaponId);
+        if (p.Unarmed) ev.With("unarmed", true);
         if (req.ActionId is not null) ev.With("action_id", req.ActionId);
         if (req.Source == AttackSource.Effect) ev.With("spell_id", req.EffectCtx!.Key);
         if (req.Opportunity) ev.With("opportunity", true);
@@ -605,9 +616,12 @@ public static class Attacks
             KnockOut = req.KnockOut && p.Melee,
         });
         dealt = result2.Total > 0;
+        if (reaction == "deflect_and_return" && !dealt && packets.Sum(x => x.Amount) > 0 && !attacker.Dead) MartialArts.Return(ctx, target, attacker, mainType);
+        if (req.Flurry is not null) MartialArts.OpenHand(ctx, attacker, target, req.Flurry);
         if (turn is not null && turn.ActorId == attacker.Id)
         {
             turn.LastHitId = target.Id; turn.LastHitCrit = req.Crit;
+            turn.LastHitMonkId = p.Unarmed || p.WeaponDef is { } mw && MartialArts.IsMonkWeapon(mw) ? target.Id : null;
             turn.LastHitWeapon = p.WeaponDef is not null; turn.LastHitMelee = p.Melee && (p.WeaponDef is { Ranged: false } || p.Unarmed);
         }
 

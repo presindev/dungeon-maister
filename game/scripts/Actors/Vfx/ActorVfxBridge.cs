@@ -48,6 +48,10 @@ public static class ActorVfxBridge
         else VfxLibrary.Play(scene, "impact_puff", new VfxParams { Origin = attacker.GlobalPosition, Target = target.GlobalPosition, TargetHeight = target.Height * 0.5f });
     }
 
+    /// <summary>A fist or a foot: no blade in the air, only what it lands on.</summary>
+    public static void Punch(ActorView attacker, ActorView target, bool hit) =>
+        VfxLibrary.Play(SceneOf(attacker), "impact_puff", new VfxParams { Origin = attacker.GlobalPosition, Target = target.GlobalPosition, TargetHeight = target.Height * (hit ? 0.65f : 0.5f) });
+
     /// <summary>Arrow/bolt/thrown weapon; onImpact fires when it lands.</summary>
     public static VfxHandle Shot(ActorView attacker, ActorView target, Action? onImpact = null) =>
         VfxLibrary.Play(SceneOf(attacker), "arrow", new VfxParams { Origin = attacker.GlobalPosition, Target = target.GlobalPosition, OnImpact = onImpact, OriginHeight = attacker.Height * 0.75f, TargetHeight = target.Height * 0.6f });

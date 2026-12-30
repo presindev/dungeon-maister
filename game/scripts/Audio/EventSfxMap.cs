@@ -215,7 +215,7 @@ public static class EventSfxMap
                 {
                     case "shield": p.Add("spell.force.impact", CueAt.Actor, 0f, -4f); break;
                     case "parry": p.Add("melee.parry", CueAt.Actor); break;
-                    case "uncanny_dodge": p.Add("melee.miss", CueAt.Actor); break;
+                    case "uncanny_dodge" or "deflect_attacks" or "deflect_and_return" or "stones_endurance": p.Add("melee.miss", CueAt.Actor); break;
                 }
                 break;
 

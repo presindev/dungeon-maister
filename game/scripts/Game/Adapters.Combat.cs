@@ -414,8 +414,10 @@ public static partial class Adapters
         var rules = LocalRules.Display(session.Packs).Rules;
         string option = r.Options[0];
         rules.Spells.TryGetValue(option, out var sp);
-        rules.Features.TryGetValue(option, out var f);
-        string title = sp?.Name ?? f?.Name ?? Sentence(option);
+        rules.Features.TryGetValue(option == "deflect_and_return" ? "deflect_attacks" : option, out var f);
+        string Named(string id) => id == "deflect_and_return" ? L("Deflect and return", "Desviar y devolver")
+            : rules.Spells.TryGetValue(id, out var s) ? s.Name : rules.Features.TryGetValue(id, out var x) ? x.Name : Sentence(id);
+        string title = Named(option);
         string icon = sp is not null ? SpellIcon(sp) : Icons.Has("reaction") ? "reaction" : "action";
         string decider = CName(session, r.DeciderId), attacker = CName(session, r.AttackerId);
         string victim = session.State.Encounter?.Pending is { } p0 ? CName(session, p0.Attack.TargetId) : decider;   // Cutting Words: a friend may be the one attacked
@@ -437,8 +439,10 @@ public static partial class Adapters
             int lvl = Spellcasting.LowestSlot(me, sp.Level);
             cost = $"Your reaction · one level {lvl} slot ({me.SlotsLeft(lvl)} left)";
         }
+        if (option == "deflect_and_return") cost = L("Your reaction · 1 Focus Point only if nothing is left of the blow", "Tu reacción · 1 punto de foco solo si no queda nada del golpe");
+        var others = r.Options.Skip(1).Select(o => new ReactionChoiceVm(o, Named(o), rules.Spells.TryGetValue(o, out var os) ? os.Description : rules.Features.TryGetValue(o, out var of) ? of.Description : "")).ToList();
         return new ReactionPromptVm(option, title, icon, decider, PortraitKey(r.DeciderId), trigger, rollText, effect, cost,
-            Cite(sp?.Source ?? f?.Source), r.AttackerId is null ? "" : PortraitKey(r.AttackerId));
+            Cite(sp?.Source ?? f?.Source), r.AttackerId is null ? "" : PortraitKey(r.AttackerId), others);
     }
 
     // ── combat log ─────────────────────────────────────────────────────────────────────────────────────────

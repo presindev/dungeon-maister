@@ -715,6 +715,28 @@ public class VarietyTests
             Assert.DoesNotContain("to sell the last loaf", h.Model.Requests.Last(r => r.Role == "npc_voice" && r.User.Contains("to be left to her work")).User);
         }
 
+        // A companion plays their own part too, with what they stand for and their own version of what was done.
+        var mate = story.Relationships.Companions.FirstOrDefault(c => s.State.Creatures.TryGetValue(c.NpcId, out var body) && !body.Dead && story.Register.Get(c.NpcId)?.Sheet is not null);
+        if (mate is not null)
+        {
+            var body = s.State.Creatures[mate.NpcId];
+            (body.LocationId, body.Pos) = (s.State.CurrentLocationId, s.State.Leader.Pos);
+            body.Kind = Dm.Core.Rules.CreatureKind.Companion; body.Attitude = Dm.Core.Rules.Attitude.Friendly;
+            s.State.PartyIds.Add(mate.NpcId); mate.InParty = true;
+            if (!story.Scene.Present.Contains(mate.NpcId)) story.Scene.Present.Add(mate.NpcId);
+            mate.Memories.Add(new WitnessMemory { EventId = "ev:x", Believed = "The wagon was empty.", Actual = "The wagon was full of grain." });
+            // A part written in an earlier scene still holds: they came along.
+            story.Briefs[mate.NpcId] = new Dm.Core.Story.NpcBrief { Wants = "to sleep in a bed for once", SceneId = "scn:earlier", Turn = story.Drama.Turn, Rulings = 999 };
+            var walking = Result(await h.Text($"{body.Name}, how are your feet?"));
+            Assert.Equal("npc_voice", walking.Path);
+            Assert.Equal(mate.NpcId, Assert.Single(walking.Speech).SpeakerId);
+            string part = h.Model.Requests.Last(r => r.Role == "npc_voice").User;
+            Assert.Contains("YOU TRAVEL WITH THE PROTAGONIST", part);
+            Assert.Contains("you were told: The wagon was empty.", part);
+            Assert.DoesNotContain("full of grain", part);
+        }
+        else Assert.Fail("the test adventure should have somebody who can travel along");
+
         // What has to be decided is the DM's.
         int voiced = h.Model.Requests.Count(r => r.Role == "npc_voice");
         await h.Text("Give me your boat or I will burn it.", npc.Id);
@@ -779,6 +801,37 @@ public class VarietyTests
         // Met again and talking: the note has done its work.
         story.Transcript.Add("npc", away.Id, away.Name, "Shut, it was.", 999, story.Scene.SceneId, 0);
         Assert.DoesNotContain("found it shut", s.PreviewPrompt("And then?"));
+    }
+
+    [Theory]
+    [InlineData("Come with me, and we will ask together.", true)]
+    [InlineData("Then walk with me, Gillilda.", true)]
+    [InlineData("¿Por qué no vienes? Acompáñame.", true)]
+    [InlineData("Will you join us?", true)]
+    [InlineData("Did she come with him that night?", false)]
+    [InlineData("What do you make of Lielleva?", false)]
+    public void Asking_somebody_along_is_an_invitation(string text, bool invites) => Assert.Equal(invites, TurnDirector.Invites(text));
+
+    [Fact]
+    public async Task Whoever_may_travel_along_and_does_has_joined_even_if_the_dm_forgets_to_say_so()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var mate = story.Relationships.Companions.First(c => s.State.Creatures.ContainsKey(c.NpcId));
+        var body = s.State.Creatures[mate.NpcId];
+        (body.LocationId, body.Pos, body.Attitude) = (s.State.CurrentLocationId, s.State.Leader.Pos, Dm.Core.Rules.Attitude.Indifferent);
+        if (!story.Scene.Present.Contains(mate.NpcId)) story.EnterScene(mate.NpcId, "ev:test");
+        Assert.Contains("the plan carries the effect `companion_join`", s.PreviewPrompt("Come with me, will you?"));
+        var exit = s.State.Map.Exits.First(e => e.ToLocationId is not null && !e.Hidden);
+        var go = PlanObject("You set off together.", "auto_success", actor: Hero);
+        ((JsonArray)go["effects"]!).Add(Effect("travel_to", ("exit_id", exit.Id), ("target_ids", Ids(mate.NpcId))));
+        h.Model.Enqueue(go.ToJsonString());
+        var r = Result(await h.Text("Come with me. We go to " + story.Register.NameOf(exit.ToLocationId!) + "."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Contains(mate.NpcId, s.State.PartyIds);
+        Assert.Equal(s.State.CurrentLocationId, body.LocationId);
+        Assert.Contains(r.Events, e => e.Type == SessionEvents.CompanionJoined);
     }
 
     [Theory]

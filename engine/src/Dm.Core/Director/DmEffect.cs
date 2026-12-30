@@ -841,6 +841,10 @@ public static class EffectOps
                     var along = e.TargetIds.Select(Find).Where(c => c is not null && !c.Dead && c.LocationId == state.CurrentLocationId && !g.IsPartyMember(c.Id)).Select(c => c!).ToList();
                     if (exit?.ToLocationId is { } dest)
                     {
+                        // Somebody the adventure means to be able to travel along, and who does so of their own will, has joined.
+                        foreach (var c in along.Where(c => state.Story.Relationships.Companion(c.Id) is not null && c.Attitude != Rules.Attitude.Hostile && Stats.CanAct(g.Packs.Rules, c)
+                            && !Stats.ConditionIds(g.Packs.Rules, c).Any(x => x is "restrained" or "grappled" or "charmed")).ToList())
+                            if (g.CompanionJoin(c.Id) is null) along.Remove(c);
                         g.TravelTo(dest, exit.Id, e.Minutes is > 0 ? e.Minutes.Value : GameSession.DefaultTravelMinutes);
                         foreach (var c in along) g.BringAlong(c);
                     }

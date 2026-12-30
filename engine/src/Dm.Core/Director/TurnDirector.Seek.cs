@@ -21,6 +21,25 @@ public sealed partial class TurnDirector
             || Regex.IsMatch(text, $@"\b{Seeking}\s*{n}\b", SeekOptions);
     }
 
+    private static readonly Regex Invitation = new(@"\b(?:(?:come|walk|travel|ride|go|join|stay)(?: along)?(?: with)? (?:me|us)|come along|join (?:me|us|the party)|(?:side by side|together) (?:with me|then)|ven(?:te|ga)? (?:conmigo|con nosotros)|acomp[aá]ñ(?:ame|anos|eme|enos)|[uú]nete|vente)\b",
+        SeekOptions | RegexOptions.Compiled);
+
+    /// <summary>Are these words asking somebody to come along?</summary>
+    public static bool Invites(string text) => Invitation.IsMatch(text);
+
+    /// <summary>Who among those present could travel with the party, for the DM's prompt; said louder when the player has just asked.</summary>
+    private string CouldComeAlong(string? playerText)
+    {
+        if (State.PartyIds.Count >= 4) return "";
+        var free = Story.Relationships.Companions.Where(c => Story.Scene.Present.Contains(c.NpcId) && !_g.IsPartyMember(c.NpcId) && State.Creatures.TryGetValue(c.NpcId, out var body) && !body.Dead && body.Attitude != Rules.Attitude.Hostile)
+            .Select(c => c.NpcId).ToList();
+        if (free.Count == 0) return "";
+        string who = string.Join(", ", free.Select(id => $"{Story.Register.NameOf(id)} [{id}]"));
+        return playerText is not null && Invites(playerText)
+            ? $"The player is asking somebody to come along. If one of these says yes, by word or by simply falling in beside them, the plan carries the effect `companion_join` with their id (without it they stay behind): {who}. If they will not, or not yet, their answer says why and what would change it.\n"
+            : $"Could travel with the party, should it come to that (`companion_join`): {who}.\n";
+    }
+
     private void WalkUpToWhoeverIsCalled(string text)
     {
         if (State.Leader.IsDown) return;

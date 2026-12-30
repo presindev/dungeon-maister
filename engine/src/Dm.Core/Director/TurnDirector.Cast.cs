@@ -45,18 +45,18 @@ public sealed partial class TurnDirector
     {
         var at = State.Leader.Pos;
         int reach = _whispered ? WhisperFeet : EarshotFeet;
-        return State.Creatures.Values.Where(c => c.LocationId == State.CurrentLocationId && !c.Dead && !_g.IsPartyMember(c.Id)
-                && (c.Id == also || c.Pos.DistanceFeet(at) <= WhisperFeet || c.Pos.DistanceFeet(at) <= reach && _g.PartySees(c)))
+        return State.Creatures.Values.Where(c => c.LocationId == State.CurrentLocationId && !c.Dead && c.Id != State.PlayerId
+                && (c.Id == also || _g.IsPartyMember(c.Id) || c.Pos.DistanceFeet(at) <= WhisperFeet || c.Pos.DistanceFeet(at) <= reach && _g.PartySees(c)))
             .Select(c => c.Id).OrderBy(x => x, StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>A named character of the adventure who is here, can speak and is not with the party.</summary>
+    /// <summary>A named character of the adventure who is here and can speak: somebody met, or a companion who travels with the party.</summary>
     private bool CanBeCast(string? npcId) =>
-        npcId is not null && State.Creatures.TryGetValue(npcId, out var npc) && !npc.Dead && npc.LocationId == State.CurrentLocationId && !_g.IsPartyMember(npcId)
+        npcId is not null && State.Creatures.TryGetValue(npcId, out var npc) && !npc.Dead && npc.LocationId == State.CurrentLocationId && npcId != State.PlayerId
         && npc.Attitude != RulesAttitude.Hostile && Stats.CanAct(Packs.Rules, npc) && _g.PartySees(npc) && Story.Scene.Present.Contains(npcId)
-        && Story.Register.Get(npcId) is { Sheet: not null } && Story.Relationships.Companion(npcId) is not { InParty: true };
+        && Story.Register.Get(npcId) is { Sheet: not null };
 
-    private bool IsFresh(string npcId) => Story.Briefs.TryGetValue(npcId, out var b) && b.SceneId == Story.Scene.SceneId && Story.Drama.Turn - b.Turn < BriefLasts
+    private bool IsFresh(string npcId) => Story.Briefs.TryGetValue(npcId, out var b) && (b.SceneId == Story.Scene.SceneId || _g.IsPartyMember(npcId)) && Story.Drama.Turn - b.Turn < BriefLasts
         && !State.Rulings.Where(r => r.Id > b.Rulings).Any(r => r.TargetIds.Contains(npcId));
 
     /// <summary>After a turn the DM told: whoever just spoke with the party gets a part, for the next exchanges.</summary>
@@ -165,6 +165,7 @@ public sealed partial class TurnDirector
         void Line(string label, string text) { if (text.Length > 0) sb.Append(label).Append(": ").Append(text).Append('\n'); }
         Line("doing", brief.Doing); Line("wants", brief.Wants); Line("tells anybody", string.Join("; ", brief.Tells)); Line("holds back", string.Join("; ", brief.HoldsBack));
         Line("what opens or closes you", brief.Opens); Line("with the protagonist", brief.Manner); Line("your own notes since", string.Join(" / ", brief.Asides.TakeLast(3)));
+        if (_g.IsPartyMember(npcId)) sb.Append(AsCompanion(npcId));
         sb.Append("\n# WHAT IS AROUND (anybody here can see it)\n").Append(InPlainSight()).Append('\n');
         var heard = Story.Transcript.HeardBy(npcId, 14);
         sb.Append("\n# WHAT YOU HAVE HEARD (oldest first)\n").Append(heard.Count == 0 ? "nothing yet" : Story.Transcript.RenderFresh(heard)).Append("\n\n");
@@ -180,6 +181,20 @@ public sealed partial class TurnDirector
         return (sb.ToString(), ids);
     }
 
+    /// <summary>What travelling together adds to a part: what they stand for, and what they saw the protagonist do (or were told of it).</summary>
+    private string AsCompanion(string npcId)
+    {
+        var sb = new StringBuilder("\n# YOU TRAVEL WITH THE PROTAGONIST\nYou have shared this road and may say what you think of it, unasked and to their face. You follow; you do not lead them by the hand.\n");
+        if (Story.Relationships.Companion(npcId) is not { } model) return sb.ToString();
+        if (model.Values.Count > 0) sb.Append("you stand for: ").AppendJoin(" / ", model.Values.Take(4).Select(v => v.Statement)).Append('\n');
+        if (model.Fears.Count > 0) sb.Append("you fear: ").AppendJoin("; ", model.Fears.Take(3)).Append('\n');
+        // The companion's own version: a lie they were told stays a truth to them.
+        foreach (var m in model.Memories.TakeLast(5))
+            sb.Append("- ").Append(m.Witnessed ? "you saw: " : "you were told: ").Append(Clip(m.Believed, 180))
+              .Append(m.Stance switch { Stance.Approve => " (it pleased you)", Stance.Warn => " (it troubled you)", Stance.Object => " (you have not forgiven it)", _ => "" }).Append('\n');
+        return sb.ToString();
+    }
+
     private static readonly Regex ToYou = new(@"\b(you|your|yours|yourself|you['’](re|ve|d|ll)|t[uú]|te|ti|contigo|tus?|usted(es)?|vos|os|vuestr[oa]s?|[a-zñáéíóú]+(as|es|aste|iste|ás|és)(?=[^.!?]*\?))\b",
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -192,7 +207,7 @@ public sealed partial class TurnDirector
         string said = text.Trim();
         bool asks = EndsOnQuestion(said);
         // "I'll go to the hut then, but first: who keeps the stakes?" is a question; nobody has left yet.
-        if (said.Length is 0 or > 400 || !asks && SetsOff.IsMatch(said) || OffersOrThreatens.IsMatch(said)) return false;
+        if (said.Length is 0 or > 400 || !asks && SetsOff.IsMatch(said) || OffersOrThreatens.IsMatch(said) || Invites(said)) return false;
         var intents = IntentGuess.Guess(said);
         if (intents.Any(i => i is "persuade" or "bargain" or "deceive" or "intimidate" or "steal" or "attack_improvised" or "shove" or "grapple")) return false;
         // Words that do not end on a question may be a deed told ("I pocket it and look at the braces").
@@ -206,7 +221,7 @@ public sealed partial class TurnDirector
     /// </summary>
     private List<string> Spoken(string text, string? addressee)
     {
-        var named = Story.Register.Seed(text).Hits.Where(h => h.Match == "alias" && Story.Scene.Present.Contains(h.EntityId) && !_g.IsPartyMember(h.EntityId)
+        var named = Story.Register.Seed(text).Hits.Where(h => h.Match == "alias" && Story.Scene.Present.Contains(h.EntityId) && h.EntityId != State.PlayerId
             && Story.Register.Get(h.EntityId) is { Kind: EntityKinds.Npc }).Select(h => h.EntityId).Distinct().ToList();
         // In the order the player speaks to them, as far as their names tell.
         named = named.OrderBy(id => text.IndexOf(State.Creatures.TryGetValue(id, out var c) ? c.Name.Split(' ')[0] : id, StringComparison.OrdinalIgnoreCase)).ToList();

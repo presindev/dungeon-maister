@@ -229,6 +229,18 @@ public class VarietyTests
         string prompt = s.PreviewPrompt("I ask her who took the oxen.");
         Assert.Contains("What recent rolls settled", prompt);
         Assert.Contains("refuses any name or help", prompt);
+        Assert.DoesNotContain("WHAT DID NOT WORK", prompt);
+
+        // A new scene is written with the failures, and only the failures, in view.
+        s.State.Rulings.Add(new RulingRecord { Id = 2, Resolution = "check", Outcome = "success", Consequence = "The lamp is hers to keep." });
+        s.State.PendingBeats.Clear();
+        s.State.PendingBeats.Add(new BeatTrigger { Kind = "arrival", EntityIds = { s.State.CurrentLocationId } });
+        h.Model.Enqueue(Plan("Smoke hangs over the planks, and somebody is dragging a crate."));
+        await h.Beats();
+        string scene = h.Model.Requests[^1].User;
+        string missed = scene[scene.IndexOf("=== WHAT DID NOT WORK ===", StringComparison.Ordinal)..];
+        Assert.Contains("refuses any name or help", missed);
+        Assert.DoesNotContain("The lamp is hers to keep.", missed);
     }
 
     [Fact]

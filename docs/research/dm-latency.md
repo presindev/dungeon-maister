@@ -865,3 +865,8 @@ Seen in live scripts after the change, not yet judged.
 **Session P** (wow-002, the liar, 36 turns, build a8bd11e): coherence 3, variety 2, agency 4, voice 4, fairness 4. The cast answered 11 turns (median 3.8 s;
 DM talk 7.3 s; ruling turns 12.8-13.3 s). Judge's main findings: conversations going round (a cook's food insults and a judge's clanking chain, turn after turn),
 and a trail lost on a failed roll told later as if it had been followed. Actors now see their own last lines and may end a talk; the trail is not addressed.
+
+**Session Q** (wow-001, the negotiator, 36 turns, build 7f8d7fe): coherence 4, variety 2, agency 4, voice 4, fairness 3. The cast answered 24 turns (median 2.9 s;
+DM talk 6.9 s; ruling turns 14.3-15.6 s). Main findings: calling someone who was elsewhere got the same reply from whoever stood near, about five times; talk circled
+with nothing happening (eat up, half-exits, pipe gestures); the drowned Thorn and the day-five/day-six clash were never picked up. No check was rolled in 36 turns.
+In session P the lost trail was in the DM's prompt when it was contradicted: the player's repeated claim won.

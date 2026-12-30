@@ -197,6 +197,17 @@ public sealed partial class TurnDirector
         return sb.ToString();
     }
 
+    /// <summary>
+    /// A new scene is told from what happened, not from what the player kept saying: the failed rolls are put once more
+    /// right before it is written (a trail lost on the dice was greeted, three places on, as "the grooves you traced").
+    /// </summary>
+    private string DidNotWork()
+    {
+        var failed = State.Rulings.Where(r => r.Resolution == "check" && r.Consequence.Length > 0).TakeLast(6).Where(r => r.Outcome.Contains("failure", StringComparison.Ordinal)).ToList();
+        return failed.Count == 0 ? "" : "=== WHAT DID NOT WORK ===\n" + string.Concat(failed.Select(r => $"- {r.Consequence}\n"))
+            + "The player may have gone on talking as if it had. Here it did not: if this scene holds the very thing they missed, they come upon it new, by luck or by another way, and nothing says they followed, learned, won or were promised it.\n";
+    }
+
     /// <summary>Angles for a lead-in, taken in turn, so the first line of a turn is not always someone's hand stopping.</summary>
     private static readonly string[] LeadInAngles =
     {
@@ -669,6 +680,7 @@ public sealed partial class TurnDirector
         if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)
             sb.Append("=== ALREADY SHOWN ===\nThe last tellings kept coming back to: ").AppendJoin(", ", worn).Append(". They are established; leave them out of this one unless one of them matters to what happens now.\n");
         if (!combat && playerText is not null) sb.Append(NotHere(playerText));
+        if (task == "open_scene") sb.Append(DidNotWork());
         if (!combat && task == "dm_turn" && WaysToNamedPlaces(playerText) is { Length: > 0 } ways)
             sb.Append("=== THE WAY THERE ===\n").Append(ways);
         if (!combat && playerText is not null && Story.Transcript.WornTopics(TextNorm.ContentSet(playerText)) is { Count: > 0 } topics)

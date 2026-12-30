@@ -86,6 +86,9 @@ public enum CoverLevel : byte { None = 0, Half = 1, ThreeQuarters = 2, Total = 3
 /// </summary>
 public sealed class MapObject
 {
+    /// <summary>A fire on the ground: it does not stop a step, but nobody is put, or comes to a stand, in it.</summary>
+    public static bool IsOpenFire(string kind) => kind is "campfire" or "bonfire" or "fire_pit" or "cooking_spit";
+
     public string Id { get; set; } = "";
     public string Kind { get; set; } = "";
     public string Name { get; set; } = "";

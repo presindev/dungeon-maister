@@ -336,6 +336,7 @@ internal sealed class GenContext
             if (!In(c)) return false;
             int i = I(c);
             if ((Layers[i] & layer) != 0) return false;
+            if (MapObject.IsOpenFire(def.Key) && SpawnAt(c)) return false;   // somebody is going to stand there
             if (inWall)
             {
                 if (Map.Tiles[i].Kind != TileKind.Wall) return false;

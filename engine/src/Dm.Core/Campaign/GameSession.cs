@@ -108,7 +108,8 @@ public sealed partial class GameSession : IDisposable
         var state = CampaignState.Deserialize(json);
         state.Meta.BranchId = branchId;
         var session = new GameSession(packs, store, model, state, options);
-        session.SyncDaylight();   // a save from before the sky or the lamps followed the clock opens in the right light
+        session.SyncDaylight();
+        session.StepOutOfFires();   // a save from before the sky or the lamps followed the clock opens in the right light
         return session;
     }
 

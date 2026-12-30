@@ -68,6 +68,14 @@ public sealed partial class GameSession
         }
     }
 
+    /// <summary>Saves made before people were kept off the fires: whoever was put in one steps out.</summary>
+    private void StepOutOfFires()
+    {
+        if (State.Encounter is { Over: false }) return;
+        foreach (var c in State.Creatures.Values.Where(c => !c.Dead && c.LocationId == State.CurrentLocationId && State.Map.ObjectsAt(c.Pos).Any(Burns)).ToList())
+            c.Pos = FreeCellNear(State.Map, c.Pos) ?? c.Pos;
+    }
+
     private GridPos? FreeCellNear(LocationMap map, GridPos origin, int maxRadius = 6, Func<GridPos, bool>? extra = null)
     {
         for (int r = 0; r <= maxRadius; r++)
@@ -76,7 +84,7 @@ public sealed partial class GameSession
                 {
                     if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
                     var p = new GridPos(origin.X + dx, origin.Y + dy);
-                    if (!map.IsWalkable(p) || map.TileOrVoid(p).Kind == TileKind.DeepWater) continue;
+                    if (!map.IsWalkable(p) || map.TileOrVoid(p).Kind == TileKind.DeepWater || map.ObjectsAt(p).Any(Burns)) continue;
                     if (State.Creatures.Values.Any(c => c.LocationId == map.Id && !c.Dead && c.Pos == p)) continue;
                     if (extra is not null && !extra(p)) continue;
                     return p;

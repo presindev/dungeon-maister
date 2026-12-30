@@ -26,7 +26,7 @@ public sealed partial class GameSession
     internal bool OnFurniture(GridPos p) => State.Map.ObjectsAt(p).Any(o => Beds.Contains(o.Kind) || Seats.Contains(o.Kind) || Burns(o));
 
     /// <summary>A fire on the ground: nobody comes to a stand in it, lit or not.</summary>
-    private static bool Burns(World.MapObject o) => o.Kind is "campfire" or "bonfire" or "fire_pit" or "cooking_spit";
+    private static bool Burns(World.MapObject o) => World.MapObject.IsOpenFire(o.Kind);
 
     /// <summary>Beds and seats for the people the adventure puts here, when the place would not have them anyway.</summary>
     private void FurnishForFolk(LocationSpec spec)

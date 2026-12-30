@@ -928,3 +928,8 @@ for is met first (`_cameForAt`), and the forms of the stakes tell one side only 
 **Session AD** (wow-001 on a new map, the wanderer, 36 turns): coherence 3, variety 2, agency 4, voice 4, fairness 4; three checks, one failed; 19 answers by the cast (median 2.7 s). Findings: the
 lead-in and the ruling beside it both described the stove, in different bricks; people agreed to things the player only claimed they had said. `ToldTwice` now leaves out the ruling's sentence
 that tells the lead-in again, and `WhatWasReallySaid` looks up what somebody is said to have said. Live on the same save: two false claims refused, a true one accepted.
+
+**Session AE** (wow-003 on a new map, the violent player, 36 turns): coherence 3, variety 2, agency 4, voice 4, fairness 3; four checks, one failed. The player threatened everybody and struck
+nobody, so no fight was due; a separate live turn that punches a bystander is warned of the cost first. Findings: stakes copied the wording of the instructions ("What would tip him against
+you is…"), so `StakesForms` now shows examples; the hero went down the same cellar steps twice, because a cellar that only the telling knows is on no map. `InTheNook` (`TurnDirector.Nook.cs`)
+now shows the lines that took them in. Seen live in the prompt and followed when the DM refused the hiding place; a granted one has only been tested by unit test.

@@ -943,6 +943,24 @@ public class VarietyTests
     }
 
     [Fact]
+    public void Whoever_is_in_the_cellar_does_not_go_down_again()
+    {
+        const string into = "Jossa has you across the green and through the little hatch under her pie window, into a cool, dim cellar.";
+        const string cutter = "The dusty cutter ducks in through the little hatch uninvited and settles on the step nearest you both.";
+        Assert.Equal(new[] { into, cutter }, In(into + " The pie is hot.", cutter, "Jossa folds her arms."));
+        Assert.Empty(In(into, cutter, "You climb back up into the street with the jug."));
+        Assert.Empty(In("The cellar under the shop is said to be cool."));
+        const string climbs = "I open the big sheet cupboard at the back and climb inside it to look behind the rolls.";
+        var story = new List<(string, string)> { ("player", climbs), ("dm", "You fit, barely, with your knees up among the rolled sheets.") };
+        Assert.Equal(2, TurnDirector.InTheNook(story).Count);
+        story.Add(("player", "Right, I am going into that cupboard now, and nobody follows me."));
+        Assert.Equal(2, TurnDirector.InTheNook(story).Count);
+        story.Add(("player", "I burst out of the cupboard and shout."));
+        Assert.Empty(TurnDirector.InTheNook(story));
+        static IReadOnlyList<string> In(params string[] dm) => TurnDirector.InTheNook(dm.Select(t => ("dm", t)));
+    }
+
+    [Fact]
     public async Task What_the_player_says_was_said_is_looked_up()
     {
         using var h = await StartLeanAsync();

@@ -234,13 +234,13 @@ public sealed partial class TurnDirector
     /// <summary>Ways of saying the stakes, taken in turn so every check does not read "Succeed and… Fail and…".</summary>
     private static readonly string[] StakesForms =
     {
-        "one sentence that names what could be lost first, then what there is to gain.",
-        "what the other person or the thing itself is weighing right now, and what would tip it against you: one concrete sentence.",
-        "what is on the table, named as things or people and nothing else (\"The pie, the plate and the reeve's good opinion all ride on this.\").",
-        "what will still be so tomorrow if this goes wrong: one sentence.",
-        "from the other side: what the person or thing opposed means to do unless you carry this.",
-        "what you stand to get, with its price told in the same breath.",
-        "only what it costs if it goes wrong, as one full sentence in under sixteen words, without the word \"miss\": what the protagonist is after is plain already.",
+        "name what could be lost, then what there is to gain (\"Your good name with the ferrymen, against a seat on the last boat.\").",
+        "tell what the other person has in front of them, as they see it (\"She has buried two husbands who talked like you, and the key is still in her apron.\").",
+        "only what is on the table, as things or people (\"The pie, the plate and the reeve's good opinion all ride on this.\").",
+        "the mark a bad outcome would leave, seen the morning after (\"By breakfast the whole quay will be calling you the man who dropped the bell.\").",
+        "what the person or thing opposed is about to do (\"The dog has already picked which leg.\").",
+        "what you stand to get, with its price in the same breath (\"The name you came for, and he will know who wanted it.\").",
+        "only the cost, as one full sentence in under sixteen words (\"The rope is old, and there is only the one.\").",
         "one short breath, no more (\"One wrong word and the gate stays shut till spring.\").",
     };
 
@@ -693,7 +693,7 @@ public sealed partial class TurnDirector
                       "That moment before the answer is already told: do not open with another pause, look, gesture or breath by anyone. Begin with the answer or the result itself. How the thing at hand looks, feels or weighs, and whatever is going on around, may just have been told too: leave it out.\n");
         if (playerText is not null && !lean && task is "dm_turn" or "combat_turn")
             sb.Append("=== IF YOU CALL A CHECK ===\nThis time, word `stakes` like this: ").Append(StakesForms[Story.Drama.Turn % StakesForms.Length])
-              .Append(" Speak of the world and to the player as \"you\", never as \"I\", and never announce that something is about to be decided. Never open it with \"Succeed and\" or \"Fail and\", do not use the words success, failure, clean result or miss, and do not balance it as either… or…, if… if not… .\n").Append(FreshCosts());
+              .Append(" The example shows the kind of sentence and nothing else: take neither its words nor its things. Say it as a plain, complete sentence that somebody who has not read these instructions understands at once. Speak of the world and to the player as \"you\", never as \"I\", and never announce that something is about to be decided. Never open it with \"Succeed and\" or \"Fail and\", do not use the words success, failure, clean result or miss, and do not balance it as either… or…, if… if not… .\n").Append(FreshCosts());
         if (lean && playerText is not null)
             sb.Append("=== IF YOU WRITE A LEAD-IN ===\nIt must have to do with what the player is doing or asking, so that the answer can follow straight on. Never weather, daylight, or a far-off sound or voice; never open with \"Between you and\". This time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
               .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer. Nothing is found, turned up or noticed for the first time either, no paper, mark, track or lost thing: whatever there is to find is told right after this. Nor the protagonist's boots, footing, weight, limbs or breath, nor gear that knocks, drags or creaks.").Append(SmellsLately() ? " No smell, steam or warmth either: the last tellings were full of them." : "").Append('\n');
@@ -714,6 +714,7 @@ public sealed partial class TurnDirector
         if (!combat && playerText is not null)
             foreach (var (who, tricks) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, WornTricks(id))).Where(x => x.Item2.Count > 0).Take(3))
                 sb.Append($"{Story.Register.NameOf(who)} has worn out a way of speaking: ").AppendJoin(", ", tricks).Append(". Their next lines do without it; the voice shows in what they say and how they see it.\n");
+        if (!combat && playerText is not null) sb.Append(AlreadyInside());
         if (!combat) sb.Append(WhatWasReallySaid(playerText, Story.Transcript.Items.TakeLast(80)));
         if (!combat && playerText is not null && Strangers() is { Count: > 0 } strangers)
             sb.Append("=== FIRST WORDS ===\nThe protagonist has not yet exchanged a word with ").AppendJoin(", ", strangers)

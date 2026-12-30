@@ -179,7 +179,8 @@ public partial class EnvironmentDirector : Node3D
         env.SsaoEnabled = q.Ssao; env.SsaoRadius = 1.3f; env.SsaoIntensity = 2.1f; env.SsaoPower = 1.6f; env.SsaoDetail = 0.5f; env.SsaoLightAffect = 0.12f;
         env.SsilEnabled = q.Ssil; env.SsilRadius = 4.5f; env.SsilIntensity = 1.0f;
         env.SdfgiEnabled = q.Sdfgi; env.SdfgiCascades = 4; env.SdfgiMinCellSize = 0.25f; env.SdfgiUseOcclusion = true; env.SdfgiEnergy = 1f;
-        env.SsrEnabled = q.Ssr; env.SsrMaxSteps = q.SsrSteps; env.SsrFadeIn = 0.15f; env.SsrFadeOut = 2f; env.SsrDepthTolerance = 0.3f;
+        // Shiny floors, wet streets, ice. Dry open ground has nothing to mirror, and open water has its own true mirror.
+        env.SsrEnabled = q.Ssr && (!a.Outdoors || weather is "rain" or "storm" || theme?.Water.Frozen == true); env.SsrMaxSteps = q.SsrSteps; env.SsrFadeIn = 0.15f; env.SsrFadeOut = 2f; env.SsrDepthTolerance = 0.3f;
 
         // ---- fog
         env.VolumetricFogEnabled = q.VolumetricFog;

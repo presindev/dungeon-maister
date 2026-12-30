@@ -643,19 +643,25 @@ public sealed partial class LevelBuilder
                 const float ChunkM = 16f;
                 foreach (var grp in b.Xf.GroupBy(t => (Mathf.FloorToInt(t.Origin.X / ChunkM), Mathf.FloorToInt(t.Origin.Z / ChunkM))))
                 {
-                    var list = grp.ToList();
+                    var all = grp.ToList();
+                    // Grass far off is seen edge-on and hides itself: every second tuft stops at half the distance.
+                    bool thin = !b.Shadow && b.Height < 1.6f && all.Count >= 12;
+                    foreach (bool near in thin ? new[] { false, true } : new[] { false })
+                    {
+                    var list = thin ? all.Where((_, i) => ((i * 7919) >> 3) % 2 == (near ? 0 : 1)).ToList() : all;
+                    if (list.Count == 0) continue;
                     var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = b.Mesh, InstanceCount = list.Count };
                     for (int i = 0; i < list.Count; i++) mm.SetInstanceTransform(i, list[i]);
                     var mmi = new MultiMeshInstance3D
                     {
-                        Name = $"Scatter{artIndex}_{bi}_{grp.Key.Item1}_{grp.Key.Item2}", Multimesh = mm,
+                        Name = $"Scatter{artIndex}_{bi}_{grp.Key.Item1}_{grp.Key.Item2}{(near ? "n" : "")}", Multimesh = mm,
                         CastShadow = b.Shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
                         GIMode = GeometryInstance3D.GIModeEnum.Disabled,
                     };
                     if (!b.Shadow)
                     {
                         mmi.Layers = SmallScatterLayer; // not drawn in the planar reflection
-                        mmi.VisibilityRangeEnd = _q.ScatterDistance; mmi.VisibilityRangeEndMargin = 8f;
+                        mmi.VisibilityRangeEnd = near ? _q.ScatterDistance * 0.5f : _q.ScatterDistance; mmi.VisibilityRangeEndMargin = 8f;
                         mmi.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled;
                     }
                     root.AddChild(mmi);
@@ -669,6 +675,7 @@ public sealed partial class LevelBuilder
                             Name = mmi.Name + "_shadow", Multimesh = sm, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly,
                             GIMode = GeometryInstance3D.GIModeEnum.Disabled,
                         });
+                    }
                     }
                 }
             }

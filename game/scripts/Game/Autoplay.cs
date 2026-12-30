@@ -413,6 +413,21 @@ public partial class Autoplay : Node
                 GD.Print($"[auto] frames: {_frames} avg {(_frames > 0 ? _sum / _frames * 1000 : 0):0.0} ms worst {_worst * 1000:0.0} ms; while the DM was thinking: {_thinkFrames} frames avg {(_thinkFrames > 0 ? _thinkSum / _thinkFrames * 1000 : 0):0.0} ms worst {_thinkWorst * 1000:0.0} ms");
                 _frames = 0; _sum = 0; _worst = 0;   // each reading covers the time since the one before
                 break;
+            case "gpu":   // where the frame goes: GPU and CPU time of the main view and of the mirror, and what is drawn
+            {
+                var views = new List<(string Name, Rid Rid)> { ("main", GetViewport().GetViewportRid()) };
+                foreach (var v in GetTree().Root.FindChildren("*", "SubViewport", true, false).Cast<SubViewport>()) views.Add((v.Name, v.GetViewportRid()));
+                foreach (var v in views) RenderingServer.ViewportSetMeasureRenderTime(v.Rid, true);
+                await Frames(4);
+                var gpu = new double[views.Count]; var cpu = new double[views.Count];
+                const int n = 60;
+                for (int f = 0; f < n; f++) { await Frames(1); for (int i = 0; i < views.Count; i++) { gpu[i] += RenderingServer.ViewportGetMeasuredRenderTimeGpu(views[i].Rid) / n; cpu[i] += RenderingServer.ViewportGetMeasuredRenderTimeCpu(views[i].Rid) / n; } }
+                for (int i = 0; i < views.Count; i++) if (gpu[i] + cpu[i] > 0.05) GD.Print($"[auto] {views[i].Name}: gpu {gpu[i]:0.0} ms, cpu {cpu[i]:0.0} ms");
+                int Info(RenderingServer.ViewportRenderInfoType type, RenderingServer.ViewportRenderInfo what) => RenderingServer.ViewportGetRenderInfo(views[0].Rid, type, what);
+                GD.Print($"[auto] visible: {Info(RenderingServer.ViewportRenderInfoType.Visible, RenderingServer.ViewportRenderInfo.DrawCallsInFrame)} draws, {Info(RenderingServer.ViewportRenderInfoType.Visible, RenderingServer.ViewportRenderInfo.PrimitivesInFrame) / 1000}k tris; shadow: {Info(RenderingServer.ViewportRenderInfoType.Shadow, RenderingServer.ViewportRenderInfo.DrawCallsInFrame)} draws, {Info(RenderingServer.ViewportRenderInfoType.Shadow, RenderingServer.ViewportRenderInfo.PrimitivesInFrame) / 1000}k tris; process {Performance.GetMonitor(Performance.Monitor.TimeProcess) * 1000:0.0} ms");
+                break;
+            }
+            case "vsync": DisplayServer.WindowSetVsyncMode(parts[1] == "off" ? DisplayServer.VSyncMode.Disabled : DisplayServer.VSyncMode.Enabled); break;   // off: true costs (with vsync the chip idles and slows down)
             case "off": Off(parts[1]); break;   // what does this effect cost? "fps", "off ssil", "wait 4", "fps"
             default: GD.Print("[auto] unknown step: " + parts[0]); break;
         }
@@ -436,6 +451,13 @@ public partial class Autoplay : Node
             case "ssr": env.SsrEnabled = false; break;
             case "volfog": env.VolumetricFogEnabled = false; break;
             case "glow": env.GlowEnabled = false; break;
+            case "softsun": RenderingServer.DirectionalSoftShadowFilterSetQuality(RenderingServer.ShadowQuality.SoftLow); break;   // fewer samples in the penumbra
+            case "pcss": foreach (var l in tree.FindChildren("*", "DirectionalLight3D", true, false).Cast<DirectionalLight3D>()) l.LightAngularDistance = 0f; break;
+            case "terrain": foreach (var m in tree.FindChildren("*Terrain*", "MeshInstance3D", true, false).Cast<MeshInstance3D>()) m.Visible = false; break;
+            case "props": foreach (var m in tree.FindChildren("Objects", "Node3D", true, false).Cast<Node3D>()) m.Visible = false; break;
+            case "dof": if (GetViewport().GetCamera3D() is { } cam) cam.Attributes = null; break;
+            case "fow": foreach (var m in tree.FindChildren("*Fog*", "GeometryInstance3D", true, false).Cast<GeometryInstance3D>()) m.Visible = false; break;
+            case "hud": foreach (var m in tree.FindChildren("*", "CanvasLayer", true, false).Cast<CanvasLayer>()) m.Visible = false; break;
             case "water": foreach (var m in tree.FindChildren("Water", "MeshInstance3D", true, false).Cast<MeshInstance3D>()) m.Visible = false; break;
             default: GD.Print("[auto] nothing called " + what); break;
         }

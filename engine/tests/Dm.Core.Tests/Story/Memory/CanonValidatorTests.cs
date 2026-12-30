@@ -97,6 +97,28 @@ public class CanonValidatorTests
     }
 
     [Fact]
+    public void Names_are_recognised_the_way_people_use_them()
+    {
+        _s.Register.Add(new Entity { Id = "fac:lodge", Kind = EntityKinds.Faction, Name = "The Propsetters of Brak Pit" });
+        var ctx = Ctx();
+        ctx.OrdinaryWord = w => w is "umpire" or "bunk" or "wind";
+        foreach (string fine in new[]
+        {
+            $"Try {Clerk}, at the trestle.", $"Beside {ClerkShort} a lamp burns.", $"\u201cPaga {ClerkShort} y calla.\u201d", $"The room smells of the Umpire's {Clerk} and of wax.",
+            $"Someone has slept in the Bunk of {Clerk}.", "Two Propsetters come in.", "A cart from Brak Pit blocks the lane.", "It is always worse on Sunday, and on Mondays too.",
+        })
+        {
+            var ok = Run(Say(fine), ctx);
+            Assert.False(ok.Has("NAME_UNKNOWN"), fine + " " + ok.RenderRepairInstructions());
+        }
+        foreach (string wrong in new[]
+        {
+            $"Beside {ClerkShort} stands Zorvath with a lamp.", $"You see Zorvath {Clerk.Split(' ')[^1]} at the door.", "Try Zorvath Hale, at the trestle.", "They serve the Bunk of Zorvath.", "He is from Brak Hollow.",
+        })
+            Assert.True(Run(Say(wrong), ctx).Has("NAME_UNKNOWN"), wrong);
+    }
+
+    [Fact]
     public void A_renamed_npc_is_caught_with_the_nearest_real_name()
     {
         string wrong = ClerkShort[..^1] + (ClerkShort[^1] == 'a' ? "o" : "a");

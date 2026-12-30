@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Dm.Core.Story.Names;
 using Dm.Core.Story.Text;
 
@@ -34,6 +35,8 @@ public sealed class ValidationContext
     /// <summary>People the same response brings to the party: a clue they carry is here as soon as they are.</summary>
     public IReadOnlyCollection<string> ArrivingIds { get; set; } = Array.Empty<string>();
     public CanonLimits Limits { get; set; } = new();
+    /// <summary>Whether a (lower-case) word is an everyday word in this telling; null = nothing is known about that.</summary>
+    public Func<string, bool>? OrdinaryWord { get; set; }
 }
 
 /// <summary>
@@ -125,7 +128,7 @@ public static class CanonValidator
         foreach (var text in response.AllText())
             foreach (var c in ProperNouns.Find(text))
             {
-                if (NameResolves(c, s.Register, introducedNames)) continue;
+                if (NameResolves(c, s.Register, introducedNames, ctx.OrdinaryWord)) continue;
                 if (!reported.Add(TextNorm.Fold(c.Phrase))) continue;
                 string? nearest = s.Register.NearestByName(c.Phrase);
                 result.UnknownNames.Add(new UnknownName { Phrase = c.Phrase, Strong = c.Strong, NearestId = nearest });
@@ -371,7 +374,42 @@ public static class CanonValidator
     }
 
     /// <summary>A name candidate resolves when it is a registered alias, a vocabulary term, a title, or part of an entity introduced in this response.</summary>
-    public static bool NameResolves(NameCandidate c, EntityRegister register, IReadOnlyList<string> introducedNames)
+    private static readonly HashSet<string> Calendar = new(StringComparer.Ordinal)
+    {
+        "monday","tuesday","wednesday","thursday","friday","saturday","sunday","mondays","tuesdays","wednesdays","thursdays","fridays","saturdays","sundays",
+        "january","february","march","april","may","june","july","august","september","october","november","december",
+        "lunes","martes","miercoles","jueves","viernes","sabado","sabados","domingo","domingos",
+    };
+
+    private static readonly Regex Joint = new(@"['’]s?\s+(?:the\s+)?|\s+(?:of|de|del|y)\s+(?:(?:the|la|las|los|el)\s+)?", RegexOptions.Compiled);
+
+    public static bool NameResolves(NameCandidate c, EntityRegister register, IReadOnlyList<string> introducedNames, Func<string, bool>? ordinary = null)
+    {
+        if (KnownName(c, register, introducedNames)) return true;
+        NameCandidate Piece(string phrase) => new() { Phrase = phrase, Tokens = TextNorm.Words(phrase).Select(w => w.Folded).ToList(), Strong = c.Strong };
+        bool Fine(string phrase)
+        {
+            var piece = Piece(phrase);
+            return piece.Tokens.Count == 0 || KnownName(piece, register, introducedNames) || ordinary is not null && piece.Tokens.All(t => t.Length <= 2 || ordinary(t));
+        }
+        // "Try Loreva Saleny", "Beside Grag": the first word is capitalised because the sentence starts there.
+        string rest = c.Phrase;
+        int space = rest.IndexOf(' ');
+        if (c.OpensSentence && space > 0)
+        {
+            rest = rest[(space + 1)..];
+            if (Fine(rest)) return true;
+        }
+        // "the Umpire's Dollock Fullerworth", "the Bunk of Loreva Saleny": every piece is known or an everyday word.
+        foreach (string whole in new[] { c.Phrase, rest })
+        {
+            var pieces = Joint.Split(whole);
+            if (pieces.Length > 1 && pieces.All(Fine) && pieces.Any(p => KnownName(Piece(p), register, introducedNames))) return true;
+        }
+        return false;
+    }
+
+    private static bool KnownName(NameCandidate c, EntityRegister register, IReadOnlyList<string> introducedNames)
     {
         if (register.Resolve(c.Phrase).Count > 0 || register.IsVocabulary(c.Phrase)) return true;
         var tokens = c.Tokens.Where(t => !EntityRegister.IsTitle(t) && !ProperNouns.IsParticle(t)).ToList();
@@ -386,13 +424,7 @@ public static class CanonValidator
             else common.IntersectWith(ids);
         }
         if (common is { Count: > 0 }) return true;
-        // Two names joined by the Spanish "y" ("Khamem y Gorrud Delve") are two names, each judged on its own.
-        int and = c.Tokens.IndexOf("y");
-        if (and > 0 && and < c.Tokens.Count - 1)
-        {
-            NameCandidate Part(IEnumerable<string> words) { var list = words.ToList(); return new NameCandidate { Phrase = string.Join(' ', list), Tokens = list, Strong = c.Strong }; }
-            if (NameResolves(Part(c.Tokens.Take(and)), register, introducedNames) && NameResolves(Part(c.Tokens.Skip(and + 1)), register, introducedNames)) return true;
-        }
+        if (tokens.All(Calendar.Contains) || register.IsPartOfAName(tokens)) return true;
         if (tokens.All(t => register.IsVocabulary(t))) return true;
         foreach (var name in introducedNames)
         {

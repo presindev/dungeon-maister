@@ -421,13 +421,14 @@ public static class PlanValidator
                 }
 
         // ---- canon: one composite response per path through the plan ----------------------------------------
+        var tired = new List<string>();
         foreach (var (label, response) in Paths(plan))
         {
             var vctx = new ValidationContext
             {
                 State = story, SuppliedIds = suppliedIds, EventId = g.NewEventId(), SpeakerNpcId = speakerOnly, BanList = g.Packs.Names.BanList,
                 AllowDmOnlyFacts = speakerOnly is null, PlayerText = playerText, PlayerId = state.PlayerId,
-                ArrivingIds = Arriving(state, plan, label),
+                ArrivingIds = Arriving(state, plan, label), OrdinaryWord = ordinaryWord,
             };
             var result = CanonValidator.Validate(response, vctx);
             // Someone the plan itself walks up to the party may speak on arrival.
@@ -435,9 +436,13 @@ public static class PlanValidator
                 .Where(e => e.Type == "move_creature" && (e.Where ?? "").StartsWith("near:", StringComparison.Ordinal)).SelectMany(e => e.TargetIds)
                 .Select(id => state.Creatures.GetValueOrDefault(id)).Where(c => c is not null && c.LocationId == state.CurrentLocationId && !c.IsDown)
                 .Select(c => c!.Name).ToList();
+            var spawned = plan.Effects.Concat(plan.Branches().Where(b => label.Contains(b.Name)).SelectMany(b => b.Branch.Effects))
+                .Where(e => e.Type == "spawn_creature" && !string.IsNullOrEmpty(e.NewId)).Select(e => e.NewId!).ToList();
             foreach (var r in result.Rejections)
             {
                 if (r.Code == "SPEAKER_NOT_PRESENT" && arriving.Any(n => r.Message.StartsWith(n + " is not present", StringComparison.Ordinal))) continue;
+                // A speaker brought in by a spawn on this path is registered when the plan is applied.
+                if (r.Code == "SPEAKER_UNKNOWN" && spawned.Any(id => r.Message.StartsWith($"Speaker '{id}'", StringComparison.Ordinal))) continue;
                 // The ban-list is for names the DM invents; a name already in canon (the player's own character, say) is allowed.
                 if (r.Code == "BANNED_TOKEN" && g.State.Creatures.Values.Any(c => r.Message.StartsWith("'", StringComparison.Ordinal)
                         && (" " + c.Name + " ").Contains(" " + r.Message[1..Math.Max(1, r.Message.IndexOf('\'', 1))] + " ", StringComparison.OrdinalIgnoreCase)))
@@ -451,13 +456,15 @@ public static class PlanValidator
                 if (r.Code == "NAME_UNKNOWN" && QuotedPhrase(r.Message) is { Length: > 0 } single && !single.Contains(' ')
                     && !AllProse(plan).Any(t => Regex.IsMatch(t.Text, @"[\p{L}\p{N},;]\s+" + Regex.Escape(single) + @"(?![\p{L}])")))
                     continue;
-                // A speaker introduced by a spawn on this path is registered when the plan is applied.
+                // A tired phrase alone is not worth the player's wait; it goes along when the answer is sent back anyway.
+                if (r.Code == "BANNED_TOKEN" && r.Message.EndsWith("(phrase).", StringComparison.Ordinal)) { if (!tired.Contains(r.Message)) tired.Add(r.Message); continue; }
                 string msg = $"{label}{(r.Proposal is int i ? $" proposal #{i} ({(i < response.Proposals.Count ? response.Proposals[i].Kind : "?")})" : "")}: {r.Message} {r.Hint}";
                 bool proposalOnly = r.Proposal is not null && r.Code is not ("KNOWLEDGE_BOUNDARY" or "NAME_NOT_MINTED");
                 if (!problems.Messages.Any(m => m.EndsWith(r.Message + " " + r.Hint, StringComparison.Ordinal)))
                     problems.Add(r.Code, msg.Trim(), proposalOnly);
             }
         }
+        if (!problems.Ok && !problems.ProposalsOnly) foreach (string phrase in tired) problems.Add("BANNED_TOKEN", phrase + " Rewrite the passage without it.", false);
         return problems;
     }
 

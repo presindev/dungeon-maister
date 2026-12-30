@@ -223,6 +223,28 @@ public sealed class EntityRegister
         return Array.Empty<string>();
     }
 
+    /// <summary>
+    /// Whether these words, in this order, are a piece of a registered name as people shorten them: "the Propsetters" and "Brak Pit"
+    /// for "The Propsetters of Brak Pit", "Bran" for "Brannoc". Only words the name itself capitalises count.
+    /// </summary>
+    public bool IsPartOfAName(IReadOnlyList<string> tokens)
+    {
+        if (tokens.Count == 0) return false;
+        foreach (var e in Entities)
+            foreach (string name in e.AllNames())
+            {
+                var words = TextNorm.Words(name);
+                for (int i = 0; i + tokens.Count <= words.Count; i++)
+                {
+                    bool same = true;
+                    for (int k = 0; k < tokens.Count && same; k++) same = words[i + k].Raw.Length > 0 && char.IsUpper(words[i + k].Raw[0]) && words[i + k].Folded == tokens[k];
+                    if (same) return true;
+                }
+                if (tokens.Count == 1 && tokens[0].Length >= 4 && e.Kind is EntityKinds.Npc or EntityKinds.Pc && words.Count > 0 && words[0].Folded.StartsWith(tokens[0], StringComparison.Ordinal) && words[0].Folded.Length - tokens[0].Length >= 2) return true;
+            }
+        return false;
+    }
+
     public bool IsVocabulary(string phrase)
     {
         string folded = TextNorm.Fold(phrase);

@@ -94,7 +94,7 @@ public sealed class GamePacks
     /// <summary>The language-neutral part of <see cref="StoryVocabulary(string)"/>.</summary>
     public IEnumerable<string> StoryVocabulary() =>
         Rules.Species.Values.Select(s => s.Name).Concat(Rules.Classes.Values.Select(c => c.Name)).Concat(Rules.Skills.Values.Select(s => s.Name))
-            .Concat(Rules.Monsters.Values.Select(m => m.Name)).Concat(new[] { "Dungeon Master", "DM", "Heroic Inspiration", "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" })
+            .Concat(Rules.Monsters.Values.Select(m => m.Name)).Concat(Rules.Spells.Values.Select(s => s.Name)).Concat(Rules.Conditions.Values.Select(c => c.Name)).Concat(new[] { "Dungeon Master", "DM", "Heroic Inspiration", "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" })
             .Distinct().ToList();
 
     public string Task(string name) => Tasks.TryGetValue(name, out var t) ? t : "";

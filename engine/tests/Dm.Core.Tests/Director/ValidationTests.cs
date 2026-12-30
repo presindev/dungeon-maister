@@ -304,6 +304,37 @@ public class ValidationTests
     }
 
     [Fact]
+    public async Task Somebody_who_appears_in_an_answer_may_speak_in_it()
+    {
+        using var h = await StartAsync();
+        var plan = PlanObject("A dog noses out from under the sledge and looks up at you.", "auto_success", "attempt", Hero);
+        plan["effects"] = new JsonArray(Effect("spawn_creature", ("new_id", "new:dog"), ("stat_block", "commoner"), ("where", "near:" + Hero), ("attitude", "indifferent"), ("name", "the sledge dog")));
+        ((JsonArray)plan["speech"]!).Add(new JsonObject { ["speaker_id"] = "new:dog", ["text"] = "Stones went by. On a squeaky thing." });
+        h.Model.Enqueue(plan.ToJsonString());
+        var updates = await h.Text("I kneel by the sledge and ask the dog what it saw.");
+        Assert.True(Result(updates).Ok, string.Join(" ", Result(updates).Rejections));
+        Assert.Empty(Result(updates).Rejections);
+        Assert.Contains(updates, u => u.Kind == TurnUpdateKind.Speech && (u.Text ?? "").Contains("squeaky"));
+        Assert.DoesNotContain(updates, u => (u.SpeakerId ?? "").StartsWith("new:"));
+    }
+
+    [Fact]
+    public async Task A_tired_phrase_alone_is_not_worth_a_repair()
+    {
+        using var h = await StartAsync();
+        h.Model.Enqueue(PlanObject("The air is thick with tar smoke. The rope creaks.", "none").ToJsonString());
+        var r = Result(await h.Text("I look at the rope."));
+        Assert.True(r.Ok, string.Join(" ", r.Rejections));
+        Assert.Empty(r.Rejections);
+        // Sent back for something else, the answer hears about the phrase too.
+        h.Options.MaxRepairs = 0;
+        h.Model.Enqueue(PlanObject("The air is thick with tar smoke. Behind the rope stands Zorvath, waiting.", "none").ToJsonString());
+        var bad = Result(await h.Text("I look behind the rope.")).Rejections;
+        Assert.Contains("NAME_UNKNOWN", bad);
+        Assert.Contains("BANNED_TOKEN", bad);
+    }
+
+    [Fact]
     public async Task What_the_party_cannot_see_never_leaves_the_session()
     {
         using var h = await StartAsync();

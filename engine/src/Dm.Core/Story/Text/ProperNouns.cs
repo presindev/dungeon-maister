@@ -9,6 +9,8 @@ public sealed class NameCandidate
     public List<string> Tokens { get; set; } = new();
     /// <summary>False when the only evidence is a capital letter at the start of a sentence.</summary>
     public bool Strong { get; set; }
+    /// <summary>The run opens a sentence, so its first word may be capitalised for that alone ("Try Loreva Saleny").</summary>
+    public bool OpensSentence { get; set; }
 }
 
 /// <summary>
@@ -105,7 +107,7 @@ public static class ProperNouns
             var run = words.Skip(start).Take(end - start + 1).ToList();
             int from = run[0].Index;
             int to = run[^1].Index + run[^1].Raw.Length;
-            found.Add(new NameCandidate { Phrase = text[from..to], Index = from, Tokens = run.Select(w => w.Folded).ToList(), Strong = true });
+            found.Add(new NameCandidate { Phrase = text[from..to], Index = from, Tokens = run.Select(w => w.Folded).ToList(), Strong = true, OpensSentence = sentenceInitial });
         }
         return found;
     }

@@ -134,6 +134,33 @@ public class CombatOrderTests
     }
 
     [Fact]
+    public async Task A_typed_blast_that_would_catch_a_bystander_is_not_cast()
+    {
+        using var h = await StartAsync("wizard");
+        var s = h.Session;
+        var me = s.State.Creatures[Hero];
+        if (!me.PreparedSpells.Contains("burning_hands")) me.PreparedSpells.Add("burning_hands");
+        var plan = PlanObject("Something grey comes out from under the sledge, and a carter stumbles after it.", "none");
+        var effects = (System.Text.Json.Nodes.JsonArray)plan["effects"]!;
+        effects.Add(Effect("spawn_creature", ("new_id", "new:rat"), ("stat_block", "giant_rat"), ("where", "near:" + Hero), ("attitude", "hostile")));
+        effects.Add(Effect("spawn_creature", ("new_id", "new:carter"), ("stat_block", "commoner"), ("where", "near:" + Hero), ("attitude", "indifferent")));
+        effects.Add(Effect("start_encounter", ("hostile_ids", Ids("new:rat")), ("tactics", "aggressive")));
+        h.Model.Enqueue(plan.ToJsonString());
+        await h.Text("I look under the sledge.");
+        for (int i = 0; i < 5 && s.View().Combat?.Reaction is not null; i++) s.AnswerReaction(false);
+        Assert.Equal(GameMode.Combat, s.Mode);
+        var rat = s.State.Creatures.Values.First(c => c.Attitude == Dm.Core.Rules.Attitude.Hostile);
+        var carter = s.State.Creatures.Values.First(c => c.Name == "Commoner");
+        carter.Pos = rat.Pos;   // in the very middle of it
+        int slots = me.SlotsLeft(1);
+        var r = Result(await h.Text("I cast burning hands on the rat"));
+        Assert.Equal("order", r.Path);
+        Assert.Contains(carter.Name, string.Join(' ', r.Narration));
+        Assert.Equal(slots, me.SlotsLeft(1));
+        Assert.DoesNotContain(r.Events, e => e.Type == "spell.cast");
+    }
+
+    [Fact]
     public void Turns_can_be_ended_in_words_and_mercy_is_heard()
     {
         Assert.Equal("end", Read("I end my turn.")!.Kind);

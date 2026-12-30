@@ -564,8 +564,14 @@ public sealed partial class TurnDirector
     /// <summary>Shows narration and speech to the player and records them in transcript and journal.</summary>
     private void Deliver(string narration, List<SpokenLine> speech, Dictionary<string, string> newIds, Action<TurnUpdate> emit, TurnResult result, bool? newSpeakers = null)
     {
-        // Lines spoken by someone who is only being introduced this turn wait until that someone exists.
-        if (newSpeakers is bool wantNew) speech = speech.Where(l => l.SpeakerId.StartsWith("new:", StringComparison.Ordinal) == wantNew).ToList();
+        // Lines spoken by someone who is only being introduced this turn wait until that someone exists, and so does
+        // everything said after them: an answer is never heard before what it answers.
+        if (newSpeakers is bool wantNew)
+        {
+            int first = speech.FindIndex(l => l.SpeakerId.StartsWith("new:", StringComparison.Ordinal));
+            if (first < 0) first = speech.Count;
+            speech = wantNew ? speech.Skip(first).ToList() : speech.Take(first).ToList();
+        }
         if (!string.IsNullOrWhiteSpace(narration))
         {
             RecordNarration(narration);

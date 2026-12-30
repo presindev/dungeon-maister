@@ -274,6 +274,22 @@ public class SessionFlowTests
     }
 
     [Fact]
+    public async Task An_answer_to_a_newcomer_is_not_heard_before_what_it_answers()
+    {
+        using var h = await Harness.StartAsync();
+        var plan = PlanObject("A barge boy skids up from the gangplank.", "auto_success", actor: Hero);
+        ((JsonArray)plan["effects"]!).Add(Effect("spawn_creature", ("new_id", "new:boy"), ("stat_block", "commoner"), ("where", "near:" + Hero), ("name", "the barge boy")));
+        ((JsonArray)plan["speech"]!).Add(new JsonObject { ["speaker_id"] = "new:boy", ["text"] = "Your oxen are not to be fetched. You can't say no." });
+        ((JsonArray)plan["speech"]!).Add(new JsonObject { ["speaker_id"] = "npc:barge_mother", ["text"] = "Can't I? Watch me." });
+        h.Model.Enqueue(plan.ToJsonString());
+        var result = Result(await h.Text("I look for my other glove."));
+        Assert.True(result.Ok, result.Error + string.Join(" ", result.Rejections));
+        Assert.Equal(2, result.Speech.Count);
+        Assert.StartsWith("Your oxen", result.Speech[0].Text);
+        Assert.StartsWith("Can't I", result.Speech[1].Text);
+    }
+
+    [Fact]
     public async Task Effects_change_the_world_and_narration_alone_does_not()
     {
         using var h = await StartAsync();

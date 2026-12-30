@@ -965,3 +965,8 @@ and `StockThings` notices props and onlookers overused at a place across scenes.
 
 **Session AL** (same adventure and persona, with the above; another map and other choices, so a rough comparison): 4 / 2 / 4 / 4 / 4. No obstacle lines in the verdict, 4 parallel or early lead-ins in the log
 against 16. First text on the 13 one-voice turns: median 8.0 to 9.0 s against 3.3 to 3.6 s with a lead-in; whole turn about the same (12 to 14 s).
+
+**Session AM** (wow-001, the forgetful player, 36 turns): 3 / 3 / 4 / 4 / 3 as first judged. Its worst "contradiction", one crooked finger on two women, is the adventure's own clue: the judge did not know
+the secrets. It is now given secrets, clues and looks, and also flags secrets given away. Same transcript judged again: 4 / 3 / 4 / 4 / 3 (the judge changed, not the game; earlier scores were given without this).
+Real faults fixed: a newcomer's line was told after the answer to it (`Deliver`), a secret half-confessed unasked and a roll for something nobody tried to get (prompt rules). One-voice rulings took
+12 to 20 s to the first word on 4 turns: after `SilenceMs` (7 s) the opening line already written steps in (path `talk>ruling+leadin`).

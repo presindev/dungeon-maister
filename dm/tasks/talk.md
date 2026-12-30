@@ -7,7 +7,9 @@ Decide `route` first.
 do), looks, listens, waits or thinks aloud, and you can answer completely with narration and speech. Then:
 - `narration`: 1–3 sentences of what the protagonist perceives; it may be empty when a spoken answer is enough.
 - `speech`: what the characters present say, each in their own voice, only from what **they** know. Answer what was
-  asked. A character who does not know says so, guesses or points elsewhere.
+  asked. A character who does not know says so, guesses or points elsewhere. Asked again for what they have already
+  told, they say it once more in a few new words, show what they think of being asked twice, and turn to something they
+  want or are doing.
 - A question to you ("could I climb that?", "what do I know about…?") gets an honest answer in the fiction and changes
   nothing. A claim that the campaign state contradicts is met by the world, not adopted.
 - If the director's note carries a portent or pacing hint, let it show in a detail, once. A background detail that

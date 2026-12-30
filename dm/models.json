@@ -61,6 +61,10 @@
       { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 30 },
       { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "timeout_s": 20 }
     ],
+    // The DM rereads the story in the background (docs: dm/tasks/notebook.md).
+    "notebook": [
+      { "provider": "claude", "model": "sonnet", "effort": "medium", "timeout_s": 150 }
+    ],
     "npc_brief": [
       { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 60 }
     ],

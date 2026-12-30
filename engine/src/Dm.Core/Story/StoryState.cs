@@ -35,6 +35,22 @@ public sealed class PartyMember
 /// Everything the story layer knows about one campaign branch. One serialisable root so the campaign save can
 /// embed it (<c>Dm.Core.Common.Json</c>). Pure data plus small helpers; no I/O, no model calls.
 /// </summary>
+public sealed class ToldFact
+{
+    public string Fact { get; set; } = "";
+    public string Quote { get; set; } = "";
+    public List<string> About { get; set; } = new();
+    public int Turn { get; set; }
+}
+
+public sealed class OffstageNote
+{
+    public string NpcId { get; set; } = "";
+    public string Did { get; set; } = "";
+    public string Trace { get; set; } = "";
+    public int Turn { get; set; }
+}
+
 /// <summary>What the DM tells the actor of one character, and what the actor told the DM back.</summary>
 public sealed class NpcBrief
 {
@@ -73,6 +89,12 @@ public sealed class StoryState
     public List<string> CluesUsed { get; set; } = new();
     /// <summary>The part each named character is playing, by id: written by the DM, read by that character's actor.</summary>
     public Dictionary<string, NpcBrief> Briefs { get; set; } = new();
+    /// <summary>Small facts that only the telling established, each with the words that did.</summary>
+    public List<ToldFact> Told { get; set; } = new();
+    /// <summary>What people out of sight have done meanwhile, until they are met again.</summary>
+    public List<OffstageNote> Offstage { get; set; } = new();
+    /// <summary>The drama turn at which the notebook was last written.</summary>
+    public int NotebookTurn { get; set; }
     /// <summary>Corrections the DM owes the player in passing (asynchronous critic hits).</summary>
     public List<string> CorrectionDebts { get; set; } = new();
 

@@ -24,7 +24,9 @@ namespace Dm.Core.Director;
 public sealed partial class TurnDirector
 {
     /// <summary>A brief serves this many turns; then the DM takes the character back for one and writes a new one.</summary>
-    public const int BriefLasts = 5;
+    public const int BriefLasts = 7;
+    /// <summary>While the talk goes on, the next brief is written from this age, so that nobody loses their part in the middle of it.</summary>
+    public const int RenewAfter = 4;
     /// <summary>How many people may answer one line of the player, each from their own call, side by side.</summary>
     public const int MaxVoices = 3;
     private const int EarshotFeet = 60, WhisperFeet = 10;
@@ -62,7 +64,7 @@ public sealed partial class TurnDirector
     {
         var spoke = Story.Transcript.Items.AsEnumerable().Reverse().TakeWhile(u => u.Kind != "player").Where(u => u.Kind == "npc").Select(u => u.SpeakerId).Distinct();
         foreach (var id in spoke.Where(CanBeCast).Take(MaxVoices).ToList())
-            if (!IsFresh(id!) && !_briefing.ContainsKey(id!)) Brief(id!);
+            if ((!IsFresh(id!) || Story.Drama.Turn - Story.Briefs[id!].Turn >= RenewAfter) && !_briefing.ContainsKey(id!)) Brief(id!);
     }
 
     private void Brief(string npcId)
@@ -114,7 +116,11 @@ public sealed partial class TurnDirector
         }
     }
 
-    internal Task BriefsWrittenAsync() => Task.WhenAll(_briefing.Values.ToArray());
+    internal async Task BriefsWrittenAsync()
+    {
+        await Task.WhenAll(_briefing.Values.ToArray()).ConfigureAwait(false);
+        if (_rereading is { } reading) await reading.ConfigureAwait(false);
+    }
 
     /// <summary>The engine's own reading of a brief: a line that comes near a secret this character does not know is struck out.</summary>
     public static bool TellsTooMuch(StoryState story, string npcId, string line)
@@ -184,11 +190,13 @@ public sealed partial class TurnDirector
     public static bool IsPlainTalk(string text, string name, bool addressed = false)
     {
         string said = text.Trim();
-        if (said.Length is 0 or > 400 || SetsOff.IsMatch(said) || OffersOrThreatens.IsMatch(said)) return false;
+        bool asks = EndsOnQuestion(said);
+        // "I'll go to the hut then, but first: who keeps the stakes?" is a question; nobody has left yet.
+        if (said.Length is 0 or > 400 || !asks && SetsOff.IsMatch(said) || OffersOrThreatens.IsMatch(said)) return false;
         var intents = IntentGuess.Guess(said);
         if (intents.Any(i => i is "persuade" or "bargain" or "deceive" or "intimidate" or "steal" or "attack_improvised" or "shove" or "grapple")) return false;
         // Words that do not end on a question may be a deed told ("I pocket it and look at the braces").
-        if (!EndsOnQuestion(said) && (intents.Count > 0 || Deeds.IsMatch(said))) return false;
+        if (!asks && (intents.Count > 0 || Deeds.IsMatch(said))) return false;
         return addressed || said.Contains(name.Split(' ')[0], StringComparison.OrdinalIgnoreCase) || said.Contains('?') && ToYou.IsMatch(said);
     }
 

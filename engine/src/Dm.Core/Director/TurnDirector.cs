@@ -622,6 +622,7 @@ public sealed partial class TurnDirector
         if (playerText is not null && ClaimedOnly(playerText) is { Count: > 0 } claimed)
             sb.Append("# Only claimed (the protagonist speaks as if they had this; nothing on record says so)\n").AppendJoin(", ", claimed)
               .Append(". People may believe it, doubt it, repeat it or count on it, but it is not there: nobody sees it, weighs it or takes it, and narration never treats it as real. Whoever counts on it asks to see it sooner or later. Only play can make it real.\n\n");
+        if (!combat && FromTheNotebook(playerText) is { Length: > 0 } noted) sb.Append(noted).Append('\n');
         if (!combat && LeftOff() is { Length: > 0 } left) sb.Append("# Met before, and how it was left (they remember it; whatever they set out to do then, they have done, or something stopped them)\n").Append(left).Append('\n');
         if (PartsGivenOut() is { Length: > 0 } parts) sb.Append("# Parts you have given out (DM-only: what these people want and hold back, and the private notes their actors sent you; keep to them until something in play changes them)\n").Append(parts).Append('\n');
         string debts = DebtsAsTold();

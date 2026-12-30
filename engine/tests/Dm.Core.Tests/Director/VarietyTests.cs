@@ -726,6 +726,8 @@ public class VarietyTests
     [InlineData("Sorry, Jossard, never mind the road. What's that wooden pole leaning by the well?", true)]
     [InlineData("Ow, my back! Is that one of the stones you were shifting?", true)]
     [InlineData("¿Hace mucho que vives aquí?", true)]
+    [InlineData("Fair enough. I'll go to the hut then, but first, Jossard, who keeps the survey stakes?", true)]
+    [InlineData("Thanks, Jossard. I'll head up the stair now, so I'll be back for bread time.", false)]
     [InlineData("Forget the pole, Jossard. I'm off to see what's down the stair.", false)]
     [InlineData("Is that a little bell tied to the roof, or just a bit of tin?", false)]
     [InlineData("I'll pocket it for later and look at those timber braces overhead.", false)]
@@ -751,6 +753,29 @@ public class VarietyTests
         Assert.Contains("Your uncle did not slip.", again.Split(head)[1].Split("\n# ")[0]);
         story.Transcript.Add("npc", npc.Id, npc.Name, "You again.", 1, story.Scene.SceneId, 0);
         Assert.DoesNotContain(head, s.PreviewPrompt("Hello again."));
+    }
+
+    [Fact]
+    public async Task The_notebook_keeps_what_was_really_told_and_brings_it_back_when_it_matters()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        story.Transcript.Add("npc", "npc:x", "Jossard", "I'm only seven weeks at this, sir.", 1, story.Scene.SceneId, 0);
+        var away = story.Register.OfKind(EntityKinds.Npc).First(e => !story.Scene.Present.Contains(e.Id) && story.IsAlive(e.Id));
+        string here = story.Scene.Present.First(id => id.StartsWith("npc:"));
+        TurnDirector.Note(story, "{\"told\":[" +
+            "{\"fact\":\"The reeve has been in his post seven weeks.\",\"quote\":\"I'm only seven weeks at this\",\"about\":[\"npc:nobody\"]}," +
+            "{\"fact\":\"The reeve is the king's brother.\",\"quote\":\"my brother the king sent me here\",\"about\":[]}]," +
+            "\"meanwhile\":[{\"npc_id\":\"" + away.Id + "\",\"did\":\"Went to ask at the hut and found it shut.\",\"trace\":\"fresh mud on the step\"}," +
+            "{\"npc_id\":\"" + here + "\",\"did\":\"Left.\",\"trace\":\"\"},{\"npc_id\":\"npc:nobody\",\"did\":\"Came.\",\"trace\":\"\"}]}", 3);
+        var fact = Assert.Single(story.Told);                 // the second quotes words nobody said
+        Assert.Empty(fact.About);
+        Assert.Equal(away.Id, Assert.Single(story.Offstage).NpcId);
+        string prompt = s.PreviewPrompt("How long have you been the reeve?");
+        Assert.Contains("The reeve has been in his post seven weeks.", prompt);
+        Assert.Contains("found it shut", prompt);
+        Assert.Single(Dm.Core.Story.StoryState.Deserialize(story.Serialize()).Told);
     }
 
     [Fact]

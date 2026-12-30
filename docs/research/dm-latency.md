@@ -851,3 +851,7 @@ stopped talking to look at the face. The full session has not been judged again.
 Judge's main findings, and what followed: a success withheld the name its stakes had promised (rule in `dm_turn.md` and `outcome.md`); Gillilda met the
 hero twice for the first time (`TurnDirector.LeftOff`, "Met before, and how it was left"); daylight ran back and forth (the clock line now says light
 follows it); the dawn bell rang twice (not addressed).
+
+**Session M** (wow-003, the negotiator, 36 turns, build e26e596): coherence 3, variety 3, agency 4, voice 4, fairness 4. The cast answered 4 turns of 36
+(median 3.8 s; DM talk 8.0 s; ruling turns 10.9–15.6 s). The judge's main complaint was a scenic sentence before answer after answer: questions that took the
+ruling path because they also said "I'll go". Lines ending on a question are now talk. The notebook was added after this session.

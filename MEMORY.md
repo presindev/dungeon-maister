@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1925 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1928 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in
@@ -28,6 +28,10 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   (`npc_brief`, `dm/tasks/npc_brief.md`); plain talk is then answered by that character's own call (`npc_voice`, acting rules in `dm/tasks/npc_voice.md`)
   from their card, what they know, the brief and what they heard (`Utterance.Heard`). Anything to decide goes back to the DM. A brief lasts 5 turns or until
   a ruling touches the character. First live talk: 2.5 s an answer. `SessionOptions.Cast` turns it off.
+- Several people addressed in one line answer side by side (up to 3 calls). A line that ends on a question is talk even if it says "I'll go"; parts are renewed at age 4.
+- **The notebook:** `TurnDirector.Notebook.cs`, every 8 player turns in the background: small facts only the telling established (each needs a verbatim quote, which
+  the engine looks up) and what absent people did meanwhile. Shown as "Told before" and "Meanwhile". `SessionOptions.Notebook` turns it off.
+- The DM stays stateless calls, not an Agent SDK session (start-up is 0.15 s; memory belongs to the engine). Decided 2026-12-30.
 - Temples told as open to the sky become `ruin/open_shrine` maps (`MapGenerator.UnderTheSky`).
 - Frame rate: `AdaptiveResolution` lowers the 3D resolution (MetalFX, never below half) only while frames are missed and gives it back later. Village on
   High: 60 fps at 1600x900 full resolution, and at 1080p with x0.85. A simulated Retina load (`supersample 1.9`) settles at 18 ms. `DM_FIXED_RES=1` turns it off for measuring.

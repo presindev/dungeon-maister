@@ -531,6 +531,7 @@ public sealed partial class TurnDirector
         await ApplyPlanAsync(plan, packet, playerText, addressee, emit, result, trace, ct: ct).ConfigureAwait(false);
         State.TurnCount++;
         if (!combat && _g.Options.Cast && playerText is not null) BriefWhoeverIsTalking();
+        if (!combat && _g.Options.Notebook && playerText is not null) Reread();
         Commit(result, sha, emit, trace, packet, plan, result.Outcome ?? plan.Resolution);
     }
 

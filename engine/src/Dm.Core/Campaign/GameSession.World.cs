@@ -696,6 +696,7 @@ public sealed partial class GameSession
     public void DrainBackground()
     {
         Director.TakeInBriefs();
+        Director.TakeInNotebook();
         List<Task<(string SceneId, long From, long To, string Text)>> done;
         lock (_summaries)
         {

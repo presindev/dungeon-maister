@@ -170,7 +170,7 @@ public static class Pathfinder
                 if (!CanStep(grid, pos, d, options)) continue;
                 int ni = grid.Index(next);
                 if (closed[ni]) continue;
-                int ng = cost[idx] + grid.EnterCostFeet(next);
+                int ng = cost[idx] + grid.PathCostFeet(next);
                 if (ng > budget || ng >= cost[ni]) continue;
                 cost[ni] = ng;
                 open.Enqueue(ni, (ng, seq++));
@@ -230,7 +230,7 @@ public static class Pathfinder
                 if (!CanStep(grid, pos, d, options)) continue;
                 int ni = grid.Index(next);
                 if (closed[ni]) continue;
-                int ng = cost[idx] + grid.EnterCostFeet(next);
+                int ng = cost[idx] + grid.PathCostFeet(next);
                 if (ng > budget || ng >= cost[ni]) continue;
                 cost[ni] = ng;
                 parent[ni] = idx;

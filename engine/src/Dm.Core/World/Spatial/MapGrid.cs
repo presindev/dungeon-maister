@@ -20,7 +20,7 @@ namespace Dm.Core.World.Spatial;
 public sealed class MapGrid
 {
     [Flags]
-    private enum Cell : byte
+    private enum Cell : ushort
     {
         None = 0,
         /// <summary>Terrain kind is walkable (floor, shallow or deep water).</summary>
@@ -37,6 +37,8 @@ public sealed class MapGrid
         Opaque = 64,
         /// <summary>Physically solid for cover and areas of effect: wall, void, sight-blocking object or total-cover object.</summary>
         Solid = 128,
+        /// <summary>An open fire on the ground: nobody walks into it while there is any way round.</summary>
+        Fire = 256,
     }
 
     private readonly Cell[] _cells;
@@ -78,6 +80,7 @@ public sealed class MapGrid
             Cell add = Cell.None;
             if (o.BlocksMove)
                 add |= !IsDoor(o) ? Cell.Blocked : o.Flag("locked") ? Cell.LockedDoor : Cell.ClosedDoor;
+            if (MapObject.IsOpenFire(o.Kind)) add |= Cell.Fire;
             if (o.BlocksSight) add |= Cell.Opaque | Cell.Solid;
             if (o.Cover == CoverLevel.Total) add |= Cell.Solid;
             if (add == Cell.None && o.Cover == CoverLevel.None) continue;
@@ -143,6 +146,10 @@ public sealed class MapGrid
         if ((c & Cell.DeepWater) != 0 && !allowDeepWater) return false;
         return true;
     }
+
+    /// <summary>What a path is charged for this cell: its cost in feet, and far more than any detour for a fire.</summary>
+    public int PathCostFeet(GridPos p) => EnterCostFeet(p) + ((Get(p.X, p.Y) & Cell.Fire) != 0 ? FireCostFeet : 0);
+    public const int FireCostFeet = 1000;
 
     /// <summary>Feet of movement spent to enter the cell: 5, or 10 for difficult terrain.</summary>
     public int EnterCostFeet(GridPos p) => IsDifficult(p) ? 2 * GridPos.FeetPerCell : GridPos.FeetPerCell;

@@ -492,7 +492,14 @@ public static partial class Adapters
         string actor = UiKit.Esc(CName(session, e.ActorId)), target = UiKit.Esc(CName(session, e.TargetId));
         string side = SideOfCreature(session, e.ActorId ?? e.TargetId);
         CombatLogEntryVm Entry(string cat, string summary, string outcome = "", LogRollVm? roll = null, IReadOnlyList<LogDamageVm>? dmg = null, string detail = "") =>
-            new(id, round, turnOwnerName, cat, side, summary, outcome, roll, dmg, "", "", detail);
+            new(id, round, turnOwnerName, cat, side, Capital(summary), outcome, roll, dmg, "", "", detail);
+        // "the hired hand" opens a line like any other sentence, whatever markup stands before it.
+        static string Capital(string s)
+        {
+            int i = 0;
+            while (i < s.Length && s[i] == '[') { int end = s.IndexOf(']', i); if (end < 0) break; i = end + 1; }
+            return i < s.Length ? s[..i] + char.ToUpperInvariant(s[i]) + s[(i + 1)..] : s;
+        }
 
         switch (e.Type)
         {

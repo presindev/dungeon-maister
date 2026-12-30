@@ -370,6 +370,19 @@ public class WorldProceduresTests
     }
 
     [Fact]
+    public void Ai_goes_round_a_fire_to_reach_its_target()
+    {
+        var me = Kit.Mon("hobgoblin_warrior", "m").At(8, 10);
+        var foe = Kit.Pc("fighter", "human", 1, "f").At(12, 10);
+        var ctx = Kit.Ctx(2, me, foe);
+        ctx.Map.Objects.Add(new Dm.Core.World.MapObject { Id = "obj:fire", Kind = "campfire", Pos = P(10, 10) });
+        var way = Dm.Core.Rules.Ai.Pathfinder.Toward(ctx, me, p => p.DistanceTo(foe.Pos) <= 1, 30);
+        Assert.Equal(3, way.Count);
+        Assert.DoesNotContain(P(10, 10), way);
+        Assert.False(Dm.Core.Rules.Ai.Pathfinder.Flood(ctx, me, 30).Cost.ContainsKey(P(10, 10)));
+    }
+
+    [Fact]
     public void Ai_Decide_IsDeterministic_AndNeverRollsDice()
     {
         var (ctx, _, _) = AiDuel("goblin_boss");

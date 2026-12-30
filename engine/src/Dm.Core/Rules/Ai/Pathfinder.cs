@@ -1,5 +1,6 @@
 using Dm.Core.Common;
 using Dm.Core.Rules.Combat;
+using Dm.Core.World;
 
 namespace Dm.Core.Rules.Ai;
 
@@ -28,6 +29,8 @@ public static class Pathfinder
     {
         var f = new Field { Start = mover.Pos };
         f.Cost[mover.Pos] = 0;
+        // Nobody in their right mind runs through a fire: it costs more than any way round (as in the world's own paths).
+        var fires = ctx.Map.Objects.Where(o => MapObject.IsOpenFire(o.Kind)).SelectMany(o => o.Cells()).ToHashSet();
         var open = new PriorityQueue<GridPos, (int, int, int)>();
         open.Enqueue(mover.Pos, (0, mover.Pos.Y, mover.Pos.X));
         while (open.TryDequeue(out var cur, out var pri))
@@ -37,7 +40,7 @@ public static class Pathfinder
             {
                 var n = new GridPos(cur.X + d.X, cur.Y + d.Y);
                 if (!ctx.Map.InBounds(n) || !CombatEngine.CanEnter(ctx, mover, n)) continue;
-                int cost = f.Cost[cur] + CombatEngine.StepCost(ctx, mover, n, crawl);
+                int cost = f.Cost[cur] + CombatEngine.StepCost(ctx, mover, n, crawl) + (fires.Contains(n) ? Dm.Core.World.Spatial.MapGrid.FireCostFeet : 0);
                 if (cost > budgetFt) continue;
                 if (f.Cost.TryGetValue(n, out int old) && old <= cost) continue;
                 f.Cost[n] = cost;

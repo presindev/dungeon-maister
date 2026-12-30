@@ -1,3 +1,4 @@
+using Dm.Core.World;
 using Dm.Core.Common;
 using Dm.Core.World.Spatial;
 
@@ -16,6 +17,23 @@ public class PathfinderTests
         Assert.Equal(new[] { P(1, 0), P(2, 0), P(3, 0), P(4, 0) }, r.Cells);
         Assert.Equal(20, r.CostFeet);
         Assert.Equal(new[] { 5, 10, 15, 20 }, r.CumulativeCostFeet);
+    }
+
+    [Fact]
+    public void A_fire_is_walked_round_and_never_offered_but_cannot_seal_a_passage()
+    {
+        var open = AsciiMap.Open(5, 5);
+        open.Objects.Add(new MapObject { Id = "obj:fire", Kind = "campfire", Pos = P(2, 2) });
+        var round = Pathfinder.FindPath(open, P(0, 2), P(4, 2));
+        Assert.True(round.Found);
+        Assert.DoesNotContain(P(2, 2), round.Cells);
+        Assert.Equal(20, round.CostFeet);
+        var reach = Pathfinder.ReachableCells(open, P(0, 2), 60);
+        Assert.False(reach.ContainsKey(P(2, 2)));
+        Assert.Equal(24, reach.Count);
+        var hall = AsciiMap.Open(5, 1);
+        hall.Objects.Add(new MapObject { Id = "obj:fire", Kind = "campfire", Pos = P(2, 0) });
+        Assert.True(Pathfinder.FindPath(hall, P(0, 0), P(4, 0)).Found);
     }
 
     [Fact]

@@ -49,8 +49,12 @@ public static class ActorLooks
         return ForText(m.Sheet.TemplateId, m.Sheet.CreatureType, m.Sheet.Name, "", false);
     }
 
+    /// <summary>One of the nameless: dressed by what they are ("net menders"), aged and built as they look.</summary>
+    public static string ForFolk(FolkView f) => WithSpecies(ForText(null, "humanoid", f.Who, f.Look, false), f.Who) + (f.Traits.Length > 0 ? "+" + f.Traits.Replace(',', '+') : "") + (f.Pose == "lying" ? "+abed" : "");
+
     public static string For(CreatureView c)
     {
+        if (c.Appearance.GetValueOrDefault("as") is { } who && c.Attitude != "hostile") return WithSpecies(ForText(null, "humanoid", who, "", false), who) + Traits(c.Appearance) + (c.Appearance.GetValueOrDefault("pose") == "lying" ? "+abed" : "");
         // somebody who may join: in their own clothes until they do, with the species they will have then
         if (c.Appearance.GetValueOrDefault("species") is { Length: > 0 } species)
             return ForText(c.TemplateId, c.CreatureType, c.Name + " " + c.Id, c.Look, false) + (Archetypes.SpeciesKinds.Contains(species) ? "+" + species : "") + Traits(c.Appearance);

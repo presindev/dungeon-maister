@@ -374,8 +374,10 @@ public static class Archetypes
             if (w.StartsWith("hair_", StringComparison.Ordinal) && HairWords.TryGetValue(w[5..], out var hc)) l = l with { HairColor = hc };
             if (w.StartsWith("coat_", StringComparison.Ordinal) && ClothWords.TryGetValue(w[5..], out var cc)) l = l with { Cloth = cc, Cloth2 = cc.Darkened(0.35f) };
         }
+        if (Has("abed")) { Bare(); l = l with { Hood = false, MainHand = "", OffHand = "" }; }   // nobody wears a hat or a pickaxe to bed
         if (Has("bald") || Has("long_hair") || Has("bun")) Bare();   // the words must be visible
-        if (Has("straw_hat")) { Bare(); adds.Add("straw_hat"); l = l with { Hood = false }; }
+        if (Has("abed")) { }
+        else if (Has("straw_hat")) { Bare(); adds.Add("straw_hat"); l = l with { Hood = false }; }
         else if (Has("hat")) { Bare(); adds.Add("fur_cap"); l = l with { Hood = false }; }
         else if (Has("hood")) { Bare(); l = l with { Hood = true }; }
         else if (l.Hood && (Has("bald") || Has("old") || Has("long_hair") || Has("bun") || t.Any(w => w.StartsWith("hair_", StringComparison.Ordinal)))) l = l with { Hood = false };

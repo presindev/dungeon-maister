@@ -47,6 +47,8 @@ public sealed class SceneView
     public List<ExitView> Exits { get; set; } = new();
     /// <summary>Creatures outside the party that the party currently sees.</summary>
     public List<CreatureView> Creatures { get; set; } = new();
+    /// <summary>Nameless people in view: figures without a sheet.</summary>
+    public List<FolkView> Folk { get; set; } = new();
     public List<PartyMemberView> Party { get; set; } = new();
     public string PlayerId { get; set; } = "";
     public CombatView? Combat { get; set; }
@@ -98,6 +100,18 @@ public sealed class CreatureView
     public string Attitude { get; set; } = "indifferent";
     public bool InCombat { get; set; }
     public Dictionary<string, string> Appearance { get; set; } = new();
+}
+
+public sealed class FolkView
+{
+    public string Id { get; set; } = "";
+    public string Who { get; set; } = "";
+    public string Look { get; set; } = "";
+    public string Traits { get; set; } = "";
+    public GridPos Pos { get; set; }
+    public GridPos Facing { get; set; }
+    public string Pose { get; set; } = "standing";
+    public string? ObjectId { get; set; }
 }
 
 public sealed class NarrativeItemView

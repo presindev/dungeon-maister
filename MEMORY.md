@@ -50,6 +50,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   journal may say: jobs, never drama roles ("antagonist" used to show); open questions with their notes, checked for
   leaks; scenes with place and time. Check client pages against a real long save, not only the lab's mock data. The bible's one-liners and
   location summaries are DM notes: players see appearance and the place's description only (`PlayerJournal.Look`).
+  Nameless people (`LocationSpec` zone `folk`, `GameSession.Folk.cs`): the forge says who fills a place, the engine puts them on real beds, seats
+  and work spots, the DM is told each one's id and look, and `spawn_creature` with `from_id: folk:n` makes that very figure a person. In a
+  fight only the bedridden stay; at night the streets empty. Older adventures have none.
   The first scene opens beside the people the opening names (`StepIntoOpening`), not at the map's edge,
   in the zone `opening.zone_id` names (required when forging; no opening afloat or moving, no quay inside a temple). By day, roofed places
   above ground are daylit (`EnvironmentDirector.Daylit`); outdoor fog stays outside; temples in use have no moss. Going to another spot of

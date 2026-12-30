@@ -30,6 +30,7 @@ public sealed partial class GameSession
         var spec = Json.Clone(loc.Spec);
         if (spec.Id.Length == 0) spec.Id = locationId;
         if (spec.Name.Length == 0) spec.Name = loc.Name;
+        FurnishForFolk(spec);
         var map = MapGenerator.Generate(spec, State.Rng.Get(RngStreams.World), Packs.Catalog, out _);
         map.Id = locationId;
         if (map.Name.Length == 0) map.Name = loc.Name;
@@ -37,6 +38,7 @@ public sealed partial class GameSession
         State.SeenObjects[locationId] = new List<string>();
         FillContainers(map);
         PlaceOccupants(map, loc);
+        PlaceFolk(map, loc);
         return map;
     }
 

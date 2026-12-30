@@ -38,6 +38,10 @@ People and creatures:
 - `spawn_creature` — `new_id` (`new:something`), `stat_block` (from the allowed list), optional `role`, `culture`,
   `attitude`, `where`, `one_line`, `name`. With a `role` and no `name`, a person gets a minted name: write `{new:something}`
   in prose. Without a role they stay anonymous ("the wolf", "a guard").
+  When the person is one of the "Nameless people really here", give `from_id: "folk:<n>"` and no `where`: that figure
+  becomes this person where they lie, sit or stand. Keep to what they look like (an old man stays an old man). A crowd may
+  murmur or answer in passing in the narration without it; anyone who has a conversation needs it. Never tell of people,
+  patients or customers who are not listed: the player sees who is there.
 - `move_creature` — `target_ids`, `where`. `where: "leave"` takes them out of the scene. Never moves the protagonist.
   Someone who exists but is elsewhere (their card says where) arrives here with `move_creature` and a `where` other
   than `leave`; until then they cannot speak, be touched or be affected.

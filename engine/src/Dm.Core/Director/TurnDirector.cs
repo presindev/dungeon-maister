@@ -170,7 +170,9 @@ public sealed partial class TurnDirector
             if (held.Count > 0) sb.Append($" · holds: {string.Join(", ", held.Select(h => $"{h.Name} [{h.Id}]"))}");
             sb.Append('\n');
         }
-        return sb.Length == 0 ? "Nobody but the party.\n" : sb.ToString();
+        foreach (var f in _g.FolkHere(seenOnly: false)) supplied.Add(f.Id);
+        string folk = _g.FolkNotes();
+        return sb.Length == 0 && folk.Length == 0 ? "Nobody but the party.\n" : sb + folk;
     }
 
     /// <summary>The consequences of the last few checks, so a refusal won on a failed roll is not forgotten three turns later.</summary>

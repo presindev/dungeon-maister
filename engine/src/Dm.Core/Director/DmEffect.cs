@@ -243,6 +243,8 @@ public static class EffectOps
                     if (!AllowedStatBlocks(g).Contains(e.StatBlock!))
                         P("STAT_BLOCK_OUT_OF_BOUNDS", $"stat_block '{e.StatBlock}' is outside this adventure's content bounds. Allowed: {string.Join(", ", AllowedStatBlocks(g))}.");
                     if (!string.IsNullOrEmpty(e.Attitude) && ParseAttitude(e.Attitude) is null) P("ATTITUDE_UNKNOWN", "attitude must be hostile, indifferent or friendly.");
+                    if (e.FromId is not null && e.FromId.StartsWith("folk:", StringComparison.Ordinal) && g.FolkMeant(e.FromId, null) is null)
+                        P("FOLK_UNKNOWN", $"from_id '{e.FromId}' is nobody who is here now. Use an id listed under 'Nameless people really here', or leave from_id out for somebody who arrives.");
                     if (!string.IsNullOrEmpty(e.Where) && WhereProblem(g, e.Where!, scope) is { } wp) P("WHERE_INVALID", wp);
                     if (!string.IsNullOrWhiteSpace(e.Name) && Story.Text.ProperNouns.Find("x " + e.Name).Count > 0 && !g.State.Story.Names.IsUsed(e.Name!))
                         P("NAME_NOT_MINTED", $"'{e.Name}' is an invented proper name. Leave name empty (the engine mints one) or use a plain descriptor such as 'the hay-watcher'.");
@@ -696,7 +698,9 @@ public static class EffectOps
                 case "spawn_creature":
                 {
                     string statBlock = e.StatBlock!;
-                    var pos = ResolveWhere(g, e.Where, Real) ?? DefaultArrival(g);
+                    var figure = g.Packs.Rules.Monsters.TryGetValue(statBlock, out var block) && block.Type.Equals("humanoid", StringComparison.OrdinalIgnoreCase)
+                        ? g.FolkMeant(e.FromId, e.Where, e.Role, e.OneLine, e.Name, e.NewId) : null;
+                    var pos = figure?.Pos ?? ResolveWhere(g, e.Where, Real) ?? DefaultArrival(g);
                     string? id = e.NewId is not null && newIds.TryGetValue(e.NewId, out var real) ? real : null;
                     // Somebody known only by name so far turns up: the same person, not a second one.
                     if (id is null && !string.IsNullOrWhiteSpace(e.Name)
@@ -704,7 +708,8 @@ public static class EffectOps
                         && state.Story.Facts.LiveValue(known[0], Predicates.Status) != "dead")
                         id = known[0];
                     var c = g.SpawnFromStatBlock(statBlock, state.CurrentLocationId, pos, string.IsNullOrWhiteSpace(e.Name) ? null : e.Name, e.Role, ParseAttitude(e.Attitude),
-                        announce: true, id: id, oneLine: e.OneLine);
+                        announce: true, id: id, oneLine: e.OneLine ?? (figure is null ? null : $"{figure.Look}, one of the {figure.Who}"));
+                    if (figure is not null) g.BecomeSomebody(figure, c);
                     if (e.NewId is not null) newIds[e.NewId] = c.Id;
                     g.TouchVisibility();
                     break;

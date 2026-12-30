@@ -387,7 +387,8 @@ public partial class WorldScene : Node3D
 
     // ── actors ─────────────────────────────────────────────────────────────────────────────────────────────
 
-    sealed record Wanted(string Id, string Name, string Kind, GridPos Pos, bool Down, bool Dead, string Band, string Attitude, List<string> Conditions, bool InCombat, PartyMemberView? Member);
+    sealed record Wanted(string Id, string Name, string Kind, GridPos Pos, bool Down, bool Dead, string Band, string Attitude, List<string> Conditions, bool InCombat, PartyMemberView? Member, PoseAt? Pose = null, FolkView? Folk = null);
+    sealed record PoseAt(string Pose, string? On, GridPos Facing);
 
     IEnumerable<Wanted> WantedActors(SceneView v)
     {
@@ -398,7 +399,81 @@ public partial class WorldScene : Node3D
             yield return new Wanted(s.Id, s.Name, ActorLooks.ForParty(p), s.Pos, s.IsDown, s.Dead, band, "party", p.Conditions, v.Combat is not null, p);
         }
         foreach (var c in v.Creatures)
-            yield return new Wanted(c.Id, c.Name, ActorLooks.For(c), c.Pos, c.HpBand is "down" or "dead", c.HpBand == "dead", c.HpBand, c.Attitude, c.Conditions, c.InCombat, null);
+            yield return new Wanted(c.Id, c.Name, ActorLooks.For(c), c.Pos, c.HpBand is "down" or "dead", c.HpBand == "dead", c.HpBand, c.Attitude, c.Conditions, c.InCombat, null, PoseOf(c));
+        foreach (var f in v.Folk)
+            yield return new Wanted(f.Id, f.Look + ", " + f.Who, ActorLooks.ForFolk(f), f.Pos, false, false, "unhurt", "indifferent", new(), false, null, new PoseAt(f.Pose, f.ObjectId, f.Facing), f);
+    }
+
+    /// <summary>One of the nameless who became somebody stays as they were found until they move.</summary>
+    static PoseAt? PoseOf(CreatureView c)
+    {
+        var a = c.Appearance;
+        if (c.InCombat || a.GetValueOrDefault("pose") is not { } pose || a.GetValueOrDefault("pose_at") != $"{c.Pos.X},{c.Pos.Y}") return null;
+        var to = (a.GetValueOrDefault("pose_facing") ?? "0,0").Split(',');
+        return new PoseAt(pose, a.GetValueOrDefault("pose_on"), new GridPos(int.Parse(to[0]), int.Parse(to[1])));
+    }
+
+    /// <summary>The face is the seed: a figure that became a creature keeps it.</summary>
+    ulong SeedOf(string id) => ActorLooks.Seed(View?.Creatures.FirstOrDefault(c => c.Id == id)?.Appearance.GetValueOrDefault("face") ?? id);
+
+    void ApplyPose(ActorView a, Wanted w)
+    {
+        if (Level is null || w.Pose is not { } p) { if (a.IsPosed) { a.SetPose(null, default, default); a.SetCell(w.Pos); } return; }
+        var at = Level.CellToWorld(w.Pos);
+        var facing = Level.CellToWorld(p.Facing) - at;
+        var node = p.On is null ? null : Level.ObjectNode(p.On);
+        uint h = (uint)SeedOf(w.Id);
+        BaseState state = p.Pose switch
+        {
+            "lying" => BaseState.Prone, "sitting" => BaseState.Sit,
+            "working" => Level.Map.Ambience.Outdoors && p.On is null && h % 2 == 0 ? BaseState.Harvest : BaseState.Kneel,
+            "talking" => h % 3 == 0 ? BaseState.IdleFoldArms : BaseState.Talk,
+            _ => h % 2 == 0 ? BaseState.IdleFoldArms : BaseState.Idle,
+        };
+        Material? blanket = null;
+        if (node is not null)
+        {
+            var box = BoxOf(node);
+            var centre = box.GetCenter();
+            if (p.Pose == "lying")
+            {
+                // on the mattress, head to the headboard (furniture is modelled with its head towards -Z)
+                string? kind = Level.Map.FindObject(p.On!)?.Kind;
+                var z = -node.GlobalBasis.Z;
+                var head = box.Size.X > box.Size.Z ? new Vector3(Mathf.Sign(z.X), 0, 0) : new Vector3(0, 0, Mathf.Sign(z.Z));
+                at = new Vector3(centre.X, box.Position.Y + MattressHeight(kind), centre.Z) - head * 0.16f;   // clear of the headboard
+                facing = -head;   // the clip lies on its back, feet the way it faced
+                blanket = Wool(h);
+            }
+            else at = new Vector3(centre.X, box.Position.Y, centre.Z) + facing.Normalized() * 0.12f;
+        }
+        a.SetPose(state, at, facing);
+        a.SetBlanket(blanket);
+    }
+
+    static readonly Color[] Wools = { new(0.45f, 0.68f, 0.68f), new(0.62f, 0.42f, 0.34f), new(0.55f, 0.58f, 0.42f), new(0.72f, 0.66f, 0.54f), new(0.42f, 0.48f, 0.60f) };
+    static readonly Dictionary<int, Material> WoolCloth = new();
+    static Material Wool(uint seed)
+    {
+        int i = (int)((seed >> 9) % (uint)Wools.Length);
+        if (WoolCloth.TryGetValue(i, out var m)) return m;
+        if (MaterialLibrary.Prop("canvas").Duplicate() is BaseMaterial3D cloth) { cloth.AlbedoColor = Wools[i]; cloth.CullMode = BaseMaterial3D.CullModeEnum.Disabled; m = cloth; }
+        else m = new StandardMaterial3D { AlbedoColor = Wools[i], Roughness = 1f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        return WoolCloth[i] = m;
+    }
+
+    static float MattressHeight(string? kind) => kind switch { "bedroll" => 0.1f, "cot" => 0.42f, _ => 0.55f };
+
+    static Aabb BoxOf(Node3D root)
+    {
+        Aabb? all = null;
+        foreach (var n in root.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().Concat(root is MeshInstance3D self ? new[] { self } : Array.Empty<MeshInstance3D>()))
+        {
+            if (n.Mesh is null) continue;
+            var b = n.GlobalTransform * n.GetAabb();
+            all = all is { } sum ? sum.Merge(b) : b;
+        }
+        return all ?? new Aabb(root.GlobalPosition, Vector3.Zero);
     }
 
     public ActorView EnsureActor(string id, string name, string kind, GridPos pos, string attitude)
@@ -406,7 +481,7 @@ public partial class WorldScene : Node3D
         if (Actors.TryGetValue(id, out var existing)) return existing;
         var a = new ActorView { Name = "Actor_" + id.Replace(':', '_') };
         _actorRoot.AddChild(a);
-        ulong seed = ActorLooks.Seed(id);
+        ulong seed = SeedOf(id);
         try { a.ConfigureKind(kind, seed, name); }
         catch (Exception e) { GD.Print($"[game] actor {id} kind '{kind}' failed ({e.Message}); using villager"); a.ConfigureKind("villager", seed, name); kind = "villager"; }
         a.SetCell(pos);
@@ -419,11 +494,13 @@ public partial class WorldScene : Node3D
         };
         Actors[id] = a;
         _actorKind[id] = kind;
-        App.RequestPortrait(Adapters.PortraitKey(id), kind, seed, ActorLooks.Mood(attitude));
+        if (!id.StartsWith("folk:")) App.RequestPortrait(Adapters.PortraitKey(id), kind, seed, ActorLooks.Mood(attitude));
         return a;
     }
 
     public string KindOf(string id) => _actorKind.GetValueOrDefault(id, "");
+
+    readonly Dictionary<string, PoseAt?> _posed = new();
 
     void SyncActors(SceneView v, bool snap)
     {
@@ -449,17 +526,18 @@ public partial class WorldScene : Node3D
                 // somebody just joined: the same person, now dressed and armed for the road
                 _actorKind[w.Id] = w.Kind;
                 _actorConditions.Remove(w.Id);
-                try { a.ConfigureKind(w.Kind, ActorLooks.Seed(w.Id), w.Name); }
+                try { a.ConfigureKind(w.Kind, SeedOf(w.Id), w.Name); }
                 catch (Exception e) { GD.Print($"[game] actor {w.Id} could not change into '{w.Kind}': {e.Message}"); }
-                App.RequestPortrait(Adapters.PortraitKey(w.Id), w.Kind, ActorLooks.Seed(w.Id), ActorLooks.Mood(w.Attitude));
+                App.RequestPortrait(Adapters.PortraitKey(w.Id), w.Kind, SeedOf(w.Id), ActorLooks.Mood(w.Attitude));
             }
             if (!a.IsMoving && a.Cell != w.Pos) a.SetCell(w.Pos);
+            if (!a.IsMoving && (isNew || a.IsPosed != w.Pose is not null || _posed.GetValueOrDefault(w.Id) != w.Pose)) { ApplyPose(a, w); _posed[w.Id] = w.Pose; }
             if (w.Down && !a.IsDead) { if (snap || isNew) a.SetDeadImmediate(); else _ = a.Die(); }
             else if (!w.Down && a.IsDead) a.Revive();
             if (a.InCombat != w.InCombat) a.InCombat = w.InCombat;
             bool wounded = w.Band is "bloodied" or "near_death";
             if (a.Wounded != wounded) a.Wounded = wounded;
-            if (isNew && w.Member is null && !w.Down && Level != null && w.Pos != leadPos) _ = a.FaceTowards(Level.CellToWorld(leadPos), 0.01f);
+            if (isNew && w.Pose is null && w.Member is null && !w.Down && Level != null && w.Pos != leadPos) _ = a.FaceTowards(Level.CellToWorld(leadPos), 0.01f);
             var had = _actorConditions.TryGetValue(w.Id, out var set) ? set : _actorConditions[w.Id] = new HashSet<string>();
             var now = w.Conditions.Select(c => c.ToLowerInvariant()).Where(c => ActorConditions.Known.Contains(c)).ToHashSet();
             foreach (var c in now.Where(c => !had.Contains(c))) a.SetConditionVisual(c, true);
@@ -475,6 +553,7 @@ public partial class WorldScene : Node3D
     void UpdateNameplate(Wanted w, ActorView a)
     {
         if (w.Dead || (w.Down && w.Member is null)) { Hud.World.RemoveNameplate(w.Id); return; }
+        if (w.Folk is not null && _hoverActor != w.Id) { Hud.World.RemoveNameplate(w.Id); return; }   // nobody in particular until looked at
         bool combat = View.Combat is not null;
         // In a fight only the combatants carry a plate (bystanders' names would crowd the initiative ribbon); hover still shows one.
         if (combat && !w.InCombat && w.Member is null && _hoverActor != w.Id) { Hud.World.RemoveNameplate(w.Id); return; }

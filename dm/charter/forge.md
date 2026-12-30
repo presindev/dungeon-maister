@@ -13,7 +13,9 @@ Hard rules:
    Epithets and descriptions ("the toll-keeper", "the drowned chapel") are welcome.
 3. Use only location kinds, themes, zone kinds, features and stat blocks from the lists provided. The 3D client can
    build only those. Every location needs a `spec` the map generator can build: 2-5 named zones with purposes,
-   and every NPC or creature that starts there listed in a zone's `occupants`.
+   and every NPC or creature that starts there listed in a zone's `occupants`. Nameless people the place is full of
+   (patients, drinkers, porters, sleepers) go in the zone's `folk`: the player sees exactly those figures. Fill the places
+   that live, leave the abandoned ones empty, and never describe a crowd that `folk` does not hold.
 4. Every NPC has a want, a method, a secret or private stake, a fear, and a voice sheet (register, tics, never-says,
    one sample line under 25 words). Voices must be distinguishable from each other by the sample line alone.
 5. Each importance-3 secret has at least 3 clues with at least 2 different anchors and at least 1 floating clue.

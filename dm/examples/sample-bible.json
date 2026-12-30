@@ -218,9 +218,9 @@
         "time_of_day": "day", "weather": "overcast", "mood": "festive",
         "features": ["market_stalls", "well"],
         "zones": [
-          { "id": "quay", "name": "the quay", "kind": "dock", "size": "large", "description": "A long timber quay, dry at low water, with nine auction lots set out on trestles.", "props": [], "occupants": [], "tags": ["auction"] },
-          { "id": "salt_market", "name": "the salt market", "kind": "market", "size": "medium", "description": "Covered stalls where the marsh salt is weighed and sold.", "props": [], "occupants": [], "tags": [] },
-          { "id": "lower_town", "name": "the lower town", "kind": "house", "size": "medium", "description": "Eleven stilt-houses nearest the water, tarred black to the old tide line.", "props": [], "occupants": [], "tags": ["floods_first"] }
+          { "id": "quay", "name": "the quay", "kind": "dock", "size": "large", "description": "A long timber quay, dry at low water, with nine auction lots set out on trestles.", "props": [], "occupants": [], "folk": [{ "who": "eel buyers", "count": 4, "doing": "talking" }, { "who": "porters", "count": 2, "doing": "working" }], "tags": ["auction"] },
+          { "id": "salt_market", "name": "the salt market", "kind": "market", "size": "medium", "description": "Covered stalls where the marsh salt is weighed and sold.", "props": [], "occupants": [], "folk": [], "tags": [] },
+          { "id": "lower_town", "name": "the lower town", "kind": "house", "size": "medium", "description": "Eleven stilt-houses nearest the water, tarred black to the old tide line.", "props": [], "occupants": [], "folk": [], "tags": ["floods_first"] }
         ]
       },
       "entrances": [
@@ -243,10 +243,10 @@
         "time_of_day": "day", "weather": "overcast", "mood": "warm",
         "features": [],
         "zones": [
-          { "id": "front_hall", "name": "the front hall", "kind": "entrance", "size": "small", "description": "A tiled hall with a brass yard-measure let into the step.", "props": [], "occupants": [], "tags": [] },
-          { "id": "board_room", "name": "the board room", "kind": "hall", "size": "medium", "description": "A long table, six chairs, and a brass line on the wall with a date under it.", "props": [], "occupants": [], "tags": ["flood_mark"] },
-          { "id": "clerks_office", "name": "the clerk's office", "kind": "study", "size": "small", "description": "A high desk, pigeonholes, the open minute book.", "props": [], "occupants": [], "tags": [] },
-          { "id": "strongroom", "name": "the strongroom", "kind": "vault", "size": "small", "description": "Iron door, shelves of bound minutes, the closed-session book on the top shelf.", "props": [], "occupants": [], "tags": ["locked"] }
+          { "id": "front_hall", "name": "the front hall", "kind": "entrance", "size": "small", "description": "A tiled hall with a brass yard-measure let into the step.", "props": [], "occupants": [], "folk": [], "tags": [] },
+          { "id": "board_room", "name": "the board room", "kind": "hall", "size": "medium", "description": "A long table, six chairs, and a brass line on the wall with a date under it.", "props": [], "occupants": [], "folk": [], "tags": ["flood_mark"] },
+          { "id": "clerks_office", "name": "the clerk's office", "kind": "study", "size": "small", "description": "A high desk, pigeonholes, the open minute book.", "props": [], "occupants": [], "folk": [], "tags": [] },
+          { "id": "strongroom", "name": "the strongroom", "kind": "vault", "size": "small", "description": "Iron door, shelves of bound minutes, the closed-session book on the top shelf.", "props": [], "occupants": [], "folk": [], "tags": ["locked"] }
         ]
       },
       "entrances": [
@@ -269,8 +269,8 @@
         "time_of_day": "day", "weather": "fog", "mood": "desolate",
         "features": ["campfire", "ford"],
         "zones": [
-          { "id": "diggers_camp", "name": "the diggers' camp", "kind": "camp", "size": "medium", "description": "Tents, barrows, a cook-fire and the surveyor's tent with a chain hung on its pole.", "props": [], "occupants": [], "tags": [] },
-          { "id": "flag_line", "name": "the flag line", "kind": "clearing", "size": "medium", "description": "Open mud where the new channel is marked out in red flags.", "props": [], "occupants": [], "tags": ["first_cut"] }
+          { "id": "diggers_camp", "name": "the diggers' camp", "kind": "camp", "size": "medium", "description": "Tents, barrows, a cook-fire and the surveyor's tent with a chain hung on its pole.", "props": [], "occupants": [], "folk": [], "tags": [] },
+          { "id": "flag_line", "name": "the flag line", "kind": "clearing", "size": "medium", "description": "Open mud where the new channel is marked out in red flags.", "props": [], "occupants": [], "folk": [], "tags": ["first_cut"] }
         ]
       },
       "entrances": [
@@ -293,9 +293,9 @@
         "time_of_day": "dusk", "weather": "fog", "mood": "eerie",
         "features": ["pools", "fog_bank"],
         "zones": [
-          { "id": "pan_platforms", "name": "the pan platforms", "kind": "camp", "size": "medium", "description": "Timber platforms where the families boil salt and argue.", "props": [], "occupants": [], "tags": [] },
-          { "id": "dead_pans", "name": "the dead pans", "kind": "pool", "size": "medium", "description": "Abandoned pans with a clear view across the water to the seaward wall of the works.", "props": [], "occupants": [], "tags": ["view_of_works"] },
-          { "id": "punt_landing", "name": "the punt landing", "kind": "dock", "size": "small", "description": "A dozen punts and a rack of poles.", "props": [], "occupants": [], "tags": [] }
+          { "id": "pan_platforms", "name": "the pan platforms", "kind": "camp", "size": "medium", "description": "Timber platforms where the families boil salt and argue.", "props": [], "occupants": [], "folk": [], "tags": [] },
+          { "id": "dead_pans", "name": "the dead pans", "kind": "pool", "size": "medium", "description": "Abandoned pans with a clear view across the water to the seaward wall of the works.", "props": [], "occupants": [], "folk": [], "tags": ["view_of_works"] },
+          { "id": "punt_landing", "name": "the punt landing", "kind": "dock", "size": "small", "description": "A dozen punts and a rack of poles.", "props": [], "occupants": [], "folk": [], "tags": [] }
         ]
       },
       "entrances": [
@@ -318,10 +318,10 @@
         "time_of_day": "night", "weather": "fog", "mood": "eerie",
         "features": ["flooded", "collapsed_section", "water_channel"],
         "zones": [
-          { "id": "landward_gate", "name": "the landward gate", "kind": "entrance", "size": "small", "description": "An iron-bound door at the end of the causeway.", "props": [], "occupants": [], "tags": [] },
-          { "id": "gate_hall", "name": "the gate hall", "kind": "hall", "size": "large", "description": "Six windlasses, six gates, the sea audible under the floor.", "props": [], "occupants": [], "tags": [] },
-          { "id": "keepers_loft", "name": "the keeper's loft", "kind": "ruined_room", "size": "small", "description": "A cot, a stove, and two plates on the table.", "props": [], "occupants": [], "tags": ["two_plates"] },
-          { "id": "drowned_store", "name": "the drowned store", "kind": "storage", "size": "medium", "description": "A vaulted store, knee-deep at high water; a hammock slung above the tide line, a knotted sounding line, a book wrapped in oilskin.", "props": [], "occupants": [], "tags": ["hidden"] }
+          { "id": "landward_gate", "name": "the landward gate", "kind": "entrance", "size": "small", "description": "An iron-bound door at the end of the causeway.", "props": [], "occupants": [], "folk": [], "tags": [] },
+          { "id": "gate_hall", "name": "the gate hall", "kind": "hall", "size": "large", "description": "Six windlasses, six gates, the sea audible under the floor.", "props": [], "occupants": [], "folk": [], "tags": [] },
+          { "id": "keepers_loft", "name": "the keeper's loft", "kind": "ruined_room", "size": "small", "description": "A cot, a stove, and two plates on the table.", "props": [], "occupants": [], "folk": [], "tags": ["two_plates"] },
+          { "id": "drowned_store", "name": "the drowned store", "kind": "storage", "size": "medium", "description": "A vaulted store, knee-deep at high water; a hammock slung above the tide line, a knotted sounding line, a book wrapped in oilskin.", "props": [], "occupants": [], "folk": [], "tags": ["hidden"] }
         ]
       },
       "entrances": [

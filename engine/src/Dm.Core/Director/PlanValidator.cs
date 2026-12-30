@@ -42,6 +42,41 @@ public static class PlanValidator
         @"(what\s+(?:do|will|would)\s+you\s+(?:do|like\s+to\s+do)\s*(?:now|next)?\s*\?|¿\s*qu[ée]\s+(?:haces|har[áa]s|quieres\s+hacer)\s*(?:ahora)?\s*\?)\s*$",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+    private static readonly Regex GoesUpTo = new(
+        @"\b(sit|sits|kneel|crouch|lean|touch|approach|bend|stoop|join|lay (a|my) hand|take (his|her|their) hand|(go|walk|step|cross|come|move) (over|up|across|to)|nearest|me siento|me acerco|me arrodillo|me agacho|me inclino|toco|le (cojo|tomo) la mano|pongo la mano|voy (hacia|hasta|al?)|m[aá]s cercan[oa])\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// A nameless figure that speaks is made somebody even when the DM forgets to say so, and a protagonist who says they
+    /// sit down beside that person is walked there, so that the picture shows what the words tell.
+    /// </summary>
+    public static void FolkIntoPlan(GameSession g, TurnPlan plan, string? playerText)
+    {
+        if (g.State.Map.Folk.Count == 0) return;
+        foreach (var line in plan.Speech.Where(l => l.SpeakerId is not null).ToList())
+        {
+            string id = line.SpeakerId!;
+            Dm.Core.World.FolkFigure? figure = null;
+            if (id.StartsWith("folk:", StringComparison.Ordinal))
+            {
+                figure = g.FolkMeant(id, null);
+                line.SpeakerId = "new:" + id.Replace(':', '_');
+            }
+            else if (id.StartsWith("new:", StringComparison.Ordinal) && !plan.Proposals.Any(p => p.Kind == "introduce_entity"))
+                figure = g.FolkMeant(null, null, id[4..]);
+            if (figure is null || plan.Effects.Any(e => e.NewId == line.SpeakerId)) continue;
+            plan.Effects.Insert(0, new DmEffect { Type = "spawn_creature", NewId = line.SpeakerId, StatBlock = "commoner", FromId = figure.Id });
+        }
+        // Without a role or a name they could not speak: they are what their group is.
+        foreach (var e in plan.Effects.Where(e => e.Type == "spawn_creature" && string.IsNullOrWhiteSpace(e.Role) && string.IsNullOrWhiteSpace(e.Name)))
+            if (g.FolkMeant(e.FromId, e.Where, e.OneLine, e.NewId) is { } one) (e.Role, e.FromId) = (GameSession.OneOf(one.Who), one.Id);
+        if (playerText is null || g.State.Encounter is { Over: false } || !GoesUpTo.IsMatch(playerText) || plan.Effects.Any(e => e.Type is "walk_to" or "travel_to")) return;
+        var met = plan.Effects.FirstOrDefault(e => e.Type == "spawn_creature" && e.NewId is not null && g.FolkMeant(e.FromId, e.Where, e.Role, e.OneLine, e.Name, e.NewId) is { } f && f.Pos.DistanceFeet(g.State.Leader.Pos) > 5);
+        if (met is null) return;
+        plan.Effects.Insert(plan.Effects.IndexOf(met) + 1, new DmEffect { Type = "walk_to", Where = "near:" + met.NewId });
+        plan.Interpretation.Acts.Add(new PlanAct { Kind = "attempt", ActorId = g.State.PlayerId, Goal = "go up to them" });
+    }
+
     public static void Normalise(TurnPlan plan)
     {
         plan.Narration = (plan.Narration ?? "").Trim();
@@ -283,7 +318,7 @@ public static class PlanValidator
             if (onlyAsk && plan.Resolution == "check")
                 problems.Add("QUESTION_ACTED", "The player only asked or wondered; nothing was attempted. Answer the question (resolution none); do not roll a check or change the world.");
             // Someone stepping up to answer, or a voice from the next bunk, is the world answering, not the player acting.
-            bool Answering(DmEffect e) => e.Type is "advance_time" || (e.Type is "spawn_creature" or "move_creature" && kinds.Contains("ask_npc") && !e.TargetIds.Any(g.IsPartyMember));
+            bool Answering(DmEffect e) => e.Type is "advance_time" || (e.Type == "spawn_creature" && e.FromId?.StartsWith("folk:", StringComparison.Ordinal) == true) || (e.Type is "spawn_creature" or "move_creature" && kinds.Contains("ask_npc") && !e.TargetIds.Any(g.IsPartyMember));
             if (onlyAsk && !plan.Effects.All(Answering))
                 problems.Add("QUESTION_ACTED", "The player only asked or wondered. A question is not an action: remove the effects and just answer.");
             if (kinds.Contains("offer"))

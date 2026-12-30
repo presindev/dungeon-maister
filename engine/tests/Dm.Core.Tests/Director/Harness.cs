@@ -22,14 +22,14 @@ internal sealed class Harness : IDisposable
 
     public const string OpeningNarration = "Rain drums on the planks of the moorings and the lamps hiss. A woman with a ledger looks up from the gangway as you step ashore.";
 
-    public static async Task<Harness> StartAsync(string heroClass = "fighter", string language = "en", Action<Harness>? configure = null, bool narrateOpening = true)
+    public static async Task<Harness> StartAsync(string heroClass = "fighter", string language = "en", Action<Harness>? configure = null, bool narrateOpening = true, string? biblePath = null)
     {
         var h = new Harness();
         configure?.Invoke(h);
         if (narrateOpening) h.Model.Enqueue(Plan(OpeningNarration));
         h.Created = await CampaignFactory.CreateAsync(h.Packs, h.Store, h.Model, new NewCampaignRequest
         {
-            Seed = GamePacks.DemoSeed, Language = language, NarrateOpening = narrateOpening,
+            Seed = GamePacks.DemoSeed, Language = language, NarrateOpening = narrateOpening, BiblePath = biblePath,
             Hero = new HeroSpec { Name = "Mara Voss", Species = "human", Class = heroClass, Background = "soldier" },
         }, null, h.Options);
         h.Session = h.Created.Session;

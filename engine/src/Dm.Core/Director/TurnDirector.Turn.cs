@@ -392,6 +392,7 @@ public sealed partial class TurnDirector
                 lock (_stateLock)
                 {
                     PlanValidator.Normalise(plan);
+                    if (!packet.Combat) PlanValidator.FolkIntoPlan(_g, plan, packet.PlayerText);
                     LedgerToProposals(plan);
                     if (extraCheck is null) HoldClocks(plan);
                     if (leadIn is { Length: > 0 }) plan.LeadIn = leadIn;

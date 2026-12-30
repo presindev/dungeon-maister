@@ -121,6 +121,23 @@ public sealed class MapObject
     }
 }
 
+/// <summary>One nameless person on the map.</summary>
+public sealed class FolkFigure
+{
+    public string Id { get; set; } = "";
+    public string Who { get; set; } = "";
+    /// <summary>"an old man", "a young woman": what anybody sees.</summary>
+    public string Look { get; set; } = "";
+    public GridPos Pos { get; set; }
+    public GridPos Facing { get; set; }
+    /// <summary>lying | sitting | standing | working | talking</summary>
+    public string Pose { get; set; } = "standing";
+    /// <summary>The bed or seat they are on.</summary>
+    public string? ObjectId { get; set; }
+    public string ZoneId { get; set; } = "";
+    public FolkFigure At(GridPos p) { var f = (FolkFigure)MemberwiseClone(); f.Pos = p; return f; }
+}
+
 /// <summary>A way out of a location. Links are filled in when the neighbouring location exists.</summary>
 public sealed class MapExit
 {
@@ -188,6 +205,8 @@ public sealed class LocationMap
     public List<MapObject> Objects { get; set; } = new();
     public List<MapExit> Exits { get; set; } = new();
     public List<SpawnPoint> Spawns { get; set; } = new();
+    /// <summary>Nameless people who fill the place (see <c>GameSession.Folk</c>). They block nothing and have no sheet.</summary>
+    public List<FolkFigure> Folk { get; set; } = new();
     public Ambience Ambience { get; set; } = new();
     /// <summary>Seed fragment used for deterministic cosmetic scatter in the renderer.</summary>
     public ulong CosmeticSeed { get; set; }

@@ -252,6 +252,7 @@ public partial class Autoplay : Node
                 var w = World;
                 var o = Options(parts);
                 if (o.TryGetValue("yaw", out var yaw)) w.Rig.Yaw = F(yaw);
+                if (o.TryGetValue("on", out var on) && w.Actors.TryGetValue(on, out var upon)) { w.Rig.FollowTarget = null; w.Rig.FocusOn(upon.GlobalPosition); await Seconds(0.6); }
                 if (o.TryGetValue("zoom", out var zoom)) w.Rig.Zoom = F(zoom);
                 if (o.TryGetValue("dist", out var dist)) w.Rig.OverrideDistance = F(dist) > 0 ? F(dist) : null;
                 if (o.TryGetValue("pitch", out var pitch)) w.Rig.OverridePitch = F(pitch) > 0 ? F(pitch) : null;
@@ -436,6 +437,7 @@ public partial class Autoplay : Node
         var v = World.View;
         GD.Print($"[auto] {v.LocationName} [{v.LocationId}] {v.TimeText} mode {v.Mode} rev {v.Revision}; leader at {World.Leader?.Sheet.Pos}");
         foreach (var c in v.Creatures) GD.Print($"[auto]   creature {c.Id} '{c.Name}' {c.Attitude} {c.HpBand} at {c.Pos} template {c.TemplateId} type {c.CreatureType} -> {World.KindOf(c.Id)}");
+        foreach (var f in v.Folk) GD.Print($"[auto]   folk {f.Id} {f.Look}, {f.Who}, {f.Pose} at {f.Pos} -> {World.KindOf(f.Id)}");
         foreach (var e in v.Exits) GD.Print($"[auto]   exit {e.Id} '{e.Label}' -> {e.ToLocationId} at {e.Cells.FirstOrDefault()}");
         var lead = World.Leader?.Sheet.Pos ?? default;
         foreach (var o in v.Objects.Where(o => o.Pos.DistanceTo(lead) <= 8 || o.Kind is "door" or "chest" or "container" or "torch" or "lantern" or "brazier" or "lever")) GD.Print($"[auto]   object {o.Id} {o.Kind} '{o.Name}' at {o.Pos} {string.Join(",", o.State.Select(kv => kv.Key + "=" + kv.Value))}");

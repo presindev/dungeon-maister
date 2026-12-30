@@ -195,7 +195,7 @@ public sealed partial class LevelBuilder
                     var light = new OmniLight3D
                     {
                         Name = "Light", LightColor = new Color(1f, 0.83f, 0.62f), LightEnergy = energy, OmniRange = 11.5f, OmniAttenuation = 1.15f,
-                        ShadowEnabled = false, ShadowBias = 0.06f, ShadowNormalBias = 1.2f, ShadowBlur = 1.8f, LightSpecular = 0.5f, LightSize = _q.OmniLightSize,
+                        ShadowEnabled = false, ShadowBias = 0.06f, ShadowNormalBias = 1.2f, ShadowBlur = 1.8f, LightSpecular = LightEnergyScale < 1f ? 0.12f : 0.4f, LightSize = _q.OmniLightSize,
                         LightVolumetricFogEnergy = 2.2f, Position = new Vector3(0, drop - 0.12f, 0),
                         DistanceFadeEnabled = true, DistanceFadeBegin = 70f, DistanceFadeLength = 20f, DistanceFadeShadow = 45f,
                     };

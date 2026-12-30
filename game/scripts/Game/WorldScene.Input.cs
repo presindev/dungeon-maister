@@ -228,7 +228,17 @@ public partial class WorldScene
         {
             if (IsParty(actorId)) { SelectMember(actorId); return; }
             var c = View.Creatures.FirstOrDefault(x => x.Id == actorId);
-            if (c is null) return;
+            if (c is null)
+            {
+                // one of the nameless: the words go through the DM, who makes them somebody
+                if (View.Folk.FirstOrDefault(f => f.Id == actorId) is { } f && !InCombat)
+                {
+                    Hud.Composer.SetAddressee("dm");
+                    Hud.Composer.FocusInput(Loc.Language == "es" ? $"Hablo con {f.Look} ({f.Who}): " : $"I speak to {f.Look} ({f.Who}): ");
+                    Audio.PlaySfx("ui.click");
+                }
+                return;
+            }
             if (InCombat && c.Attitude == "hostile") { await DefaultAttack(actorId); return; }
             if (c.HpBand is "dead" or "down") return;
             Hud.Composer.SetAddressee(actorId);

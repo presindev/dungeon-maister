@@ -6,7 +6,7 @@ using Godot;
 namespace DmGame.Actors;
 
 /// <summary>Looping base states an actor rests in.</summary>
-public enum BaseState { Idle, IdleCombat, IdleWounded, IdleFoldArms, Move, Sneak, Talk, Sit, SitTalk, CastLoop, Block, Dead, Prone, Stunned }
+public enum BaseState { Idle, IdleCombat, IdleWounded, IdleFoldArms, Move, Sneak, Talk, Sit, SitTalk, CastLoop, Block, Dead, Prone, Stunned, Kneel, Harvest }
 
 /// <summary>One-shot actions layered over the base state.</summary>
 public enum ActionKind
@@ -100,7 +100,7 @@ public static class HumanoidClips
                 string canon = Canon(name);
                 if (canon.Contains("TPose") || lib.HasAnimation(canon)) continue;
                 var a = ap.GetAnimation(name);
-                bool loop = name.EndsWith("_Loop") || a.LoopMode != Animation.LoopModeEnum.None || canon is "Idle" or "Walk" or "Jog_Fwd" or "Crouch_Fwd" or "Crouch_Idle" or "Sword_Idle" or "Dance";
+                bool loop = name.EndsWith("_Loop") || a.LoopMode != Animation.LoopModeEnum.None || canon is "Fixing_Kneeling" or "Farm_Harvest" or "Idle" or "Walk" or "Jog_Fwd" or "Crouch_Fwd" or "Crouch_Idle" or "Sword_Idle" or "Dance";
                 a.LoopMode = loop ? Animation.LoopModeEnum.Linear : Animation.LoopModeEnum.None;
                 lib.AddAnimation(canon, a);
             }
@@ -312,6 +312,8 @@ public partial class ActorAnimator : Node, IActorAnimator
         BaseState.Dead => "Dead_Pose",
         BaseState.Prone => "Prone_Pose",
         BaseState.Stunned => "Stunned",
+        BaseState.Kneel => "Fixing_Kneeling",
+        BaseState.Harvest => "Farm_Harvest",
         _ => "Idle",
     };
 
@@ -450,7 +452,7 @@ public partial class ActorAnimator : Node, IActorAnimator
         _playback?.Travel(state.ToString());
         if (state != BaseState.Move && state != BaseState.Sneak) _tree.Set("parameters/ts/scale", 1f);
         if (state == BaseState.Sneak) _tree.Set("parameters/base/Sneak/blend_position", 0f);
-        if (_look != null) _look.Enabled = state is not (BaseState.Dead or BaseState.Prone or BaseState.Stunned);
+        if (_look != null) _look.Enabled = state is not (BaseState.Dead or BaseState.Prone or BaseState.Stunned or BaseState.Kneel or BaseState.Harvest);
     }
 
     public void SetLocomotion(MoveKind kind, float timeScale)

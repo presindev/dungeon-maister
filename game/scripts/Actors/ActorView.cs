@@ -153,6 +153,49 @@ public partial class ActorView : Node3D
         if (!IsDead) RefreshBase();
     }
 
+    BaseState? _pose;
+    /// <summary>What somebody is found doing (lying in bed, sitting, at work), at a spot that need not be a cell's centre. Null ends it.</summary>
+    public void SetPose(BaseState? pose, Vector3 at, Vector3 facing)
+    {
+        _pose = pose;
+        if (pose is not null) { SnapTo(at); Facing = facing; }
+        else { SetBlanket(null); RefreshBase(); }
+    }
+    public bool IsPosed => _pose is not null;
+
+    MeshInstance3D? _blanket;
+    /// <summary>A blanket over somebody lying in bed, from the waist down. Null takes it away.</summary>
+    public void SetBlanket(Material? cloth, float width = 0.92f)
+    {
+        _blanket?.QueueFree(); _blanket = null;
+        if (cloth is null) return;
+        const int NX = 14, NZ = 18;
+        float Y(float u, float v)
+        {
+            // u across (-1..1), v from the waist (0) to beyond the feet (1): two legs under wool, tucked in at the sides
+            float body = Mathf.Exp(-u * u * 3.2f) * 0.23f, feet = Mathf.Exp(-u * u * u * u * 9f) * 0.2f * Mathf.Exp(-(v - 0.88f) * (v - 0.88f) * 70f);
+            float fall = Mathf.SmoothStep(0.72f, 1f, Mathf.Abs(u)) * 0.1f + Mathf.SmoothStep(0.93f, 1f, v) * 0.2f;
+            return 0.1f + body * (1f - 0.15f * v) + feet - fall + 0.008f * Mathf.Sin(u * 9f + v * 13f) + 0.006f * Mathf.Sin(v * 31f - u * 5f);
+        }
+        var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles);
+        for (int z = 0; z <= NZ; z++)
+            for (int x = 0; x <= NX; x++)
+            {
+                float u = x * 2f / NX - 1f, v = z / (float)NZ;
+                st.SetUV(new Vector2(u * 0.5f, v * 1.2f)); st.SetColor(Colors.White);
+                st.AddVertex(new Vector3(u * width * 0.5f, Y(u, v), 0.38f - v * 1.24f));
+            }
+        for (int z = 0; z < NZ; z++)
+            for (int x = 0; x < NX; x++)
+            {
+                int i = z * (NX + 1) + x;
+                foreach (int k in new[] { i, i + NX + 1, i + 1, i + 1, i + NX + 1, i + NX + 2 }) st.AddIndex(k);
+            }
+        st.GenerateNormals(); st.GenerateTangents();
+        _blanket = new MeshInstance3D { Name = "Blanket", Mesh = st.Commit(), MaterialOverride = cloth };
+        AddChild(_blanket);
+    }
+
     /// <summary>Unit vector the actor faces (XZ plane). Setting it snaps.</summary>
     public Vector3 Facing
     {
@@ -168,6 +211,7 @@ public partial class ActorView : Node3D
     /// <summary>Turns smoothly to face a world point; completes when aligned.</summary>
     public async Task FaceTowards(Vector3 worldPoint, float maxSeconds = 0.35f)
     {
+        if (_pose is BaseState.Prone or BaseState.Sit) return;   // turns the head, not the bed
         var d = worldPoint - GlobalPosition;
         if (new Vector2(d.X, d.Z).LengthSquared() < 1e-4f) return;
         _targetYaw = Mathf.Atan2(-d.X, -d.Z);
@@ -185,6 +229,7 @@ public partial class ActorView : Node3D
     /// <summary>Walks/jogs/sneaks along world points with corner smoothing and smooth turning.</summary>
     public Task MoveAlong(IReadOnlyList<Vector3> worldPath, MoveKind speedKind = MoveKind.Jog)
     {
+        _pose = null; SetBlanket(null);
         _move?.Tcs.TrySetResult(); _move = null;
         if (IsDead || worldPath.Count == 0) return Task.CompletedTask;
         var raw = new List<Vector3> { GlobalPosition };
@@ -279,6 +324,11 @@ public partial class ActorView : Node3D
         if (IsProne) { Animator.SetBase(BaseState.Prone); return; }
         if (_conditions.ContainsKey("stunned") || _conditions.ContainsKey("sleeping")) { Animator.SetBase(BaseState.Stunned); return; }
         if (_stealth) { Animator.SetBase(BaseState.Sneak); return; }
+        if (_pose is { } pose && (!_inCombat || pose == BaseState.Prone))
+        {
+            Animator.SetBase(pose == BaseState.Sit && _talking ? BaseState.SitTalk : _talking && pose is BaseState.Idle or BaseState.IdleFoldArms ? BaseState.Talk : pose);
+            return;
+        }
         if (_sitting) { Animator.SetBase(_talking ? BaseState.SitTalk : BaseState.Sit); return; }
         if (_talking) { Animator.SetBase(BaseState.Talk); return; }
         Animator.SetBase(_wounded ? BaseState.IdleWounded : _inCombat ? BaseState.IdleCombat : BaseState.Idle);

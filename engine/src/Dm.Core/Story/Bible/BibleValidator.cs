@@ -224,6 +224,11 @@ public static class BibleValidator
                     if (catalog.FindFeature(feature) is null)
                         Err("FEATURE_UNKNOWN", path + ".spec.features", $"Feature '{feature}' does not exist. Features that suit a {l.Spec.Kind}: {string.Join(", ", kindDef.Features)}.");
             }
+            foreach (var (z, f) in l.Spec.Zones.SelectMany(z => z.Folk.Select(f => (z, f))))
+                if (string.IsNullOrWhiteSpace(f.Who) || f.Count is < 1 or > 10 || !Dm.Core.World.FolkSpec.Poses.Contains(f.Doing))
+                    Err("FOLK_INVALID", path + ".spec.zones", $"Zone '{z.Id}': each folk entry says who (plain words), a count from 1 to 10 and doing, one of {string.Join(", ", Dm.Core.World.FolkSpec.Poses)}.");
+            if (l.Spec.Zones.Sum(z => z.Folk.Sum(f => f.Count)) is > 16 and var crowd)
+                Err("FOLK_TOO_MANY", path + ".spec.zones", $"{crowd} nameless people in '{l.Id}'; a location shows at most 16. Lower the counts and do not describe more.");
             if (string.IsNullOrWhiteSpace(l.Summary)) Err("LOCATION_NO_SUMMARY", path, $"Describe location '{l.Id}' in a sentence or two.");
             foreach (var e in l.Entrances)
             {

@@ -81,6 +81,7 @@ public sealed partial class GameSession
         }
         foreach (var c in PresentOthers())
             if (PartySees(c)) view.Creatures.Add(PublicCreature(c));
+        view.Folk.AddRange(FolkHere().Select(PublicFolk));
         if (Ctx.Encounter is { Over: false } enc) view.Combat = BuildCombatView(enc);
         return view;
     }

@@ -57,7 +57,8 @@ instance uniform float fade = 1.0;                              // 1 opaque … 
 instance uniform float dissolve = 0.0;                          // 0 … 1 burn-away
 instance uniform vec4 dissolve_edge : source_color = vec4(1.0, 0.55, 0.15, 1.0);
 
-varying float v_region;
+// flat: a number blended from head (0) to neck (8) passes through every region between and cuts strips out of the throat
+varying flat float v_region;
 varying vec3 v_local;
 varying vec4 v_paint;
 varying vec3 v_wnormal;

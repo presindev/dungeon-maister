@@ -61,6 +61,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - `SelfQuote`: a speaker's sentence, or its tail, already said word for word is cut, unless the player asked to hear it again.
 - `AlternateLeadIn`: every other attempt has no lead-in (one voice, first words at about 8 s instead of 3.5). `StockThings`: worn-out onlookers per place.
 - Nameless people get a plain description from `PlainNames` ("the hired hand"), never the stat block's name. Typed spells seen on screen (fire bolt, magic missile).
+- Portraits: hat brims no longer bury the face; a player's orc has a person's head with tusks (`head_orc` is for raiders); fur collars and kerchiefs are sculpted (`MonsterParts`);
+  body regions are flat in `character_surface.gdshader` (blending them cut strips out of necks) and hips are a region of their own. To look:
+  `DM_LAB=portraits DM_ARCH=wizard,rogue+orc DM_SEED=1,2,3 DM_OUT=<dir>` with `scenes/lab/ActorLab.tscn`.
 - Events of the world are of a kind drawn by the engine, all eight before any repeats (`StirKind`).
 - Zones told as holding carved writing get an `inscription` on the nearest wall (`ToldCounts.Writing`); cloaks, capes and robes hang in woven folds (`SkinnedCloth.Sheet`, `cloth_weave`);
   cave floors have drifts, pools and crusts (`cave_floor` in `terrain.gdshader`). All seen on screen; no measurable cost at 1080p.

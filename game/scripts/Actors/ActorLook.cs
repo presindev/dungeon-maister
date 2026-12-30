@@ -324,10 +324,12 @@ public static class Archetypes
                     Hair = "Long", HairColor = r.Pick(C("d8c890"), C("e4e0d4"), C("2a1a14"), C("7a3a1c")), AddOns = Joined(),
                 };
             case "orc":
-                Bare(); adds.Add("head_orc");
+                // An orc of the player's own kind is a person: a face that can be read, tusks and pointed ears. The beast's head is for the raiders.
+                Bare(); adds.Add("tusks"); adds.Add("ears_long");
                 return l with
                 {
-                    Skin = r.Pick(C("7e8a70"), C("75836a"), C("6f7f74"), C("8a9279")), Hair = "", HairColor = C("14120f"), Beard = false, Hood = false,
+                    Skin = r.Pick(C("7e8a70"), C("75836a"), C("6f7f74"), C("8a9279")), HairColor = r.Pick(C("14120f"), C("2a1c14"), C("4a4640")), Hood = false,
+                    Hair = l.Body == BodyType.Male ? r.Pick("Buzzed", "SimpleParted", "Long") : adds.Contains("wizard_hat") ? "Long" : r.Pick("Long", "Buns"),
                     Scale = l.Scale * 1.05f, Head = 1.04f, TorsoWidth = l.TorsoWidth * 1.14f, TorsoDepth = 1.1f, LimbThickness = 1.15f, HandSize = 1.12f, AddOns = Joined(),
                 };
             case "tiefling":

@@ -88,7 +88,8 @@ public static class MonsterParts
                 s.Ball(P(0, 0.074f, 0.126f), V(0.032f, 0.026f, 0.026f), H, skin.Darkened(0.08f), 0.02f);
                 s.Carve(P(0, 0.03f, 0.132f), V(0.056f, 0.0065f, 0.045f), lip.Darkened(0.4f));
                 s.Mesh();
-                Eyes(0.041f, 0.101f, 0.1f, 0.0115f);
+                eye = look.EyeGlowEnergy > 0 ? eye : new Color("b8701e");   // small amber eyes under the brow, not goggles
+                Eyes(0.041f, 0.1f, 0.1f, 0.0095f, 0.55f);
                 foreach (int sd in Sides) s.Horn(P(sd * 0.04f, 0.024f, 0.118f), P(sd * 0.052f, 0.05f, 0.14f), P(sd * 0.046f, 0.088f, 0.128f), 0.0125f, 0.0015f, H, ivory, 5, 7, null, 1f, ivoryTip);
                 Teeth(0.03f, 0.128f, 0.022f, 4, 0.012f, true);
                 // warrior's top-knot
@@ -386,6 +387,39 @@ public static class MonsterParts
                 s.Ball(V(0, 1.1f, 0.07f), V(0.13f, 0.11f, 0.11f), S1, skin, 0.04f);   // pot belly
                 s.Ball(V(0, 1.4f, -0.1f), V(0.14f, 0.1f, 0.07f), S3, skin, 0.04f);    // hunched shoulders
                 s.Mesh();
+                return true;
+            }
+            case "mask":
+            {
+                // a kerchief tied over nose and mouth: it follows the cheeks, comes to a point under the chin and is knotted behind
+                s.Cell = 0.0055f; s.Blend = 0.02f;
+                bool man = look.Body == BodyType.Male;
+                float f = man ? 1f : 0.95f, d = man ? 0f : -0.03f, n = man ? 0f : 0.004f;   // her head sits lower on the shared rig
+                Color cloth = look.Cloth2.Lerp(new Color("2a2320"), 0.45f), fold = cloth.Darkened(0.25f);
+                s.Ball(P(0, 0.05f + d, 0.028f), V(0.079f * f, 0.036f, 0.096f * f), H, cloth, 0.02f);
+                s.Ball(P(0, 0.064f + d, 0.108f * f + n), V(0.022f, 0.024f, 0.03f), H, cloth, 0.022f);     // over the nose
+                s.Ball(P(0, 0.016f + d, 0.055f), V(0.06f * f, 0.034f, 0.062f * f), H, cloth, 0.025f); // over the chin
+                s.Limb(P(0, 0f + d, 0.092f), P(0, -0.05f + d, 0.078f), 0.03f, 0.008f, H, fold, 0.02f);
+                s.Ball(P(0, 0.055f + d, -0.088f), V(0.02f, 0.014f, 0.014f), H, fold, 0.01f);
+                foreach (int sd in Sides) s.Limb(P(sd * 0.01f, 0.05f + d, -0.095f), P(sd * 0.032f, 0f + d, -0.108f), 0.01f, 0.006f, H, cloth, 0.01f);
+                s.Mesh();
+                return true;
+            }
+            case "fur_collar": case "fur_collar_dark":
+            {
+                // a pelt laid round the neck and over the shoulders, thin enough for a cloak to go over it
+                bool man = look.Body == BodyType.Male;
+                float w = man ? 1f : 0.84f;
+                s.Cell = 0.0095f; s.Blend = 0.04f; s.ShagAmp = 0.013f; s.ShagFreq = 42f; s.ShagStretch = new Vector3(1.5f, 0.6f, 1.5f);
+                Color pelt = id == "fur_collar" ? Archetypes.FurTone(look) : new Color("4a3828"), tip = pelt.Lightened(0.22f);
+                s.Ball(V(0, 1.485f, -0.05f), V(0.165f * w, 0.05f, 0.115f * w), S3, pelt, 0.04f);
+                foreach (int sd in Sides)
+                {
+                    s.Ball(V(sd * 0.165f * w, 1.475f, -0.045f), V(0.085f * w, 0.05f, 0.09f * w), sd < 0 ? "clavicle_r" : "clavicle_l", pelt, 0.04f);
+                    // the two ends come forward over the collarbones and hang
+                    s.Limb(V(sd * 0.115f * w, 1.475f, 0.03f), V(sd * 0.06f * w, 1.36f, 0.115f * (man ? 1f : 0.98f)), 0.045f, 0.03f, S3, tip, 0.035f);
+                }
+                s.Mesh(); s.ShagAmp = 0;
                 return true;
             }
             case "fur_cloak":

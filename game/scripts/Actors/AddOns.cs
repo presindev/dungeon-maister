@@ -40,7 +40,7 @@ public static class AddOns
     public static void Build(string id, CharacterRig rig)
     {
         var sk = rig.Skeleton; var look = rig.Look;
-        if (id.StartsWith("head_") || id.StartsWith("bulk_") || id is "fur_cloak" or "fur_hat" or "fur_scarf") { MonsterParts.Build(id, rig); return; }
+        if (id.StartsWith("head_") || id.StartsWith("bulk_") || id is "fur_cloak" or "fur_hat" or "fur_scarf" or "fur_collar" or "fur_collar_dark" or "mask") { MonsterParts.Build(id, rig); return; }
         if (BoneBody.Handles(id)) { BoneBody.Build(id, rig); return; }
         var skin = CharMaterials.Flat(look.Skin.Darkened(0.04f), 0.62f);
         var cloth = CharMaterials.Woven(look.Cloth, 0.9f, 0.5f, 0.7f);
@@ -207,9 +207,6 @@ public static class AddOns
                 }
                 break;
             }
-            case "mask":
-                Prim(head(), new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 14, Rings = 7 }, cloth2, new Vector3(0, 0.05f, 0.045f), Vector3.Up, new Vector3(0.158f, 0.1f, 0.19f), "Mask");
-                break;
             case "helmet1": case "helmet2": case "helmet3":
                 head().AddChild(Headgear.Helmet(id[^1] - '0', look.Metal));
                 break;
@@ -318,13 +315,6 @@ public static class AddOns
                 // the cloak's front edges fall from the shoulders on either side of the opening, so the chest shows between them
                 foreach (int sx in new[] { -1, 1 })
                     rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.07f, halfWidthBottom: 0.085f, yTop: 1.54f, yBottom: 0.62f, hemZ: overRobe ? 0.27f : 0.235f, lift: 0.03f, wrap: 0.4f, xCentre: sx * 0.145f, folds: 0.7f, shoulders: true), wool, sx < 0 ? "CloakEdgeR" : "CloakEdgeL");
-                break;
-            }
-            case "fur_collar": case "fur_collar_dark":
-            {
-                var fur = CharMaterials.Flat(id == "fur_collar" ? Archetypes.FurTone(look) : new Color("33261c"), 0.98f, 0f, 1f);
-                var chest = Attach(sk, "spine_03", "FurCollar");
-                Prim(chest, new TorusMesh { InnerRadius = 0.07f, OuterRadius = 0.2f, Rings = 18, RingSegments = 8 }, fur, new Vector3(0, 0.165f, 0.005f), new Vector3(0, 1f, 0.12f), new Vector3(1.0f, 0.62f, 0.82f), "Collar");
                 break;
             }
             case "scarf":

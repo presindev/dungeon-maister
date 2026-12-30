@@ -43,7 +43,7 @@ public static class CharacterFactory
     static readonly Dictionary<string, ArrayMesh> RegionMeshes = new();
 
     // body regions (vertex colour id) used to hide skin under clothing
-    public const int RHead = 0, RTorso = 1, RUpperArm = 2, RForearm = 3, RHand = 4, RThigh = 5, RCalf = 6, RFoot = 7, RNeck = 8;
+    public const int RHead = 0, RTorso = 1, RUpperArm = 2, RForearm = 3, RHand = 4, RThigh = 5, RCalf = 6, RFoot = 7, RNeck = 8, RHips = 9;
 
     static PackedScene? Scene(string path)
     {
@@ -62,6 +62,8 @@ public static class CharacterFactory
         if (part == "Feet_Kneepads" && body == BodyType.Male) part = "Feet_KneePads";
         return $"{Kit}outfits/{sex}_{outfit}_{part}.gltf";
     }
+
+    const float HipLine = 1.045f;
 
     static int RegionOfBone(string bone)
     {
@@ -99,6 +101,7 @@ public static class CharacterFactory
             }
             int best = 0;
             for (int r = 1; r < 9; r++) if (acc[r] > acc[best]) best = r;
+            if (best == RTorso && verts[v].Y < HipLine) best = RHips;   // the painted briefs must not show through trousers
             // green is the distance inside the undershirt's outline (rest pose, 0.5 = its hem), so that the shader can
             // paint it with a clean edge whatever the triangles are
             var p = verts[v];
@@ -195,13 +198,14 @@ public static class CharacterFactory
         if (look.Torso != "" && !(look.Torso == "Peasant" && !male)) hide |= 1 << RTorso; // the female peasant top has an open neckline
         if (look.Arms == "Ranger") hide |= (1 << RUpperArm) | (1 << RForearm);
         if (look.Arms == "Peasant") hide |= 1 << RUpperArm;
-        if (look.Legs != "") hide |= 1 << RThigh;
+        if (look.Torso != "" && !(look.Torso == "Peasant" && !male)) hide |= 1 << RHips;
+        if (look.Legs != "") hide |= (1 << RThigh) | (1 << RHips);
         if (look.Feet != "") hide |= (1 << RFoot) | (1 << RCalf);
         if (look.Torso == "Peasant" && look.Arms == "") hide |= 0; // sleeves end mid upper arm: keep skin
         if (look.HasAddOn("robe") && !ghost) hide |= (1 << RThigh) | (1 << RCalf);
         if (sculptHead) hide |= 1 << RHead;
         // modest default: the female peasant bodice gets a linen chemise painted over the skin it leaves bare
-        int cover = look.Torso == "Peasant" && !male && !look.BareMidriff ? 1 << RTorso : 0;
+        int cover = look.Torso == "Peasant" && !male && !look.BareMidriff ? (1 << RTorso) | (1 << RHips) : 0;
         var chemise = new Color("d9d2bd").Lerp(look.Cloth, 0.18f);
 
         // --- body, eyes, brows
@@ -256,7 +260,7 @@ public static class CharacterFactory
         }
         Part(look.Torso, "Body", "torso");
         Part(look.Arms, "Arms", "arms");
-        Part(look.Legs, "Legs", "legs");
+        if (!look.HasAddOn("robe") || ghost) Part(look.Legs, "Legs", "legs");   // a robe to the floor hides them, and thick thighs would come through it
         Part(look.Feet, look.Feet == "Ranger" ? "Feet_Boots" : "Feet", "feet");
         if (look.Hood) Part("Ranger", "Head_Hood", "hood");
         if (look.Pauldrons) Part("Ranger", "Acc_Pauldron", "torso");

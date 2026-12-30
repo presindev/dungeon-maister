@@ -225,6 +225,16 @@ public partial class ActorLab
         ClearStage();
         await Frames(2);   // the studio hangs off the root, which takes no children while this scene is still being set up
         var studio = PortraitStudio.Get(this);
+        // DM_ARCH=wizard,wizard+elf DM_SEED=pc:ilse_marn,3,4: those looks only, one row a look
+        if (OS.GetEnvironment("DM_ARCH") is { Length: > 0 } asked)
+        {
+            var seeds = (OS.GetEnvironment("DM_SEED") is { Length: > 0 } s ? s : "1,2,3,4,5,6,7,8").Split(',')
+                .Select(x => ulong.TryParse(x, out var n) ? n : DmGame.Game.ActorLooks.Seed(x)).ToArray();
+            var shots = new List<Image>();
+            foreach (var kind in asked.Split(',')) foreach (var seed in seeds) shots.Add((await studio.RenderKind(kind, seed, 256, PortraitMood.Friendly)).GetImage());
+            SaveSheet("portraits-asked", shots, seeds.Length, 256);
+            return;
+        }
         string[] kinds = { "fighter", "rogue", "wizard", "cleric", "guard", "noble", "merchant", "innkeeper", "priest", "commoner", "villager", "bandit",
             "cultist", "zombie", "ghoul", "shadow", "animated_armor", "goblin", "kobold", "hobgoblin", "bugbear", "orc", "ogre", "skeleton",
             "skeleton_mage", "wolf", "dire_wolf", "brown_bear", "owlbear", "giant_rat", "giant_spider", "giant_snake",

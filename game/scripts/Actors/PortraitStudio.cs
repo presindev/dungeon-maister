@@ -23,6 +23,7 @@ public partial class PortraitStudio : Node
     Node3D _stage = null!;
     ShaderMaterial _bg = null!;
     MeshInstance3D _bgQuad = null!;
+    DirectionalLight3D _key = null!, _fill = null!;
     Task _chain = Task.CompletedTask;
 
     /// <summary>The shared studio, created under the scene root on first use.</summary>
@@ -51,8 +52,8 @@ public partial class PortraitStudio : Node
         };
         _vp.AddChild(new WorldEnvironment { Environment = env });
         // key (warm, front-left, high), fill (cool, front-right, low), rim (strong, behind)
-        _vp.AddChild(new DirectionalLight3D { LightEnergy = 1.55f, LightColor = new Color(1f, 0.92f, 0.8f), RotationDegrees = new Vector3(-32, 38, 0), ShadowEnabled = true, DirectionalShadowMaxDistance = 12f, ShadowBlur = 2f });
-        _vp.AddChild(new DirectionalLight3D { LightEnergy = 0.7f, LightColor = new Color(0.55f, 0.7f, 1f), RotationDegrees = new Vector3(-8, -55, 0) });
+        _vp.AddChild(_key = new DirectionalLight3D { LightEnergy = 1.55f, LightColor = new Color(1f, 0.92f, 0.8f), RotationDegrees = new Vector3(-32, 38, 0), ShadowEnabled = true, DirectionalShadowMaxDistance = 12f, ShadowBlur = 2f });
+        _vp.AddChild(_fill = new DirectionalLight3D { LightEnergy = 0.7f, LightColor = new Color(0.55f, 0.7f, 1f), RotationDegrees = new Vector3(-8, -55, 0) });
         _vp.AddChild(new DirectionalLight3D { LightEnergy = 1.7f, LightColor = new Color(0.8f, 0.88f, 1f), RotationDegrees = new Vector3(-28, 160, 0) });
         _cam = new Camera3D { Fov = 22, Near = 0.05f, Far = 60 };
         _vp.AddChild(_cam);
@@ -117,6 +118,12 @@ public partial class PortraitStudio : Node
         _bg.SetShaderParameter("tint", MoodTint(mood));
         _bg.SetShaderParameter("seed", seed);
         await Frames(3); // let the idle pose settle
+
+        // A brim must not bury the face: under a hat the key light passes through it and the fill comes up.
+        bool brim = view.Character is { } hatted && (hatted.Look.HasAddOn("wizard_hat") || hatted.Look.HasAddOn("feathered_cap") || hatted.Look.HasAddOn("straw_hat"));
+        _key.ShadowOpacity = brim ? 0.22f : 0.6f;
+        _key.ShadowBias = 0.04f; _key.ShadowNormalBias = 1.6f;
+        _fill.LightEnergy = brim ? 1.05f : 0.7f;
 
         // frame the head
         Vector3 focus; float frame;

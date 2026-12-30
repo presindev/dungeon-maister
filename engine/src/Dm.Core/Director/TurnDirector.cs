@@ -409,11 +409,11 @@ public sealed partial class TurnDirector
         bool works = social || OffersOrThreatens.IsMatch(playerText);
         int dry = Story.Drama.Turn - Story.Drama.LastRollTurn;
         string refused = works || PlanValidator.Presses(playerText) ? RefusedToday() : "";
-        // A question wrapped in a courteous sentence is still a question: it is only put after a long time without a die.
+        // A question wrapped in a courteous sentence is still a question: it is only put after a long time without a die, and never pressed.
         if (!works && !(dry >= DryAfterTurns && PlanValidator.Presses(playerText))) return refused;
         return "(engine: these words may be working on somebody. If that person has a reason to refuse or something to lose by giving in, it is "
-            + (lean ? "a `ruling`, not talk" : "a `check` against their will, with what a refusal costs") + "; if they would gladly agree, or never would, there is no roll"
-            + (dry >= DryAfterTurns ? $". No die has been rolled for {dry} turns, so {(lean ? "hand this one to the ruling" : "roll for this one: if the whole of what they ask is out of reach or would be given anyway, put a true step on the table that is not (a condition named, a doubt let slip, somebody's name), and say what pushing costs if it fails")}" : "") + ")\n" + refused;
+            + (lean ? "a `ruling`, not talk" : "a `check` against their will, with what a refusal costs") + "; if they would gladly agree, or never would, or it is something anybody would tell a stranger, there is no roll"
+            + (works && dry >= DryAfterTurns ? $". No die has been rolled for {dry} turns, so {(lean ? "hand this one to the ruling" : "roll for this one: if the whole of what they ask is out of reach or would be given anyway, put a true step on the table that is not (a condition named, a doubt let slip, somebody's name), and say what pushing costs if it fails")}" : "") + ")\n" + refused;
     }
 
     private static readonly string[] SocialSkills = { "persuasion", "deception", "intimidation", "performance" };

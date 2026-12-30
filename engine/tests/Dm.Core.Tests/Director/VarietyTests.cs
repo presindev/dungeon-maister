@@ -423,6 +423,7 @@ public class VarietyTests
         // A courteous question is only put after a dry spell; a roll that really happens ends the spell.
         const string courteous = "Thank you for showing me the stones. Who do I ask about the sled road?";
         Assert.Contains(asked, s.PreviewPrompt(courteous));
+        Assert.DoesNotContain(dry, s.PreviewPrompt(courteous));
         var plan = PlanObject("You lean on the sledge.", "check", actor: s.State.PlayerId);
         plan["check"] = Check(s.State.PlayerId, "str", "athletics", 10, "low", Branch("It moves."), Branch("It does not move."));
         h.Model.Enqueue(plan.ToJsonString());

@@ -130,6 +130,56 @@ public sealed partial class TurnDirector
         if (string.IsNullOrWhiteSpace(playerText)) return;
         var travels = plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)).Where(e => e.Type == "travel_to").ToList();
         if (travels.Count == 0) return;
+        var named = PlacesNamed(playerText);
+        if (named.Count == 0) return;
+        foreach (var e in travels)
+        {
+            string? dest = EffectOps.ResolveExit(_g, e)?.ToLocationId;
+            // Where no way out of here leads straight there, the first stretch of the way is the way.
+            if (dest is null || named.Any(l => l.Id == dest || State.Map.Exits.All(x => x.ToLocationId != l.Id) && WayOn(dest, l.Id) is not null)) continue;
+            problems.Add("TRAVEL_ELSEWHERE", $"The player said where they are going ({string.Join(", ", named.Select(l => $"{l.Name} [{l.Id}]"))}) and this plan takes the party to {Story.Register.NameOf(dest)} [{dest}] instead, which does not lead there. " +
+                "Go where the player said, or, if nothing here leads there or something stops them, stay and say so in the fiction. Do not take them somewhere else.");
+            return;
+        }
+    }
+
+    /// <summary>The shortest way on from one place to another without coming back through here, as location ids, or null. Hidden and locked ways count, with their mark.</summary>
+    private List<(string Id, bool Hidden, bool Locked)>? WayOn(string from, string to)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal) { from, State.CurrentLocationId };
+        var queue = new Queue<List<(string Id, bool Hidden, bool Locked)>>();
+        queue.Enqueue(new() { (from, false, false) });
+        while (queue.TryDequeue(out var way))
+        {
+            if (way[^1].Id == to) return way;
+            foreach (var l in Story.Bible.Locations.Where(l => !seen.Contains(l.Id)))
+            {
+                var door = l.Entrances.FirstOrDefault(e => e.From == way[^1].Id) ?? Story.Bible.Location(way[^1].Id)?.Entrances.FirstOrDefault(e => e.From == l.Id);
+                if (door is null) continue;
+                seen.Add(l.Id);
+                queue.Enqueue(new(way) { (l.Id, door.Hidden, door.Locked) });
+            }
+        }
+        return null;
+    }
+
+    /// <summary>For the DM: how to get to a place the player names that no exit of this map leads to. Travel goes stretch by stretch, and the first one is not a refusal.</summary>
+    private string WaysToNamedPlaces(string? playerText)
+    {
+        if (string.IsNullOrWhiteSpace(playerText)) return "";
+        var sb = new System.Text.StringBuilder();
+        foreach (var place in PlacesNamed(playerText).Where(l => State.Map.Exits.All(x => x.ToLocationId != l.Id)).Take(2))
+        {
+            var ways = State.Map.Exits.Where(x => x.ToLocationId is not null).DistinctBy(x => x.ToLocationId).Select(x => WayOn(x.ToLocationId!, place.Id)).Where(w => w is not null).ToList();
+            if (ways.Count == 0) continue;
+            sb.Append($"{Story.Register.NameOf(place.Id)} [{place.Id}] is farther on: ").AppendJoin("; or ", ways.Select(w => string.Join(" → ", w!.Select(s => $"{Story.Register.NameOf(s.Id)} [{s.Id}]{(s.Hidden ? " (by a hidden way)" : "")}{(s.Locked ? " (locked)" : "")}"))))
+                .Append(". If the player sets out for it, `travel_to` the first of these now: that is success, not a refusal. Do not stop them on the way out or tell them there is no way. If they only speak of it, nothing changes.\n");
+        }
+        return sb.ToString();
+    }
+
+    private List<Dm.Core.Story.Bible.BibleLocation> PlacesNamed(string playerText)
+    {
         var said = System.Text.RegularExpressions.Regex.Split(Dm.Core.Story.Text.TextNorm.Fold(playerText), @"[^\p{L}\p{Nd}]+").ToHashSet();
         var named = new List<Dm.Core.Story.Bible.BibleLocation>();
         foreach (var loc in Story.Bible.Locations)
@@ -138,15 +188,7 @@ public sealed partial class TurnDirector
             var words = System.Text.RegularExpressions.Regex.Split(Dm.Core.Story.Text.TextNorm.Fold(loc.Name), @"[^\p{L}\p{Nd}]+").Where(w => w.Length >= 4 && w is not ("great" or "gran" or "grande" or "old" or "viejo" or "vieja")).ToList();
             if (words.Count > 0 && words.All(said.Contains)) named.Add(loc);
         }
-        if (named.Count == 0) return;
-        foreach (var e in travels)
-        {
-            string? dest = EffectOps.ResolveExit(_g, e)?.ToLocationId;
-            if (dest is null || named.Any(l => l.Id == dest)) continue;
-            problems.Add("TRAVEL_ELSEWHERE", $"The player said where they are going ({string.Join(", ", named.Select(l => $"{l.Name} [{l.Id}]"))}) and this plan takes the party to {Story.Register.NameOf(dest)} [{dest}] instead. " +
-                "Go where the player said, or, if nothing here leads there or something stops them, stay and say so in the fiction. Do not take them somewhere else.");
-            return;
-        }
+        return named;
     }
 
     /// <summary>Every number the DM was shown this turn: the fixed prefix, the assembled context and the player's own words.</summary>

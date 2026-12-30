@@ -12,14 +12,14 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1903 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1904 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in
   long conversations. Weigh a change of prompt wording with `dm replay` (same logged turns, before and after).
   Numbers and rejected experiments: `docs/research/dm-latency.md`.
 - Long play: three 42-44 turn simulated sessions; memory failures found and fixed with tests. Model judge still
-  gives coherence 3, variety 2-4, voice 4-5, fairness 3-4 of 5 (sessions F to H). Dice: when words work on somebody the engine puts the question of a roll, and
+  gives coherence 3, variety 2-4, agency 3-4, voice 4-5, fairness 3-4 of 5 (sessions F to I). Dice: when words work on somebody the engine puts the question of a roll, and
   asks for one after 8 dry turns (`WorksOnSomebody`); replies framed by chores are asked for bare (`FramedReplies`);
   worn props, repeated costs of failure and equal DCs are named to the DM (`WornThings`, `FreshCosts`), refusals last a day (`RefusedToday`).
 - Forge: Opus medium, 4-8 min; three adventures in `docs/showcase/`. Repairs are pointer edits (`BiblePatch`).

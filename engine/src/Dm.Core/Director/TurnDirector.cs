@@ -201,9 +201,7 @@ public sealed partial class TurnDirector
     {
         "the thing the protagonist reaches for or acts on: its weight, cold, give or resistance",
         "the place itself: light, weather, or a sound from elsewhere in the scene that has nothing to do with the person addressed",
-        "a smell, a taste in the air or a warmth or cold that belongs to this place and to no other",
-        "someone present who is not being addressed, going on with their own business",
-        "a few words that two other people are exchanging about their own affairs, half heard, reported and not quoted",
+        "someone present who is not being addressed, doing something that bears on what the party is after here",
         "something small that has changed here since the party last looked: moved, lit, gone, mended, fuller or emptier",
         "the space between the protagonist and what they go for, and what stands in it",
     };
@@ -212,13 +210,13 @@ public sealed partial class TurnDirector
     private static readonly string[] StakesForms =
     {
         "one sentence that names what could be lost first, then what there is to gain.",
-        "as what is about to be decided, seen from where the protagonist stands: one sentence, concrete, both ways it can go.",
+        "what the other person or the thing itself is weighing right now, and which way each result tips it: one concrete sentence.",
         "a plain either/or about the world (\"Either the hasp gives, or the whole yard hears it\").",
         "two short sentences: what a clean result buys; what a miss costs.",
         "from the other side: what the person or thing opposed will do if this works, and what they will do if it does not.",
         "one sentence that starts with \"If\" and tells the bad turn, then a second that tells the good one.",
         "only what a miss would cost, in under sixteen words: what the protagonist is after is plain already.",
-        "as the protagonist would weigh it to themselves, in one short breath (\"One wrong word and the gate stays shut till spring.\").",
+        "one short breath, no more (\"One wrong word and the gate stays shut till spring.\").",
     };
 
     /// <summary>Every story object the party knows of, with its holder on record; the newest first, at most fourteen.</summary>
@@ -484,6 +482,12 @@ public sealed partial class TurnDirector
         return said.Where(w => !record.Contains(TextNorm.Stem(TextNorm.Fold(w)))).Take(4).ToList();
     }
 
+    private static readonly System.Text.RegularExpressions.Regex Smells = new(@"\b(smell(s|ing|ed)?|scents?|whiffs?|reeks?|stench|steam|warmth|huele|olor(es)?|vapor|tufo)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>Whether one of the last four tellings opened on a smell: a place has one, and it has been noticed.</summary>
+    private bool SmellsLately() => Story.Transcript.Items.Where(u => u.Kind == "dm").TakeLast(4).Any(u => Smells.IsMatch(u.Text));
+
     private List<string> WornThings(string playerText)
     {
         var map = State.Map;
@@ -606,14 +610,16 @@ public sealed partial class TurnDirector
                       "That moment before the answer is already told: do not open with another pause, look, gesture or breath by anyone. Begin with the answer or the result itself.\n");
         if (playerText is not null && !lean && task is "dm_turn" or "combat_turn")
             sb.Append("=== IF YOU CALL A CHECK ===\nThis time, word `stakes` like this: ").Append(StakesForms[Story.Drama.Turn % StakesForms.Length])
-              .Append(" Never open it with \"Succeed and\" or \"Fail and\", and do not use the words success or failure.\n").Append(FreshCosts());
+              .Append(" Speak of the world and to the player as \"you\", never as \"I\", and never announce that something is about to be decided. Never open it with \"Succeed and\" or \"Fail and\", and do not use the words success or failure.\n").Append(FreshCosts());
         if (lean && playerText is not null)
             sb.Append("=== IF YOU WRITE A LEAD-IN ===\nThis time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
-              .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer. Nor the protagonist's boots, footing, weight, limbs or breath, nor gear that knocks, drags or creaks.\n");
+              .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer. Nor the protagonist's boots, footing, weight, limbs or breath, nor gear that knocks, drags or creaks.").Append(SmellsLately() ? " No smell, steam or warmth either: the last tellings were full of them." : "").Append('\n');
         if (!combat && playerText is not null && FramedReplies() >= 2)
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
         if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)
             sb.Append("=== ALREADY SHOWN ===\nThe last tellings kept coming back to: ").AppendJoin(", ", worn).Append(". They are established; leave them out of this one unless one of them matters to what happens now.\n");
+        if (!combat && task == "dm_turn" && WaysToNamedPlaces(playerText) is { Length: > 0 } ways)
+            sb.Append("=== THE WAY THERE ===\n").Append(ways);
         if (!combat && playerText is not null && StoppedShort() >= 2)
             sb.Append("=== IF SOMEBODY IS STARTLED ===\nPeople here have already been told stopping short, freezing or dropping what they hold. The next one takes it another way, their own: laughs too loudly, talks on too fast, pretends to have seen nothing, turns angry, asks a favour, does sums, looks for a third person.\n");
         // Measured (docs/research/dm-latency.md, section 12): the same rulings and answers, a fifth sooner.

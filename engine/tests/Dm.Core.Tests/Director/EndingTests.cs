@@ -174,6 +174,27 @@ public class EndingTests
     }
 
     [Fact]
+    public async Task The_first_stretch_of_the_way_to_a_far_place_is_no_detour()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        string near = s.State.Map.Exits.First(e => e.ToLocationId is not null).ToLocationId!;
+        s.State.Story.Bible.Locations.Add(new() { Id = "loc:far", Name = "Blackwater Cove", Entrances = { new() { From = near, Kind = "the cliff stair" } } });
+        const string line = "I set out for Blackwater Cove.";
+        string prompt = s.PreviewPrompt(line);
+        Assert.Contains("=== THE WAY THERE ===", prompt);
+        Assert.Contains($"[{near}] → ", prompt);
+        Assert.DoesNotContain("=== THE WAY THERE ===", s.PreviewPrompt("Good morning."));
+        var plan = PlanObject("You set off along the towpath.", "auto_success", actor: Hero);
+        ((JsonArray)plan["effects"]!).Add(Effect("travel_to", ("location_id", near)));
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text(line));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.DoesNotContain("TRAVEL_ELSEWHERE", r.Rejections);
+        Assert.Equal(near, s.State.CurrentLocationId);
+    }
+
+    [Fact]
     public async Task The_dm_may_not_take_the_party_somewhere_other_than_the_place_the_player_named()
     {
         using var h = await StartAsync();

@@ -825,3 +825,13 @@ the dice at 12.0, 12.9 and 15.9 s. Three faults of ours behind the judge's findi
 - A failed check undone one turn later: the reminder named only the first of the two people addressed, the wrong one. Both are named now, and a
   secret given up unrolled by somebody who refused today is sent back (REFUSAL_UNDONE).
 Eight live turns from the end of that session: no worn pet name, the spears are no longer news. Open: an unnamed baby changed from "he" to "she".
+
+**Session I** (2026-12-30; the same adventure, hero and length, with those three fixes): coherence 3 / variety 3 / agency 3 / voice 4 /
+fairness 3. The faults it was meant to test are gone: no "noodle" or "(Shh, lamb.)" in 90 lines, no counting off, no news told twice. New ones, again ours:
+- The walk to a place two stretches away was refused three times by TRAVEL_ELSEWHERE, because the first stretch was not the place named (the judge's
+  "railroading"). The first stretch now counts, and the prompt gives the way (`WaysToNamedPlaces`). Live: two turns, no repair.
+- 13 of 29 lead-ins opened on smell, steam or warmth: an angle added after session G. Removed, and barred for a while after any telling that has one;
+  the "neighbours half heard" angle is gone too.
+- Stakes in stock words ("What is about to be decided is whether…") or as "I": two of our eight forms, reworded.
+The judge's one major contradiction (a pie in two places) is mostly a misreading: there were two pies, and the hero's changed hands once, on record.
+Scores of sessions F to I stay at 3 for coherence whatever is fixed; one session on one judge moves by a point on its own. Read the findings, not the score.

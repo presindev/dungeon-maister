@@ -275,7 +275,7 @@ public sealed class ThemeKit
     public static ThemeKit Load(string id, string? season, string look = "")
     {
         season ??= "";
-        bool open = season == "winter" && WarmWater;
+        bool open = WarmWater && (season == "winter" || id == "cave");   // a warm spring steams underground all year
         string key = id + "@" + season + "@" + look + (open ? "@open" : "");
         if (Cache.TryGetValue(key, out var t)) return t;
         var opts = new JsonNodeOptions { PropertyNameCaseInsensitive = true };
@@ -296,7 +296,7 @@ public sealed class ThemeKit
         t.Id = id;
         t.Season = season;
         t.Steams = open;
-        if (open) (t.Water.Shallow, t.Water.Deep, t.Water.Caustics, t.Water.Clarity, t.Water.Murk) = ("#1f3a3f", "#081519", 0f, 0.7f, 0.75f);   // open water under a winter sky is dark
+        if (open && t.Family == "outdoor") (t.Water.Shallow, t.Water.Deep, t.Water.Caustics, t.Water.Clarity, t.Water.Murk) = ("#1f3a3f", "#081519", 0f, 0.7f, 0.75f);   // open water under a winter sky is dark
         if (season == "winter")   // plants no theme speaks of: dry and brown, not summer green
         {
             _winterObjects ??= JsonSerializer.Deserialize<Dictionary<string, ObjectArt>>(ReadText(ThemeDir + "_objects.winter.json"), Json)!;

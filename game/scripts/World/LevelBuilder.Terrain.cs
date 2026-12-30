@@ -712,7 +712,7 @@ public sealed partial class LevelBuilder
                 float amount = Mathf.Max(water / (float)n * (0.35f + fog * 1.2f), obscured / (float)n * 1.3f);
                 if (warm > 0) amount = Mathf.Max(amount, 0.35f + 0.65f * warm / n);
                 // Water that never freezes smokes in the frost.
-                bool smokes = _theme.Steams && _map.Ambience.Outdoors && water > 0;
+                bool smokes = _theme.Steams && (_map.Ambience.Outdoors || _theme.Family == "cave") && water > 0;
                 if (smokes) { amount = Mathf.Max(amount, 0.35f + 0.65f * water / n); warm = Math.Max(warm, 1); }
                 if (amount < 0.12f) continue;
                 var fogColor = warm > 0 ? steam : coldFog;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Dm.Core.Common;
 using Dm.Core.World;
 using Godot;
@@ -89,6 +90,7 @@ public partial class LevelView : Node3D
         public ShaderMaterial? InnerWall;
         public float Open;          // 0 closed … 1 roof hidden
         public bool TargetOpen;
+        public OmniLight3D? Lamp;   // what lights the room once the roof is off
         public float Ghost;         // 0 solid … 1 see-through because somebody stands behind it
         public bool Applied, FacadeDirty;
     }
@@ -443,7 +445,11 @@ public partial class LevelView : Node3D
                 g.CastShadow = b.Open > 0.5f ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On;
             }
             b.InnerWall?.SetShaderParameter("cut_amount", b.Open);
+            LightRoom(b);
         }
+        var open = Buildings.Values.FirstOrDefault(b => b.Open > 0.4f);
+        DmGame.Render.EnvironmentDirector.Indoors = open is null ? default
+            : new Rect2(open.Cells.Position.X * Cell, open.Cells.Position.Y * Cell, open.Cells.Size.X * Cell, open.Cells.Size.Y * Cell);
         foreach (var b in Buildings.Values)
         {
             if (b.Open <= 0.001f && !b.FacadeDirty) continue;
@@ -455,6 +461,27 @@ public partial class LevelView : Node3D
                 geo.Transparency = Mathf.SmoothStep(0.15f, 0.6f, facing) * b.Open * 0.92f;
             }
         }
+    }
+
+    /// <summary>A room is lit from inside: hardly noticed on a clear day, a refuge in a storm or at night.</summary>
+    private void LightRoom(BuildingView b)
+    {
+        var a = Map.Ambience;
+        if (!a.Outdoors) return;
+        float strength = a.TimeOfDay == "night" ? 2.6f : a.TimeOfDay is "dusk" or "dawn" ? 2.2f : a.Weather is "storm" ? 2.8f : a.Weather is "rain" or "snow" or "fog" ? 1.8f : 0.5f;
+        if (b.Lamp is null && b.Open > 0)
+        {
+            float w = b.Cells.Size.X * Cell, h = b.Cells.Size.Y * Cell;
+            b.Lamp = new OmniLight3D
+            {
+                Name = "RoomLamp", LightColor = new Color(1f, 0.76f, 0.5f), OmniRange = Mathf.Max(w, h) * 0.8f, OmniAttenuation = 0.7f, LightSpecular = 0.04f, LightSize = 0.3f,
+                ShadowEnabled = true, ShadowBias = 0.06f, ShadowNormalBias = 1.2f, ShadowBlur = 2f, LightVolumetricFogEnergy = 0.3f,
+                Position = new Vector3((b.Cells.Position.X + b.Cells.Size.X * 0.5f) * Cell, 3f, (b.Cells.Position.Y + b.Cells.Size.Y * 0.5f) * Cell),
+            };
+            AddChild(b.Lamp);
+        }
+        if (b.Lamp is null) return;
+        b.Lamp.LightEnergy = strength * b.Open; b.Lamp.Visible = b.Open > 0.01f;
     }
 
     private readonly List<(float Dist, LevelLight L)> _lightSort = new();

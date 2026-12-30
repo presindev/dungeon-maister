@@ -211,7 +211,7 @@ public sealed partial class LevelBuilder
         bool brick = _theme.Building.Facade == "brick" || (_theme.Building.Facade == "mixed" && Hash.F(bs ^ 3) < 0.35f);
         string fam = brick ? "UnevenBrick" : "Plaster";
         string time = _map.Ambience.TimeOfDay;
-        float glow = time == "night" ? 3.2f : time is "dusk" or "dawn" ? 1.8f : 0f;
+        float glow = time == "night" ? 3.2f : time is "dusk" or "dawn" ? 1.8f : _map.Ambience.Weather == "storm" ? 1.5f : _map.Ambience.Weather is "rain" or "fog" ? 0.9f : 0f;   // lamps are lit on a dark day too
         var windowObjs = new Dictionary<(int, int), MapObject>();
         foreach (var o in _map.Objects)
             if (o.Kind is "window" or "arrow_slit" or "stained_glass" && Mine(o.Pos.X, o.Pos.Y)) { windowObjs[(o.Pos.X, o.Pos.Y)] = o; _buildingHandled.Add(o.Id); }

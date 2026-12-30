@@ -24,6 +24,9 @@ public partial class EnvironmentDirector : Node3D
     public QualityPreset Quality { get; private set; } = QualityPreset.High;
 
     private GpuParticles3D? _rain, _snow;
+    private ShaderMaterial? _rainMat;
+    /// <summary>The building the player looks into, in world units (x, z): it does not rain in there.</summary>
+    public static Rect2 Indoors { get; set; }
     private static readonly System.Collections.Generic.Dictionary<string, Texture2D> Skies = new();
 
     public EnvironmentDirector()
@@ -147,7 +150,7 @@ public partial class EnvironmentDirector : Node3D
         Sun.Visible = L.SunEnergy > 0.001f;
         // Water throws the sun straight into a lens that faces it: a glint outdoors, never a white-out; under a roof the
         // key light only shapes the walls and has no business shining on anything.
-        Sun.LightSpecular = !a.Outdoors ? 0.04f : overcast ? 0.25f : 0.5f;
+        Sun.LightSpecular = !a.Outdoors ? 0.04f : weather is "rain" or "storm" ? 0f : overcast ? 0.25f : 0.5f;
         Sun.ShadowEnabled = true;
         Sun.DirectionalShadowMode = q.DirectionalMode;
         Sun.DirectionalShadowMaxDistance = q.DirectionalMaxDistance;
@@ -262,12 +265,9 @@ public partial class EnvironmentDirector : Node3D
                 Direction = new Vector3(0.12f, -1, 0.05f), Spread = 2f, InitialVelocityMin = 17f, InitialVelocityMax = 22f, Gravity = new Vector3(0, -6f, 0),
                 ScaleMin = 0.7f, ScaleMax = 1.2f, Color = new Color(0.75f, 0.82f, 0.95f, weather == "storm" ? 0.5f : 0.4f),
             };
-            var mat = new StandardMaterial3D
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, VertexColorUseAsAlbedo = true,
-                AlbedoTexture = ProcTextures.SoftDot, BillboardMode = BaseMaterial3D.BillboardModeEnum.FixedY, BillboardKeepScale = true,
-                CullMode = BaseMaterial3D.CullModeEnum.Disabled, DisableReceiveShadows = true,
-            };
+            var mat = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/rain.gdshader") };
+            mat.SetShaderParameter("streak", ProcTextures.SoftDot);
+            _rainMat = mat;
             _rain = new GpuParticles3D
             {
                 Name = "Rain", Amount = weather == "storm" ? 5200 : 3400, Lifetime = 1.1f, ProcessMaterial = pm, Preprocess = 1.2f,
@@ -306,7 +306,11 @@ public partial class EnvironmentDirector : Node3D
         var o = cam.GlobalPosition; var d = -cam.GlobalTransform.Basis.Z;
         var focus = Mathf.Abs(d.Y) > 0.05f ? o + d * (-o.Y / d.Y) : o;
         var p = new Vector3(focus.X, 16f, focus.Z);
-        if (_rain != null) _rain.GlobalPosition = p;
+        if (_rain != null)
+        {
+            _rain.GlobalPosition = p;
+            _rainMat?.SetShaderParameter("dry", new Vector4(Indoors.Position.X, Indoors.Position.Y, Indoors.End.X, Indoors.End.Y));
+        }
         if (_snow != null) _snow.GlobalPosition = p;
     }
 }

@@ -33,16 +33,19 @@ internal static class WildernessLayout
         }
 
         // ---------------------------------------------------------------- lake shore first (zones avoid it)
-        string? lakeSide = ctx.HasFeature("lake_shore") || ctx.HasFeature("harbour") ? Landmarks.Shore(ctx, 0.16, 4) : null;
+        bool down = ctx.HasFeature("broken_bridge");
+        string? lakeSide = ctx.HasFeature("lake_shore") || ctx.HasFeature("harbour") ? Landmarks.Shore(ctx, 0.16, 4, down ? new Landmarks.Banks { Horizontal = ctx.ArrivalSide is "n" or "s" } : null) : null;
         var fall = ctx.HasFeature("waterfall") ? Landmarks.Waterfall(ctx, lakeSide) : null;
+        var banks = down ? Landmarks.River(ctx, fall) : null;
 
         // ---------------------------------------------------------------- zone sites
         var taken = new List<Rect>();
         ZoneRequest? central = ctx.Kind.Param("central_camp") > 0 ? ctx.Requests.Find(r => r.Purpose.Key == "camp") ?? ctx.Requests.FirstOrDefault() : null;
         var order = new List<ZoneRequest>();
-        if (central != null) order.Add(central);
-        order.AddRange(ctx.Requests.Where(r => r != central && r.Far).OrderByDescending(r => r.Area));
-        order.AddRange(ctx.Requests.Where(r => r != central && !r.Far && !r.Filler).OrderByDescending(r => r.Area));
+        if (banks != null) order.AddRange(ctx.Requests.Where(Landmarks.AtTheBridge));
+        if (central != null && !order.Contains(central)) order.Add(central);
+        order.AddRange(ctx.Requests.Where(r => r != central && r.Far && !order.Contains(r)).OrderByDescending(r => r.Area));
+        order.AddRange(ctx.Requests.Where(r => r != central && !r.Far && !r.Filler && !order.Contains(r)).OrderByDescending(r => r.Area));
         order.AddRange(ctx.Requests.Where(r => r != central && !r.Far && r.Filler));
         var sites = new Dictionary<ZoneRequest, Rect>();
         // The camp is pitched where whoever arrives walks straight into it: a little way in from the arrival
@@ -75,16 +78,19 @@ internal static class WildernessLayout
                 site = OutdoorTools.PickSite(ctx, w, h, taken, 2, 4, r =>
                 {
                     if (lakeSide != null && req.Purpose.Key == "dock") return -Landmarks.Out(ctx, lakeSide, r.Center) * 3 + rng.NextDouble();
+                    // the bridge landing is at the bridge, and so is the bank one calls across to
+                    if (banks != null && (banks.Far.Contains(req) || Landmarks.AtTheBridge(req))) return -r.Center.ManhattanTo(banks.At(banks.Cross, banks.Row)) * 3 + rng.NextDouble();
                     if (req == central) return -r.Center.ManhattanTo(campTarget);
                     if (req.Far) return r.Center.ManhattanTo(arrivalPoint);
                     return rng.NextDouble() * 10;
                 }, r =>
                 {
+                    if (banks != null && banks.OnFar(r.Center) != banks.Far.Contains(req)) return false;
                     foreach (var c in r.Cells())
                         if (ctx.Map.Tiles[ctx.I(c)].Kind != TileKind.Floor) return false;
                     return true;
-                }, lakeSide != null && req.Purpose.Key == "dock" ? 1500 : 60);
-                if (site == null) { if (w >= h) w--; else h--; }
+                }, banks != null ? 300 : lakeSide != null && req.Purpose.Key == "dock" ? 1500 : 60);
+                if (site == null) { if (w >= h) w--; else h--; }   // smaller, then
             }
             if (site == null)
             {
@@ -131,6 +137,7 @@ internal static class WildernessLayout
                 prefer = ex.Side is "n" or "s" ? zp.Zone.Center.X : zp.Zone.Center.Y;
             else if (ex == firstExit && central != null && plans.TryGetValue(central, out var campPlan))
                 prefer = ex.Side is "n" or "s" ? campPlan.Zone.Center.X : campPlan.Zone.Center.Y;   // the way in leads to the camp
+            if (banks != null && banks.EndsAt(ex.Side) && prefer == null) prefer = banks.Row / 2 + (banks.FarIsLow ? (banks.Horizontal ? H : W) / 2 : 0);   // on the near bank, not in the water
             int widthCells = ex.Kind == "road" || mainRoad ? 2 : 1;
             var inner = OutdoorTools.OpenEdgeExit(ctx, ex, takenExits, ex.Kind == "road" ? Surface.Gravel : pathSurface, widthCells, prefer);
             edgeStarts.Add((ex, inner));
@@ -218,10 +225,11 @@ internal static class WildernessLayout
         if (ctx.Arrival == null && ctx.Map.Exits.Count > 0 && ctx.Map.Exits[0].Cells.Count > 0) ctx.Arrival = ctx.Map.Exits[0].Cells[0];
 
         // ---------------------------------------------------------------- water
-        bool river = ctx.HasFeature("river");
-        bool stream = ctx.HasFeature("stream") || (ctx.HasFeature("bridge") || ctx.HasFeature("ford")) && !river && lakeSide == null;
-        if (OutdoorTools.HasGorge(ctx) && lakeSide == null) { OutdoorTools.Gorge(ctx); stream = ctx.HasFeature("stream"); }
-        if (fall is { } f) Landmarks.RunOff(ctx, f);
+        if (banks != null) Landmarks.FallenBridge(ctx, banks);
+        bool river = ctx.HasFeature("river") && banks == null;
+        bool stream = banks == null && ctx.HasFeature("stream") || banks == null && (ctx.HasFeature("bridge") || ctx.HasFeature("ford")) && !river && lakeSide == null;
+        if (banks == null && OutdoorTools.HasGorge(ctx) && lakeSide == null) { OutdoorTools.Gorge(ctx); stream = ctx.HasFeature("stream"); }
+        if (fall is { } f) Landmarks.RunOff(ctx, f, banks);
         if (river) OutdoorTools.Watercourse(ctx, true);
         if (stream) OutdoorTools.Watercourse(ctx, false);
         if (ctx.HasFeature("pond") && !OutdoorTools.Pond(ctx, rng.Range(2, Math.Max(2, Math.Min(W, H) / 8))))

@@ -177,7 +177,7 @@ public static class MapDescriber
     private static readonly HashSet<string> Landmarks = new(StringComparer.Ordinal)
     {
         "bridge", "rope_bridge", "gate", "portcullis", "portal_arch", "cave_mouth", "well", "fountain", "altar", "statue", "obelisk", "throne", "magic_circle", "winch",
-        "watch_platform", "sarcophagus", "boat", "ship", "pier", "waterfall", "crane",
+        "watch_platform", "sarcophagus", "boat", "ship", "pier", "broken_bridge", "waterfall", "crane",
     };
 
     /// <summary>Something people would name when they describe the place.</summary>

@@ -397,20 +397,43 @@ public static class CampaignFactory
 
 public sealed partial class GameSession
 {
+    /// <summary>The free cell of a zone from which somebody calls to the party: dry ground, seen from where it stands, as near as the zone allows.</summary>
+    private GridPos? OnTheBrink(int zone, GridPos party)
+    {
+        var seen = VisibleCells();
+        var cells = Enumerable.Range(0, State.Map.Tiles.Length).Where(i => State.Map.Tiles[i].Zone == zone).Select(i => new GridPos(i % State.Map.Width, i / State.Map.Width))
+            .Where(p => State.Map.IsWalkable(p) && State.Map.At(p).Kind != TileKind.DeepWater && !State.Creatures.Values.Any(o => o.LocationId == State.CurrentLocationId && o.Pos == p)).ToList();
+        return cells.Count == 0 ? null : cells.OrderByDescending(seen.Contains).ThenBy(p => p.DistanceTo(party)).ThenBy(p => p.Y).ThenBy(p => p.X).First();
+    }
+
     /// <summary>First entry into the world for a new campaign: build the start map, place everyone, open scene one, queue the opening beat, save.</summary>
     internal void Begin()
     {
         var bible = Story.Bible;
         string start = bible.StartLocationId.Length > 0 ? bible.StartLocationId : bible.Locations[0].Id;
+        // Whoever the first scene has in it is there to talk, however angry: an enemy on sight would stop every step the party takes.
+        foreach (var id in bible.Opening.PresentNpcIds)
+            if (State.Creatures.TryGetValue(id, out var angry) && angry.Attitude == RulesAttitude.Hostile && angry.CreatureType.Equals("humanoid", StringComparison.OrdinalIgnoreCase))
+            {
+                angry.Attitude = RulesAttitude.Indifferent;
+                Story.Relationships.Ensure(id, Ids.Party, Dm.Core.Story.Memory.Attitude.Indifferent).Attitude = Dm.Core.Story.Memory.Attitude.Indifferent;
+            }
         TravelTo(start, null, 0, firstScene: true);
         // Whoever the opening says is present stands where the party can see them.
         var leader = State.Leader;
         foreach (var id in bible.Opening.PresentNpcIds)
         {
             if (!State.Creatures.TryGetValue(id, out var c) || c.Dead) continue;
-            bool here = c.LocationId == State.CurrentLocationId;
-            if (here && PartySees(c) && c.Pos.DistanceFeet(leader.Pos) <= 40) continue;
+            bool here = c.LocationId == State.CurrentLocationId, set = bible.Opening.Elsewhere.Exists(e => e.NpcId == id);
+            if (!set && here && PartySees(c) && c.Pos.DistanceFeet(leader.Pos) <= 40) continue;
             c.LocationId = "";
+            if (bible.Opening.Elsewhere.Find(e => e.NpcId == id) is { } apart && State.Map.Zones.FindIndex(z => z.Id == apart.ZoneId) is >= 0 and var there
+                && OnTheBrink(there, leader.Pos) is { } brink)
+            {
+                c.Pos = brink;
+                c.LocationId = State.CurrentLocationId;
+                continue;
+            }
             var cell = FreeCellNear(State.Map, leader.Pos, 6, p => p.DistanceTo(leader.Pos) >= 2 && VisibleCells().Contains(p)) ?? FreeCellNear(State.Map, leader.Pos, 8);
             if (cell is null) { if (here) c.LocationId = State.CurrentLocationId; continue; }
             c.Pos = cell.Value;

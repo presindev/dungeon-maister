@@ -330,6 +330,9 @@ Engine: `World/Gen/Landmarks.cs` (features `harbour`, `waterfall`, `quarry`; a p
   land); the ship is `ProcProps.Ships.cs`, 3 by 7 cells, afloat. Open water runs on past the map (`OpenWater`) and its bed falls away.
 - **Waterfall.** `LevelBuilder.Falls.cs`: the rock gets a worn channel, a ribbon follows it to the lip and curves off it
   (`shaders/waterfall.gdshader`), with foam, spray and mist; in winter it stands frozen and silent.
+- **Broken bridge.** `Landmarks.River` lays a deep river across the way in before anything else is placed and closes it to paths,
+  so every trail comes down to the crossing; zones named as the far bank are placed over the water. `LevelBuilder.Water.Crossing`
+  draws the two sagging stumps, `ProcProps.BridgeWreck` the timbers and the chain. Deep water can be swum: nothing is locked.
 - **Quarry.** Two elevation steps of 3 m. The faces are walls flagged `TileFlags.Ledge`: impassable, but seen over; the
   heightfield squeezes the slope there into a cut face. Paths and zones crossing a step get a ramp.
 

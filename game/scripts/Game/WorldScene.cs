@@ -306,7 +306,7 @@ public partial class WorldScene : Node3D
         if (Level == null || Leader is not { } lead) return;
         // Outdoors, face the place (zones, objects) rather than the map edge, and start wide enough to see it.
         bool outdoors = View.Ambience.Outdoors;
-        float yaw = outdoors ? Level.SuggestCameraYaw(lead.Sheet.Pos, BestYaw(lead.Sheet.Pos)) : BestYaw(lead.Sheet.Pos);
+        float yaw = outdoors ? Level.SuggestCameraYaw(lead.Sheet.Pos, BestYaw(lead.Sheet.Pos), View.Creatures.Select(c => c.Pos)) : BestYaw(lead.Sheet.Pos);
         float zoom = 0.62f;
         if (!outdoors) (yaw, zoom) = IndoorView(lead.Sheet.Pos);
         Rig.Snap(Level.CellToWorld(lead.Sheet.Pos), yaw, zoom);

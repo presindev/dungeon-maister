@@ -250,12 +250,24 @@ public sealed partial class GameSession
         }
         bool Roofed(GridPos p) => (map.TileOrVoid(p).Flags & TileFlags.Roofed) != 0;
         bool Reachable(GridPos p) => cameFrom.ContainsKey(p) || GridPos.Orthogonal.Any(d => cameFrom.ContainsKey(p + d));
+        // The scene may lie over deep water, on the bank where the bridge is down: the party came across before it fell.
+        var opensAt = map.Zones.FirstOrDefault(z => z.Id == Story.Bible.Opening.ZoneId);
+        if (opensAt is not null && !cameFrom.Keys.Any(p => map.TileOrVoid(p).Zone == map.Zones.IndexOf(opensAt)))
+        {
+            var wet = new Queue<GridPos>(cameFrom.Keys);
+            while (wet.Count > 0)
+            {
+                var c = wet.Dequeue();
+                foreach (var d in GridPos.Orthogonal)
+                    if (map.IsWalkable(c + d) && cameFrom.TryAdd(c + d, c)) wet.Enqueue(c + d);
+            }
+        }
         bool Quiet(GridPos p) => !State.Creatures.Values.Any(c => c.LocationId == map.Id && !c.Dead && c.Attitude == RulesAttitude.Hostile && c.Pos.DistanceFeet(p) <= 60);
 
         var spots = Story.Bible.Opening.PresentNpcIds.Select(id => State.Creatures.GetValueOrDefault(id))
             .Where(c => c is { Dead: false } && c.LocationId == map.Id && !IsPartyMember(c.Id)).Select(c => c!.Pos).ToList();
         // The adventure says where its first scene stands; its people are brought there too (see Begin).
-        if (map.Zones.FirstOrDefault(z => z.Id == Story.Bible.Opening.ZoneId) is { } named
+        if (opensAt is { } named
             && (FreeCellNear(map, named.Center, 8, p => cameFrom.ContainsKey(p) && map.TileOrVoid(p).Zone == map.Zones.IndexOf(named)) ?? FreeCellNear(map, named.Center, 8, cameFrom.ContainsKey)) is { } chosen)
             spots = new List<GridPos> { chosen };
         else if (map.Ambience.Outdoors)
@@ -269,7 +281,7 @@ public sealed partial class GameSession
             foreach (var m in State.Party) m.LocationId = "";
             foreach (var m in State.Party)
             {
-                m.Pos = FreeCellNear(map, spot, 8, p => cameFrom.ContainsKey(p) && p.DistanceTo(spot) >= 2 && Roofed(p) == Roofed(spot)) ?? m.Pos;
+                m.Pos = FreeCellNear(map, spot, 8, p => cameFrom.ContainsKey(p) && map.TileOrVoid(p).Kind != TileKind.DeepWater && p.DistanceTo(spot) >= 2 && Roofed(p) == Roofed(spot)) ?? m.Pos;
                 m.LocationId = map.Id;
             }
             // They walked in: what lies along the way is known to them, the way out included.

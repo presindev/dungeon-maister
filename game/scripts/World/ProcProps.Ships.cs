@@ -5,6 +5,56 @@ namespace DmGame.World;
 /// <summary>Ships, drawn afloat: the origin is on the water line, the bow points along +Z.</summary>
 public static partial class ProcProps
 {
+    /// <summary>
+    /// What is left of a bridge, between the two stumps of deck the level builder draws. Runs along Z over a gap of three
+    /// cells; the origin is on the water line, the anchor posts stand on the banks' last planks.
+    /// </summary>
+    private static void BridgeWreck(PropBuilder b)
+    {
+        var dark = b.M("wood_dark"); var old = b.M("wood_old"); var iron = b.M("iron");
+        // piles that still stand, snapped at different heights and out of true
+        foreach (var (x, z, h, lx, lz) in new[] { (-1.15f, -1.9f, 0.95f, 0.10f, 0.12f), (1.2f, -1.6f, 0.35f, -0.2f, 0.05f), (-1.2f, 1.7f, 0.5f, -0.12f, -0.22f), (1.1f, 2.0f, 1.2f, 0.16f, -0.1f) })
+        {
+            dark.Beam(V(x - lx, -2.4f, z - lz), V(x + lx * h, h, z + lz * h), 0.13f, 0.11f, 7);
+            for (int k = 0; k < 3; k++) dark.Beam(V(x + lx * h, h - 0.05f, z + lz * h), V(x + lx * h + 0.07f * (k - 1), h + 0.14f + 0.08f * k, z + lz * h + 0.05f * (1 - k)), 0.045f, 0.004f, 4);   // splinters
+        }
+        // one length of deck, still on its beams, gone down by one corner
+        var slab = new Transform3D(Basis.FromEuler(V(0.42f, 0.16f, -0.24f)), V(0.15f, -0.12f, -0.35f));
+        old.Push(slab); dark.Push(slab);
+        for (int k = 0; k < 9; k++)
+        {
+            if (k == 5) continue;
+            old.Box(V(0.04f * (k % 3 - 1), 0, -1.25f + k * 0.3f), V(k == 7 ? 1.5f : 2.35f, 0.07f, 0.26f), 0.014f);
+        }
+        foreach (int s in new[] { -1, 1 }) dark.Box(V(s * 0.9f, -0.15f, 0), V(0.17f, 0.2f, 2.9f), 0.02f);
+        old.Pop(); dark.Pop();
+        // loose timbers the current has pushed against the piles
+        dark.Beam(V(-2.1f, 0.05f, 1.3f), V(0.7f, 0.22f, 2.2f), 0.1f, 0.1f, 7);
+        old.Beam(V(-1.7f, 0.02f, -2.1f), V(-0.6f, 0.62f, 0.4f), 0.07f, 0.06f, 6);
+        old.Push(new Transform3D(Basis.FromEuler(V(0.03f, 0.8f, 0.05f)), V(-1.75f, 0.03f, -0.5f))); old.Box(V(0, 0, 0), V(0.28f, 0.06f, 1.9f), 0.012f); old.Pop();
+        // the chain: post to post, sagging nearly to the water; the other one hangs from its post and is gone
+        const float reach = 4.9f, top = 1.95f;
+        foreach (int s in new[] { -1, 1 })
+            foreach (int x in new[] { -1, 1 })
+            {
+                dark.Beam(V(x * 1.32f, -0.6f, s * reach), V(x * 1.32f, top + 0.18f, s * (reach + 0.12f)), 0.14f, 0.12f, 8);
+                iron.Cylinder(V(x * 1.32f, top - 0.06f, s * (reach + 0.1f)), 0.155f, 0.155f, 0.1f, 9);
+            }
+        float Sag(float u) => Mathf.Lerp(0.42f, top, Mathf.Pow(Mathf.Abs(u), 1.8f));
+        Links(iron, 70, k => { float u = k * 2f - 1f; return V(1.32f + 0.1f * Mathf.Sin(u * 2.6f), Sag(u), u * reach); });
+        Links(iron, 24, k => V(-1.32f + 0.25f * k * k, Mathf.Lerp(top, -0.35f, Mathf.Pow(k, 0.72f)), -reach + 1.9f * k));
+        static void Links(MeshBuilder iron, int n, System.Func<float, Vector3> at)
+        {
+            for (int k = 0; k < n; k++)
+            {
+                Vector3 p = at(k / (float)n), q = at((k + 1f) / n), d = (q - p).Normalized();
+                var side = (k % 2 == 0 ? d.Cross(Vector3.Up) : d.Cross(d.Cross(Vector3.Up))).Normalized() * 0.034f;
+                iron.Beam(p - d * 0.02f + side, q + d * 0.02f + side, 0.013f, 0.013f, 5);
+                iron.Beam(p - d * 0.02f - side, q + d * 0.02f - side, 0.013f, 0.013f, 5);
+            }
+        }
+    }
+
     /// <summary>A cog: clinker hull with sheer, castles fore and aft, one mast with its square sail furled on the yard.</summary>
     private static void Ship(PropBuilder b)
     {

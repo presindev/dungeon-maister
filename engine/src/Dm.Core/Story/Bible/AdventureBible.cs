@@ -167,6 +167,7 @@ public sealed class BibleNpc
     [OneOf("well", "hurt", "badly_hurt")]
     [Describe("Wounds when the story starts: hurt or badly_hurt only for somebody with a real wound a healer could close; otherwise well (illness is not a wound).")]
     public string Health { get; set; } = "well";
+    [Describe("hostile: an enemy who fights the party on sight or hunts it. Somebody angry, accusing or opposed who would still talk is indifferent.")]
     public Attitude AttitudeToParty { get; set; } = Attitude.Indifferent;
 }
 
@@ -211,10 +212,18 @@ public sealed class BibleOpening
     public List<string> PresentNpcIds { get; set; } = new();
     [Describe("Id of the zone of the START location's spec where the party stands as the scene opens. The scene takes place there and nowhere else: solid ground the map has, not a boat under way, a moving cart or another place.")]
     public string ZoneId { get; set; } = "";
+    [Describe("Usually empty. Present NPCs who do NOT stand beside the party but in another zone of the same location, within sight and call: over the water on the far bank, up on the quarry rim.")]
+    public List<OpeningPlace> Elsewhere { get; set; } = new();
     [Describe("The first thing that demands a response from the players.")]
     public string FirstBeat { get; set; } = "";
     [Describe("Thread opened at the start: its title, as the party would put it.")]
     public string OpeningThread { get; set; } = "";
+}
+
+public sealed class OpeningPlace
+{
+    [Describe("One of present_npc_ids.")] public string NpcId { get; set; } = "";
+    [Describe("Id of a zone of the start location's spec.")] public string ZoneId { get; set; } = "";
 }
 
 public sealed class BibleItem

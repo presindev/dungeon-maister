@@ -231,6 +231,10 @@ public sealed partial class LevelBuilder
         float a, b;
         if (single && !Land(x0 - 1, y0) && !Land(x0 + 1, y0) && !Land(x0, y0 - 1) && !Land(x0, y0 + 1)) a = b = DeckHeight(x0, y0);
         else { a = Bank(-1); b = Bank(1); float level = DeckHeight((x0 + x1) / 2, (y0 + y1) / 2) - 0.14f; if (a < level - 2.5f) a = b; if (b < level - 2.5f) b = a; if (a < level - 2.5f) a = b = level; if (!chasm && !single) { if (!Ashore(-1)) a = b; else if (!Ashore(1)) b = a; } a += 0.1f; b += 0.1f; }
+        // a stump of a bridge that is down: it sags towards the water and ends in the air
+        bool broken = _map.Objects.Exists(o => o.Kind == "broken_bridge" && cells.Exists(c => Mathf.Abs(c.X - o.Pos.X) <= 4 && Mathf.Abs(c.Y - o.Pos.Y) <= 4));
+        int gone = !broken ? 0 : Ashore(-1) ? 1 : -1;   // the end that is gone
+        if (gone > 0) b = a - 0.45f; else if (gone < 0) a = b - 0.45f;
         _view.Decks.Add(new LevelView.DeckSpan(new Vector2(mid.X, mid.Z), alongX, half, wide * 0.5f + 0.2f, a + 0.04f, b + 0.04f));
 
         float pitch = Mathf.Atan2(b - a, half * 2f);
@@ -241,6 +245,7 @@ public sealed partial class LevelBuilder
         for (int i = 0; i < n; i++)
         {
             float px = -half + (i + 0.5f) * half * 2f / n;
+            if (gone != 0 && px * gone > half * 0.35f && R(x0 * 31 + i, y0, 75) < 0.4f) continue;
             planks.Tint = Shade(0.8f + 0.34f * R(x0 * 31 + i, y0, 72));
             planks.Box(new Vector3(px, (R(x0 * 31 + i, y0, 71) - 0.5f) * 0.03f, (R(x0 * 31 + i, y0, 74) - 0.5f) * 0.07f), new Vector3(half * 2f / n - 0.022f, 0.075f, wide + (R(x0 * 31 + i, y0, 73) - 0.5f) * 0.14f), 0.012f);
         }
@@ -260,6 +265,14 @@ public sealed partial class LevelBuilder
             if (open)
             {
                 float rz = sgn * wide * 0.475f;
+                if (gone != 0)
+                {
+                    // two posts by the bank, and a rail that breaks off
+                    foreach (float at in new[] { -0.86f, -0.1f })
+                        beams.Beam(new Vector3(gone * half * at, -0.2f, rz), new Vector3(gone * half * (at + 0.03f), at < -0.5f ? 1.05f : 0.8f, rz + sgn * (at < -0.5f ? 0.02f : 0.16f)), 0.08f, 0.065f, 6);
+                    beams.Beam(new Vector3(-gone * half * 0.9f, 0.88f, rz), new Vector3(gone * half * (0.05f + 0.3f * R(x0, y0 + sgn, 76)), 0.5f, rz + sgn * 0.2f), 0.05f, 0.03f, 6);
+                    continue;
+                }
                 int posts = Mathf.Max(2, Mathf.RoundToInt(half * 2f / 1.7f) + 1);
                 for (int i = 0; i < posts; i++)
                 {

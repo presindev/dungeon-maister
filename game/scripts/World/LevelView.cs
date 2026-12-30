@@ -202,14 +202,14 @@ public partial class LevelView : Node3D
     /// arrival shows the village or camp instead of the forest beyond the map. Crowns in the way are no reason to
     /// look elsewhere any more: they dissolve (see <see cref="OcclusionFade"/>). Snapped to 5 degrees.
     /// </summary>
-    public float SuggestCameraYaw(GridPos at, float fallback = 35f)
+    public float SuggestCameraYaw(GridPos at, float fallback = 35f, IEnumerable<GridPos>? people = null)
     {
         var from = new Vector2(at.X + 0.5f, at.Y + 0.5f);
         var sum = Vector2.Zero; float weight = 0;
-        void Pull(Vector2 p, float w)
+        void Pull(Vector2 p, float w, float range = 18f)
         {
             var d = p - from; float len = d.Length();
-            if (len < 1.5f || len > 18f) return;
+            if (len < 1.5f || len > range) return;
             w *= 1f / (4f + len);
             sum += d / len * w; weight += w;
         }
@@ -218,6 +218,9 @@ public partial class LevelView : Node3D
             if (!o.Flag("hidden") && !o.Kind.StartsWith("tree", StringComparison.Ordinal) && o.Kind is not ("bush" or "rock" or "boulder" or "stump" or "log" or "reeds" or "lily_pads"))
                 Pull(new Vector2(o.Pos.X + 0.5f, o.Pos.Y + 0.5f), o.LightRadius > 0 ? 2f : 1f);
         Pull(new Vector2(Map.Width * 0.5f, Map.Height * 0.5f), 3f);
+        // What the place is remembered by, and whoever the scene is with, count for more than its furniture.
+        foreach (var o in Map.Objects) if (o.Kind is "waterfall" or "ship" or "broken_bridge" or "bridge" or "crane") Pull(new Vector2(o.Pos.X + o.W * 0.5f, o.Pos.Y + o.H * 0.5f), 34f, 28f);
+        foreach (var p in people ?? Enumerable.Empty<GridPos>()) Pull(new Vector2(p.X + 0.5f, p.Y + 0.5f), 9f);
         if (weight <= 0 || sum.Length() < 0.05f * weight) return fallback;
         var look = sum.Normalized();
         float yaw = Mathf.RadToDeg(Mathf.Atan2(-look.X, -look.Y));

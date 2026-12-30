@@ -196,6 +196,7 @@ public static class MapGenerator
     {
         ("harbour", new(@"\b(harbou?r|wharf|wharves|docks|quay|quays|quayside|piers?|puerto|muelles?|embarcadero)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
         ("waterfall", new(@"\b(waterfalls?|cataract|cascadas?|the falls)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
+        ("broken_bridge", new(@"\b(fallen|broken|ruined|collapsed|wrecked|burnt|burned|shattered|downed) (\w+ )?bridge\b|\bbridge (is|lies|has) (\w+ )?(down|gone|out|broken|wrecked|fallen|collapsed)\b|\bpuente (\w+ )?(roto|ca[ií]do|hundido|derrumbado|quemado|destruido)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
         ("quarry", new(@"\b(quarry|quarries|canteras?)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
     };
 
@@ -256,8 +257,10 @@ public static class MapGenerator
 
         // What the place or one of its zones is called must be there to see, asked for or not.
         string signs = string.Join(" | ", (spec.Zones ?? new()).Where(z => z != null).Select(z => z.Name ?? "").Prepend(spec.Name));
+        // A bridge that is down is told in the description more often than in a name.
+        string told = signs + " | " + spec.Description + " | " + string.Join(" | ", (spec.Zones ?? new()).Where(z => z != null).Select(z => z.Description ?? ""));
         foreach (var (key, words) in NamedLandmarks)
-            if (words.IsMatch(signs) && !clean.Features.Contains(key) && catalog.FindFeature(key)?.Families.Contains(kind.Family) == true) clean.Features.Add(key);
+            if (words.IsMatch(key == "broken_bridge" ? told : signs) && !clean.Features.Contains(key) && catalog.FindFeature(key)?.Families.Contains(kind.Family) == true) clean.Features.Add(key);
 
         var zoneIds = new HashSet<string>();
         var occupants = new HashSet<string>();

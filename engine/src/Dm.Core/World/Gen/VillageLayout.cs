@@ -29,10 +29,11 @@ internal static class VillageLayout
         }
 
         // ---------------------------------------------------------------- water first, so plots avoid it
-        bool river = ctx.HasFeature("river");
+        var banks = ctx.HasFeature("broken_bridge") ? Landmarks.River(ctx, null) : null;
+        bool river = ctx.HasFeature("river") && banks == null;
         if (river) OutdoorTools.Watercourse(ctx, true);
-        if (ctx.HasFeature("stream") || (ctx.HasFeature("bridge") && !river)) OutdoorTools.Watercourse(ctx, false);
-        string? shore = ctx.HasFeature("lake_shore") || ctx.HasFeature("harbour") ? Landmarks.Shore(ctx, 0.14, 3) : null;
+        if (banks == null && (ctx.HasFeature("stream") || ctx.HasFeature("bridge") && !river)) OutdoorTools.Watercourse(ctx, false);
+        string? shore = ctx.HasFeature("lake_shore") || ctx.HasFeature("harbour") ? Landmarks.Shore(ctx, 0.14, 3, banks) : null;
 
         // ---------------------------------------------------------------- roads
         var takenExits = new List<GridPos>();
@@ -86,6 +87,7 @@ internal static class VillageLayout
                     OutdoorTools.Path(ctx, end, p => ctx.PathCell[ctx.I(p)] && p.DistanceTo(end) > 3, centre, Surface.Dirt, 1, wander: 1.5);
             }
         }
+        if (banks != null) Landmarks.FallenBridge(ctx, banks);
         OutdoorTools.Crossings(ctx, true);
         if (ctx.Map.Exits.Count > 0) ctx.Arrival = ctx.Map.Exits[0].Cells[0];
 

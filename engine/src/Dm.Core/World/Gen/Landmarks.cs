@@ -6,11 +6,12 @@ namespace Dm.Core.World.Gen;
 internal static class Landmarks
 {
     /// <summary>Open water along one side that no road uses. Returns the side, or null when every side has an exit.</summary>
-    public static string? Shore(GenContext ctx, double share, double ragged)
+    public static string? Shore(GenContext ctx, double share, double ragged, Banks? river = null)
     {
         var sides = new List<string> { "n", "e", "s", "w" };
         sides.RemoveAll(s => ctx.Spec.Exits.Exists(e => e.Side == s));
         if (sides.Count == 0) { ctx.Report.Warn("Lake shore skipped: every side has an exit."); return null; }
+        if (river != null && sides.Exists(river.EndsAt)) sides.RemoveAll(s => !river.EndsAt(s));   // the river runs into it
         string side = ctx.Rng.Pick(sides);
         if (ctx.HasFeature("harbour")) { share += 0.1; ragged *= 0.6; }   // ships need room, and a straighter bank to lie at
         for (int i = 0; i < ctx.Map.Tiles.Length; i++)
@@ -118,6 +119,9 @@ internal static class Landmarks
         var rng = ctx.Rng;
         var sides = new List<string> { "n", "e", "s", "w" };
         sides.RemoveAll(s => s == lakeSide || ctx.Spec.Exits.Exists(e => e.Side == s));
+        // it feeds the river when there is one across the way in
+        if (ctx.HasFeature("broken_bridge") && sides.Exists(Ends)) sides.RemoveAll(s => !Ends(s));
+        bool Ends(string s) => ctx.ArrivalSide is "n" or "s" ? s is "w" or "e" : s is "n" or "s";
         if (sides.Count == 0) { ctx.Report.Warn("Waterfall skipped: every side has an exit."); return null; }
         string side = rng.Pick(sides);
         int len = side is "n" or "s" ? ctx.W : ctx.H;
@@ -146,18 +150,19 @@ internal static class Landmarks
     }
 
     /// <summary>The water itself, and the stream that carries it off across the map.</summary>
-    public static void RunOff(GenContext ctx, Fall fall)
+    public static void RunOff(GenContext ctx, Fall fall, Banks? river = null)
     {
         int len = fall.Side is "n" or "s" ? ctx.W : ctx.H, wide = fall.Side is "n" or "s" ? ctx.H : ctx.W;
         var a = At(ctx, fall.Side, fall.Along, fall.Foot); var b = At(ctx, fall.Side, fall.Along - 1, fall.Foot);
         foreach (var p in new[] { a, b }) if (ctx.KindAt(p) is not TileKind.DeepWater) OutdoorTools.Wet(ctx, p, true);
         if (ctx.Catalog.FindObjectKind("waterfall") is { } def)
             ctx.PlaceUnchecked(def, new GridPos(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y)), fall.Side switch { "n" => 0, "e" => 1, "s" => 2, _ => 3 });
+        if (river != null && river.EndsAt(fall.Side)) return;   // the river itself carries it off
         var start = At(ctx, fall.Side, fall.Along, fall.Foot + 3);
         // out by the far side, or by the end of the bank when a road runs there
         int swing = ctx.Rng.Range(-len / 4, len / 4);
         var end = At(ctx, fall.Side, Math.Clamp(fall.Along + swing, 4, len - 5), wide - 1);
-        var path = ctx.Route(start, p => p == end, p =>
+        var path = ctx.Route(start, p => p == end || river != null && river.River.Contains(ctx.I(p)), p =>
         {
             ref Tile t = ref ctx.T(p);
             if (t.Kind is TileKind.Wall && t.Surface is not Surface.Leaves || (t.Flags & TileFlags.Roofed) != 0) return -1;
@@ -172,6 +177,115 @@ internal static class Landmarks
             OutdoorTools.Wet(ctx, p, false);
             if (ctx.Rng.Chance(0.3)) OutdoorTools.Wet(ctx, p + ctx.Rng.Pick(GridPos.Orthogonal), false);
         }
+    }
+
+    // ------------------------------------------------------------------ the bridge that is down
+
+    private static readonly System.Text.RegularExpressions.Regex FarName = new(@"\b(far|other|opposite|port|town) (bank|side|shore|end)\b|\b(otra|opuesta|lejana) (orilla|ribera|banda)\b|\b(orilla|ribera) (opuesta|lejana|contraria)\b|\botro lado\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Text.RegularExpressions.Regex OverIt = new(@"\b(bridge|far bank|other bank|far side|other side|across|puente|otra orilla|otro lado)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>A zone that is by name the end of the bridge ("the bridge landing").</summary>
+    public static bool AtTheBridge(ZoneRequest r) => AtIt.IsMatch(r.Spec?.Name ?? "");
+    private static readonly System.Text.RegularExpressions.Regex AtIt = new(@"\b(bridge|bridgehead|landing|crossing|puente|cabecera|embarcadero|cruce)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// A deep river from side to side of the map with one place to cross it. Until <see cref="FallenBridge"/> the water is
+    /// closed to paths everywhere else, so every trail comes down to that place.
+    /// </summary>
+    public sealed class Banks
+    {
+        public bool Horizontal;              // the river runs west to east
+        public int Row, Cross;               // where the bridge stood: its middle over the river, and along it
+        public bool FarIsLow;                // the far bank is the one with the smaller coordinate
+        public readonly HashSet<int> River = new(), Bluff = new();
+        public readonly HashSet<ZoneRequest> Far = new();
+        public int Over(GridPos p) => Horizontal ? p.Y : p.X;
+        public GridPos At(int along, int over) => Horizontal ? new GridPos(along, over) : new GridPos(over, along);
+        public bool OnFar(GridPos p) => FarIsLow == Over(p) < Row;
+        public bool EndsAt(string side) => Horizontal ? side is "w" or "e" : side is "n" or "s";
+    }
+
+    public const int BridgeHalf = 3;   // cells from the middle of the river to the last plank on the bank
+
+    public static Banks River(GenContext ctx, Fall? fall)
+    {
+        var rng = ctx.Rng;
+        var b = new Banks { Horizontal = ctx.ArrivalSide is "n" or "s" };
+        int length = b.Horizontal ? ctx.W : ctx.H, across = b.Horizontal ? ctx.H : ctx.W;
+        // The way in is on the far bank when it is told as the way from the bridge ("hill path down from the fallen bridge").
+        bool exitFar = ctx.Spec.Exits.Count > 0 && OverIt.IsMatch(ctx.Spec.Exits[0].Label ?? "");
+        bool arrivalLow = ctx.ArrivalSide is "n" or "w";
+        b.FarIsLow = exitFar == arrivalLow;
+
+        var asked = ctx.Requests.Where(r => !r.Filler).ToList();
+        var far = asked.Where(r => FarName.IsMatch(r.Spec.Name)).ToList();
+        if (far.Count == 0) far = asked.Where(r => FarName.Match(r.Spec.Description) is { Success: true, Index: < 24 }).ToList();
+        if (far.Count == 0 && asked.Count >= 3) far = asked.Where(r => r.Far).Append(asked[^1]).Take(1).ToList();
+        if (far.Count < asked.Count) b.Far.UnionWith(far);
+
+        // the bank with more to hold gets more room
+        double nearShare = b.Far.Count == 0 ? 0.6 : Math.Clamp(0.5 + 0.06 * (asked.Count - 2 * b.Far.Count), 0.42, 0.62);
+        b.Row = Math.Clamp((int)(across * (b.FarIsLow ? 1 - nearShare : nearShare)), 8, across - 9);
+        b.Cross = length / 2 + rng.Range(-length / 8, length / 8);
+        bool fromFall = fall is { } f && b.EndsAt(f.Side);
+        for (int i = 0; i < ctx.Map.Tiles.Length; i++)   // no trail around the river through the rock the water falls from
+            if (ctx.Map.Tiles[i].Kind == TileKind.Wall && !ctx.Blocked[i]) { b.Bluff.Add(i); ctx.Blocked[i] = true; }
+        for (int a = 0; a < length; a++)
+        {
+            double off = Math.Max(0, Math.Abs(a + 0.5 - (b.Cross + 1)) - 3), bend = Math.Min(1, off / 6);
+            double centre = b.Row + bend * 5 * (ctx.Noise.At(a + 57, 13, 9, 1) - 0.5), half = BridgeHalf + 0.4 - bend * (0.6 * ctx.Noise2.At(a + 31, 77, 5, 1));
+            if (fromFall)
+            {
+                int d = fall!.Value.Side is "w" or "n" ? a : length - 1 - a;   // it leaves the pool and finds its bed
+                centre += (fall.Value.Along - centre) * Math.Clamp(1 - (d - fall.Value.Foot - 2) / 7.0, 0, 1) * bend;
+            }
+            for (int o = 0; o < across; o++)
+            {
+                var p = b.At(a, o);
+                double d = Math.Abs(o - centre);
+                if (d > half || !ctx.In(p) || ctx.KindAt(p) == TileKind.Wall) continue;
+                OutdoorTools.Wet(ctx, p, d < half - 1);
+                b.River.Add(ctx.I(p));
+                if (a != b.Cross && a != b.Cross + 1) ctx.Blocked[ctx.I(p)] = true;
+            }
+        }
+        return b;
+    }
+
+    /// <summary>Trails down to both ends, a stump of deck on each bank, and open water between them.</summary>
+    public static void FallenBridge(GenContext ctx, Banks b)
+    {
+        foreach (int i in b.River) { ctx.Blocked[i] = true; ctx.PathCell[i] = ctx.Keep[i] = false; }
+        foreach (int s in new[] { -1, 1 })
+        {
+            var land = b.At(b.Cross, b.Row + s * (BridgeHalf + 1));
+            for (int w = 0; w < 2; w++)
+                for (int k = 1; k <= 2; k++)
+                {
+                    var p = b.At(b.Cross + w, b.Row + s * (BridgeHalf + k));
+                    if (!ctx.Interior(p) || ctx.T(p).Zone >= 0) continue;
+                    ctx.SetFloor(p, Surface.Dirt);
+                    ctx.Keep[ctx.I(p)] = true;
+                }
+            OutdoorTools.Path(ctx, land, p => p.DistanceTo(land) > 1 && !b.River.Contains(ctx.I(p)) && (ctx.PathCell[ctx.I(p)] || ctx.T(p).Zone >= 0), null, Surface.Dirt, 1);
+        }
+        foreach (int i in b.River.Concat(b.Bluff)) ctx.Blocked[i] = false;
+        for (int w = 0; w < 2; w++)
+            for (int k = -BridgeHalf; k <= BridgeHalf; k++)
+            {
+                var p = b.At(b.Cross + w, b.Row + k);
+                if (!ctx.In(p)) continue;
+                ref Tile t = ref ctx.T(p);
+                bool stump = Math.Abs(k) >= BridgeHalf - 1;
+                t.Kind = stump ? TileKind.Floor : TileKind.DeepWater;
+                t.Surface = stump ? Surface.Bridge : Surface.Mud;
+                t.Flags = TileFlags.None;
+                ctx.Keep[ctx.I(p)] = true;
+            }
+        if (ctx.Catalog.FindObjectKind("broken_bridge") is { } def) ctx.PlaceUnchecked(def, b.At(b.Cross, b.Row), b.Horizontal ? 0 : 1);
     }
 
     // ------------------------------------------------------------------ quarry

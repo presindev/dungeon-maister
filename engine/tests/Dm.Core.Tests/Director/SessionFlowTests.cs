@@ -290,6 +290,35 @@ public class SessionFlowTests
         Assert.Contains(map.Spawns.Where(x => x.Tag == "party"), x => map.Explored[map.Index(x.Pos)]);
     }
 
+    /// <summary>"The bridge is down; the reeve calls from the far bank": the party stands on this side, the reeve on that one, and nobody is an enemy on sight.</summary>
+    [Fact]
+    public async Task A_scene_over_the_water_has_its_people_on_both_banks()
+    {
+        string bible = File.ReadAllText(Path.Combine(Dm.Core.Tests.Story.TestPaths.RepoRoot, "docs", "showcase", "adventure-wow-001.json"));
+        var node = System.Text.Json.Nodes.JsonNode.Parse(bible, documentOptions: new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true })!;
+        string start = (string)node["start_location_id"]!;
+        var spec = node["locations"]!.AsArray().First(l => (string)l!["id"]! == start)!["spec"]!;
+        string here = (string)node["opening"]!["zone_id"]!, caller = (string)node["opening"]!["present_npc_ids"]!.AsArray()[0]!;
+        spec["features"] = new System.Text.Json.Nodes.JsonArray("broken_bridge");
+        spec["zones"]!.AsArray().Add(System.Text.Json.Nodes.JsonNode.Parse("""{"id":"over","name":"The far bank","kind":"clearing","description":"Two bare posts.","size":"small"}"""));
+        node["opening"]!["elsewhere"] = System.Text.Json.Nodes.JsonNode.Parse($$"""[{"npc_id":"{{caller}}","zone_id":"over"}]""");
+        node["npcs"]!.AsArray().First(n => (string)n!["id"]! == caller)!["attitude_to_party"] = "hostile";
+        string path = Path.Combine(Path.GetTempPath(), $"bible-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, node.ToJsonString());
+        try
+        {
+            using var h = await StartAsync(biblePath: path);
+            var map = h.Session.State.Map;
+            string Zone(GridPos p) => map.At(p).Zone is >= 0 and var z ? map.Zones[z].Id : "";
+            Assert.Contains(map.Objects, o => o.Kind == "broken_bridge");
+            Assert.Equal(here, Zone(h.Session.State.Leader.Pos));
+            var c = h.Session.State.Creatures[caller];
+            Assert.Equal("over", Zone(c.Pos));
+            Assert.Equal(Dm.Core.Rules.Attitude.Indifferent, c.Attitude);
+        }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public async Task The_clock_lights_every_place_and_a_road_keeps_its_length()
     {

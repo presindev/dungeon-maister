@@ -114,4 +114,53 @@ public class LandmarkTests
         if (expected.Contains("ledge")) Assert.Contains(map.Tiles, x => (x.Flags & TileFlags.Ledge) != 0);
         Assert.Contains(map.Objects, o => expected.Split('|').Contains(o.Kind));
     }
+
+    [Theory]
+    [InlineData("camp")] [InlineData("road")] [InlineData("forest")]
+    public void A_fallen_bridge_leaves_two_banks_and_the_story_far_bank_is_across_the_water(string kind)
+    {
+        int apart = 0, stumps = 0;
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            var spec = Place(kind, "broken_bridge", "clearing", "camp", "clearing");
+            spec.Zones[0].Name = "The bridge landing"; spec.Zones[2].Name = "The far bank";
+            if (seed % 2 == 0) spec.Exits[0].Label = "hill path down from the fallen bridge";
+            if (seed % 4 < 2) spec.Features.Add("waterfall");
+            var (map, report) = WorldTestKit.Gen(spec, seed);
+            Assert.False(report.UsedFallback, $"seed {seed}: {string.Join("; ", report.RejectedAttempts)}");
+            Assert.Contains(map.Objects, o => o.Kind == "broken_bridge");
+            Assert.DoesNotContain(map.Objects, o => o.Kind == "bridge" && map.At(o.Pos).Surface == Surface.Bridge);
+            var landing = Dry(map, map.Zones[0].Center); var far = map.Zones[2].Center;
+            if (!landing.Contains(far) && landing.Contains(map.Zones[1].Center)) apart++;
+            var decks = Enumerable.Range(0, map.Tiles.Length).Where(i => map.Tiles[i].Surface == Surface.Bridge).Select(i => new GridPos(i % map.Width, i / map.Width)).ToList();
+            if (decks.Count == 8 && decks.Count(landing.Contains) == 4) stumps++;
+        }
+        Assert.True(apart >= 36, $"banks apart: {apart}/40");
+        Assert.True(stumps >= 36, $"stumps: {stumps}/40");
+    }
+
+    [Fact]
+    public void A_village_can_lose_its_bridge()
+    {
+        for (ulong seed = 1; seed <= 25; seed++)
+        {
+            var (map, report) = WorldTestKit.Gen(Place("village", "broken_bridge", "market", "house", "house"), seed);
+            Assert.False(report.UsedFallback, $"seed {seed}: {string.Join("; ", report.RejectedAttempts)}");
+            Assert.Contains(map.Objects, o => o.Kind == "broken_bridge");
+        }
+    }
+
+    /// <summary>What can be reached from a place without swimming.</summary>
+    static HashSet<GridPos> Dry(LocationMap m, GridPos from)
+    {
+        var seen = new HashSet<GridPos> { from };
+        var queue = new Queue<GridPos>(seen);
+        while (queue.Count > 0)
+        {
+            var c = queue.Dequeue();
+            foreach (var d in GridPos.Orthogonal)
+                if (m.InBounds(c + d) && m.At(c + d).Walkable && m.At(c + d).Kind != TileKind.DeepWater && seen.Add(c + d)) queue.Enqueue(c + d);
+        }
+        return seen;
+    }
 }

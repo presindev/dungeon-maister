@@ -275,6 +275,12 @@ public static class BibleValidator
             string zones = string.Join(", ", startsAt.Spec.Zones.Select(z => $"{z.Id} ({z.Name})"));
             if (bible.Opening.ZoneId.Length > 0 ? !startsAt.Spec.Zones.Exists(z => z.Id == bible.Opening.ZoneId) : options.RequireOpeningZone && startsAt.Spec.Zones.Count > 0)
                 Err("OPENING_ZONE", "opening.zone_id", $"Say in which zone of the start location '{startsAt.Id}' the party stands as the scene opens: {zones}. The situation must take place there. If it happens elsewhere, change start_location_id or rewrite the situation.");
+            for (int i = 0; i < bible.Opening.Elsewhere.Count; i++)
+            {
+                var e = bible.Opening.Elsewhere[i];
+                if (!bible.Opening.PresentNpcIds.Contains(e.NpcId) || !startsAt.Spec.Zones.Exists(z => z.Id == e.ZoneId))
+                    Err("OPENING_ELSEWHERE", $"opening.elsewhere[{i}]", $"Name one of present_npc_ids and a zone of the start location: {zones}.");
+            }
             if (options.RequireOpeningZone && Afloat.Match(bible.Opening.Situation + " " + bible.Opening.FirstBeat) is { Success: true } adrift)
                 Err("OPENING_MOVING", "opening.situation", $"The opening happens \"{adrift.Value}\", but the party stands on the map of '{startsAt.Id}', which cannot float or move. Open the moment after: the ferry has just grounded, the cart has just stopped, and what was urgent on board is urgent on this ground. Rewrite situation and first_beat so.");
         }

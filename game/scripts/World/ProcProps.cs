@@ -22,7 +22,7 @@ public static partial class ProcProps
         ["keg"] = Keg, ["tent"] = Tent, ["bedroll"] = Bedroll, ["rug"] = Rug, ["bones"] = Bones, ["rubble"] = Rubble,
         ["boulder"] = Boulder, ["stalagmite"] = Stalagmite, ["crystal"] = Crystal, ["mushrooms"] = Mushrooms, ["stump"] = Stump,
         ["log"] = Log, ["reeds"] = Reeds, ["lily_pads"] = LilyPads, ["lever"] = Lever, ["chains"] = Chains, ["sign"] = Sign,
-        ["hay"] = Hay, ["woodpile"] = Woodpile, ["fence"] = Fence, ["boat"] = Boat, ["ship"] = Ship, ["crane"] = Crane, ["stone_block"] = StoneBlock, ["barge"] = Barge, ["snow_patch"] = SnowPatch, ["sledge"] = Sledge, ["post"] = Post, ["decal"] = Decal,
+        ["hay"] = Hay, ["woodpile"] = Woodpile, ["fence"] = Fence, ["boat"] = Boat, ["ship"] = Ship, ["bridge_wreck"] = BridgeWreck, ["crane"] = Crane, ["stone_block"] = StoneBlock, ["barge"] = Barge, ["snow_patch"] = SnowPatch, ["sledge"] = Sledge, ["post"] = Post, ["decal"] = Decal,
         ["lava_vent"] = LavaVent, ["spit"] = Spit, ["forge"] = Forge, ["trough"] = Trough, ["obelisk"] = Obelisk,
         ["font"] = Font, ["lectern"] = Lectern, ["wall_art"] = WallArt_, ["rack"] = Rack, ["target"] = Target,
         ["grate"] = Grate, ["beam"] = SupportBeam, ["ore"] = Ore, ["mine_cart"] = MineCart, ["vines"] = Vines,

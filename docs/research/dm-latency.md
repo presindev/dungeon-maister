@@ -924,3 +924,7 @@ four answers: the campaign was made in English and every prompt said so. `Tongue
 **Session AC** (wow-003 on a new map, the same player, 36 turns): coherence 3 (minor contradictions only), variety 2, agency 4, voice 4, fairness 4; no English after the player changed to
 Spanish. Findings: the bell-ringer the hero had gone down to find was upstaged by somebody else's greeting and never spoke; stakes kept coming as "either X or Y". Since then the person come
 for is met first (`_cameForAt`), and the forms of the stakes tell one side only (`StakesForms`).
+
+**Session AD** (wow-001 on a new map, the wanderer, 36 turns): coherence 3, variety 2, agency 4, voice 4, fairness 4; three checks, one failed; 19 answers by the cast (median 2.7 s). Findings: the
+lead-in and the ruling beside it both described the stove, in different bricks; people agreed to things the player only claimed they had said. `ToldTwice` now leaves out the ruling's sentence
+that tells the lead-in again, and `WhatWasReallySaid` looks up what somebody is said to have said. Live on the same save: two false claims refused, a true one accepted.

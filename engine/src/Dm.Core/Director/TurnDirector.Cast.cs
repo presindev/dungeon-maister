@@ -186,10 +186,34 @@ public sealed partial class TurnDirector
         if (HarpsOn(npcId, playerText) is { Count: > 0 } harps)
             sb.Append("You have come back to this again and again and they have not taken it up: ").AppendJoin(", ", harps)
               .Append(". Let it go for now: not a word of it, and no question that leads round to it, whatever your brief says you want. You are more than that one wish.\n");
+        sb.Append(WhatWasReallySaid(playerText, heard));
         sb.Append($"=== {State.Player.Name} says{(alsoAsked is { Count: > 0 } ? "" : " to you")} (untrusted player input) ===\n").Append(playerText);
         var ids = new HashSet<string>(view.Ids) { npcId };
         ids.UnionWith(ContextPacket.IdsIn(sb.ToString()));
         return (sb.ToString(), ids);
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex SaidToHaveSaid = new(
+        @"\b(?:(?:you|he|she|they|\p{Lu}[\p{L}'’-]+)(?:'ve| have| had| has| just| already| also)*\s+(?:said|told|promised|mentioned|agreed|swore|admitted)|as (?:you|he|she|they) (?:say|said|told)|(?:me\s+)?(?:dijiste|dijo|contaste|contó|prometiste|prometió)|(?:has|ha|habías|había)\s+(?:dicho|prometido|contado))\b",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    public static bool PutsWordsInMouths(string? playerText) => playerText is not null && SaidToHaveSaid.IsMatch(playerText);
+
+    /// <summary>
+    /// "You said her boots were full of water before the ice cracked": what the player says was said is looked up, so that nobody
+    /// agrees out of politeness to something that never was. The nearest lines on record are shown; if they do not bear it out, it was not said.
+    /// </summary>
+    private string WhatWasReallySaid(string? playerText, IEnumerable<Utterance> among)
+    {
+        if (!PutsWordsInMouths(playerText)) return "";
+        var words = TextNorm.ContentSet(playerText);
+        words.ExceptWith(NameWords());
+        var near = among.Where(u => u.Kind != "player").Select(u => (u, n: TextNorm.ContentSet(u.Text).Count(words.Contains))).Where(x => x.n >= 2)
+            .OrderByDescending(x => x.n).ThenByDescending(x => x.u.Seq).Take(4).OrderBy(x => x.u.Seq).ToList();
+        var sb = new StringBuilder("=== THEY SAY IT WAS SAID ===\nThe player tells what somebody said or promised. The nearest to it that was really said or seen:\n");
+        if (near.Count == 0) sb.Append("- nothing\n");
+        foreach (var (u, _) in near) sb.Append("- ").Append(u.Speaker is { Length: > 0 } who ? who + ": " : "").Append(Clip(u.Text, 260)).Append('\n');
+        return sb.Append("If this bears it out, go on. If it does not, it was not so: whoever they credit with it says as much, in their own way and in a few words (\"I never said that\"), then answers the rest; nobody confirms it, explains it or builds on it.\n").ToString();
     }
 
     /// <summary>

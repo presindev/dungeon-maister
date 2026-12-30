@@ -931,6 +931,32 @@ public class VarietyTests
     }
 
     [Fact]
+    public void What_the_lead_in_told_is_not_told_again()
+    {
+        const string lead = "Down the open hatch the stove's iron door sits in a squat surround of narrow, weathered red bricks, one of them bearing half a carved angel's wing under a crust of old soup.";
+        var names = new HashSet<string> { "grag", "vorkad" };
+        Assert.Equal("Grag Vorkad turns his back on the gulls with dignity.",
+            ToldTwice.Strip("Down the hatch ladder, the stove squats on a bed of old dressed stones, yellowish, one still carrying half a carved angel's wing. Grag Vorkad turns his back on the gulls with dignity.", lead, names));
+        const string next = "The stove is hot to the hand. Something behind the bricks shifts and settles.";
+        Assert.Equal(next, ToldTwice.Strip(next, lead, names));
+        Assert.Equal("One is done.", ToldTwice.Finished("One is done. Two is not yet"));
+    }
+
+    [Fact]
+    public async Task What_the_player_says_was_said_is_looked_up()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        story.Transcript.Add("npc", "npc:x", "Loreva", "Daft mite. Dry to the ankles and still hugging that wretched book.", 1, story.Scene.SceneId, 0);
+        string prompt = s.PreviewPrompt("Loreva, you said the mite was wet to the ankles before she took the book.");
+        Assert.Contains("THEY SAY IT WAS SAID", prompt);
+        Assert.Contains("Dry to the ankles", prompt[prompt.IndexOf("THEY SAY IT WAS SAID")..]);
+        Assert.DoesNotContain("THEY SAY IT WAS SAID", s.PreviewPrompt("Loreva, was she wet to the ankles?"));
+        Assert.True(TurnDirector.PutsWordsInMouths("Krorgada, usted me dijo que la cuña era suya."));
+    }
+
+    [Fact]
     public async Task The_table_speaks_the_language_the_player_writes_in()
     {
         using var h = await StartLeanAsync();

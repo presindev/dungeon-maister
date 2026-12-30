@@ -58,14 +58,31 @@ public sealed partial class TurnDirector
         {
             lock (_held)
             {
-                if (_open) inner(u); else _held.Add(u);
+                if (_open) Pass(u); else _held.Add(u);
             }
         }
-        public void Open()
+
+        private string _leadIn = "", _raw = "", _shown = "";
+        private IReadOnlySet<string> _names = new HashSet<string>();
+
+        /// <summary>The ruling's narration goes out by whole sentences, without those that tell the lead-in again.</summary>
+        private void Pass(TurnUpdate u)
         {
+            if (u.Kind == TurnUpdateKind.NarrationReset) _raw = _shown = "";
+            if (u.Kind != TurnUpdateKind.NarrationDelta || _leadIn.Length == 0) { inner(u); return; }
+            _raw += u.Text;
+            string now = ToldTwice.Strip(ToldTwice.Finished(_raw), _leadIn, _names);
+            if (now.Length <= _shown.Length || !now.StartsWith(_shown, StringComparison.Ordinal)) return;
+            inner(TurnUpdate.Of(TurnUpdateKind.NarrationDelta, now[_shown.Length..]));
+            _shown = now;
+        }
+
+        public void Open(string leadIn, IReadOnlySet<string> names)
+        {
+            lock (_held) (_leadIn, _names) = (leadIn, names);
             lock (_held)
             {
-                foreach (var u in _held) inner(u);
+                foreach (var u in _held) Pass(u);
                 _held.Clear();
                 _open = true;
             }
@@ -208,9 +225,9 @@ public sealed partial class TurnDirector
             }
             string leadIn = SettleLeadIn(lead, emit, trace);
             LogStage(leadPacket, trace, lead, "leadin");
-            gate.Open();
+            gate.Open(leadIn, NameWords());
             var plan = await fullTask.ConfigureAwait(false);
-            if (plan is not null) plan.LeadIn = leadIn;
+            if (plan is not null) FollowLeadIn(plan, leadIn);
             return (fullPacket, plan);
         }
 
@@ -256,9 +273,9 @@ public sealed partial class TurnDirector
             string leadIn = SettleLeadIn(answer, emit, trace);
             trace.Rejections.AddRange(answer.Codes.Where(c => c is not "LEADIN_SHAPE"));
             LogStage(leanPacket, trace, answer, "leadin");
-            earlyGate.Open();
+            earlyGate.Open(leadIn, NameWords());
             var earlyPlan = await early.ConfigureAwait(false);
-            if (earlyPlan is not null) earlyPlan.LeadIn = leadIn;
+            if (earlyPlan is not null) FollowLeadIn(earlyPlan, leadIn);
             return (earlyPacket, earlyPlan);
         }
         if (answer.Ok && answer.Route == "talk")
@@ -372,6 +389,18 @@ public sealed partial class TurnDirector
 
     /// <summary>Do the player's words end on a question? Those are nearly always talk; everything else usually is not.</summary>
     public static bool EndsOnQuestion(string text) => text.TrimEnd(' ', '\n', '\r', '\t', '"', '”', '’', '\'', '»', ')').EndsWith('?');
+
+    /// <summary>The words of everybody's names: two sentences about the same person are not the same sentence.</summary>
+    private HashSet<string> NameWords() =>
+        new(Story.Register.OfKind(EntityKinds.Npc).SelectMany(e => e.AllNames()).Append(State.Player.Name).SelectMany(n => Dm.Core.Story.Text.TextNorm.ContentSet(n)), StringComparer.Ordinal);
+
+    private void FollowLeadIn(TurnPlan plan, string leadIn)
+    {
+        plan.LeadIn = leadIn;
+        string rest = ToldTwice.Strip(plan.Narration, leadIn, NameWords());
+        // Something must follow the lead-in: when the telling is all there is, it stays.
+        if (rest.Length > 0 || plan.Speech.Count > 0) plan.Narration = rest;
+    }
 
     private const string LeadInPlaceholder = "\u2026";
 

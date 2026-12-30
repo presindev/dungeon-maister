@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1977 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1979 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in
@@ -51,6 +51,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Setting off for a spot of the same map goes to the DM with that spot named (`GetsGoing`, `OnTheirWay`); a person who harps on one thing is told to let it go (`HarpsOn`).
 - What the protagonist did and the world has not answered (a false oath, a thing kept too long) is noted by the notebook as `owed` and comes back first (`StoryThread.Comes`, `PayOffDue`).
 - The DM answers in the language the player writes in, whatever the campaign was made in (`Tongue`). Worn tricks of speech are named to be left out (`WornTricks`).
+- "You said…" is looked up in the record before anybody agrees (`WhatWasReallySaid`); a ruling sentence that repeats the lead-in is dropped (`ToldTwice`).
 - Zones told as holding carved writing get an `inscription` on the nearest wall (`ToldCounts.Writing`); cloaks, capes and robes hang in woven folds (`SkinnedCloth.Sheet`, `cloth_weave`);
   cave floors have drifts, pools and crusts (`cave_floor` in `terrain.gdshader`). All seen on screen; no measurable cost at 1080p.
 - `dm audit --judge` sends premise, truths and cast to the judge: scores before session Z are not comparable; read any score as give or take one.

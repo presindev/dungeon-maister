@@ -240,7 +240,8 @@ public static class Archetypes
         bool helmeted = adds.Any(a => a.StartsWith("helmet", StringComparison.Ordinal) || a is "wizard_hat" or "crown" or "feathered_cap");
         bool monster = (Hostiles.Contains(l.Archetype) && l.Archetype is not ("bandit" or "cultist")) || adds.Contains("head_orc") || adds.Contains("ears_long");   // nothing over their heads
         adds.Add("cloak");
-        adds.Add(r.Chance(monster ? 0.8f : 0.55f) ? "fur_collar" : "scarf");
+        string warm = r.Chance(monster ? 0.8f : 0.55f) ? "fur_collar" : "scarf";
+        if (!adds.Any(a => a is "fur_collar" or "fur_collar_dark" or "fur_cloak")) adds.Add(warm);   // one thing round the neck, not two
         bool hood = l.Hood || (!helmeted && !monster && r.Chance(0.4f));
         if (!hood && !helmeted && !monster && r.Chance(0.6f)) adds.Add("fur_cap");
         if (!l.IsArmored("arms") && !monster) adds.Add("mittens");

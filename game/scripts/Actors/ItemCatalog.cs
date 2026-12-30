@@ -170,7 +170,7 @@ public static class ItemCatalog
             if (!def.MetalBoost || src == null) return;
             string n = src.ResourceName.ToLowerInvariant();
             if (n.Contains("steel") || n.Contains("metal") || n.Contains("iron") || n.Contains("silver"))
-            { m.SetShaderParameter("metallic", 0.92f); m.SetShaderParameter("roughness", 0.32f); var c = m.GetShaderParameter("base_color").AsColor(); m.SetShaderParameter("base_color", c.Lightened(0.35f)); }
+            { m.SetShaderParameter("metallic", 0.95f); m.SetShaderParameter("roughness", 0.32f); m.SetShaderParameter("forged", 1f); var c = m.GetShaderParameter("base_color").AsColor(); m.SetShaderParameter("base_color", c.Lerp(new Color(0.46f, 0.48f, 0.53f), 0.85f)); }
             else if (n.Contains("gold")) { m.SetShaderParameter("metallic", 1.0f); m.SetShaderParameter("roughness", 0.3f); }
             else m.SetShaderParameter("roughness", 0.75f);
         });

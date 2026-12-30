@@ -45,6 +45,7 @@ uniform float fur = 0.0;      // streaky albedo breakup for fur and hide
 uniform float fur_scale = 60.0;
 uniform float cloth_weave = 0.0;    // hanging cloth: UV in metres, UV2 = (0 top … 1 hem, 0 valley … 1 ridge of a fold)
 uniform float bone_wear = 0.0; // pitted, stained old bone
+uniform float forged = 0.0;    // worked steel: hammer marks, whetstone scratches, dark pits (untextured weapon metal)
 
 // Scene-wide actor rim light (rgb colour, a strength), registered at runtime by CharMaterials and set through
 // ActorView.SceneRimColor / SceneRimStrength so the level can tint it per environment.
@@ -62,6 +63,7 @@ varying flat float v_region;
 varying vec3 v_local;
 varying vec4 v_paint;
 varying vec3 v_wnormal;
+varying vec3 v_metres;   // model position at its real size, whatever units the mesh came in
 
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -90,6 +92,7 @@ void vertex() {
 	if (vertex_paint) v_paint.rgb = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), COLOR.rgb));
 	v_local = vertex_paint ? vec3(UV, UV2.x) : VERTEX;
 	v_wnormal = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	v_metres = VERTEX * length(MODEL_MATRIX[1].xyz);
 }
 
 void fragment() {
@@ -164,6 +167,19 @@ void fragment() {
 		metal = 0.92;
 		rough = clamp(rough * 0.55 + 0.12, 0.18, 0.6);
 	}
+	vec3 hammer = vec3(0.0);
+	if (forged > 0.0) {
+		vec3 p = v_metres;
+		float close_up = clamp(1.3 - 220.0 * length(fwidth(p)), 0.0, 1.0);
+		float broad = vnoise(p * 9.0) * 0.6 + vnoise(p * 23.0 + 4.0) * 0.4;
+		float pits = smoothstep(0.68, 0.9, vnoise(p * 70.0 + 11.0) * 0.55 + broad * 0.45);
+		float scratch = mix(0.5, vnoise(vec3(p.x + p.y, p.y - p.x, p.z) * vec3(620.0, 26.0, 60.0)), close_up);
+		col *= mix(1.0, (0.8 + 0.28 * broad) * (0.84 + 0.32 * scratch) * (1.0 - 0.5 * pits), forged);
+		col = mix(col, col * vec3(0.92, 0.72, 0.52), forged * pits * 0.7);
+		rough = clamp(mix(rough, 0.26 + 0.2 * broad + 0.16 * scratch + 0.4 * pits, forged), 0.18, 1.0);
+		metal = mix(metal, 0.95 - 0.5 * pits, forged);
+		hammer = (vec3(vnoise(p * 62.0), vnoise(p * 62.0 + 17.0), vnoise(p * 62.0 + 31.0)) - 0.5) * 0.3 * forged * (0.4 + 0.6 * close_up);
+	}
 	vec2 thread_bump = vec2(0.0);
 	if (cloth_weave > 0.0) {
 		// twill: diagonal ridges over crossed threads, gone before they are finer than a pixel
@@ -200,6 +216,7 @@ void fragment() {
 		NORMAL_MAP_DEPTH = covered ? normal_strength * 0.35 : normal_strength;
 	}
 	if (cloth_weave > 0.0) NORMAL = normalize(NORMAL + vec3(thread_bump, 0.0));
+	if (forged > 0.0) { NORMAL = normalize(NORMAL + hammer); NORMAL_MAP_DEPTH = 0.0; }
 	if (sss > 0.0 && !covered) {
 		SSS_STRENGTH = sss;
 	}

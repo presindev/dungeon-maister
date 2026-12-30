@@ -40,7 +40,7 @@ public static class AddOns
     public static void Build(string id, CharacterRig rig)
     {
         var sk = rig.Skeleton; var look = rig.Look;
-        if (id.StartsWith("head_") || id.StartsWith("bulk_") || id is "fur_cloak" or "fur_hat" or "fur_scarf" or "fur_collar" or "fur_collar_dark" or "mask") { MonsterParts.Build(id, rig); return; }
+        if (id.StartsWith("head_") || id.StartsWith("bulk_") || id is "fur_cloak" or "fur_hat" or "fur_scarf" or "fur_collar" or "fur_collar_dark" or "mask" or "scarf" or "fur_cap") { MonsterParts.Build(id, rig); return; }
         if (BoneBody.Handles(id)) { BoneBody.Build(id, rig); return; }
         var skin = CharMaterials.Flat(look.Skin.Darkened(0.04f), 0.62f);
         var cloth = CharMaterials.Woven(look.Cloth, 0.9f, 0.5f, 0.7f);
@@ -315,22 +315,6 @@ public static class AddOns
                 // the cloak's front edges fall from the shoulders on either side of the opening, so the chest shows between them
                 foreach (int sx in new[] { -1, 1 })
                     rig.AddSkinned(SkinnedCloth.Sheet(sk, front: true, halfWidthTop: 0.07f, halfWidthBottom: 0.085f, yTop: 1.54f, yBottom: 0.62f, hemZ: overRobe ? 0.27f : 0.235f, lift: 0.03f, wrap: 0.4f, xCentre: sx * 0.145f, folds: 0.7f, shoulders: true), wool, sx < 0 ? "CloakEdgeR" : "CloakEdgeL");
-                break;
-            }
-            case "scarf":
-            {
-                var knit = CharMaterials.Flat(new Color[] { new("7a2a22"), new("2f4a5a"), new("6a5a2a"), new("3f5a3a"), new("5a3a5a") }[(int)(look.StableHash() % 5)], 0.95f, 0f, 0.8f);
-                var chest = Attach(sk, "spine_03", "Scarf");
-                Prim(chest, new TorusMesh { InnerRadius = 0.06f, OuterRadius = 0.135f, Rings = 16, RingSegments = 8 }, knit, new Vector3(0, 0.185f, 0.01f), new Vector3(0, 1f, 0.15f), new Vector3(1.0f, 0.75f, 0.9f), "Wrap");
-                Prim(chest, new BoxMesh { Size = new Vector3(0.06f, 0.2f, 0.02f) }, knit, new Vector3(0.055f, 0.07f, 0.243f), new Vector3(0.06f, 1f, 0.04f), Vector3.One, "Tail");
-                break;
-            }
-            case "fur_cap":
-            {
-                var fur = CharMaterials.Flat(Archetypes.FurTone(look).Darkened(0.1f), 0.98f, 0f, 1f);
-                var h = head();
-                Prim(h, new SphereMesh { Radius = 0.5f, Height = 0.5f, IsHemisphere = true, RadialSegments = 16, Rings = 6 }, fur, new Vector3(0, 0.135f, -0.012f), new Vector3(0, 1f, -0.1f), new Vector3(0.262f, 0.25f, 0.28f), "Cap");
-                Prim(h, new TorusMesh { InnerRadius = 0.105f, OuterRadius = 0.15f, Rings = 18, RingSegments = 8 }, fur, new Vector3(0, 0.14f, -0.012f), new Vector3(0, 1f, -0.1f), new Vector3(1f, 1.1f, 1.06f), "CapBrim");
                 break;
             }
             case "mittens":

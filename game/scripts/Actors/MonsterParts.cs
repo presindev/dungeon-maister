@@ -405,19 +405,45 @@ public static class MonsterParts
                 s.Mesh();
                 return true;
             }
+            case "scarf":
+            {
+                // wool wound twice round the neck, one end tucked away and the other hanging down the chest, striped near its fringe
+                bool man = look.Body == BodyType.Male;
+                float w = man ? 1.16f : 0.86f, y = man ? 1.548f : 1.485f;
+                s.Cell = 0.0085f; s.Blend = 0.022f; s.ShagAmp = 0.004f; s.ShagFreq = 70f; s.ShagStretch = new Vector3(1.6f, 0.5f, 1.6f);
+                Color wool = new Color[] { new("7a2a22"), new("2f4a5a"), new("6a5a2a"), new("3f5a3a"), new("5a3a5a") }[(int)(look.StableHash() % 5)], stripe = wool.Lerp(new Color("cdbf9f"), 0.6f);
+                for (int turn = 0; turn < 2; turn++)
+                {
+                    float rx = (0.082f + 0.02f * turn) * w, rz = (0.08f + 0.02f * turn) * w, low = y - 0.036f * turn;
+                    Vector3 At(int k) { float a = Mathf.Tau * k / 12f; return V(Mathf.Sin(a) * rx, low + Mathf.Cos(a) * (turn == 0 ? -0.014f : -0.026f), (man ? 0f : -0.012f) + Mathf.Cos(a) * rz); }
+                    for (int k = 0; k < 12; k++) s.Limb(At(k), At(k + 1), 0.027f, 0.027f, S3, turn == 0 ? wool : wool.Darkened(0.12f), 0.018f);
+                }
+                float front = man ? 0.142f : 0.138f;
+                Vector3 a0 = V(0.03f, y - 0.05f, 0.1f * w), a1 = V(0.045f, 1.36f, front), a2 = V(0.05f, 1.27f, front + 0.012f), a3 = V(0.052f, 1.225f, front + 0.008f);
+                s.Ball(a0, V(0.036f, 0.034f, 0.03f), S3, wool.Darkened(0.2f), 0.015f);
+                foreach (float off in new[] { -0.016f, 0.016f })
+                {
+                    var side = V(off, 0, 0);
+                    s.Limb(a0 + side * 0.6f, a1 + side, 0.02f, 0.019f, S3, wool, 0.02f);
+                    s.Limb(a1 + side, a2 + side, 0.019f, 0.02f, S3, wool, 0.02f);
+                    s.Limb(a2 + side, a3 + side * 1.2f, 0.021f, 0.016f, S3, stripe, 0.012f);
+                }
+                s.Mesh(); s.ShagAmp = 0;
+                return true;
+            }
             case "fur_collar": case "fur_collar_dark":
             {
                 // a pelt laid round the neck and over the shoulders, thin enough for a cloak to go over it
                 bool man = look.Body == BodyType.Male;
-                float w = man ? 1f : 0.84f;
+                float w = man ? 1f : 0.84f, up = man ? 0.028f : 0f;
                 s.Cell = 0.0095f; s.Blend = 0.04f; s.ShagAmp = 0.013f; s.ShagFreq = 42f; s.ShagStretch = new Vector3(1.5f, 0.6f, 1.5f);
                 Color pelt = id == "fur_collar" ? Archetypes.FurTone(look) : new Color("4a3828"), tip = pelt.Lightened(0.22f);
-                s.Ball(V(0, 1.485f, -0.05f), V(0.165f * w, 0.05f, 0.115f * w), S3, pelt, 0.04f);
+                s.Ball(V(0, 1.485f + up, -0.05f), V(0.165f * w, 0.05f, 0.115f * w), S3, pelt, 0.04f);
                 foreach (int sd in Sides)
                 {
-                    s.Ball(V(sd * 0.165f * w, 1.475f, -0.045f), V(0.085f * w, 0.05f, 0.09f * w), sd < 0 ? "clavicle_r" : "clavicle_l", pelt, 0.04f);
+                    s.Ball(V(sd * 0.165f * w, 1.475f + up, -0.045f), V(0.085f * w, 0.05f, 0.09f * w), sd < 0 ? "clavicle_r" : "clavicle_l", pelt, 0.04f);
                     // the two ends come forward over the collarbones and hang
-                    s.Limb(V(sd * 0.115f * w, 1.475f, 0.03f), V(sd * 0.06f * w, 1.36f, 0.115f * (man ? 1f : 0.98f)), 0.045f, 0.03f, S3, tip, 0.035f);
+                    s.Limb(V(sd * 0.115f * w, 1.475f + up, 0.03f + up * 0.5f), V(sd * 0.06f * w, 1.36f, man ? 0.137f : 0.113f), 0.045f, 0.032f, S3, tip, 0.035f);
                 }
                 s.Mesh(); s.ShagAmp = 0;
                 return true;
@@ -434,10 +460,10 @@ public static class MonsterParts
                 s.Mesh(); s.ShagAmp = 0;
                 return true;
             }
-            case "fur_hat":
+            case "fur_hat": case "fur_cap":
             {
                 s.Cell = 0.0075f; s.ShagAmp = 0.008f; s.ShagFreq = 55f;
-                Color pelt = look.Leather.Lerp(new Color("6a5a48"), 0.5f);
+                Color pelt = id == "fur_cap" ? Archetypes.FurTone(look).Darkened(0.1f) : look.Leather.Lerp(new Color("6a5a48"), 0.5f);
                 s.Ball(P(0, 0.175f, -0.012f), V(0.112f, 0.062f, 0.122f), "Head", pelt, 0.02f);
                 s.Ball(P(0, 0.205f, -0.012f), V(0.095f, 0.05f, 0.1f), "Head", look.Cloth2.Lerp(pelt, 0.3f), 0.02f);
                 foreach (int sd in Sides) s.Ball(P(sd * 0.1f, 0.1f, -0.01f), V(0.03f, 0.07f, 0.05f), "Head", pelt, 0.02f); // ear flaps

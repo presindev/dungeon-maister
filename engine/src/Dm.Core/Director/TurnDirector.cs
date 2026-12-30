@@ -211,7 +211,7 @@ public sealed partial class TurnDirector
     /// <summary>Angles for a lead-in, taken in turn, so the first line of a turn is not always someone's hand stopping.</summary>
     private static readonly string[] LeadInAngles =
     {
-        "the thing the protagonist reaches for or acts on: its weight, cold, give or resistance",
+        "the thing the protagonist goes for, still where it is and not yet touched or taken: what shows on it from here",
         "the person addressed, or the thing gone for: what they are in the middle of, and go on with, as the words or the deed reach them",
         "someone else present who has a stake in this very matter, and what they do about it now",
         "what the deed or the words disturb, uncover or set going close by",
@@ -668,7 +668,7 @@ public sealed partial class TurnDirector
         else if (leadInElsewhere)
             sb.Append("=== LEAD-IN ===\nAnother narrator is, at this moment, telling the player the lead-in: the protagonist beginning this attempt and what they perceive in that instant, " +
                       "with no reaction, reply or result. Do not write that part. Your `narration` holds only what follows it: the result for auto_success or impossible, the answer for none; for a check leave it empty. " +
-                      "That moment before the answer is already told: do not open with another pause, look, gesture or breath by anyone. Begin with the answer or the result itself.\n");
+                      "That moment before the answer is already told: do not open with another pause, look, gesture or breath by anyone. Begin with the answer or the result itself. How the thing at hand looks, feels or weighs, and whatever is going on around, may just have been told too: leave it out.\n");
         if (playerText is not null && !lean && task is "dm_turn" or "combat_turn")
             sb.Append("=== IF YOU CALL A CHECK ===\nThis time, word `stakes` like this: ").Append(StakesForms[Story.Drama.Turn % StakesForms.Length])
               .Append(" Speak of the world and to the player as \"you\", never as \"I\", and never announce that something is about to be decided. Never open it with \"Succeed and\" or \"Fail and\", and do not use the words success or failure.\n").Append(FreshCosts());
@@ -679,7 +679,7 @@ public sealed partial class TurnDirector
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
         if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)
             sb.Append("=== ALREADY SHOWN ===\nThe last tellings kept coming back to: ").AppendJoin(", ", worn).Append(". They are established; leave them out of this one unless one of them matters to what happens now.\n");
-        if (!combat && playerText is not null) sb.Append(NotHere(playerText));
+        if (!combat && playerText is not null) sb.Append(NotHere(playerText)).Append(TheyWait(playerText));
         if (task == "open_scene") sb.Append(DidNotWork());
         if (!combat && task == "dm_turn" && WaysToNamedPlaces(playerText) is { Length: > 0 } ways)
             sb.Append("=== THE WAY THERE ===\n").Append(ways);

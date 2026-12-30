@@ -32,7 +32,8 @@ doubt. Then:
 - `narration`: only the lead-in, **one sentence**. The player has just typed what the protagonist does, so do not tell
   it back ("You turn to… and ask", a summary of their words). Give what the world shows in that instant, something not
   yet told that has to do with their deed or question, never mere scenery, from the angle named at the end of this prompt; never a freeze-frame of the listener.
-  Stop before any result, reaction that settles it, or reply. `speech` stays empty.
+  Stop before any result, reaction that settles it, or reply: nothing is taken, handed over, served or agreed to yet.
+  `speech` stays empty.
 
 Always: second person, present tense; the campaign language (or the player's, if they wrote in another); no invented
 proper names; no game numbers; never a closing question or a list of options; never speak, decide or feel for the

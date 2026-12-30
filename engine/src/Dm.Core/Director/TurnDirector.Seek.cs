@@ -42,6 +42,17 @@ public sealed partial class TurnDirector
             : $"Could travel with the party, should it come to that (`companion_join`): {who}.\n";
     }
 
+    private static readonly Regex Waiting = new(@"\b(?:I|we)(?:['’]ll| will| shall|['’]m| am| are)?\b(?!\s*(?:can['’]?t|cannot|won['’]?t|not|don['’]?t|couldn['’]?t|never)\b)(?:\s+(?!not\b|can['’]t\b|ask\b|tell\b|asked\b)[\w'’]+){0,9}?\s+(?:wait|waiting|sit tight|stay put|pass the time)\b(?!\s+(?:on|to (?:see|hear) if you))|\b(?:espero|esperar[eé]|esperamos|esperaremos|me quedo esperando)\b(?!\s+que)",
+        SeekOptions | RegexOptions.Compiled);
+
+    /// <summary>Does the player let time go by ("I'll sit by the stove and wait for Loreva")? Then the world moves on to what they wait for.</summary>
+    public static bool Waits(string text) => Waiting.IsMatch(text);
+
+    private static string TheyWait(string text) => !Waits(text) ? "" :
+        "=== THEY WAIT ===\nThe player means to let time go by. Do not keep them in the same minute with more talk: answer in a line whatever they asked, then go to the moment they are waiting for. "
+        + "Put the hours or minutes it takes in an `advance_time` effect and tell in `narration` what is different then: the hour, who has come in (with the effect that brings them), what was due. "
+        + "If something on record would come between, stop at that instead. Only if they plainly say they will wait later on, after something else, do they not wait now.\n";
+
     /// <summary>People called by name who are somewhere else altogether.</summary>
     private List<Creature> CalledButAway(string text) => Story.Register.Seed(text).Hits.Where(h => h.Match == "alias" && !_g.IsPartyMember(h.EntityId) && !Story.Scene.Present.Contains(h.EntityId))
         .Select(h => State.Creatures.GetValueOrDefault(h.EntityId)).Where(c => c is { Dead: false } && c.LocationId != State.CurrentLocationId).Select(c => c!).DistinctBy(c => c.Id)
@@ -68,6 +79,7 @@ public sealed partial class TurnDirector
         return $"The talk with {string.Join(" and ", beat.EntityIds.Select(Story.Register.NameOf))} has gone {beat.Detail} rounds and nothing has changed. Now something happens, here, that the protagonist has to reckon with. "
             + "It comes from what is on record and leaves the situation different: somebody arrives with news or a demand, something is found out or goes missing, what was due comes closer, two people here fall out, somebody acts on what they have just heard. "
             + (threads.Count > 0 ? "Left lying longest: " + string.Join("; ", threads) + ". " : "") + (away.Count > 0 ? "Out of sight meanwhile: " + string.Join("; ", away) + ". " : "")
+            + (Story.Drama.LastStir.Length > 0 ? $"The last time something happened it was this: \"{Story.Drama.LastStir}\" If that set something going which has not arrived yet (somebody on their way, a thing about to be found), it arrives now, before anything new. " : "")
             + "Choose one, make it concrete, and carry it out with effects (who comes in, what changes hands or state). 2-4 sentences and at most two spoken lines; end with it still in motion. "
             + "Do not repeat what was said in the talk, do not have anybody remind the protagonist of a task or tell them what to do, and decide nothing for them.";
     }

@@ -735,6 +735,13 @@ public class VarietyTests
         Assert.Equal("npc_voice", Result(await h.Text("Are the boats late?", npc.Id)).Path);
         Assert.Equal("stir", Assert.Single(s.State.PendingBeats).Kind);
         Assert.Equal(0, story.Drama.VoicedInRow);
+        // What happens then is the DM's to carry on: the characters do not chat over it.
+        h.Model.Enqueue(Plan("The rope on the third barge parts with a crack."));
+        await h.Beats();
+        Assert.True(story.Drama.StirFresh);
+        Assert.Contains("third barge", story.Drama.LastStir);
+        Assert.NotEqual("npc_voice", Result(await h.Text("Are the boats late?", npc.Id)).Path);
+        Assert.False(story.Drama.StirFresh);
         s.State.PendingBeats.Clear();
 
         // Two people spoken to in one breath each answer for themselves; whoever has nothing to say to it keeps quiet.
@@ -788,7 +795,19 @@ public class VarietyTests
     [InlineData("I'll pocket it for later and look at those timber braces overhead.", false)]
     [InlineData("Give me the book, Jossard, or else.", false)]
     [InlineData("Jossard, I steal a glance at your book and grab it.", false)]
+    [InlineData("Jossard, all right, I'll keep my knees to the stove and wait for Loreva. Is there anything I should bring her?", false)]
     public void Plain_talk_goes_to_whoever_it_is_said_to(string text, bool plain) => Assert.Equal(plain, TurnDirector.IsPlainTalk(text, "Jossard Pennyby"));
+
+    [Theory]
+    [InlineData("I'll sit by your stove and wait.", true)]
+    [InlineData("Barta, I'll wait for Loreva at your table tonight, then. Does she usually come late?", true)]
+    [InlineData("Espero a que llegue la barquera.", true)]
+    [InlineData("Espero que estés bien.", false)]
+    [InlineData("I can't wait to see it.", false)]
+    [InlineData("I won't wait for the tar.", false)]
+    [InlineData("I'm not standing about waiting for it.", false)]
+    [InlineData("Who was waiting for you that night?", false)]
+    public void Letting_time_go_by_is_told_from_talking_about_it(string text, bool waits) => Assert.Equal(waits, TurnDirector.Waits(text));
 
     [Fact]
     public async Task Somebody_met_before_remembers_how_it_was_left()

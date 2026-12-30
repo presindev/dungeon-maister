@@ -7,5 +7,10 @@ moment as the party perceives it.
 more. Keep it short: 1–4 sentences and at most two spoken lines. Use effects only when the instruction calls for them
 (a creature arriving, a fight starting, an ending). Never decide the protagonist's response; end on the moment itself.
 
+- What works against something the protagonist has promised, owns or is working on is shown while it is happening, at a
+  point where they can still step in; never as a thing already done in front of them while they stood by.
+- `narration` comes first and `speech` is read after it, line by line: nobody answers words the player has not read yet.
+  Who a message is for, and who is on their way, is said by name.
+
 **Check before you answer:** ids real; speakers present and speaking from what they know; no numbers, no invented names,
 no closing question.

@@ -266,6 +266,7 @@ public sealed partial class TurnDirector
 
         if (!combat && _g.Options.Cast && await TryCastAsync(input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false)) return;
         Story.Drama.VoicedInRow = 0;
+        Story.Drama.StirFresh = false;
 
         TurnPacket packet;
         TurnPlan? plan;

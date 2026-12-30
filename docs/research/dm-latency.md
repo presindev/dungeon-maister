@@ -870,3 +870,8 @@ and a trail lost on a failed roll told later as if it had been followed. Actors 
 DM talk 6.9 s; ruling turns 14.3-15.6 s). Main findings: calling someone who was elsewhere got the same reply from whoever stood near, about five times; talk circled
 with nothing happening (eat up, half-exits, pipe gestures); the drowned Thorn and the day-five/day-six clash were never picked up. No check was rolled in 36 turns.
 In session P the lost trail was in the DM's prompt when it was contradicted: the player's repeated claim won.
+
+**Session R** (wow-001 again, the negotiator, 36 turns, with `NotHere`, `stir` and `DidNotWork`): coherence 3, variety 2, agency 3, voice 4, fairness 3; one check.
+The cast answered 21 turns (median 4.7 s; ruling turns 8.0-8.5 s). Nobody answered for an absent person any more, and the forced events gave the best moments (the fifth plate,
+the captain on her way), but the talk after them ignored them, one event finished off the player's errand in front of them (the sawn ramp), "I'll sit and wait" only brought
+more chatter, and lead-in and ruling, written side by side, told four moments twice.

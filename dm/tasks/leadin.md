@@ -10,6 +10,8 @@ not yet told **that has to do with their deed or question** (scenery that could 
 from the angle named at the end of this prompt (it changes every turn). One concrete image, then stop.
 Not a freeze-frame of the person addressed: their reaction belongs to the answer that follows.
 
+The deed is not carried out in your line: nothing is taken, handed over, served, eaten or agreed to yet; that is told next.
+
 No result, no reaction that settles anything, no reply from anyone, no speech, no new people, no invented names, no
 game numbers, no question. Do not reuse an image the recent exchanges already show. If the player's words assert
 something the campaign state contradicts, describe only the reaching for it, not its success.

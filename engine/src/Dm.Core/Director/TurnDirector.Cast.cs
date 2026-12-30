@@ -246,7 +246,7 @@ public sealed partial class TurnDirector
         string said = text.Trim();
         bool asks = EndsOnQuestion(said);
         // "I'll go to the hut then, but first: who keeps the stakes?" is a question; nobody has left yet.
-        if (said.Length is 0 or > 400 || !asks && SetsOff.IsMatch(said) || OffersOrThreatens.IsMatch(said) || Invites(said)) return false;
+        if (said.Length is 0 or > 400 || !asks && SetsOff.IsMatch(said) || OffersOrThreatens.IsMatch(said) || Invites(said) || Waits(said)) return false;
         var intents = IntentGuess.Guess(said);
         if (intents.Any(i => i is "persuade" or "bargain" or "deceive" or "intimidate" or "steal" or "attack_improvised" or "shove" or "grapple")) return false;
         // Words that do not end on a question may be a deed told ("I pocket it and look at the braces").
@@ -266,7 +266,8 @@ public sealed partial class TurnDirector
         named = named.OrderBy(id => text.IndexOf(State.Creatures.TryGetValue(id, out var c) ? c.Name.Split(' ')[0] : id, StringComparison.OrdinalIgnoreCase)).ToList();
         if (addressee is not null && !named.Contains(addressee)) named.Insert(0, addressee);
         // Somebody who is elsewhere is being called: nobody here answers in their stead.
-        if (CalledButAway(text).Count > 0) return new();
+        // And what has just happened in front of everybody is the DM's to carry on.
+        if (CalledButAway(text).Count > 0 || Story.Drama.StirFresh) return new();
         if (named.Count == 0 && State.ConversationWith is { } talking) named.Add(talking);
         if (named.Count is 0 or > MaxVoices || !named.All(id => CanBeCast(id) && IsFresh(id))) return new();
         return IsPlainTalk(text, State.Creatures[named[0]].Name, addressed: addressee is not null) ? named : new();

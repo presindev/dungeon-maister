@@ -171,6 +171,12 @@ public sealed partial class TurnDirector
         Deliver(plan.Narration, plan.Speech, new Dictionary<string, string>(), emit, result, newSpeakers: false);
         result.Resolution = plan.Resolution;
         await ApplyPlanAsync(plan, packet, null, null, emit, result, trace, ct: ct).ConfigureAwait(false);
+        if (beat.Kind is not ("opening" or "arrival" or "companion" or "ending"))
+        {
+            Story.Drama.LastStir = Clip(string.Join(" ", new[] { plan.Narration }.Concat(plan.Speech.Select(l => $"{Story.Register.NameOf(l.SpeakerId)}: {l.Text}"))).Trim(), 500);
+            Story.Drama.StirFresh = true;
+            Story.Drama.VoicedInRow = 0;
+        }
         Commit(result, null, emit, trace, packet, plan, "beat:" + beat.Kind);
     }
 

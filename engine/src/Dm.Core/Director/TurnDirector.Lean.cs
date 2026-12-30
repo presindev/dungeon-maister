@@ -359,6 +359,7 @@ public sealed partial class TurnDirector
 
     public static bool LooksLikeAttempt(string text)
     {
+        if (Waits(text)) return true;   // the hours that pass are the ruling's to tell
         var intents = IntentGuess.Guess(text);
         // English verbs count only in the first person ("Who pushed the price up?" is a question about someone else).
         bool physical = PhysicalVerbs.IsMatch(text) && (System.Text.RegularExpressions.Regex.IsMatch(text, @"(?<![\p{L}])(I|I'll|I'm|we)(?![\p{L}])") || !System.Text.RegularExpressions.Regex.IsMatch(text, @"(?<![\p{L}])(the|and|who|what)(?![\p{L}])", System.Text.RegularExpressions.RegexOptions.IgnoreCase));

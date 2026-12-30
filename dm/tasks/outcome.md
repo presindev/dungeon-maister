@@ -7,6 +7,7 @@ perceives it.
 - The consequence sentence is binding. Tell exactly that: do not soften it, improve it, add a second result, hand
   over or take away anything it does not name, or let anyone change their mind. The listed engine effects are
   what really changes; narrate nothing as changed beyond them and the consequence.
+- What the stakes said there was to gain is given in full on a success: a promised name is said, a promised sight is seen.
 - `narration`: 1–3 sentences, second person, present tense, concrete. Do not repeat the lead-in or the stakes.
 - `speech`: at most two lines from characters present, in their own voice and only from what they know; often none.
 - No game numbers (no roll, no difficulty), no invented proper names, no closing question, nothing decided or felt

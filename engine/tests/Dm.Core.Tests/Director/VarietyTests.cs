@@ -704,6 +704,17 @@ public class VarietyTests
         Assert.DoesNotContain("has contents", asked.User);
         Assert.Contains("She has begun to like this one.", s.PreviewPrompt("And you?"));
 
+        // Two people spoken to in one breath each answer for themselves; whoever has nothing to say to it keeps quiet.
+        var other = story.Register.OfKind(EntityKinds.Npc).FirstOrDefault(e => e.Id != npc.Id && story.Scene.Present.Contains(e.Id) && e.Sheet is not null && s.State.Creatures[e.Id].Attitude != Dm.Core.Rules.Attitude.Hostile);
+        if (other is not null)
+        {
+            story.Briefs[other.Id] = new Dm.Core.Story.NpcBrief { Wants = "to sell the last loaf", SceneId = story.Scene.SceneId, Turn = story.Drama.Turn, Rulings = 999 };
+            var both = Result(await h.Text($"{npc.Name}, are you well? And {other.Name}, are you?"));
+            Assert.Equal("npc_voice", both.Path);
+            Assert.Equal(new[] { npc.Id, other.Id }, both.Speech.Select(x => x.SpeakerId));
+            Assert.DoesNotContain("to sell the last loaf", h.Model.Requests.Last(r => r.Role == "npc_voice" && r.User.Contains("to be left to her work")).User);
+        }
+
         // What has to be decided is the DM's.
         int voiced = h.Model.Requests.Count(r => r.Role == "npc_voice");
         await h.Text("Give me your boat or I will burn it.", npc.Id);
@@ -721,6 +732,26 @@ public class VarietyTests
     [InlineData("Give me the book, Jossard, or else.", false)]
     [InlineData("Jossard, I steal a glance at your book and grab it.", false)]
     public void Plain_talk_goes_to_whoever_it_is_said_to(string text, bool plain) => Assert.Equal(plain, TurnDirector.IsPlainTalk(text, "Jossard Pennyby"));
+
+    [Fact]
+    public async Task Somebody_met_before_remembers_how_it_was_left()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var npc = story.Register.OfKind(EntityKinds.Npc).First(e => story.Scene.Present.Contains(e.Id));
+        story.Transcript.Items.Clear();
+        const string head = "# Met before";
+        Assert.DoesNotContain(head, s.PreviewPrompt("Hello again."));
+        story.Transcript.Add("player", s.State.PlayerId, "Mara", "Your uncle did not slip.", 1, "scn:old", 0);
+        story.Transcript.Add("npc", npc.Id, npc.Name, "I am going to ask the woman who draws ledges.", 1, "scn:old", 0);
+        string again = s.PreviewPrompt("Hello again.");
+        Assert.Contains(head, again);
+        Assert.Contains("the woman who draws ledges", again.Split(head)[1].Split("\n# ")[0]);
+        Assert.Contains("Your uncle did not slip.", again.Split(head)[1].Split("\n# ")[0]);
+        story.Transcript.Add("npc", npc.Id, npc.Name, "You again.", 1, story.Scene.SceneId, 0);
+        Assert.DoesNotContain(head, s.PreviewPrompt("Hello again."));
+    }
 
     [Fact]
     public void A_character_hears_only_what_was_said_near_them()

@@ -845,3 +845,9 @@ surveyor or back to the tent in answer after answer, and nobody after the openin
 `Transcript.WornTopics` ("THEY HAVE HEARD IT": a word spoken in 4 of the last 8 answers and not named by the player) and `TurnDirector.Strangers`
 ("FIRST WORDS"). In a five-call live replay from the end of J there was no further reminder, the tent was taken down on the player's return, and two men
 stopped talking to look at the face. The full session has not been judged again.
+
+**Session K** (wow-003, the wanderer again, 36 turns, build 9f53502): coherence 2, variety 3, agency 4, voice 4, fairness 3. Talk 5.9 s, ruling turns
+9.0–10.6 s, roll at 13.4 s (4 rolls, none in J). The cast existed but answered nothing: its filter refused any question that came with a full sentence.
+Judge's main findings, and what followed: a success withheld the name its stakes had promised (rule in `dm_turn.md` and `outcome.md`); Gillilda met the
+hero twice for the first time (`TurnDirector.LeftOff`, "Met before, and how it was left"); daylight ran back and forth (the clock line now says light
+follows it); the dawn bell rang twice (not addressed).

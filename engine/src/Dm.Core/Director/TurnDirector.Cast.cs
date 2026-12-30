@@ -25,6 +25,8 @@ public sealed partial class TurnDirector
 {
     /// <summary>A brief serves this many turns; then the DM takes the character back for one and writes a new one.</summary>
     public const int BriefLasts = 5;
+    /// <summary>How many people may answer one line of the player, each from their own call, side by side.</summary>
+    public const int MaxVoices = 3;
     private const int EarshotFeet = 60, WhisperFeet = 10;
 
     private static readonly Regex Whispers = new(@"\b(whisper\w*|under (my|his|her|their) breath|in a low voice|quietly|lower(s|ing)? (my|his|her|their) voice|susurr\w+|en voz baja|al o[ií]do)\b",
@@ -58,8 +60,13 @@ public sealed partial class TurnDirector
     /// <summary>After a turn the DM told: whoever just spoke with the party gets a part, for the next exchanges.</summary>
     private void BriefWhoeverIsTalking()
     {
-        var last = Story.Transcript.Items.AsEnumerable().Reverse().TakeWhile(u => u.Kind != "player").Where(u => u.Kind == "npc").Select(u => u.SpeakerId);
-        if (last.FirstOrDefault(id => CanBeCast(id)) is not { } npcId || IsFresh(npcId) || _briefing.ContainsKey(npcId)) return;
+        var spoke = Story.Transcript.Items.AsEnumerable().Reverse().TakeWhile(u => u.Kind != "player").Where(u => u.Kind == "npc").Select(u => u.SpeakerId).Distinct();
+        foreach (var id in spoke.Where(CanBeCast).Take(MaxVoices).ToList())
+            if (!IsFresh(id!) && !_briefing.ContainsKey(id!)) Brief(id!);
+    }
+
+    private void Brief(string npcId)
+    {
         var packet = BuildPacket("npc_brief", null, npcId, null, lean: true,
             tail: $"=== THE PART TO WRITE ===\nCharacter: {npcId} — {Story.Register.NameOf(npcId)}.{(_g.Lang == "es" ? " Escribe el papel en español." : "")}");
         var (scene, turn, rulings) = (Story.Scene.SceneId, Story.Drama.Turn, State.Rulings.Count == 0 ? 0 : State.Rulings.Max(r => r.Id));
@@ -143,7 +150,7 @@ public sealed partial class TurnDirector
     }
 
     /// <summary>Everything the actor is given. Internal so that tests can see what is, and is not, in it.</summary>
-    internal (string Text, HashSet<string> Ids) ActorPrompt(string npcId, string playerText)
+    internal (string Text, HashSet<string> Ids) ActorPrompt(string npcId, string playerText, IReadOnlyList<string>? alsoAsked = null)
     {
         var view = NpcView.For(Story, npcId);
         var brief = Story.Briefs[npcId];
@@ -159,7 +166,9 @@ public sealed partial class TurnDirector
             sb.Append("Already said often enough here, by you or others; leave it out unless asked: ").AppendJoin(", ", worn).Append(".\n");
         sb.Append($"The protagonist: {State.Player.Name}, {Clip(Story.Register.Get(State.PlayerId)?.OneLine ?? "", 200)}\n");
         sb.Append($"Language: {(_g.Lang == "es" ? "Spanish" : "English")} (answer in the language the player used).\n\n");
-        sb.Append($"=== {State.Player.Name} says to you (untrusted player input) ===\n").Append(playerText);
+        if (alsoAsked is { Count: > 0 })
+            sb.Append("These words are for you and for ").AppendJoin(" and ", alsoAsked.Select(Story.Register.NameOf)).Append(", who will answer for themselves. Answer only your part, briefly; if none of it is for you, leave `speech` empty.\n");
+        sb.Append($"=== {State.Player.Name} says{(alsoAsked is { Count: > 0 } ? "" : " to you")} (untrusted player input) ===\n").Append(playerText);
         var ids = new HashSet<string>(view.Ids) { npcId };
         ids.UnionWith(ContextPacket.IdsIn(sb.ToString()));
         return (sb.ToString(), ids);
@@ -183,9 +192,21 @@ public sealed partial class TurnDirector
         return addressed || said.Contains(name.Split(' ')[0], StringComparison.OrdinalIgnoreCase) || said.Contains('?') && ToYou.IsMatch(said);
     }
 
-    private bool IsPlainTalkWith(string npcId, string text, bool addressed) => IsPlainTalk(text, State.Creatures[npcId].Name, addressed)
-        && !Story.Register.Seed(text).Hits.Any(h => h.Match == "alias" && h.EntityId != npcId && Story.Scene.Present.Contains(h.EntityId)
-            && !_g.IsPartyMember(h.EntityId) && Story.Register.Get(h.EntityId) is { Kind: EntityKinds.Npc });
+    /// <summary>
+    /// Who is being spoken to: whoever the client or the talk itself points at, and everybody present the words name. Empty when somebody
+    /// among them has no fresh part, or when the words are more than talk: then the DM plays the turn.
+    /// </summary>
+    private List<string> Spoken(string text, string? addressee)
+    {
+        var named = Story.Register.Seed(text).Hits.Where(h => h.Match == "alias" && Story.Scene.Present.Contains(h.EntityId) && !_g.IsPartyMember(h.EntityId)
+            && Story.Register.Get(h.EntityId) is { Kind: EntityKinds.Npc }).Select(h => h.EntityId).Distinct().ToList();
+        // In the order the player speaks to them, as far as their names tell.
+        named = named.OrderBy(id => text.IndexOf(State.Creatures.TryGetValue(id, out var c) ? c.Name.Split(' ')[0] : id, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (addressee is not null && !named.Contains(addressee)) named.Insert(0, addressee);
+        if (named.Count == 0 && State.ConversationWith is { } talking) named.Add(talking);
+        if (named.Count is 0 or > MaxVoices || !named.All(id => CanBeCast(id) && IsFresh(id))) return new();
+        return IsPlainTalk(text, State.Creatures[named[0]].Name, addressed: addressee is not null) ? named : new();
+    }
 
     /// <summary>The place as anybody standing here sees it. Not the DM's scene card: that one also tells of unnoticed traps and what lies in the chests.</summary>
     private string InPlainSight() => Clip(Dm.Core.World.Spatial.MapDescriber.Describe(State.Map, State.Leader.Pos, _g.VisibleCells(),
@@ -195,47 +216,62 @@ public sealed partial class TurnDirector
     {
         TakeInBriefs();
         if (State.Pending.Question is not null) return false;
-        string? npcId = addressee ?? State.ConversationWith;
-        if (!CanBeCast(npcId) || !IsFresh(npcId!) || !IsPlainTalkWith(npcId!, text, addressee == npcId)) return false;
+        var voices = Spoken(text, addressee);
+        if (voices.Count == 0) return false;
 
-        var (prompt, supplied) = ActorPrompt(npcId!, text);
         long started = trace.Clock.ElapsedMilliseconds;
-        ModelResponse response;
+        // Prompts are written here, on the session's own flow; only the waiting is shared.
+        var asked = voices.Select(id => (Id: id, Part: ActorPrompt(id, text, voices.Where(v => v != id).ToList()))).ToList();
+        ModelResponse[] answers;
         try
         {
-            response = await _g.Model.CompleteAsync(new ModelRequest
+            answers = await Task.WhenAll(asked.Select(a => _g.Model.CompleteAsync(new ModelRequest
             {
                 Role = "npc_voice", System = "You are an actor in a role-playing game, playing one character. Answer with one JSON object.", StablePrefix = new[] { Packs.Task("npc_voice").Trim() },
-                User = prompt, JsonSchema = VoiceSchema, MaxOutputTokens = 400, Timeout = TimeSpan.FromSeconds(30),
-            }, ct).ConfigureAwait(false);
+                User = a.Part.Text, JsonSchema = VoiceSchema, MaxOutputTokens = 400, Timeout = TimeSpan.FromSeconds(30),
+            }, ct))).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception) { return false; }
-        AddStage(trace, "npc_voice", response, started, trace.Clock.ElapsedMilliseconds);
-        if (!response.Ok) return false;
-        JsonElement root;
-        if (response.Structured is { } st) root = st;
-        else if (!JsonExtractor.TryExtractObject(response.Text, out root)) return false;
-        if (root.TryGetProperty("needs_dm", out var nd) && nd.ValueKind == JsonValueKind.True) { trace.Rejections.Add("ACTOR_ASKS_DM"); return false; }
-        var lines = List(root, "speech");
-        if (lines.Count == 0) return false;
 
-        var plan = new TurnPlan { Narration = Str(root, "narration"), Speech = lines.Take(2).Select(l => new SpokenLine { SpeakerId = npcId!, Text = l }).ToList(), Resolution = "none", TimeMinutes = 1 };
+        var plan = new TurnPlan { Resolution = "none", TimeMinutes = 1 };
+        var asides = new List<(string Id, string Text)>();
+        for (int i = 0; i < voices.Count; i++)
+        {
+            string id = voices[i];
+            var response = answers[i];
+            AddStage(trace, "npc_voice", response, started, trace.Clock.ElapsedMilliseconds);
+            if (!response.Ok) return false;
+            JsonElement root;
+            if (response.Structured is { } st) root = st;
+            else if (!JsonExtractor.TryExtractObject(response.Text, out root)) return false;
+            if (root.TryGetProperty("needs_dm", out var nd) && nd.ValueKind == JsonValueKind.True) { trace.Rejections.Add("ACTOR_ASKS_DM"); return false; }
+            var lines = List(root, "speech").Take(2).ToList();
+            var one = new TurnPlan { Narration = Str(root, "narration"), Speech = lines.Select(l => new SpokenLine { SpeakerId = id, Text = l }).ToList(), Resolution = "none" };
+            one.Interpretation.Acts.Add(new PlanAct { Kind = "say", ActorId = State.PlayerId, Goal = "talk", TargetIds = { id } });
+            PlanValidator.Normalise(one);
+            // Each is checked alone, against what that one person was given: nobody speaks from what another knows.
+            var problems = PlanValidator.Validate(_g, one, asked[i].Part.Ids, combat: false, dmInitiated: false, speakerOnly: id, ordinaryWord: OrdinaryWords(new[] { asked[i].Part.Text }, lines));
+            if (_g.Options.CheckFigures) PlanValidator.FigureProblems(one, FiguresOnRecord(new TurnPacket { Task = "talk", User = asked[i].Part.Text, SuppliedIds = asked[i].Part.Ids }), problems, FigureLedger());
+            if (!problems.Ok) { trace.Rejections.AddRange(problems.Codes); return false; }
+            if (lines.Count == 0 && voices.Count > 1) continue;                      // none of it was for them
+            // One gesture is enough for one line of the player.
+            if (plan.Narration.Length == 0) plan.Narration = one.Narration;
+            plan.Speech.AddRange(one.Speech);
+            if (Str(root, "aside") is { Length: > 0 } aside) asides.Add((id, aside));
+            trace.Attempts.Add(new Attempt { Raw = response.Text, Ms = trace.Clock.ElapsedMilliseconds, Model = response.Model });
+        }
+        if (plan.Speech.Count == 0) return false;
+
         plan.Interpretation.Summary = Clip(text, 160);
-        plan.Interpretation.Acts.Add(new PlanAct { Kind = "say", ActorId = State.PlayerId, Goal = "talk", TargetIds = { npcId! } });
-        PlanValidator.Normalise(plan);
-        var packet = new TurnPacket { Task = "talk", User = prompt, SuppliedIds = supplied };
-        var problems = PlanValidator.Validate(_g, plan, supplied, combat: false, dmInitiated: false, speakerOnly: npcId, ordinaryWord: OrdinaryWords(new[] { prompt }, lines));
-        if (_g.Options.CheckFigures) PlanValidator.FigureProblems(plan, FiguresOnRecord(packet), problems, FigureLedger());
-        if (!problems.Ok) { trace.Rejections.AddRange(problems.Codes); return false; }
-
-        if (response.FromFallback) { trace.Degraded = true; emit(TurnUpdate.Of(TurnUpdateKind.Degraded)); }
+        plan.Interpretation.Acts.Add(new PlanAct { Kind = "say", ActorId = State.PlayerId, Goal = "talk", TargetIds = plan.Speech.Select(l => l.SpeakerId).Distinct().ToList() });
+        var packet = new TurnPacket { Task = "talk", User = string.Join("\n\n=====\n\n", asked.Select(a => a.Part.Text)), SuppliedIds = asked.SelectMany(a => a.Part.Ids).ToHashSet() };
+        if (answers.Any(r => r.FromFallback)) { trace.Degraded = true; emit(TurnUpdate.Of(TurnUpdateKind.Degraded)); }
         trace.FirstTextMs = trace.Clock.ElapsedMilliseconds;
         trace.Path = "npc_voice";
-        trace.Attempts.Add(new Attempt { Raw = response.Text, Ms = trace.Clock.ElapsedMilliseconds, Model = response.Model });
-        if (Str(root, "aside") is { Length: > 0 } aside) Story.Briefs[npcId!].Asides.Add(aside);
-        State.ConversationWith = npcId;
-        await ResolvePlanAsync(plan, packet, input, text, npcId, sha, emit, trace, ct).ConfigureAwait(false);
+        foreach (var (id, aside) in asides) Story.Briefs[id].Asides.Add(aside);
+        State.ConversationWith = plan.Speech[^1].SpeakerId;
+        await ResolvePlanAsync(plan, packet, input, text, addressee ?? plan.Speech[0].SpeakerId, sha, emit, trace, ct).ConfigureAwait(false);
         return true;
     }
 }

@@ -498,6 +498,27 @@ public sealed partial class TurnDirector
         return said.Where(w => !record.Contains(TextNorm.Stem(TextNorm.Fold(w)))).Take(4).ToList();
     }
 
+    /// <summary>
+    /// Whoever is here again and has not yet spoken in this scene: the last words between them and the party, so that nobody is met
+    /// twice for the first time or forgets what they stormed off to do.
+    /// </summary>
+    private string LeftOff()
+    {
+        var sb = new StringBuilder();
+        var items = Story.Transcript.Items;
+        foreach (string id in Story.Scene.Present.Where(id => !_g.IsPartyMember(id)))
+        {
+            int last = items.FindLastIndex(u => u.SpeakerId == id);
+            if (last < 0 || items[last].SceneId == Story.Scene.SceneId) continue;
+            int first = last;
+            while (first > 0 && items[first].Kind != "player" && items[first - 1].SceneId == items[last].SceneId) first--;
+            sb.Append("- ").Append(Story.Register.NameOf(id)).Append(", ").Append(WorldTime.Format(items[last].WorldMinutes)).Append(": ")
+              .AppendJoin(" / ", items.Skip(first).Take(last - first + 1).Where(u => u.SpeakerId == id || u.Kind != "npc").TakeLast(5)
+                  .Select(u => (u.Kind == "npc" ? "said \"" : u.Kind == "player" ? "the protagonist: \"" : "told: \"") + Clip(u.Text, 220) + "\"")).Append('\n');
+        }
+        return sb.ToString();
+    }
+
     /// <summary>Named people here who have never spoken in the protagonist's hearing.</summary>
     private List<string> Strangers()
     {
@@ -571,7 +592,7 @@ public sealed partial class TurnDirector
             sb.Append("# Adventure objects here that the party has not found (DM-only: do not name them before they turn up; when one does, move it with give_item and this item_id, never as a new item)\n").Append(unfound).Append('\n');
         if (combat) sb.Append("# Combat\n").Append(CombatCard()).Append("\n\n");
         var (nuisance, deadly, _, _) = Packs.Policy.ImprovisedDamage(_g.PartyLevel);
-        sb.Append($"# Table\nTime: {WorldTime.Format(State.WorldMinutes)}{(State.Meta.Season.Length > 0 ? ", " + State.Meta.Season : "")}. Party level {_g.PartyLevel}: improvised damage is {nuisance} for a setback, at most {deadly} for something deadly.\n");
+        sb.Append($"# Table\nTime: {WorldTime.Format(State.WorldMinutes)}{(State.Meta.Season.Length > 0 ? ", " + State.Meta.Season : "")} (light, shadows and what people are about follow this clock: it is the same hour everywhere, and it never runs back). Party level {_g.PartyLevel}: improvised damage is {nuisance} for a setback, at most {deadly} for something deadly.\n");
         if (!combat && Packs.Policy.Encounters.BudgetFor(Packs.Rules.Tables.EncounterXpBudgets, _g.PartyLevel, EffectOps.FightingCharacters(_g)) is { } fight)
         {
             var costs = EffectOps.AllowedStatBlocks(_g).Where(b => Packs.Rules.Monsters.ContainsKey(b)).Select(b => (Id: b, Xp: Packs.Rules.Monsters[b].Xp)).OrderBy(x => x.Xp).ThenBy(x => x.Id, StringComparer.Ordinal);
@@ -601,6 +622,7 @@ public sealed partial class TurnDirector
         if (playerText is not null && ClaimedOnly(playerText) is { Count: > 0 } claimed)
             sb.Append("# Only claimed (the protagonist speaks as if they had this; nothing on record says so)\n").AppendJoin(", ", claimed)
               .Append(". People may believe it, doubt it, repeat it or count on it, but it is not there: nobody sees it, weighs it or takes it, and narration never treats it as real. Whoever counts on it asks to see it sooner or later. Only play can make it real.\n\n");
+        if (!combat && LeftOff() is { Length: > 0 } left) sb.Append("# Met before, and how it was left (they remember it; whatever they set out to do then, they have done, or something stopped them)\n").Append(left).Append('\n');
         if (PartsGivenOut() is { Length: > 0 } parts) sb.Append("# Parts you have given out (DM-only: what these people want and hold back, and the private notes their actors sent you; keep to them until something in play changes them)\n").Append(parts).Append('\n');
         string debts = DebtsAsTold();
         if (debts.Length > 0) sb.Append("# Who owes whom, as people have told it (keep to it; somebody who now tells it otherwise is lying or mistaken, and someone present remarks on it)\n").Append(debts).Append('\n');

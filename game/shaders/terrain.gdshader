@@ -37,6 +37,7 @@ uniform vec4 wets = vec4(0.0);
 uniform float normal_strength = 1.0;
 uniform float macro_var = 0.25;
 uniform float cliff_start = 0.8;
+uniform float cave_floor = 0.0;   // drifts of clay and rubble off the walls, standing pools, mineral crusts
 
 uniform vec2 cam_dir = vec2(0.0, -1.0);
 uniform float cut_amount = 0.0;
@@ -194,6 +195,25 @@ void fragment() {
 		wet = max(wet, (1.0 - snow_amt) * smoothstep(0.7, 1.0, tread) * 0.5);
 	}
 	float wetness = 0.0;
+	float still_pool = 0.0;
+	if (cave_floor > 0.001) {
+		float flat_floor = smoothstep(0.88, 0.97, wnormal.y);
+		// what has come down from the walls lies in long drifts, coarser at their edges
+		float lie = n1 * 0.5 + n2 * 0.5 + (n3 - 0.5) * 0.24 + (orm.b - 0.5) * 0.2;
+		float drift = smoothstep(0.5, 0.62, lie) * flat_floor * cave_floor * (1.0 - snow_amt);
+		vec3 rubble = texture(albedo_c, uv * scale_c * 1.7).rgb * tint_c;
+		vec3 clay = mix(rubble, vec3(dot(rubble, vec3(0.3, 0.55, 0.15))) * vec3(1.25, 1.0, 0.76), 0.6) * 0.8;
+		albedo = mix(albedo, clay, drift * 0.8);
+		nrm = mix(nrm, texture(normal_c, uv * scale_c * 1.7).rgb, drift * 0.8);
+		rough = mix(rough, 0.92, drift * 0.7);
+		// pools stand where it is lowest, away from the drifts, inside a pale crust that they have left behind
+		float low = texture(noise_tex, uv * 0.031 + vec2(0.71, 0.19)).g * 0.86 + n3 * 0.14 + (0.5 - orm.b) * 0.025;
+		float hollow = (1.0 - drift) * flat_floor * cave_floor;
+		still_pool = smoothstep(0.585, 0.63, low) * hollow;
+		float crust = smoothstep(0.545, 0.585, low) * hollow * (1.0 - still_pool);
+		albedo = mix(albedo, albedo * vec3(1.5, 1.45, 1.3) + 0.012, crust * 0.65);
+		wet = max(wet, smoothstep(0.5, 0.58, low) * hollow * 0.5);
+	}
 	if (wet > 0.001) {
 		float wn = n2 * 0.7 + n3 * 0.3;
 		wetness = smoothstep(0.62 - wet * 0.35, 0.8 - wet * 0.3, wn + (0.5 - orm.b) * 0.3) * wet * max(wnormal.y, 0.0);
@@ -203,6 +223,14 @@ void fragment() {
 	albedo *= mix(1.0, 0.5, wetness);
 	rough = mix(rough, 0.1, wetness * 0.9);
 	nrm = mix(nrm, vec3(0.5, 0.5, 1.0), wetness * 0.5);
+	if (still_pool > 0.001) {
+		float flat_eye = 1.0 - clamp(dot(normalize(VIEW), normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0);
+		albedo = mix(albedo, albedo * vec3(0.3, 0.36, 0.36) + vec3(0.02, 0.028, 0.029) * (0.15 + 0.85 * flat_eye * flat_eye), still_pool);
+		rough = mix(rough, 0.03, still_pool);
+		nrm = mix(nrm, vec3(0.5, 0.5, 1.0), still_pool * 0.97);
+		float hush = sin(dot(wpos.xz, vec2(3.1, 2.3)) + TIME * 0.7) * sin(dot(wpos.xz, vec2(-2.2, 3.7)) - TIME * 0.5);
+		nrm.xy += hush * 0.006 * still_pool;
+	}
 	if (rain > 0.001 && wet > 0.001) {
 		float pool = dm_puddle(wpos.xz, 0.5 - orm.b, wnormal.y) * (1.0 - snow);
 		albedo *= mix(1.0, 0.6, pool);

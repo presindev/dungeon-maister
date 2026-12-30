@@ -420,6 +420,7 @@ public sealed partial class LevelBuilder
         mat.SetShaderParameter("wets", new Vector4(wets[0], wets[1], wets[2], wets[3]));
         mat.SetShaderParameter("noise_tex", ProcTextures.Noise);
         mat.SetShaderParameter("macro_var", layerArt[0].Macro);
+        mat.SetShaderParameter("cave_floor", cave ? 1f : 0f);
         mat.SetShaderParameter("cliff_start", cave ? 0.86f : 0.74f);
         if (!cave && _theme.Terrain.Snow > 0.01f)
         {

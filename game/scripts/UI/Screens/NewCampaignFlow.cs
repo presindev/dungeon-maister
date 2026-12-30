@@ -70,7 +70,10 @@ public partial class NewCampaignFlow : Control
     CheckButton _surprise = null!;
     Label _surpriseNote = null!;
     readonly Dictionary<string, Button> _toneChips = new();
-    string _language = "en", _length = "", _challenge = "", _mode = "guided", _species = "", _class = "", _background = "";
+    string _language = "en", _length = "", _challenge = "", _mode = "guided", _species = "", _lineage = "", _class = "", _background = "";
+    HFlowContainer _lineages = null!;
+    string _lineagesOf = "";
+    bool _backgroundChosen;
     LineEdit _nameGuided = null!, _nameDescribe = null!;
     Control _describePanel = null!, _guidedPanel = null!;
     Label _speciesPitch = null!, _classPitch = null!, _backgroundPitch = null!, _identity = null!, _classFacts = null!;
@@ -254,16 +257,20 @@ public partial class NewCampaignFlow : Control
         var gh = UiKit.HBox(UiTheme.S5);
         var rows = UiKit.VBox(6);
         rows.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        Label Row(string caption, IReadOnlyList<OptionVm> options, string selected, Action<string> pick, float cardW)
+        Label Row(string caption, IReadOnlyList<OptionVm> options, string selected, Action<string> pick, bool icons, Dictionary<string, Button>? cards = null)
         {
             rows.AddChild(Shell.Section(caption));
             var group = new ButtonGroup();
-            var hb = UiKit.HBox(8);
+            // five to a line: the lists grow, the panel does not
+            var hb = new GridContainer { Columns = 5, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            hb.AddThemeConstantOverride("h_separation", 6); hb.AddThemeConstantOverride("v_separation", 6);
             foreach (var o in options)
             {
-                var card = Shell.OptionCard(o.Name, o.Icon, group, o.Id == selected, cardW);
+                var card = Shell.OptionChip(o.Name, icons ? o.Icon : "", group, o.Id == selected);
+                card.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 card.Pressed += () => { UiServices.PlaySound("ui.click"); pick(o.Id); };
                 hb.AddChild(card);
+                cards?.Add(o.Id, card);
             }
             rows.AddChild(hb);
             var pitch = UiKit.Label("", TextStyle.Body, UiTheme.TextDim, true);
@@ -272,9 +279,17 @@ public partial class NewCampaignFlow : Control
             rows.AddChild(pitch);
             return pitch;
         }
-        _speciesPitch = Row(Loc.T("shell.new.hero.species"), vm.Species, _species, id => { _species = id; RefreshGuided(); }, 103);
-        _classPitch = Row(Loc.T("shell.new.hero.class"), vm.Classes, _class, id => { _class = id; RefreshGuided(); }, 131);
-        _backgroundPitch = Row(Loc.T("shell.new.hero.background"), vm.Backgrounds, _background, id => { _background = id; RefreshGuided(); }, 131);
+        var backgrounds = new Dictionary<string, Button>();
+        _speciesPitch = Row(Loc.T("shell.new.hero.species"), vm.Species, _species, id => { _species = id; _lineage = ""; RefreshGuided(); }, false);
+        _lineages = new HFlowContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _lineages.AddThemeConstantOverride("h_separation", 6); _lineages.AddThemeConstantOverride("v_separation", 6);
+        rows.AddChild(_lineages);
+        _classPitch = Row(Loc.T("shell.new.hero.class"), vm.Classes, _class, id => { _class = id;
+            // the background that suits the class, until the player chooses one
+            if (!_backgroundChosen && vm.AbilitiesByClass.TryGetValue(id, out var ab) && backgrounds.TryGetValue(ab.Background, out var suits)) { _background = ab.Background; suits.ButtonPressed = true; }
+            RefreshGuided();
+        }, true);
+        _backgroundPitch = Row(Loc.T("shell.new.hero.background"), vm.Backgrounds, _background, id => { _background = id; _backgroundChosen = true; RefreshGuided(); }, false, backgrounds);
         gh.AddChild(rows);
 
         var side = new Frame(FrameStyle.Inset, 18, 16) { CustomMinimumSize = new Vector2(268, 0) };
@@ -314,13 +329,33 @@ public partial class NewCampaignFlow : Control
         RefreshGuided(false);
     }
 
+    /// <summary>The kinds within a species (a dragonborn's dragon, a goliath's giant), as small chips under the species row.</summary>
+    void FillLineages(OptionVm? species)
+    {
+        _lineagesOf = _species;
+        foreach (var c in _lineages.GetChildren()) { _lineages.RemoveChild(c); c.QueueFree(); }
+        var kinds = species?.Variants;
+        _lineages.Visible = kinds is { Count: > 0 };
+        if (kinds is not { Count: > 0 }) { _lineage = ""; return; }
+        if (kinds.All(k => k.Id != _lineage)) _lineage = kinds[0].Id;
+        var group = new ButtonGroup();
+        foreach (var k in kinds)
+        {
+            var chip = Shell.OptionChip(k.Name, "", group, k.Id == _lineage, 26);
+            chip.Pressed += () => { UiServices.PlaySound("ui.click"); _lineage = k.Id; RefreshGuided(); };
+            _lineages.AddChild(chip);
+        }
+    }
+
     void RefreshGuided(bool requestPortrait = true)
     {
         var vm = _vm;
         if (vm == null || _abilities == null) return;
         OptionVm? Find(IReadOnlyList<OptionVm> list, string id) => list.FirstOrDefault(o => o.Id == id);
         var sp = Find(vm.Species, _species); var cl = Find(vm.Classes, _class); var bg = Find(vm.Backgrounds, _background);
-        _speciesPitch.Text = sp == null ? "" : sp.Pitch + (sp.Detail != "" ? "  ·  " + sp.Detail : "");
+        if (_lineagesOf != _species) FillLineages(sp);
+        var lin = sp?.Variants?.FirstOrDefault(o => o.Id == _lineage);
+        _speciesPitch.Text = sp == null ? "" : lin != null ? lin.Pitch : sp.Pitch + (sp.Detail != "" ? "  ·  " + sp.Detail : "");
         _classPitch.Text = cl == null ? "" : cl.Pitch;
         _backgroundPitch.Text = bg == null ? "" : bg.Pitch + (bg.Detail != "" ? "  ·  " + bg.Detail : "");
         _identity.Text = (Loc.Language == "es" ? $"{cl?.Name} {sp?.Name}" : $"{sp?.Name} {cl?.Name}").Trim().ToUpperInvariant() + (bg != null ? "\n" + bg.Name.ToUpperInvariant() : "");
@@ -345,7 +380,7 @@ public partial class NewCampaignFlow : Control
             }
             _classFacts.Text = Loc.T("shell.new.hero.class_facts", ab.HitDie, ab.Saves);
         }
-        if (requestPortrait) PortraitPreviewRequested?.Invoke(new ProtagonistSpecVm(_species, _class, _background, _nameGuided.Text));
+        if (requestPortrait) PortraitPreviewRequested?.Invoke(new ProtagonistSpecVm(_species, _class, _background, _nameGuided.Text, _lineage));
     }
 
     /// <summary>Show a rendered portrait for the current guided pick (null → placeholder initial).</summary>
@@ -418,7 +453,7 @@ public partial class NewCampaignFlow : Control
 
     public NewCampaignRequestVm CurrentRequest => new(
         _premise.Text, _surprise.ButtonPressed, _language, _toneChips.Where(kv => kv.Value.ButtonPressed).Select(kv => kv.Key).ToList(), _length, _challenge,
-        _mode, _description.Text, _species, _class, _background, _nameGuided.Text);
+        _mode, _description.Text, _species, _class, _background, _nameGuided.Text, _lineage);
 
     public void GoToStep(int step, bool animate = true)
     {

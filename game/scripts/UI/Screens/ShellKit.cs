@@ -240,6 +240,19 @@ public static class Shell
         return b;
     }
 
+    /// <summary>The same pick on one line, with a small icon beside the name or none: for long lists.</summary>
+    public static Button OptionChip(string name, string icon, ButtonGroup group, bool on, float height = 38)
+    {
+        var b = OptionCard(name, icon, group, on, 0, height);
+        b.IconAlignment = HorizontalAlignment.Left; b.VerticalIconAlignment = VerticalAlignment.Center;
+        b.AddThemeConstantOverride("icon_max_width", 17);
+        b.AddThemeFontSizeOverride("font_size", 11);
+        foreach (string state in new[] { "normal", "hover", "pressed", "hover_pressed" })
+            if (b.GetThemeStylebox(state) is StyleBoxFlat box) { box.ContentMarginTop = box.ContentMarginBottom = 3; box.ContentMarginLeft = box.ContentMarginRight = 8; }
+        if (icon.Length == 0) b.Icon = null;
+        return b;
+    }
+
     /// <summary>Caps caption followed by a hairline that fills the row.</summary>
     public static HBoxContainer Section(string title, bool ink = false)
     {

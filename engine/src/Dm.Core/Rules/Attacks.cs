@@ -336,6 +336,7 @@ public static class Attacks
             options.Add("parry");
         if (target.HasFeature("uncanny_dodge") && Sight.CanSee(ctx, target, attacker))
             options.Add("uncanny_dodge");
+        if (target.HasFeature("stones_endurance") && target.ResourceLeft(Giant) > 0) options.Add("stones_endurance");
         return options;
     }
 
@@ -376,28 +377,32 @@ public static class Attacks
         if (target.Hp > 0 && target.Hp + target.TempHp < before) Rebuke(ctx, req, ctx.Get(req.AttackerId), target);
     }
 
-    /// <summary>Hellish Rebuke: whoever was just hurt by an attack may answer it with fire.</summary>
+    /// <summary>Hellish Rebuke and Storm's Thunder: whoever was just hurt by an attack may answer it.</summary>
     private static void Rebuke(RulesContext ctx, AttackRequest req, Creature attacker, Creature target)
     {
-        const string spell = "hellish_rebuke";
         if (ctx.Encounter is not { Over: false } enc || enc.Pending is not null || attacker.Dead || attacker.Hp <= 0) return;
-        if (enc.Find(target.Id) is not { ReactionUsed: false } || !Stats.CastableSpells(target).Contains(spell) || !Sides.AreEnemies(ctx, attacker, target)) return;
-        if (target.Pos.DistanceFeet(attacker.Pos) > 60 || !Sight.CanSee(ctx, target, attacker) || !Spellcasting.CanCastNow(ctx, target, spell, out _, reaction: true)) return;
+        if (enc.Find(target.Id) is not { ReactionUsed: false } || !Stats.CanAct(ctx.Rules, target) || !Sides.AreEnemies(ctx, attacker, target)) return;
+        if (target.Pos.DistanceFeet(attacker.Pos) > 60) return;
+        string? answer = target.HasFeature("storms_thunder") && target.ResourceLeft(Giant) > 0 ? "storms_thunder"
+            : Stats.CastableSpells(target).Contains("hellish_rebuke") && Sight.CanSee(ctx, target, attacker) && Spellcasting.CanCastNow(ctx, target, "hellish_rebuke", out _, reaction: true) ? "hellish_rebuke" : null;
+        if (answer is null) return;
         if (target.PlayerControlled && !enc.Settings.AutoReactions)
         {
-            enc.Pending = new PendingReaction { DeciderId = target.Id, Options = new List<string> { spell }, Attack = req, Landed = true };
+            enc.Pending = new PendingReaction { DeciderId = target.Id, Options = new List<string> { answer }, Attack = req, Landed = true };
             ctx.Emit(new GameEvent(RuleEvents.ReactionOffered, $"{target.Name} may answer {attacker.Name}.", target.Id, attacker.Id)
                 .With("options", enc.Pending.Options).With("attacker", attacker.Id).With("attack_total", req.Rolled!.Total));
             return;
         }
-        Answer(ctx, attacker, target, spell, auto: true);
+        Answer(ctx, attacker, target, answer, auto: true);
     }
 
-    private static void Answer(RulesContext ctx, Creature attacker, Creature target, string spell, bool auto)
+    private static void Answer(RulesContext ctx, Creature attacker, Creature target, string answer, bool auto)
     {
         if (ctx.Encounter?.Find(target.Id) is { } cb) cb.ReactionUsed = true;
-        ctx.Emit(new GameEvent(RuleEvents.ReactionTaken, $"{target.Name} reacts: {spell.Replace('_', ' ')}.", target.Id, attacker.Id).With("reaction", spell).With("auto", auto));
-        Spellcasting.CastReaction(ctx, target, spell, attacker);
+        ctx.Emit(new GameEvent(RuleEvents.ReactionTaken, $"{target.Name} reacts: {answer.Replace('_', ' ')}.", target.Id, attacker.Id).With("reaction", answer).With("auto", auto));
+        if (answer != "storms_thunder") { Spellcasting.CastReaction(ctx, target, answer, attacker); return; }
+        Resources.Spend(ctx, target, Giant, 1);
+        Health.ApplyDamage(ctx, attacker, new[] { new DamagePacket(ctx.Rng.Die(8), "thunder") }, new DamageOptions { SourceId = target.Id, Key = answer });
     }
 
     private static void Land(RulesContext ctx, AttackRequest req, string? reaction, bool auto, Creature? reactor)
@@ -409,6 +414,7 @@ public static class Attacks
         var result = req.Rolled!;
         bool hit = result.Success;
         bool halve = false;
+        int reduce = 0;
         reactor ??= target;
         var cb = ctx.Encounter?.Find(reactor.Id);
         if (hit && reaction is not null)
@@ -426,6 +432,10 @@ public static class Attacks
                     break;
                 case "uncanny_dodge":
                     halve = true;
+                    break;
+                case "stones_endurance":
+                    Resources.Spend(ctx, reactor, Giant, 1);
+                    reduce = Math.Max(0, ctx.Rng.Die(12) + reactor.Mod(Ability.Con));
                     break;
                 case "cutting_words":
                 {
@@ -478,7 +488,7 @@ public static class Attacks
         bool dealt;
         if (req.Source == AttackSource.Effect)
         {
-            var dopts = new DamageOptions { Halve = halve };
+            var dopts = new DamageOptions { Halve = halve, Reduce = reduce };
             // Hex and Hunter's Mark count for every hit with an attack roll, spells included.
             foreach (var sm in Stats.Modifiers(rules, attacker))
                 if (sm.Mod.Stat == ModStat.Damage && sm.Mod.OtherId == target.Id && sm.Mod.Dice is not null && string.IsNullOrEmpty(sm.Mod.When) && sm.Mod.DamageType is { } markType)
@@ -489,6 +499,7 @@ public static class Attacks
             var res = EffectExecutor.ApplyBody(ctx, req.EffectCtx!, StripGate(req.Effect!), target, saved: false, crit: req.Crit, dopts);
             dealt = res is { Total: > 0 };
             foreach (var r in req.Effect!.OnHit ?? new()) EffectExecutor.ApplyOne(ctx, req.EffectCtx!, r, target);
+            if (dealt) GiantBoon(ctx, attacker, target, req.Crit);
             if (req.EffectCtx!.Key == "eldritch_blast" && attacker.HasFeature("repelling_blast") && !target.Dead && target.Size <= Size.Large)
                 EffectExecutor.ForcedMove(ctx, target, attacker.Pos, 10, toward: false);
             if (req.Effect!.LeapFt is not null) EffectExecutor.Leap(ctx, req.EffectCtx!, req.Effect, target);
@@ -590,7 +601,7 @@ public static class Attacks
 
         var result2 = Health.ApplyDamage(ctx, target, packets, new DamageOptions
         {
-            SourceId = attacker.Id, Key = req.WeaponId ?? req.ActionId ?? "unarmed_strike", Crit = req.Crit, Halve = halve,
+            SourceId = attacker.Id, Key = req.WeaponId ?? req.ActionId ?? "unarmed_strike", Crit = req.Crit, Halve = halve, Reduce = reduce,
             KnockOut = req.KnockOut && p.Melee,
         });
         dealt = result2.Total > 0;
@@ -606,9 +617,36 @@ public static class Attacks
             foreach (var r in p.Action.OnHit) EffectExecutor.ApplyOne(ctx, ectx, r, target);
         }
 
+        if (dealt) GiantBoon(ctx, attacker, target, req.Crit);
         if (cunning is not null && !target.Dead) CunningStrike(ctx, attacker, target, cunning);
         if (p.Mastery && !target.Dead) ApplyMastery(ctx, req, p, attacker, target, dealt);
         else if (p.Mastery && p.WeaponDef!.Mastery == "cleave") ApplyMastery(ctx, req, p, attacker, target, dealt);
+    }
+
+    /// <summary>The Goliath's pool for whichever boon their ancestry gave them.</summary>
+    private const string Giant = "giant_ancestry";
+
+    /// <summary>Giant Ancestry (Goliath, SRD 5.2.1 p.85): the boons that ride on a hit are used by themselves, once per turn, on enemies still standing.</summary>
+    private static void GiantBoon(RulesContext ctx, Creature attacker, Creature target, bool crit)
+    {
+        if (ctx.Encounter is not { Over: false } enc || enc.Turn.GiantUsed || target.Dead || target.Hp <= 0 || attacker.ResourceLeft(Giant) <= 0 || !Sides.AreEnemies(ctx, attacker, target)) return;
+        string? boon = new[] { "fires_burn", "frosts_chill", "hills_tumble" }.FirstOrDefault(attacker.HasFeature);
+        if (boon is null || boon == "hills_tumble" && (target.Size > Size.Large || Stats.Has(ctx.Rules, target, "prone") || Stats.ImmuneToCondition(ctx.Rules, target, "prone"))) return;
+        enc.Turn.GiantUsed = true;
+        Resources.Spend(ctx, attacker, Giant, 1);
+        ctx.Emit(new GameEvent(RuleEvents.RiderApplied, $"{attacker.Name}: {ctx.Rules.Features[boon].Name}.", attacker.Id, target.Id).With("feature", boon));
+        void Hurt(string dice, string type) => Health.ApplyDamage(ctx, target, new[] { new DamagePacket((crit ? DiceExpr.Parse(dice).Critical() : DiceExpr.Parse(dice)).Roll(ctx.Rng).Total, type) }, new DamageOptions { SourceId = attacker.Id, Key = boon });
+        if (boon == "fires_burn") Hurt("1d10", "fire");
+        else if (boon == "hills_tumble") Lifecycle.ApplyCondition(ctx, target, "prone", "prone", attacker.Id);
+        else
+        {
+            Hurt("1d6", "cold");
+            if (target.Dead || target.Hp <= 0) return;
+            var e = new ActiveEffect { Key = boon, Label = "Frost's Chill", SourceId = attacker.Id };
+            e.Modifiers.Add(new Modifier { Stat = ModStat.Speed, Value = -10, Label = "Frost's Chill" });
+            Lifecycle.SetDuration(ctx, e, new DurationSpec(DurationUnit.SourceTurnStart), attacker.Id, target.Id);
+            Lifecycle.Add(ctx, target, e);
+        }
     }
 
     private static Effect StripGate(Effect e)

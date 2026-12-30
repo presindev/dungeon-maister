@@ -1590,7 +1590,7 @@
     "wis": 12,
     "cha": 15
    },
-   "background": "criminal",
+   "background": "acolyte",
    "skills": [
     "performance",
     "persuasion",
@@ -1797,7 +1797,7 @@
     "wis": 12,
     "cha": 15
    },
-   "background": "sage",
+   "background": "acolyte",
    "skills": [
     "persuasion",
     "intimidation"
@@ -2013,7 +2013,7 @@
     "wis": 10,
     "cha": 15
    },
-   "background": "sage",
+   "background": "acolyte",
    "skills": [
     "intimidation",
     "deception"

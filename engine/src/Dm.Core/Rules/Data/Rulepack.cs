@@ -307,6 +307,7 @@ public sealed partial class Rulepack
             foreach (var l in s.Lineages)
             {
                 Mods(l.Modifiers, $"species/{s.Id}/{l.Id}");
+                foreach (var t in l.Traits) Ref(Features, t, "feature", $"species/{s.Id}/{l.Id}");
                 foreach (var c in l.Cantrips) Ref(Spells, c, "spell", $"species/{s.Id}/{l.Id}");
                 foreach (var sp in l.SpellsByLevel.Values) Ref(Spells, sp, "spell", $"species/{s.Id}/{l.Id}");
             }

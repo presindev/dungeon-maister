@@ -108,6 +108,17 @@ public partial class Autoplay : Node
             case "title": _app.ShowTitle(); await Seconds(1.2); break;
             case "shelf": _app.ShowShelf(); await Seconds(0.8); break;
             case "choice": _app.ShowAdventureChoice(); await Seconds(0.8); break;
+            case "pick":         // pick <text of a toggle button on screen>
+            {
+                string want = string.Join(' ', parts.Skip(1));
+                Button? found = null;
+                void Find(Node n) { if (n is Button { ToggleMode: true } b && b.IsVisibleInTree() && b.Text.Equals(want, StringComparison.OrdinalIgnoreCase)) found ??= b; foreach (var c in n.GetChildren()) Find(c); }
+                Find(GetTree().Root);
+                if (found is null) { GD.Print($"[auto] nothing to pick called '{want}'"); return false; }
+                await Mouse(found.GetGlobalRect().GetCenter(), "left");
+                await Seconds(0.8);
+                break;
+            }
             case "newflow":
             {
                 var flow = _app.ShowNewCampaign(parts.Length < 2 || parts[1] != "forge");
@@ -122,7 +133,7 @@ public partial class Autoplay : Node
                 var o = Options(parts);
                 bool ready = parts.Length < 2 || parts[1] != "forge";
                 var req = new NewCampaignRequestVm(o.GetValueOrDefault("premise", "").Replace('_', ' '), false, o.GetValueOrDefault("lang", _app.Settings.Vm.Language), Array.Empty<string>(), "short", "standard",
-                    "guided", "", o.GetValueOrDefault("species", "human"), o.GetValueOrDefault("class", "fighter"), o.GetValueOrDefault("background", "soldier"), o.GetValueOrDefault("name", "Mara Voss").Replace('_', ' '));
+                    "guided", "", o.GetValueOrDefault("species", "human"), o.GetValueOrDefault("class", "fighter"), o.GetValueOrDefault("background", "soldier"), o.GetValueOrDefault("name", "Mara Voss").Replace('_', ' '), o.GetValueOrDefault("lineage", ""));
                 _app.DevPreparedSpells = o.TryGetValue("spells", out var sp) ? sp.Split(',').ToList() : null;
                 _app.AutoBeginDelay = o.TryGetValue("hold", out var hold) ? F(hold) : 0;
                 var create = _app.CreateCampaign(req, ready, o.GetValueOrDefault("seed", "wow-001"), true, o.GetValueOrDefault("id"));

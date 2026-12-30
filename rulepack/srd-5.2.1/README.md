@@ -24,9 +24,9 @@ D&D **System Reference Document 5.2.1** (the 2024 rules), the slice needed for c
 | `gear.json` | `GearDef` | 111 | Adventuring gear, ammunition, tools, packs, Potion of Healing. |
 | `spells.json` | `SpellDef` | 117 | Seed spells, levels 0–3, for Cleric, Wizard, Bard, Sorcerer, Warlock, Ranger and Paladin. |
 | `monsters.json` | `MonsterDef` | 55 | Stat blocks, CR 0–4. |
-| `features.json` | `FeatureDef` | 114 | Species traits and class features, levels 1–5. |
+| `features.json` | `FeatureDef` | 130 | Species traits and class features, levels 1–5. |
 | `feats.json` | `FeatureDef` | 8 | Origin feats and Fighting Style feats. |
-| `species.json` | `SpeciesDef` | 5 | Human, Elf (three lineages), Dwarf, Halfling, Orc. |
+| `species.json` | `SpeciesDef` | 9 | Human, Elf (three lineages), Dwarf, Halfling, Orc, Dragonborn (ten ancestries), Gnome (two lineages), Goliath (six giants), Tiefling (three legacies). |
 | `backgrounds.json` | `BackgroundDef` | 4 | Acolyte, Criminal, Sage, Soldier. |
 | `classes.json` | `ClassDef` | 10 | Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), Barbarian (Berserker), Ranger (Hunter), Paladin (Devotion), Bard (Lore), Sorcerer (Draconic), Warlock (Fiend), levels 1–5. |
 | `tables.json` | `RuleTables` | 1 | XP thresholds, proficiency bonus, CR→XP, DC ladder, encounter budgets, travel pace. |
@@ -537,6 +537,7 @@ Example:
 | `id` | string | Lineage id. | `"wood_elf"` |
 | `name` | string | Display name. | `"Wood Elf"` |
 | `description` | string | Rules text summary. | `"Speed 35 feet. Lineage spells (Druidcraft, Longstrider, Pass without Trace) are outside this rulepack's sp…` |
+| `traits` | list<string> | Feature ids that come with the lineage. | `["breath_fire"]` |
 | `modifiers` | list<Modifier> | Always-on modifiers of the lineage. | `[{"stat": "darkvision", "value": 120}]` |
 | `speed` | int? | Speed override in feet. | `35` |
 | `cantrips` | list<string> | Cantrips known from level 1. | `["prestidigitation"]` |
@@ -1043,12 +1044,11 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
 ### Scope limits
 
 1. **Levels 1–5 only**, ten classes with one subclass each (Fighter/Champion, Rogue/Thief, Cleric/Life Domain,
-   Wizard/Evoker, Barbarian/Berserker, Ranger/Hunter, Paladin/Devotion, Bard/Lore, Sorcerer/Draconic, Warlock/Fiend), five species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
+   Wizard/Evoker, Barbarian/Berserker, Ranger/Hunter, Paladin/Devotion, Bard/Lore, Sorcerer/Draconic, Warlock/Fiend), nine species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
    spell-list names.
 2. **Seed spell list**: 117 spells of levels 0–3. Consequences: a level-5 Cleric can prepare 9 spells but the
    seed list (beyond the always-prepared Life Domain spells) offers fewer, so the builder prepares what exists;
-   High Elf and Drow lineage spells that are not in the list (for example Faerie Fire is present, Darkness is
-   not) are skipped; monster spells not in the list are recorded in `spellcasting.omitted` and cannot be cast.
+   lineage spells that are not in the list (the Wood Elf's Druidcraft and Pass without Trace) are skipped; monster spells not in the list are recorded in `spellcasting.omitted` and cannot be cast.
 3. **Monsters**: 55 stat blocks of CR 0–4. Legendary actions, lair actions and spell-like traits above this
    range are out of scope.
 4. **Magic items**: only the Potion of Healing. No attunement, no +1 weapons.
@@ -1202,3 +1202,9 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
     Wisdom checks and always lasts an hour. Mind Spike does not track its target. Vampiric Touch is one touch. Ray of
     Enfeeblement does nothing on a successful save. Protection from Evil and Good gives the Disadvantage only. Counterspell, Magic
     Circle and Mirror Image are missing.
+50. **Dragonborn, Gnome, Goliath, Tiefling**: the Breath Weapon is always the 15-foot Cone (no 30-foot Line) and takes the whole
+    action instead of one attack. Draconic Flight is missing. A Goliath's boon on a hit (fire, frost, hill) is used by itself,
+    once per turn, on the first enemy hurt while uses remain. Cloud's Jaunt is a Misty Step paid for with a use. Large Form
+    gives the Advantage and the Speed but not the larger space. A Forest Gnome casts Speak with Animals free once per Long
+    Rest, not Proficiency Bonus times; a Rock Gnome's clockwork devices are left to the story. Lineage spells use the best of
+    Intelligence, Wisdom and Charisma unless the class already sets one. A lineage nobody named is drawn from the character's name.

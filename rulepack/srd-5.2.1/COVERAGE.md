@@ -93,7 +93,7 @@ SRD pages 89–90. A mastery applies only when the wielder has chosen that weapo
 
 ## Species traits
 
-`species.json` + `features.json`. Species: Human, Elf (Wood Elf, High Elf, Drow), Dwarf, Halfling, Orc (`BuilderTests.ElfLineages`, `HighElf_GainsLineageSpells_AtLevelsThreeAndFive`, `Orc_HasAdrenalineRushAndRelentlessEndurance`).
+`species.json` + `features.json`. Species: Human, Elf (Wood Elf, High Elf, Drow), Dwarf, Halfling, Orc, Dragonborn, Gnome, Goliath, Tiefling (`SpeciesTests.EveryLineage_Builds_WithEveryClass`, `BuilderTests.ElfLineages`, `HighElf_GainsLineageSpells_AtLevelsThreeAndFive`, `Orc_HasAdrenalineRushAndRelentlessEndurance`).
 
 | Feature | SRD page | Handler | Tests | Status |
 | --- | --- | --- | --- | --- |
@@ -114,6 +114,11 @@ SRD pages 89–90. A mastery applies only when the wielder has chosen that weapo
 | Versatile (Human) | 86 | data `grants`, `CharacterBuilder` (feat choice) | `BuilderTests.Fighter_LevelOne_Golden` | Done |
 | Adrenaline Rush (Orc) | 86 | data `resource`, `CombatEngine.DoFeature` | `BuilderTests.Orc_HasAdrenalineRushAndRelentlessEndurance` | Done |
 | Relentless Endurance (Orc) | 86 | data `resource`, `Health.ApplyDamage` | `HealthTests.RelentlessEndurance_DropsToOneHp_OncePerLongRest`<br>`BuilderTests.Orc_HasAdrenalineRushAndRelentlessEndurance` | Done |
+| Breath Weapon, Damage Resistance (Dragonborn) | 84 | `breath` handler in `CombatEngine.DoFeature`, lineage `modifiers` | `SpeciesTests.Dragonborn_BreatheOnAllInTheCone_AndResistTheirOwnKind` | Partial: README deviation 50 |
+| Gnomish Cunning (Gnome) | 85 | data `modifiers` | `SpeciesTests.Gnomes_AreSmall_AndHardToFool` | Done |
+| Giant Ancestry (Goliath) | 85 | `Attacks.GiantBoon`, `Attacks.Rebuke`, `Attacks.Answer` | `SpeciesTests.AGoliathsBlow_CarriesTheGiantsBoon_OncePerTurn`<br>`SpeciesTests.AGoliathAnswersABlow`<br>`SpeciesTests.TheCloudGiantsKin_StepsThroughTheAir_ForAUseOfTheirAncestry` | Partial: README deviation 50 |
+| Large Form, Powerful Build (Goliath) | 85 | data `actions`, `CombatEngine` (escape) | — | Partial: README deviation 50; no test of its own |
+| Fiendish Legacy, Otherworldly Presence (Tiefling) | 86 | lineage data, `grants` | `SpeciesTests.ATieflingsOwnCantrips_DoNotTakeTheClerics` | Done |
 
 ## Class features, levels 1–5
 

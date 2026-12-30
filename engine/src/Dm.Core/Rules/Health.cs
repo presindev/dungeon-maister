@@ -17,6 +17,8 @@ public sealed class DamageOptions
     public bool Crit { get; set; }
     /// <summary>A melee attacker chose to knock the target out instead of killing it (SRD 5.2.1 Rules Glossary).</summary>
     public bool KnockOut { get; set; }
+    /// <summary>Taken off the total (Stone's Endurance).</summary>
+    public int Reduce { get; set; }
     /// <summary>Halve the total after resistances (Uncanny Dodge), rounding down.</summary>
     public bool Halve { get; set; }
 }
@@ -65,6 +67,7 @@ public static class Health
             total += amount;
         }
         if (opts.Halve) total /= 2;
+        total = Math.Max(0, total - opts.Reduce);
         res.Total = total;
         int maxHp = Stats.MaxHp(rules, target);
         bool wasAtZero = target.Hp <= 0;

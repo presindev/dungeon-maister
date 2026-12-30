@@ -291,7 +291,9 @@ public partial class WorldScene
         try { vm = Adapters.Reaction(Host.Session, View); } catch (Exception e) { GD.Print("[game] reaction: " + e.Message); }
         if (vm is null) return;
         var prompt = new DmGame.UI.ReactionPrompt();
-        prompt.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        prompt.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        prompt.GrowHorizontal = Control.GrowDirection.Both; prompt.GrowVertical = Control.GrowDirection.End;
+        prompt.OffsetTop = prompt.OffsetBottom = 132;   // under the initiative ribbon
         Hud.ShowModal(prompt);
         prompt.SetModel(vm);
         _reactionPrompt = prompt;

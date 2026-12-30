@@ -176,12 +176,14 @@ public sealed class EventPlayer(WorldScene world)
                         string name = Str(e.Data, "name", Str(e.Data, "label"));
                         if (name.Length > 0) Note(e.ActorId, name);
                         Sfx(e);
+                        if (Str(e.Data, "action") == "breath_weapon" && Actor(e.ActorId) is { } dragon) { await Breathe(dragon, e, events, i); break; }
                         if (e.Type == RuleEvents.ItemUsed && Actor(e.ActorId) is { } drinker) _ = drinker.PlayAction(ActionKind.Drink);
                         await Wait(0.45f);
                         break;
                     }
                     case RuleEvents.ReactionTaken:
-                        Note(e.ActorId, Title(Str(e.Data, "reaction")));
+                        // a spell cast as a reaction shows its own name a moment later
+                        if (!events.Skip(i + 1).Take(3).Any(n => n.Type == RuleEvents.SpellCast && n.ActorId == e.ActorId)) Note(e.ActorId, Title(Str(e.Data, "reaction")));
                         await Wait(0.3f);
                         break;
                     case RuleEvents.StoodUp:
@@ -413,6 +415,30 @@ public sealed class EventPlayer(WorldScene world)
     }
 
     async Task ShotAfter(Func<Task> hook, float seconds) { await Wait(seconds); await hook(); }
+
+    static readonly Dictionary<string, Color> BreathColours = new()
+    {
+        ["acid"] = new("9adf3a"), ["cold"] = new("a8dcff"), ["fire"] = new("ff8a30"), ["lightning"] = new("7aa8ff"), ["poison"] = new("5fae3a"),
+    };
+
+    /// <summary>A dragonborn's breath: a cone in the colour of their ancestor, toward the first creature it reaches.</summary>
+    async Task Breathe(ActorView dragon, GameEvent e, IReadOnlyList<GameEvent> events, int at)
+    {
+        var target = Actor(e.TargetId);
+        for (int k = at + 1; target is null && k < events.Count; k++)
+            if (events[k].Type == RuleEvents.SaveRolled) target = Actor(events[k].ActorId) is { } a && a != dragon ? a : Actor(events[k].TargetId);
+        Vector3 point = target?.GlobalPosition ?? dragon.GlobalPosition + dragon.Facing * 3f;
+        world.Rig.FocusOn((dragon.GlobalPosition + point) * 0.5f, 0.35f);
+        string kind = Str(e.Data, "feature").Replace("breath_", "");
+        var hook = OnHitMoment; OnHitMoment = null;
+        VfxLibrary.Play(dragon.GetParent(), "burning_hands", new VfxParams
+        {
+            Origin = dragon.GlobalPosition, Target = point, Color = BreathColours.GetValueOrDefault(kind, BreathColours["fire"]).Darkened(0.55f), Scale = 0.8f,
+            OriginHeight = dragon.Height * 0.9f, TargetHeight = (target?.Height ?? 1.7f) * 0.5f,
+        });
+        if (hook != null) await ShotAfter(hook, 0.45f);
+        await Wait(0.6f);
+    }
 
     async Task Cast(GameEvent e)
     {

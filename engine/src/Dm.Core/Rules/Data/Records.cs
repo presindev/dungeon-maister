@@ -312,6 +312,8 @@ public sealed class LineageDef
     public string Description { get; set; } = "";
     public List<Modifier> Modifiers { get; set; } = new();
     public int? Speed { get; set; }
+    /// <summary>Feature ids that come with this lineage (a giant's boon, a dragon's breath).</summary>
+    public List<string> Traits { get; set; } = new();
     public List<string> Cantrips { get; set; } = new();
     /// <summary>Spells gained at character levels ("3": "detect_magic"), always prepared with one free casting per long rest.</summary>
     public Dictionary<string, string> SpellsByLevel { get; set; } = new();

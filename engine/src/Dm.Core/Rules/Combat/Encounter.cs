@@ -60,6 +60,8 @@ public sealed class TurnState
     public bool ObjectInteractionUsed { get; set; }
     /// <summary>A spell slot has been expended this turn (only one per turn, SRD 5.2.1 p.105).</summary>
     public bool SpellSlotSpent { get; set; }
+    /// <summary>A Goliath's boon on a hit has been spent this turn.</summary>
+    public bool GiantUsed { get; set; }
     /// <summary>The Metamagic option made ready for the next spell (see <see cref="Metamagic"/>).</summary>
     public string? Metamagic { get; set; }
     public bool CleaveUsed { get; set; }

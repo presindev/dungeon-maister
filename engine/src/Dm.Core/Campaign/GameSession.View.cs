@@ -137,7 +137,7 @@ public sealed partial class GameSession
         var npc = Story.Bible.Npc(c.Id);
         var traits = Dm.Core.Story.Text.PersonTraits.Of(npc?.Gender, npc?.Occupation, publicLook.Length > 0 ? publicLook : c.Appearance.GetValueOrDefault("look"), npc?.OneLine);
         if (traits.Count > 0) body["traits"] = string.Join(",", traits);
-        if (!string.IsNullOrEmpty(c.ClassId)) { body["class"] = c.ClassId; body["species"] = c.SpeciesId ?? ""; }
+        if (!string.IsNullOrEmpty(c.ClassId)) { body["class"] = c.ClassId; body["species"] = c.SpeciesId ?? ""; body["lineage"] = c.LineageId ?? ""; }
         return body;
     }
 

@@ -140,6 +140,7 @@ public static class CharacterBuilder
             classSkills = cls.Defaults.Skills.Concat(cls.SkillChoices.From).Where(s => !c.SkillProficiencies.Contains(s)).Distinct().Take(cls.SkillChoices.Count).ToList();
         c.SkillProficiencies.AddRange(classSkills);
         foreach (var t in species.Traits) build.Gain(t);
+        foreach (var t in lineage?.Traits ?? new()) build.Gain(t);
         build.Gain(bg.Feat);
         foreach (var f in cls.FeaturesAt(1)) build.Gain(f);
         if (cls.SubclassLevel <= 1 && cls.Subclasses.Count > 0) c.SubclassId = spec.Subclass ?? cls.Subclasses[0].Id;
@@ -392,7 +393,7 @@ public static class CharacterBuilder
                 string pool = "lineage:" + spell;
                 _c.FreeSpells[spell] = pool;
                 _c.Resources[pool] = new ResourcePool { Current = 1, Max = 1, Recharge = "long_rest" };
-                _c.SpellcastingAbility ??= Ability.Int;
+                _c.SpellcastingAbility ??= new[] { Ability.Cha, Ability.Wis, Ability.Int }.MaxBy(a => _c.Mod(a));
             }
         }
 
@@ -492,7 +493,8 @@ public static class CharacterBuilder
             var free = new HashSet<string>();
             foreach (var s in (_c.FeatureChoices.GetValueOrDefault("magic_initiate.cantrips") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) free.Add(s);
             if (_c.FeatureChoices.TryGetValue("thaumaturge.cantrip", out var t)) free.Add(t);
-            if (_c.HasFeature("pact_of_the_tome")) free.UnionWith(_rules.Features["pact_of_the_tome"].Grants!.Cantrips);
+            foreach (var id in _c.Features)
+                if ((id == "pact_of_the_tome" || _rules.Features.TryGetValue(id, out var trait) && trait.Kind == "species_trait") && _rules.Features[id].Grants is { } g) free.UnionWith(g.Cantrips);
             if (_c.SpeciesId is not null && _c.LineageId is not null && _rules.Species.TryGetValue(_c.SpeciesId, out var sp))
                 foreach (var s in sp.Lineages.Find(l => l.Id == _c.LineageId)?.Cantrips ?? new()) free.Add(s);
             return _c.Cantrips.Count(free.Contains);

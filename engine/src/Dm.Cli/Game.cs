@@ -64,7 +64,7 @@ public static class Game
             CampaignId = Opt(args, "--id"), NarrateOpening = !Flag(args, "--no-opening"),
             Hero = new HeroSpec
             {
-                Name = Opt(args, "--name") ?? "", Species = Opt(args, "--species"), Class = Opt(args, "--class"), Background = Opt(args, "--background"),
+                Name = Opt(args, "--name") ?? "", Species = Opt(args, "--species"), Lineage = Opt(args, "--lineage"), Class = Opt(args, "--class"), Background = Opt(args, "--background"),
                 FreeText = Opt(args, "--hero"),
             },
         };

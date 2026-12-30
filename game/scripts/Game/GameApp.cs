@@ -362,7 +362,7 @@ public partial class GameApp : Node
         {
             try
             {
-                var tex = await PortraitStudio.Get(this).RenderKind(ActorLooks.ForHero(spec.Class, spec.Species), ActorLooks.Seed("pc:" + spec.Name.ToLowerInvariant()), 256, PortraitMood.Friendly);
+                var tex = await PortraitStudio.Get(this).RenderKind(ActorLooks.ForHero(spec.Class, spec.Species, spec.Lineage), ActorLooks.Seed("pc:" + spec.Name.ToLowerInvariant()), 256, PortraitMood.Friendly);
                 if (IsInstanceValid(flow)) flow.SetPortraitPreview(tex);
             }
             catch (Exception e) { GD.Print("[game] hero preview: " + e.Message); }
@@ -452,7 +452,7 @@ public partial class GameApp : Node
             BiblePath = readyMade ? ReadyMadeBiblePath : null, CampaignId = campaignId, NarrateOpening = true,
             Hero = req.ProtagonistMode == "describe"
                 ? new HeroSpec { Name = req.Name, FreeText = req.Description }
-                : new HeroSpec { Name = req.Name, Species = req.Species, Class = req.Class, Background = req.Background, PreparedSpells = DevPreparedSpells },
+                : new HeroSpec { Name = req.Name, Species = req.Species, Lineage = req.Lineage is { Length: > 0 } kin ? kin : null, Class = req.Class, Background = req.Background, PreparedSpells = DevPreparedSpells },
         };
         if (!readyMade && Scripted != null)
         {

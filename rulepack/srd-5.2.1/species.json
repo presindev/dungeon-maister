@@ -44,8 +44,11 @@
    {
     "id": "wood_elf",
     "name": "Wood Elf",
-    "description": "Speed 35 feet. Lineage spells (Druidcraft, Longstrider, Pass without Trace) are outside this rulepack's spell list.",
-    "speed": 35
+    "description": "Speed 35 feet; Longstrider at level 3 once per Long Rest without a slot. (Druidcraft and Pass without Trace are outside this rulepack's spell list.)",
+    "speed": 35,
+    "spells_by_level": {
+     "3": "longstrider"
+    }
    },
    {
     "id": "high_elf",
@@ -62,7 +65,7 @@
    {
     "id": "drow",
     "name": "Drow",
-    "description": "Darkvision 120 feet; Faerie Fire at level 3 once per Long Rest without a slot. (Dancing Lights and Darkness are outside this rulepack's spell list.)",
+    "description": "Darkvision 120 feet; Dancing Lights, Faerie Fire at level 3 and Darkness at level 5, each castable once per Long Rest without a slot.",
     "modifiers": [
      {
       "stat": "darkvision",
@@ -70,8 +73,12 @@
      }
     ],
     "spells_by_level": {
-     "3": "faerie_fire"
-    }
+     "3": "faerie_fire",
+     "5": "darkness"
+    },
+    "cantrips": [
+     "dancing_lights"
+    ]
    }
   ]
  },
@@ -135,6 +142,353 @@
    "adrenaline_rush",
    "darkvision_120",
    "relentless_endurance"
+  ]
+ },
+ {
+  "id": "dragonborn",
+  "name": "Dragonborn",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dragonborn"
+  },
+  "creature_type": "humanoid",
+  "sizes": [
+   "medium"
+  ],
+  "speed": 30,
+  "description": "Scaled descendants of dragons, with their ancestor's breath.",
+  "traits": [
+   "darkvision_60"
+  ],
+  "lineages": [
+   {
+    "id": "black",
+    "name": "Black",
+    "description": "Your ancestor was a black dragon: resistance to Acid damage, and a breath of acid.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "acid"
+     }
+    ],
+    "traits": [
+     "breath_acid"
+    ]
+   },
+   {
+    "id": "blue",
+    "name": "Blue",
+    "description": "Your ancestor was a blue dragon: resistance to Lightning damage, and a breath of lightning.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "lightning"
+     }
+    ],
+    "traits": [
+     "breath_lightning"
+    ]
+   },
+   {
+    "id": "brass",
+    "name": "Brass",
+    "description": "Your ancestor was a brass dragon: resistance to Fire damage, and a breath of fire.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "fire"
+     }
+    ],
+    "traits": [
+     "breath_fire"
+    ]
+   },
+   {
+    "id": "bronze",
+    "name": "Bronze",
+    "description": "Your ancestor was a bronze dragon: resistance to Lightning damage, and a breath of lightning.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "lightning"
+     }
+    ],
+    "traits": [
+     "breath_lightning"
+    ]
+   },
+   {
+    "id": "copper",
+    "name": "Copper",
+    "description": "Your ancestor was a copper dragon: resistance to Acid damage, and a breath of acid.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "acid"
+     }
+    ],
+    "traits": [
+     "breath_acid"
+    ]
+   },
+   {
+    "id": "gold",
+    "name": "Gold",
+    "description": "Your ancestor was a gold dragon: resistance to Fire damage, and a breath of fire.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "fire"
+     }
+    ],
+    "traits": [
+     "breath_fire"
+    ]
+   },
+   {
+    "id": "green",
+    "name": "Green",
+    "description": "Your ancestor was a green dragon: resistance to Poison damage, and a breath of poison.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "poison"
+     }
+    ],
+    "traits": [
+     "breath_poison"
+    ]
+   },
+   {
+    "id": "red",
+    "name": "Red",
+    "description": "Your ancestor was a red dragon: resistance to Fire damage, and a breath of fire.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "fire"
+     }
+    ],
+    "traits": [
+     "breath_fire"
+    ]
+   },
+   {
+    "id": "silver",
+    "name": "Silver",
+    "description": "Your ancestor was a silver dragon: resistance to Cold damage, and a breath of cold.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "cold"
+     }
+    ],
+    "traits": [
+     "breath_cold"
+    ]
+   },
+   {
+    "id": "white",
+    "name": "White",
+    "description": "Your ancestor was a white dragon: resistance to Cold damage, and a breath of cold.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "cold"
+     }
+    ],
+    "traits": [
+     "breath_cold"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "gnome",
+  "name": "Gnome",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Gnome"
+  },
+  "creature_type": "humanoid",
+  "sizes": [
+   "small"
+  ],
+  "speed": 30,
+  "description": "Small, quick-witted folk who resist what clouds the mind.",
+  "traits": [
+   "darkvision_60",
+   "gnomish_cunning"
+  ],
+  "lineages": [
+   {
+    "id": "forest_gnome",
+    "name": "Forest Gnome",
+    "description": "You know Minor Illusion and can always cast Speak with Animals, once per Long Rest without a slot.",
+    "cantrips": [
+     "minor_illusion"
+    ],
+    "spells_by_level": {
+     "1": "speak_with_animals"
+    }
+   },
+   {
+    "id": "rock_gnome",
+    "name": "Rock Gnome",
+    "description": "You know Mending and Prestidigitation, and have a tinker's hands.",
+    "cantrips": [
+     "mending",
+     "prestidigitation"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "goliath",
+  "name": "Goliath",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Goliath"
+  },
+  "creature_type": "humanoid",
+  "sizes": [
+   "medium"
+  ],
+  "speed": 35,
+  "description": "Towering folk with a giant somewhere in the family.",
+  "traits": [
+   "giant_ancestry",
+   "large_form",
+   "powerful_build"
+  ],
+  "lineages": [
+   {
+    "id": "cloud",
+    "name": "Cloud Giant",
+    "description": "Cloud's Jaunt: teleport 30 feet as a Bonus Action.",
+    "traits": [
+     "clouds_jaunt"
+    ]
+   },
+   {
+    "id": "fire",
+    "name": "Fire Giant",
+    "description": "Fire's Burn: 1d10 Fire damage on a hit.",
+    "traits": [
+     "fires_burn"
+    ]
+   },
+   {
+    "id": "frost",
+    "name": "Frost Giant",
+    "description": "Frost's Chill: 1d6 Cold damage on a hit, and a slower foe.",
+    "traits": [
+     "frosts_chill"
+    ]
+   },
+   {
+    "id": "hill",
+    "name": "Hill Giant",
+    "description": "Hill's Tumble: your hit knocks a foe Prone.",
+    "traits": [
+     "hills_tumble"
+    ]
+   },
+   {
+    "id": "stone",
+    "name": "Stone Giant",
+    "description": "Stone's Endurance: shrug off 1d12 + Constitution damage.",
+    "traits": [
+     "stones_endurance"
+    ]
+   },
+   {
+    "id": "storm",
+    "name": "Storm Giant",
+    "description": "Storm's Thunder: 1d8 Thunder damage to whoever hurts you.",
+    "traits": [
+     "storms_thunder"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "tiefling",
+  "name": "Tiefling",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Tiefling"
+  },
+  "creature_type": "humanoid",
+  "sizes": [
+   "medium",
+   "small"
+  ],
+  "speed": 30,
+  "description": "Folk marked by the Lower Planes, for better or worse.",
+  "traits": [
+   "darkvision_60",
+   "otherworldly_presence"
+  ],
+  "lineages": [
+   {
+    "id": "infernal",
+    "name": "Infernal",
+    "description": "Resistance to Fire; Fire Bolt, and in time Hellish Rebuke and Darkness.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "fire"
+     }
+    ],
+    "cantrips": [
+     "fire_bolt"
+    ],
+    "spells_by_level": {
+     "3": "hellish_rebuke",
+     "5": "darkness"
+    }
+   },
+   {
+    "id": "abyssal",
+    "name": "Abyssal",
+    "description": "Resistance to Poison; Poison Spray, and in time Ray of Sickness and Hold Person.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "poison"
+     }
+    ],
+    "cantrips": [
+     "poison_spray"
+    ],
+    "spells_by_level": {
+     "3": "ray_of_sickness",
+     "5": "hold_person"
+    }
+   },
+   {
+    "id": "chthonic",
+    "name": "Chthonic",
+    "description": "Resistance to Necrotic; Chill Touch, and in time False Life and Ray of Enfeeblement.",
+    "modifiers": [
+     {
+      "stat": "resistance",
+      "damage_type": "necrotic"
+     }
+    ],
+    "cantrips": [
+     "chill_touch"
+    ],
+    "spells_by_level": {
+     "3": "false_life",
+     "5": "ray_of_enfeeblement"
+    }
+   }
   ]
  }
 ]

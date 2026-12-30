@@ -159,7 +159,8 @@ public static partial class Adapters
     {
         var rules = packs.Rules;
         var species = rules.Species.Values.OrderBy(s => s.Name).Select(s => new OptionVm(s.Id, RuleName(s.Id, s.Name), ShFirstSentence(s.Description), ShIcon(s.Id, "sheet"),
-            string.Join(", ", s.Traits.Take(3).Select(t => rules.Features.TryGetValue(t, out var f) ? f.Name : Title(t))))).ToList();
+            string.Join(", ", s.Traits.Take(3).Select(t => rules.Features.TryGetValue(t, out var f) ? f.Name : Title(t))),
+            s.Lineages.Count == 0 ? null : s.Lineages.Select(l => new OptionVm(l.Id, l.Name, l.Description)).ToList())).ToList();
         var classes = rules.Classes.Values.OrderBy(c => c.Name).Select(c => new OptionVm(c.Id, RuleName(c.Id, c.Name), ShFirstSentence(c.Description),
             ShIcon(c.Id, c.Id switch { "fighter" or "barbarian" or "paladin" or "ranger" or "monk" => "attack", "rogue" => "hide", "cleric" => "radiant", _ => "spell" }))).ToList();
         var backgrounds = rules.Backgrounds.Values.OrderBy(b => b.Name).Select(b => new OptionVm(b.Id, RuleName(b.Id, b.Name), ShFirstSentence(b.Description), ShIcon(b.Id, "sheet"),
@@ -168,7 +169,7 @@ public static partial class Adapters
         foreach (var c in rules.Classes.Values)
         {
             var a = c.Defaults.Abilities ?? new AbilityScores();
-            abilities[c.Id] = new AbilitySummaryVm(new[] { a.Str, a.Dex, a.Con, a.Int, a.Wis, a.Cha }, c.HitDie, ShAbilities(c.SaveProficiencies), ShAbilities(c.PrimaryAbilities));
+            abilities[c.Id] = new AbilitySummaryVm(new[] { a.Str, a.Dex, a.Con, a.Int, a.Wis, a.Cha }, c.HitDie, ShAbilities(c.SaveProficiencies), ShAbilities(c.PrimaryAbilities), c.Defaults.Background);
         }
 
         var names = new List<string>();

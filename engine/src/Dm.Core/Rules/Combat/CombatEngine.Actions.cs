@@ -477,7 +477,7 @@ public static partial class CombatEngine
         Pay(turn, "action");
         Used(ctx, actor, "escape", "action", grapple.SourceId);
         bool acro = !grapple.Rooted && Stats.CheckBonus(ctx.Rules, actor, Ability.Dex, "acrobatics").Total > Stats.CheckBonus(ctx.Rules, actor, Ability.Str, "athletics").Total;
-        var check = Checks.SkillCheck(ctx, actor, acro ? "acrobatics" : "athletics", grapple.EscapeDc, new RollOptions { UseInspiration = cmd.UseInspiration });
+        var check = Checks.SkillCheck(ctx, actor, acro ? "acrobatics" : "athletics", grapple.EscapeDc, new RollOptions { UseInspiration = cmd.UseInspiration, Advantage = actor.HasFeature("powerful_build"), Reason = actor.HasFeature("powerful_build") ? "Powerful Build" : null });
         if (check.Success)
             foreach (var linked in actor.Effects.Where(x => x.Key == grapple.Key && x.SourceId == grapple.SourceId).ToList())
                 Lifecycle.Remove(ctx, actor, linked, "escaped");
@@ -618,6 +618,14 @@ public static partial class CombatEngine
             }
             default:
                 return $"Feature action {fa.Id} has an unknown target kind '{fa.Target}'.";
+        }
+
+        if (fa.Handler == "breath")
+        {
+            // A cone toward the creature chosen: whoever stands in it breathes it in, friend or foe.
+            var cone = Areas.Cells(ctx, new AreaSpec { Shape = AreaShape.Cone, SizeFt = fa.RangeFt, Origin = "self" }, actor.Pos, targets[0].Pos);
+            targets = Areas.CreaturesIn(ctx, cone).Where(t => t.Id != actor.Id).ToList();
+            if (targets.Count == 0) return "Nobody stands in the cone.";
         }
 
         // Handler-specific preconditions (before anything is paid).

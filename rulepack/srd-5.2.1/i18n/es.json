@@ -412,7 +412,24 @@
   "thirsting_blade": "Filo sediento",
   "magical_cunning": "Astucia mágica",
   "dark_ones_blessing": "Bendición del Oscuro",
-  "fiend_spells": "Conjuros infernales"
+  "fiend_spells": "Conjuros infernales",
+  "otherworldly_presence": "Presencia de otro mundo",
+  "gnomish_cunning": "Astucia gnómica",
+  "giant_ancestry": "Linaje gigante",
+  "clouds_jaunt": "Paseo de la nube",
+  "fires_burn": "Quemadura del fuego",
+  "frosts_chill": "Frío de la escarcha",
+  "hills_tumble": "Tumbo de la colina",
+  "stones_endurance": "Aguante de la piedra",
+  "storms_thunder": "Trueno de la tormenta",
+  "large_form": "Forma grande",
+  "powerful_build": "Constitución poderosa",
+  "breath_weapon": "Arma de aliento",
+  "breath_acid": "Arma de aliento (ácido)",
+  "breath_cold": "Arma de aliento (frío)",
+  "breath_fire": "Arma de aliento (fuego)",
+  "breath_lightning": "Arma de aliento (relámpago)",
+  "breath_poison": "Arma de aliento (veneno)"
  },
  "monsters": {
   "rat": "Rata",
@@ -525,7 +542,11 @@
   "dwarf": "Enano",
   "elf": "Elfo",
   "halfling": "Mediano",
-  "orc": "Orco"
+  "orc": "Orco",
+  "dragonborn": "Dracónido",
+  "gnome": "Gnomo",
+  "goliath": "Goliat",
+  "tiefling": "Tiefling"
  },
  "backgrounds": {
   "acolyte": "Acólito",

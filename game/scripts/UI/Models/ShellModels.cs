@@ -21,10 +21,10 @@ public sealed record CampaignCardVm(string Id, string Title, string Location, in
 public sealed record ShelfVm(IReadOnlyList<CampaignCardVm> Campaigns, string SelectedId = "");
 
 /// <summary>A pickable option (species, class, background, tone…).</summary>
-public sealed record OptionVm(string Id, string Name, string Pitch = "", string Icon = "dot", string Detail = "");
+public sealed record OptionVm(string Id, string Name, string Pitch = "", string Icon = "dot", string Detail = "", IReadOnlyList<OptionVm>? Variants = null);
 
 /// <summary>Default ability scores of a class, in STR DEX CON INT WIS CHA order, plus headline numbers.</summary>
-public sealed record AbilitySummaryVm(IReadOnlyList<int> Scores, int HitDie, string Saves, string Primary);
+public sealed record AbilitySummaryVm(IReadOnlyList<int> Scores, int HitDie, string Saves, string Primary, string Background = "");
 
 public sealed record NewCampaignVm(
     IReadOnlyList<OptionVm> Tones, IReadOnlyList<OptionVm> Lengths, IReadOnlyList<OptionVm> Challenges,
@@ -36,10 +36,10 @@ public sealed record NewCampaignVm(
 /// <summary>What the player asked for. <paramref name="ProtagonistMode"/>: "describe" | "guided".</summary>
 public sealed record NewCampaignRequestVm(
     string Premise, bool SurpriseMe, string Language, IReadOnlyList<string> Tones, string Length, string Challenge,
-    string ProtagonistMode, string Description, string Species, string Class, string Background, string Name);
+    string ProtagonistMode, string Description, string Species, string Class, string Background, string Name, string Lineage = "");
 
 /// <summary>Guided protagonist pick, sent with PortraitPreviewRequested so the host can render a portrait.</summary>
-public sealed record ProtagonistSpecVm(string Species, string Class, string Background, string Name);
+public sealed record ProtagonistSpecVm(string Species, string Class, string Background, string Name, string Lineage = "");
 
 public sealed record ForgeStageVm(string Id, string Label);
 

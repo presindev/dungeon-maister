@@ -26,7 +26,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   Arriving indoors opens the door and puts the party inside. Audio exists but nobody has listened to it.
 - All 55 rulepack monsters have a deliberate model (`ActorLooks.Templates`); bears, owlbear, boars, crocodile and
   centipede are sculpted and moved in code (`SculptBeast.cs`). Skeletons are sculpted on the human rig (`BoneBody.cs`).
-- All five rulebook species have their own build (`fighter+dwarf`, `Archetypes.AsSpecies`), in the world and in portraits.
+- All nine rulebook species (`SpeciesTests`; deviation 50) have their own build (`fighter+dwarf`, `fighter+dragonborn+scale_red`, `Archetypes.AsSpecies`), in the world and in portraits.
 - Spanish: interface, rule names, combat log and sheet are translated (`game/README.md` "Localisation"); rules
   descriptions stay in SRD English.
 - Claude CLI sign-in on this machine expires 2027-01-03..06 (`claude auth login`).

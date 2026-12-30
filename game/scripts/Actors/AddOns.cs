@@ -81,6 +81,31 @@ public static class AddOns
                 Prim(pel, Cone(0.055f, 0.5f, 8), skin, new Vector3(0, -0.12f, -0.3f), new Vector3(0, -0.55f, -1f), Vector3.One, "Tail");
                 break;
             }
+            case "horns_curved":
+            {
+                // out from the brow, back over the skull, tips up again
+                var horn = CharMaterials.Flat(look.Skin.Darkened(0.62f), 0.4f);
+                foreach (int s in new[] { -1, 1 })
+                {
+                    Vector3 a = new(s * 0.055f, 0.185f, 0.05f), b = new(s * 0.1f, 0.255f, 0.0f), c = new(s * 0.115f, 0.265f, -0.09f), d = new(s * 0.095f, 0.31f, -0.165f);
+                    void Seg(Vector3 p, Vector3 q, float r0, float r1) =>
+                        Prim(head(), new CylinderMesh { BottomRadius = r0, TopRadius = r1, Height = p.DistanceTo(q) * 1.08f, RadialSegments = 8, Rings = 1 }, horn, (p + q) * 0.5f, q - p, Vector3.One, "Horn");
+                    Seg(a, b, 0.024f, 0.02f); Seg(b, c, 0.02f, 0.014f); Seg(c, d, 0.014f, 0.002f);
+                }
+                break;
+            }
+            case "tail_spade":
+            {
+                var pel = Attach(sk, "pelvis", "PelvisAddOns");
+                var pts = new[] { new Vector3(0, 0.02f, -0.1f), new Vector3(0.02f, -0.18f, -0.24f), new Vector3(0.05f, -0.42f, -0.33f), new Vector3(0.1f, -0.62f, -0.46f), new Vector3(0.14f, -0.66f, -0.64f) };
+                for (int i = 0; i + 1 < pts.Length; i++)
+                    Prim(pel, new CapsuleMesh { Radius = 0.026f - i * 0.005f, Height = pts[i].DistanceTo(pts[i + 1]) + 0.04f, RadialSegments = 8, Rings = 3 }, skin, (pts[i] + pts[i + 1]) * 0.5f, pts[i + 1] - pts[i], Vector3.One, "Tail");
+                Prim(pel, Cone(0.05f, 0.12f, 6), skin, pts[^1] + new Vector3(0.012f, 0.01f, -0.06f), new Vector3(0.2f, 0.1f, -1f), new Vector3(1f, 1f, 0.35f), "Spade");
+                break;
+            }
+            case "nose_round":
+                Prim(head(), new SphereMesh { Radius = 0.024f, Height = 0.044f, RadialSegments = 12, Rings = 6 }, skin, new Vector3(0, 0.078f, 0.122f), Vector3.Up, new Vector3(1f, 1f, 1.1f), "Nose");
+                break;
             case "claws":
                 break; // sold by HandSize; kept as a recognised id
             case "spark": case "eldritch_orb":

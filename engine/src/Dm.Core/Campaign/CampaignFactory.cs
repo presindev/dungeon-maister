@@ -21,6 +21,8 @@ public sealed class HeroSpec
 {
     public string Name { get; set; } = "";
     public string? Species { get; set; }
+    /// <summary>A lineage of the species (a dragonborn's dragon, a goliath's giant); null = what the text suggests, else drawn from the name.</summary>
+    public string? Lineage { get; set; }
     public string? Class { get; set; }
     public string? Background { get; set; }
     /// <summary>Optional: the spells prepared at creation (a complete list for the class and level); the class defaults otherwise.</summary>
@@ -165,7 +167,7 @@ public static class CampaignFactory
             string cls = CompanionClass(packs.Rules, candidate.ClassHint + " " + npc.Occupation + " " + npc.OneLine, taken);
             taken.Add(cls);
             string species = SpeciesFromText(packs.Rules, npc.Culture + " " + npc.Appearance + " " + npc.OneLine) ?? "human";
-            var c = CharacterBuilder.Build(packs.Rules, new CharacterSpec { Id = npc.Id, Name = npc.Name, Species = species, Class = cls, Level = hero.Level }, out var cp);
+            var c = CharacterBuilder.Build(packs.Rules, new CharacterSpec { Id = npc.Id, Name = npc.Name, Species = species, Lineage = LineageFor(packs.Rules, species, npc.Culture + " " + npc.Appearance + " " + npc.OneLine, npc.Name), Class = cls, Level = hero.Level }, out var cp);
             if (c is null) { notes.Add($"Companion {npc.Name} could not be built as a {cls}: {string.Join(" ", cp)}"); continue; }
             c.Kind = CreatureKind.Npc;   // an NPC until they actually join
             c.Attitude = GameSession.ToRulesAttitude(npc.AttitudeToParty);
@@ -283,7 +285,8 @@ public static class CampaignFactory
         var spec = new CharacterSpec
         {
             Name = name, Species = species ?? "human", Class = cls ?? "fighter",
-            Background = background ?? (rules.Backgrounds.ContainsKey("soldier") ? "soldier" : rules.Backgrounds.Keys.OrderBy(k => k).FirstOrDefault()),
+            Lineage = rules.Species.TryGetValue(species ?? "human", out var kin) && kin.Lineages.Exists(l => l.Id == hero.Lineage) ? hero.Lineage : LineageFor(rules, species ?? "human", free, name),
+            Background = background ?? (rules.Classes.TryGetValue(cls ?? "fighter", out var trade) && rules.Backgrounds.ContainsKey(trade.Defaults.Background) ? trade.Defaults.Background : rules.Backgrounds.ContainsKey("soldier") ? "soldier" : rules.Backgrounds.Keys.OrderBy(k => k).FirstOrDefault()),
             PreparedSpells = hero.PreparedSpells is { Count: > 0 } ? hero.PreparedSpells.ToList() : null,
         };
         var probe = Json.Clone(spec);
@@ -343,11 +346,25 @@ public static class CampaignFactory
         (string Id, string[] Words)[] table =
         {
             ("dwarf", new[] { "dwarf", "dwarv", "enan" }), ("elf", new[] { " elf", "elven", "elf ", "elfo", "elfa" }), ("halfling", new[] { "halfling", "mediano" }),
-            ("orc", new[] { " orc", "orc ", "orco", "orca " }), ("human", new[] { "human", "humano", "humana" }),
+            ("orc", new[] { " orc", "orc ", "orco", "orca " }),
+            ("tiefling", new[] { "tiefling", "horned folk" }), ("dragonborn", new[] { "dragonborn", "dracónid", "draconid" }), ("gnome", new[] { "gnome", "gnomo", "gnoma" }), ("goliath", new[] { "goliath", "goliat" }), ("human", new[] { "human", "humano", "humana" }),
         };
         foreach (var (id, words) in table)
             if (rules.Species.ContainsKey(id) && words.Any(w => (" " + t + " ").Contains(w, StringComparison.Ordinal))) return id;
         return null;
+    }
+
+    /// <summary>The lineage a text names ("a red dragonborn", "drow"); without one, a steady draw from the person's name, so not every elf is a wood elf.</summary>
+    public static string? LineageFor(Rulepack rules, string species, string text, string name)
+    {
+        if (!rules.Species.TryGetValue(species, out var sp) || sp.Lineages.Count == 0) return null;
+        string t = text.ToLowerInvariant();
+        var named = sp.Lineages.Find(l => t.Contains(l.Name.ToLowerInvariant(), StringComparison.Ordinal))
+            ?? sp.Lineages.Find(l => System.Text.RegularExpressions.Regex.IsMatch(t, $@"\b{l.Id.Split('_')[0]}\b"));
+        if (named is not null) return named.Id;
+        uint h = 2166136261;
+        foreach (char ch in species + "|" + name.ToLowerInvariant()) h = (h ^ ch) * 16777619;
+        return sp.Lineages[(int)(h % (uint)sp.Lineages.Count)].Id;
     }
 
     private static string? BackgroundFromText(Rulepack rules, string text)

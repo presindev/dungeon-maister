@@ -29,8 +29,10 @@ public static class ActorLooks
     };
 
     /// <summary>"fighter+dwarf": the class sets the outfit, the species the build (see <see cref="Archetypes.SpeciesKinds"/>).</summary>
-    public static string ForHero(string? classId, string? speciesId) =>
-        ForClass(classId) + (Archetypes.SpeciesKinds.Contains((speciesId ?? "").ToLowerInvariant()) ? "+" + speciesId!.ToLowerInvariant() : "");
+    public static string ForHero(string? classId, string? speciesId, string? lineageId = null) =>
+        ForClass(classId) + (Archetypes.SpeciesKinds.Contains((speciesId ?? "").ToLowerInvariant()) ? "+" + speciesId!.ToLowerInvariant() : "") + Scales(speciesId, lineageId);
+
+    static string Scales(string? speciesId, string? lineageId) => speciesId == "dragonborn" && !string.IsNullOrEmpty(lineageId) ? "+scale_" + lineageId : "";
 
     /// <summary>A person whose description says what they are ("an old dwarf with…") gets that build.</summary>
     static string WithSpecies(string kind, string look)
@@ -38,14 +40,14 @@ public static class ActorLooks
         if (!Archetypes.Townsfolk.Contains(kind) && !Archetypes.PlayerClasses.Contains(kind) && kind is not ("bandit" or "cultist")) return kind;
         foreach (string s in Archetypes.SpeciesKinds)
             if (System.Text.RegularExpressions.Regex.IsMatch(look, $@"\b{(s == "orc" ? "(half-)?orc" : s)}(ish|en|ven)?\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return kind + "+" + s;
-        foreach (var (word, s) in new[] { ("enan[oa]", "dwarf"), ("elf[oa]", "elf"), ("median[oa]", "halfling"), ("orc[oa]", "orc") })
+        foreach (var (word, s) in new[] { ("enan[oa]", "dwarf"), ("elf[oa]", "elf"), ("median[oa]", "halfling"), ("orc[oa]", "orc"), ("gnom[oa]", "gnome"), ("goliat", "goliath"), ("dracónid[oa]", "dragonborn") })
             if (System.Text.RegularExpressions.Regex.IsMatch(look, $@"\b(una?|el|la) {word}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return kind + "+" + s;
         return kind;
     }
 
     public static string ForParty(PartyMemberView m)
     {
-        if (!string.IsNullOrEmpty(m.Sheet.ClassId)) return ForHero(m.Sheet.ClassId, m.Sheet.SpeciesId) + Traits(m.Body);
+        if (!string.IsNullOrEmpty(m.Sheet.ClassId)) return ForHero(m.Sheet.ClassId, m.Sheet.SpeciesId, m.Sheet.LineageId) + Traits(m.Body);
         return ForText(m.Sheet.TemplateId, m.Sheet.CreatureType, m.Sheet.Name, "", false);
     }
 
@@ -57,7 +59,7 @@ public static class ActorLooks
         if (c.Appearance.GetValueOrDefault("as") is { } who && c.Attitude != "hostile") return WithSpecies(ForText(null, "humanoid", who, "", false), who) + Traits(c.Appearance) + (c.Appearance.GetValueOrDefault("pose") == "lying" ? "+abed" : "");
         // somebody who may join: in their own clothes until they do, with the species they will have then
         if (c.Appearance.GetValueOrDefault("species") is { Length: > 0 } species)
-            return ForText(c.TemplateId, c.CreatureType, c.Name + " " + c.Id, c.Look, false) + (Archetypes.SpeciesKinds.Contains(species) ? "+" + species : "") + Traits(c.Appearance);
+            return ForText(c.TemplateId, c.CreatureType, c.Name + " " + c.Id, c.Look, false) + (Archetypes.SpeciesKinds.Contains(species) ? "+" + species : "") + Scales(species, c.Appearance.GetValueOrDefault("lineage")) + Traits(c.Appearance);
         string kind = WithSpecies(ForText(c.TemplateId, c.CreatureType, c.Name + " " + c.Id, c.Look, c.Attitude == "hostile"), c.Look);
         return IsPerson(kind.Split('+')[0]) ? kind + Traits(c.Appearance) : kind;
     }

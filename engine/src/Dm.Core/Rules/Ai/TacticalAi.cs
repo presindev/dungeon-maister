@@ -613,6 +613,17 @@ public static class TacticalAi
         if (!turn.BonusUsed && me.HasFeature("rage") && !Rage.Active(me) && me.ResourceLeft("rage") > 0 && nearest <= Stats.Speed(rules, me) + 5
             && !(me.Equipped.Armor is { } worn && rules.Armor.TryGetValue(worn, out var a) && a.Category == "heavy"))
             return Use("rage", "rage");
+        if (!turn.ActionUsed && me.ResourceLeft("breath_weapon") > 0 && me.Features.Find(f => f.StartsWith("breath_", StringComparison.Ordinal)) is { } breath)
+        {
+            // worth it for two or more, when no friend stands in the way
+            var cone = new AreaSpec { Shape = AreaShape.Cone, SizeFt = 15, Origin = "self" };
+            foreach (var f in foes.Where(f => f.Pos.DistanceFeet(me.Pos) <= 15 && ctx.Field.HasLineOfSight(me.Pos, f.Pos)).OrderBy(f => f.Id, StringComparer.Ordinal))
+            {
+                var hit = Areas.CreaturesIn(ctx, Areas.Cells(ctx, cone, me.Pos, f.Pos)).Where(c => c.Id != me.Id).ToList();
+                if (hit.Count >= 2 && hit.All(c => Sides.AreEnemies(ctx, me, c)))
+                    return new CombatCommand { Type = CommandType.UseFeature, ActorId = me.Id, FeatureId = breath, ActionId = "breath_weapon", TargetId = f.Id };
+            }
+        }
         bool strong = me.Equipped.MainHand is { } hand && rules.Weapons.TryGetValue(hand, out var w) && !w.Ranged && !(w.Has("finesse") && me.Mod(Ability.Dex) > me.Mod(Ability.Str));
         // Recklessness is for a barbarian who can take the blows: healthy, and not surrounded.
         if (strong && me.HasFeature("reckless_attack") && !turn.AttackRolled && !me.Effects.Exists(e => e.Key == "reckless_attack") && nearest <= 5

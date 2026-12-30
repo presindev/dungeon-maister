@@ -225,6 +225,41 @@ public static class MonsterParts
                 Teeth(0.024f, 0.132f, 0.022f, 3, 0.012f, true, 0.006f);
                 return true;
             }
+            case "head_dragon":
+            {
+                Color belly = skin.Lightened(0.22f), crest = skin.Darkened(0.28f), hornC = skin.Darkened(0.7f).Lerp(ivory, 0.25f);
+                s.Limb(P(0, -0.14f, -0.035f), P(0, 0.04f, -0.01f), 0.08f, 0.074f, N, skin, 0.03f, H);
+                foreach (int sd in Sides) s.Limb(P(sd * 0.12f, -0.115f, -0.04f), P(sd * 0.03f, -0.02f, -0.03f), 0.045f, 0.055f, S3, skin, 0.04f, N);
+                s.Ball(P(0, 0.12f, -0.015f), V(0.088f, 0.084f, 0.108f), H, skin, 0.03f);
+                s.Limb(P(0, 0.095f, 0.05f), P(0, 0.07f, 0.185f), 0.066f, 0.044f, H, skin, 0.035f);        // muzzle
+                s.Ball(P(0, 0.08f, 0.2f), V(0.044f, 0.028f, 0.03f), H, skin, 0.02f);
+                s.Limb(P(0, 0.03f, 0.03f), P(0, 0.022f, 0.175f), 0.056f, 0.034f, H, belly, 0.016f);       // jaw
+                s.Limb(P(0, 0.15f, 0.03f), P(0, 0.115f, 0.16f), 0.018f, 0.01f, H, crest, 0.02f);          // ridge along the muzzle
+                foreach (int sd in Sides)
+                {
+                    s.Limb(P(sd * 0.03f, 0.15f, 0.085f), P(sd * 0.075f, 0.155f, 0.02f), 0.022f, 0.02f, H, skin, 0.018f);   // brow
+                    s.Carve(P(sd * 0.055f, 0.122f, 0.085f), V(0.018f, 0.012f, 0.026f), dark);
+                    s.Carve(P(sd * 0.018f, 0.092f, 0.224f), V(0.007f, 0.006f, 0.012f), dark);
+                    for (int i = 0; i < 3; i++)
+                        s.Limb(P(sd * 0.078f, 0.09f - i * 0.035f, -0.01f), P(sd * (0.13f - i * 0.012f), 0.085f - i * 0.045f, -0.085f), 0.018f, 0.004f, H, crest, 0.012f);   // cheek spines
+                }
+                s.Carve(P(0, 0.048f, 0.15f), V(0.066f, 0.006f, 0.085f), lip.Darkened(0.5f));
+                s.Mesh();
+                foreach (int sd in Sides)
+                {
+                    s.Orb(P(sd * 0.055f, 0.122f, 0.077f), 0.0125f, H, eye, glow);
+                    s.Orb(P(sd * 0.0625f, 0.122f, 0.083f), V(0.003f, 0.0095f, 0.005f), H, pupil);
+                    s.Horn(P(sd * 0.045f, 0.18f, -0.03f), P(sd * 0.075f, 0.235f, -0.12f), P(sd * 0.07f, 0.225f, -0.235f), 0.022f, 0.002f, H, hornC, 7, 8, null, 1f, ivoryTip);
+                    s.Horn(P(sd * 0.075f, 0.15f, -0.05f), P(sd * 0.115f, 0.165f, -0.11f), P(sd * 0.115f, 0.15f, -0.175f), 0.014f, 0.0015f, H, hornC, 5, 7, null, 1f, ivoryTip);
+                }
+                for (int i = 0; i < 5; i++)
+                    foreach (int sd in Sides)
+                    {
+                        var a = P(sd * (0.048f - i * 0.005f), 0.054f, 0.09f + i * 0.026f);
+                        s.Horn(a, a + V(0, -0.007f, 0), a + V(0, -0.015f, 0.001f), 0.005f, 0.0007f, H, ivory, 2, 5);
+                    }
+                return true;
+            }
             case "head_kobold":
             {
                 Color belly = skin.Lightened(0.2f);

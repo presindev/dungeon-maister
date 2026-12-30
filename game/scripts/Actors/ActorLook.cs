@@ -264,7 +264,14 @@ public static class Archetypes
     }
 
     /// <summary>Species with a build of their own; written after the archetype as "fighter+dwarf".</summary>
-    public static readonly string[] SpeciesKinds = { "dwarf", "elf", "halfling", "orc" };
+    public static readonly string[] SpeciesKinds = { "dwarf", "elf", "halfling", "orc", "tiefling", "dragonborn", "gnome", "goliath" };
+
+    /// <summary>The colour of a dragonborn's scales, written after the kind as "scale_red".</summary>
+    static readonly Dictionary<string, Color> ScaleWords = new()
+    {
+        ["black"] = C("2c2c32"), ["blue"] = C("28486f"), ["brass"] = C("8f7038"), ["bronze"] = C("6e4d28"), ["copper"] = C("86472a"),
+        ["gold"] = C("a5822c"), ["green"] = C("345a38"), ["red"] = C("742820"), ["silver"] = C("7d858f"), ["white"] = C("b4babd"),
+    };
 
     /// <summary>
     /// The same person as a dwarf, elf, halfling or orc: height, build, ears or head. What would hide the
@@ -307,6 +314,36 @@ public static class Archetypes
                 {
                     Skin = r.Pick(C("7e8a70"), C("75836a"), C("6f7f74"), C("8a9279")), Hair = "", HairColor = C("14120f"), Beard = false, Hood = false,
                     Scale = l.Scale * 1.05f, Head = 1.04f, TorsoWidth = l.TorsoWidth * 1.14f, TorsoDepth = 1.1f, LimbThickness = 1.15f, HandSize = 1.12f, AddOns = Joined(),
+                };
+            case "tiefling":
+                Bare(); adds.Add("horns_curved"); adds.Add("tail_spade"); adds.Remove("wizard_hat"); adds.Remove("feathered_cap");
+                return l with
+                {
+                    Skin = r.Pick(C("a8443e"), C("8e3a52"), C("7a5a9a"), C("5f6f9e"), C("b8685a")), HairColor = r.Pick(C("14101a"), C("2a1430"), C("3a0f14"), C("d8d4dc")), Hood = false,
+                    TorsoWidth = l.TorsoWidth * 0.97f, AddOns = Joined(),
+                };
+            case "gnome":
+                Bare(); adds.Add("nose_round"); adds.Add("ears_long");
+                return l with
+                {
+                    Scale = l.Scale * 0.6f, Head = 1.38f, TorsoWidth = l.TorsoWidth * 1.0f, LimbThickness = 0.98f, HandSize = 1.12f, Hood = false,
+                    Beard = l.Body == BodyType.Male && r.Chance(0.7f), Hair = l.Body == BodyType.Male ? r.Pick("SimpleParted", "", "Buzzed") : "Buns",
+                    HairColor = r.Pick(C("e8e4da"), C("c46a2a"), C("b8b4a8"), C("a8506a"), C("4a6a7a")), AddOns = Joined(),
+                };
+            case "goliath":
+                Bare();
+                return l with
+                {
+                    Skin = r.Pick(C("8d878a"), C("968c8c"), C("7b767c"), C("a09698")), Hair = l.Body == BodyType.Male ? r.Pick("", "", "Buzzed") : r.Pick("Buns", "BuzzedFemale"),
+                    HairColor = r.Pick(C("16161a"), C("3a3634")), Hood = false, Scale = l.Scale * 1.15f, Head = 0.95f, TorsoWidth = l.TorsoWidth * 1.16f, TorsoDepth = 1.12f,
+                    LimbThickness = 1.18f, HandSize = 1.1f, AddOns = Joined(),
+                };
+            case "dragonborn":
+                Bare(); adds.Remove("wizard_hat"); adds.Remove("feathered_cap"); adds.Add("head_dragon");
+                return l with
+                {
+                    Skin = r.Pick(C("742820"), C("28486f"), C("345a38"), C("8f7038"), C("7d858f")), Hair = "", Beard = false, Hood = false, HairColor = C("20201e"),
+                    EyeGlow = C("ffb03a"), EyeGlowEnergy = 0.8f, Scale = l.Scale * 1.05f, TorsoWidth = l.TorsoWidth * 1.08f, LimbThickness = 1.08f, HandSize = 1.12f, AddOns = Joined(),
                 };
             default: return l;
         }
@@ -395,7 +432,7 @@ public static class Archetypes
             _body = bits.Contains("f") ? BodyType.Female : bits.Contains("m") ? BodyType.Male : null;
             ActorLook l;
             try { l = FromSeedPlain(seed, archetype[..plus]); } finally { _body = null; }
-            if (bits.Any(b => !SpeciesKinds.Contains(b)))
+            if (bits.Any(b => !SpeciesKinds.Contains(b) && !b.StartsWith("scale_", StringComparison.Ordinal)))
             {
                 // a described person keeps one face whatever they wear: skin, hair and beard come from who they are, not from the outfit
                 var id = new LookRng(Mix(seed, "face"));
@@ -403,6 +440,7 @@ public static class Archetypes
                 l = l with { Skin = face.Skin, HairColor = face.HairColor, Beard = face.Beard, Hair = face.Hair };
             }
             foreach (var b in bits.Where(SpeciesKinds.Contains)) l = AsSpecies(l, b, seed);
+            foreach (var b in bits) if (b.StartsWith("scale_", StringComparison.Ordinal) && ScaleWords.TryGetValue(b[6..], out var scale)) l = l with { Skin = scale };
             return AsDescribed(l, bits, seed);
         }
         var r = new LookRng(Mix(seed, archetype));

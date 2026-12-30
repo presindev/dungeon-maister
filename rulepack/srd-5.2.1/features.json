@@ -2246,5 +2246,410 @@
   },
   "kind": "class_feature",
   "description": "Burning Hands, Command, Scorching Ray and Suggestion are always prepared, and from level 5 Fireball and Stinking Cloud."
+ },
+ {
+  "id": "otherworldly_presence",
+  "name": "Otherworldly Presence",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 86,
+   "section": "Tiefling"
+  },
+  "kind": "species_trait",
+  "description": "You know the Thaumaturgy cantrip.",
+  "grants": {
+   "cantrips": [
+    "thaumaturgy"
+   ]
+  }
+ },
+ {
+  "id": "gnomish_cunning",
+  "name": "Gnomish Cunning",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Gnome"
+  },
+  "kind": "species_trait",
+  "description": "You have Advantage on Intelligence, Wisdom and Charisma saving throws.",
+  "modifiers": [
+   {
+    "stat": "save",
+    "adv": "advantage",
+    "abilities": [
+     "int",
+     "wis",
+     "cha"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "giant_ancestry",
+  "name": "Giant Ancestry",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Goliath"
+  },
+  "kind": "species_trait",
+  "description": "A supernatural boon from your giant ancestor. Uses equal to your Proficiency Bonus; all return on a Long Rest.",
+  "resource": {
+   "id": "giant_ancestry",
+   "max_from": "proficiency",
+   "recharge": "long_rest"
+  }
+ },
+ {
+  "id": "clouds_jaunt",
+  "name": "Cloud's Jaunt",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Goliath"
+  },
+  "kind": "species_trait",
+  "description": "Bonus Action: teleport up to 30 feet to an unoccupied space you can see (a Misty Step paid for by your ancestry).",
+  "grants": {
+   "free_spells": {
+    "misty_step": "giant_ancestry"
+   }
+  }
+ },
+ {
+  "id": "fires_burn",
+  "name": "Fire's Burn",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Goliath"
+  },
+  "kind": "species_trait",
+  "description": "Once per turn, when you hit an enemy and hurt it, you also deal 1d10 Fire damage."
+ },
+ {
+  "id": "frosts_chill",
+  "name": "Frost's Chill",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Goliath"
+  },
+  "kind": "species_trait",
+  "description": "Once per turn, when you hit an enemy and hurt it, you also deal 1d6 Cold damage and its Speed drops by 10 feet until the start of your next turn."
+ },
+ {
+  "id": "hills_tumble",
+  "name": "Hill's Tumble",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Goliath"
+  },
+  "kind": "species_trait",
+  "description": "Once per turn, when you hit a Large or smaller enemy and hurt it, it falls Prone."
+ },
+ {
+  "id": "stones_endurance",
+  "name": "Stone's Endurance",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Goliath"
+  },
+  "kind": "species_trait",
+  "description": "Reaction, when an attack hits you: roll 1d12, add your Constitution modifier and take that much less damage."
+ },
+ {
+  "id": "storms_thunder",
+  "name": "Storm's Thunder",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Goliath"
+  },
+  "kind": "species_trait",
+  "description": "Reaction, when an attack from within 60 feet hurts you: deal 1d8 Thunder damage to the attacker."
+ },
+ {
+  "id": "large_form",
+  "name": "Large Form",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Goliath"
+  },
+  "kind": "species_trait",
+  "description": "From level 5, a Bonus Action makes you Large for 10 minutes: Advantage on Strength checks and 10 feet more Speed. Once per Long Rest.",
+  "resource": {
+   "id": "large_form",
+   "max_by_level": [
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "large_form",
+    "name": "Large Form",
+    "description": "Grow for 10 minutes: Advantage on Strength checks and +10 feet Speed.",
+    "cost": "bonus",
+    "resource": "large_form",
+    "target": "self",
+    "effects": [
+     {
+      "type": "modify",
+      "modifiers": [
+       {
+        "stat": "check",
+        "adv": "advantage",
+        "abilities": [
+         "str"
+        ]
+       },
+       {
+        "stat": "speed",
+        "value": 10
+       }
+      ],
+      "duration": {
+       "unit": "minutes",
+       "amount": 10
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "powerful_build",
+  "name": "Powerful Build",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 85,
+   "section": "Goliath"
+  },
+  "kind": "species_trait",
+  "description": "You have Advantage on ability checks to end the Grappled condition."
+ },
+ {
+  "id": "breath_acid",
+  "name": "Breath Weapon (acid)",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dragonborn"
+  },
+  "kind": "species_trait",
+  "description": "You exhale acid in a 15-foot Cone. Each creature in it makes a Dexterity save (DC 8 + Constitution modifier + Proficiency Bonus), taking 1d10 Acid damage (2d10 at level 5) or half on a success. Uses equal to your Proficiency Bonus; all return on a Long Rest.",
+  "resource": {
+   "id": "breath_weapon",
+   "max_from": "proficiency",
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "breath_weapon",
+    "name": "Breath Weapon",
+    "description": "15-foot Cone of acid: 1d10 damage (2d10 at level 5), Dexterity save for half.",
+    "cost": "action",
+    "resource": "breath_weapon",
+    "target": "enemy",
+    "range_ft": 15,
+    "ability": "con",
+    "handler": "breath",
+    "effects": [
+     {
+      "type": "damage",
+      "dice": "1d10",
+      "damage_type": "acid",
+      "save": {
+       "ability": "dex",
+       "on_success": "half"
+      },
+      "scaling": {
+       "cantrip": true
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "breath_cold",
+  "name": "Breath Weapon (cold)",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dragonborn"
+  },
+  "kind": "species_trait",
+  "description": "You exhale cold in a 15-foot Cone. Each creature in it makes a Dexterity save (DC 8 + Constitution modifier + Proficiency Bonus), taking 1d10 Cold damage (2d10 at level 5) or half on a success. Uses equal to your Proficiency Bonus; all return on a Long Rest.",
+  "resource": {
+   "id": "breath_weapon",
+   "max_from": "proficiency",
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "breath_weapon",
+    "name": "Breath Weapon",
+    "description": "15-foot Cone of cold: 1d10 damage (2d10 at level 5), Dexterity save for half.",
+    "cost": "action",
+    "resource": "breath_weapon",
+    "target": "enemy",
+    "range_ft": 15,
+    "ability": "con",
+    "handler": "breath",
+    "effects": [
+     {
+      "type": "damage",
+      "dice": "1d10",
+      "damage_type": "cold",
+      "save": {
+       "ability": "dex",
+       "on_success": "half"
+      },
+      "scaling": {
+       "cantrip": true
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "breath_fire",
+  "name": "Breath Weapon (fire)",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dragonborn"
+  },
+  "kind": "species_trait",
+  "description": "You exhale fire in a 15-foot Cone. Each creature in it makes a Dexterity save (DC 8 + Constitution modifier + Proficiency Bonus), taking 1d10 Fire damage (2d10 at level 5) or half on a success. Uses equal to your Proficiency Bonus; all return on a Long Rest.",
+  "resource": {
+   "id": "breath_weapon",
+   "max_from": "proficiency",
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "breath_weapon",
+    "name": "Breath Weapon",
+    "description": "15-foot Cone of fire: 1d10 damage (2d10 at level 5), Dexterity save for half.",
+    "cost": "action",
+    "resource": "breath_weapon",
+    "target": "enemy",
+    "range_ft": 15,
+    "ability": "con",
+    "handler": "breath",
+    "effects": [
+     {
+      "type": "damage",
+      "dice": "1d10",
+      "damage_type": "fire",
+      "save": {
+       "ability": "dex",
+       "on_success": "half"
+      },
+      "scaling": {
+       "cantrip": true
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "breath_lightning",
+  "name": "Breath Weapon (lightning)",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dragonborn"
+  },
+  "kind": "species_trait",
+  "description": "You exhale lightning in a 15-foot Cone. Each creature in it makes a Dexterity save (DC 8 + Constitution modifier + Proficiency Bonus), taking 1d10 Lightning damage (2d10 at level 5) or half on a success. Uses equal to your Proficiency Bonus; all return on a Long Rest.",
+  "resource": {
+   "id": "breath_weapon",
+   "max_from": "proficiency",
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "breath_weapon",
+    "name": "Breath Weapon",
+    "description": "15-foot Cone of lightning: 1d10 damage (2d10 at level 5), Dexterity save for half.",
+    "cost": "action",
+    "resource": "breath_weapon",
+    "target": "enemy",
+    "range_ft": 15,
+    "ability": "con",
+    "handler": "breath",
+    "effects": [
+     {
+      "type": "damage",
+      "dice": "1d10",
+      "damage_type": "lightning",
+      "save": {
+       "ability": "dex",
+       "on_success": "half"
+      },
+      "scaling": {
+       "cantrip": true
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "breath_poison",
+  "name": "Breath Weapon (poison)",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 84,
+   "section": "Dragonborn"
+  },
+  "kind": "species_trait",
+  "description": "You exhale poison in a 15-foot Cone. Each creature in it makes a Dexterity save (DC 8 + Constitution modifier + Proficiency Bonus), taking 1d10 Poison damage (2d10 at level 5) or half on a success. Uses equal to your Proficiency Bonus; all return on a Long Rest.",
+  "resource": {
+   "id": "breath_weapon",
+   "max_from": "proficiency",
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "breath_weapon",
+    "name": "Breath Weapon",
+    "description": "15-foot Cone of poison: 1d10 damage (2d10 at level 5), Dexterity save for half.",
+    "cost": "action",
+    "resource": "breath_weapon",
+    "target": "enemy",
+    "range_ft": 15,
+    "ability": "con",
+    "handler": "breath",
+    "effects": [
+     {
+      "type": "damage",
+      "dice": "1d10",
+      "damage_type": "poison",
+      "save": {
+       "ability": "dex",
+       "on_success": "half"
+      },
+      "scaling": {
+       "cantrip": true
+      }
+     }
+    ]
+   }
+  ]
  }
 ]

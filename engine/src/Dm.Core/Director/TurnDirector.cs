@@ -448,6 +448,13 @@ public sealed partial class TurnDirector
         return sb.ToString();
     }
 
+    private static readonly System.Text.RegularExpressions.Regex StopsShort = new(
+        @"\b(sto(ps?|pped) (short|dead|mid\w*|in the middle|halfway|with (his|her|their|an?) )|(comes?|came|goes|went|gone|falls?|fell) (to a (stop|halt)|(quite |very |perfectly )?still)|freezes?|froze|(slips?|drops?|falls?|clatters?) (from|out of|through) (his|her|their)( \w+)? (hands?|fingers|grip|grasp)|se (queda|quedan|detiene|detienen|para|paran) (inm[oó]vil|quiet[oa]|en seco|a medi[oa]|helad[oa])|se le (cae|escurre|resbala))",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>How many of the last thirty tellings had somebody stop short: the stock way of being startled.</summary>
+    private int StoppedShort() => Story.Transcript.Items.Where(u => u.Kind == "dm").TakeLast(30).Count(u => StopsShort.IsMatch(u.Text));
+
     private List<string> WornThings(string playerText)
     {
         var map = State.Map;
@@ -555,7 +562,8 @@ public sealed partial class TurnDirector
                 sb.Append("(engine: if this is an attack, the player has already confirmed it knowing the cost; do not ask again, start the encounter)\n");
             else if (!combat && State.Pending.Question is null && AttackIntent.Declared(playerText))
                 sb.Append("(engine: if whoever they attack is not hostile yet, this turn is ask_player with no effects: the instant before the blow, then the cost and whether they go through with it)\n");
-            if (!combat) sb.Append(_g.PowerNotesFor(playerText)).Append(WorksOnSomebody(playerText, lean));
+            if (!combat) sb.Append(_g.PowerNotesFor(playerText)).Append(WorksOnSomebody(playerText, lean))
+                .Append(PlanValidator.AsksThenGoes(playerText) ? "(engine: they ask first and mean to go afterwards. Give the answer here, where both of them stand; the going waits for their next words.)\n" : "");
             if (combat) sb.Append($"(this is {State.Creatures[_g.ActorToCommand() ?? State.PlayerId].Name}'s turn in combat)\n");
         }
         if (beatInstruction is not null)
@@ -576,6 +584,8 @@ public sealed partial class TurnDirector
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
         if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)
             sb.Append("=== ALREADY SHOWN ===\nThe last tellings kept coming back to: ").AppendJoin(", ", worn).Append(". They are established; leave them out of this one unless one of them matters to what happens now.\n");
+        if (!combat && playerText is not null && StoppedShort() >= 2)
+            sb.Append("=== IF SOMEBODY IS STARTLED ===\nPeople here have already been told stopping short, freezing or dropping what they hold. The next one takes it another way, their own: laughs too loudly, talks on too fast, pretends to have seen nothing, turns angry, asks a favour, does sums, looks for a third person.\n");
         if (tail is { Length: > 0 }) sb.Append(tail.Trim()).Append('\n');
 
         packet.User = sb.ToString();

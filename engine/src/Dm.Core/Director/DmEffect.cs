@@ -8,7 +8,9 @@ using Dm.Core.Story;
 using Dm.Core.Story.Memory;
 using Dm.Core.Story.Names;
 using Dm.Core.World;
+using Dm.Core.World.Spatial;
 using RulesAttitude = Dm.Core.Rules.Attitude;
+using WorldPathfinder = Dm.Core.World.Spatial.Pathfinder;
 
 namespace Dm.Core.Director;
 
@@ -770,8 +772,8 @@ public static class EffectOps
                         var dest = ResolveWhere(g, e.Where, Real, t.Id);
                         if (dest is not { } p) continue;
                         var from = t.Pos;
-                        t.Pos = p;
-                        g.Emit(new GameEvent(RuleEvents.Moved, $"{t.Name} moves.", t.Id).With("from", from).With("to", p).With("path", new[] { p }).With("feet", from.DistanceFeet(p)).With("mode", "walk"));
+                        if (from == p) continue;
+                        g.Emit(Walked(g, t, from, p));
                     }
                     g.TouchVisibility();
                     break;
@@ -1030,6 +1032,27 @@ public static class EffectOps
             .With("object_id", o.Id).With("state", changed).With("description", string.IsNullOrWhiteSpace(e.Description) ? null : o.Description));
     }
 
+    /// <summary>
+    /// Somebody the DM moves goes there on foot, round the walls and through the doors (left open behind them). Out of the
+    /// party's sight only the last stretch is walked for the eye; with no way at all they are simply there.
+    /// </summary>
+    private static GameEvent Walked(GameSession g, Creature who, GridPos from, GridPos to)
+    {
+        var route = WorldPathfinder.FindPath(g.Grid, from, to, new PathOptions { ThroughClosedDoors = true, AllowDeepWater = false });
+        var cells = route.Cells.ToList();
+        var start = from;
+        if (route.Found)
+        {
+            const int LastStretch = 14;
+            if (cells.Count > LastStretch && !g.VisibleCells().Contains(from)) { start = cells[^(LastStretch + 1)]; cells = cells.TakeLast(LastStretch).ToList(); }
+            foreach (var door in route.Cells.Where(g.Grid.HasClosedDoor).Select(c => g.State.Map.ObjectsAt(c).FirstOrDefault(MapGrid.IsDoor)).Where(d => d is not null && !d.Flag("locked")).ToList())
+                g.SetObjectFlag(door!, "open", true, who.Id);
+        }
+        who.Pos = to;
+        return new GameEvent(RuleEvents.Moved, $"{who.Name} moves.", who.Id).With("from", start).With("to", to).With("path", route.Found ? cells : new List<GridPos> { to })
+            .With("feet", from.DistanceFeet(to)).With("mode", route.Found ? "walk" : "teleport");
+    }
+
     private static GridPos FreeObjectCell(GameSession g, GridPos anchor)
     {
         var map = g.State.Map;
@@ -1048,7 +1071,7 @@ public static class EffectOps
     }
 
     /// <summary>A free walkable cell for "where". Null when it cannot be resolved (the caller falls back to a default).</summary>
-    private static GridPos? ResolveWhere(GameSession g, string? where, Func<string?, string> real, string? movingId = null, bool allowBlocked = false)
+    internal static GridPos? ResolveWhere(GameSession g, string? where, Func<string?, string> real, string? movingId = null, bool allowBlocked = false)
     {
         if (string.IsNullOrEmpty(where)) return null;
         var state = g.State;
@@ -1056,7 +1079,10 @@ public static class EffectOps
         GridPos? Free(GridPos anchor, int radius = 8)
         {
             if (allowBlocked) return anchor;
-            foreach (bool clear in new[] { true, false })   // on the floor beside a bed rather than in the next one
+            // On this side of the wall before anything nearer beyond it: whoever comes up to somebody can be seen and spoken to.
+            // Then on the floor beside a bed rather than in the next one.
+            foreach (bool same in new[] { true, false })
+            foreach (bool clear in new[] { true, false })
             for (int r = 0; r <= (clear ? Math.Min(radius, 2) : radius); r++)
                 for (int dy = -r; dy <= r; dy++)
                     for (int dx = -r; dx <= r; dx++)
@@ -1064,6 +1090,7 @@ public static class EffectOps
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
                         var p = new GridPos(anchor.X + dx, anchor.Y + dy);
                         if (!map.IsWalkable(p) || map.TileOrVoid(p).Kind == TileKind.DeepWater || (clear && g.OnFurniture(p))) continue;
+                        if (same && !Dm.Core.World.Spatial.Sight.HasLineOfEffect(g.Grid, anchor, p)) continue;
                         if (state.Creatures.Values.Any(c => c.LocationId == map.Id && !c.Dead && c.Pos == p && c.Id != movingId)) continue;
                         return p;
                     }

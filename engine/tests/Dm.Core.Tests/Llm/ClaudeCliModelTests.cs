@@ -319,7 +319,7 @@ public class ClaudeCliModelTests
     {
         var runner = new FakeProcessRunner { Lines = [Init], Exit = new TaskCompletionSource() };
         using var model = new ClaudeCliModel(new ClaudeCliOptions { CliPath = "claude" }, runner, () => ParentEnv);
-        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => model.CompleteAsync(Request(), cts.Token));
         Assert.True(runner.Cancelled);
     }

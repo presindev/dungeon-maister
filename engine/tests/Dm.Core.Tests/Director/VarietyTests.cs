@@ -1,3 +1,4 @@
+using Dm.Core.Director;
 using System.Text.Json.Nodes;
 using Dm.Core.Campaign;
 using Dm.Core.Story.Drama;
@@ -477,6 +478,84 @@ public class VarietyTests
         string prompt = s.PreviewPrompt("And then?");
         Assert.Contains(head, prompt);
         Assert.Contains("- Jossa Needlefold: \"He owes for dice, she owes for a wager on a goose.\"", prompt);
+    }
+
+    [Fact]
+    public async Task Stopping_short_is_told_twice_and_then_people_are_startled_their_own_way()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        const string asked = "=== IF SOMEBODY IS STARTLED ===";
+        void Told(string text) => s.State.Story.Transcript.Add("dm", null, "DM", text, 1, s.State.Story.Scene.SceneId, 0);
+        Told("She sees your face and stops dead."); Told("The rain stops with the dusk bell. The cart stops at the gate.");
+        Assert.DoesNotContain(asked, s.PreviewPrompt("Good morning."));
+        Told("The chisel slips from his fingers.");
+        Assert.Contains(asked, s.PreviewPrompt("Good morning."));
+    }
+
+    [Theory]
+    [InlineData("Tell me what the skep was counting, and I'll walk back to the well.", true)]
+    [InlineData("Who keeps the key? Then I'll go up the hill.", true)]
+    [InlineData("Dime quién lo guarda y me voy al pozo.", true)]
+    [InlineData("I walk back to the well.", false)]
+    [InlineData("Who keeps the key?", false)]
+    public void Asking_first_and_going_afterwards_is_recognised(string line, bool expected) =>
+        Assert.Equal(expected, PlanValidator.AsksThenGoes(line));
+
+    [Fact]
+    public async Task Nobody_answers_from_where_the_party_has_just_walked_away()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var map = s.State.Map;
+        var npc = s.State.Creatures.Values.First(c => c.LocationId == s.State.CurrentLocationId && !c.Dead && !s.State.PartyIds.Contains(c.Id));
+        npc.Pos = s.State.Leader.Pos;
+        var exit = map.Exits.First(x => x.Cells.All(c => c.DistanceFeet(s.State.Leader.Pos) > 45));
+        TurnPlan Plan(params DmEffect[] more)
+        {
+            var p = new TurnPlan { Narration = "At the far end you listen.", Resolution = "auto_success", Speech = { new() { SpeakerId = npc.Id, Text = "He never said." } } };
+            p.Effects.Add(new DmEffect { Type = "walk_to", Where = "exit:" + exit.Id });
+            p.Effects.AddRange(more);
+            return p;
+        }
+        const string line = "Tell me what he counted, and I'll walk back.";
+        Assert.Equal(npc.Id, PlanValidator.LeftBehind(s, Plan(), line)?.Id);
+        Assert.Null(PlanValidator.LeftBehind(s, Plan(), "I walk to the gate."));   // parting words may follow them
+        Assert.Null(PlanValidator.LeftBehind(s, Plan(new DmEffect { Type = "move_creature", TargetIds = { npc.Id }, Where = "exit:" + exit.Id }), line));
+    }
+
+    [Fact]
+    public async Task Whoever_comes_up_to_the_party_stands_on_its_side_of_the_wall_and_walks_there()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var map = s.State.Map;
+        var at = new Dm.Core.Common.GridPos(12, 12);
+        // A niche: rock all round the hero but for one gap to the east, where somebody stands; open ground everywhere else.
+        for (int y = 4; y <= 20; y++)
+            for (int x = 4; x <= 20; x++)
+            {
+                bool rock = Math.Max(Math.Abs(x - at.X), Math.Abs(y - at.Y)) == 1 && !(x == at.X + 1 && y == at.Y);
+                map.At(new(x, y)) = new Dm.Core.World.Tile { Kind = rock ? Dm.Core.World.TileKind.Wall : Dm.Core.World.TileKind.Floor };
+            }
+        map.Objects.RemoveAll(o => o.Pos.DistanceTo(at) <= 8);
+        typeof(Dm.Core.Campaign.GameSession).GetMethod("InvalidateGrid", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(s, null);   // the map was redrawn under it
+        foreach (var m in s.State.Party) m.Pos = at;
+        var people = s.State.Creatures.Values.Where(c => c.LocationId == s.State.CurrentLocationId && !c.Dead && !s.State.PartyIds.Contains(c.Id)).ToList();
+        people[0].Pos = new(at.X + 1, at.Y);
+        var comer = people[1];
+        comer.Pos = new(at.X - 6, at.Y);
+        foreach (var other in people.Skip(2)) other.Pos = new(4, 4);
+
+        var plan = PlanObject("Somebody comes up to you.", "auto_success", actor: s.State.PlayerId);
+        ((JsonArray)plan["effects"]!).Add(Effect("move_creature", ("target_ids", Ids(comer.Id)), ("where", "near:" + s.State.PlayerId)));
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("I wave them over."));
+        Assert.True(r.Ok, r.Error);
+        Assert.True(Dm.Core.World.Spatial.Sight.HasLineOfEffect(Dm.Core.World.Spatial.MapGrid.Build(map), at, comer.Pos), $"{comer.Pos} is beyond the rock");
+        var route = System.Text.Json.JsonSerializer.Deserialize<List<Dm.Core.Common.GridPos>>(r.Events.Single(e => e.Type == Dm.Core.Rules.RuleEvents.Moved && e.ActorId == comer.Id).Data["path"]!, Dm.Core.Common.Json.Options)!;
+        Assert.True(route.Count() > 3);
+        Assert.All(route, c => Assert.True(map.IsWalkable(c)));
     }
 
     [Fact]

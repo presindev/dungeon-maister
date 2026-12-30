@@ -101,6 +101,33 @@ public static class PlanValidator
         return !c.Dead && c.LocationId == g.State.CurrentLocationId && c.Attitude != Dm.Core.Rules.Attitude.Hostile && g.PartySees(c) && c.Pos.DistanceFeet(g.State.Leader.Pos) > 5 ? c : null;
     }
 
+    private static readonly Regex Asks = new(@"\?|\b(tell me|show me|let me know|explain|dime|decidme|cu[eé]ntame|ens[eé]ñame|expl[ií]came)\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex GoesAfterwards = new(
+        @"\b((then|and|after that|afterwards|before) (i('ll| will| shall| am going to|'m going to)? |we('ll| will)? )(go|walk|head|leave|set off|return|make my way|be off|be on my way|climb|cross)|(luego|despu[eé]s|y|entonces) (me (voy|marcho|ir[eé])|voy|vuelvo|ir[eé]|volver[eé]|salgo|bajo|subo))\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>"Tell me what he was counting, and I'll walk back to the well": an answer first, a walk afterwards.</summary>
+    public static bool AsksThenGoes(string? playerText) => playerText is not null && Asks.IsMatch(playerText) && GoesAfterwards.IsMatch(playerText);
+
+    /// <summary>How far off somebody can be and still be talking with the party rather than calling to it.</summary>
+    private const int TalkingFeet = 30;
+
+    /// <summary>
+    /// Whoever was asked something and answers in a plan that has already walked the party out of talking distance: the
+    /// words would reach the player from a place they have left. Null when they come along or the walk goes to them.
+    /// </summary>
+    public static Dm.Core.Rules.Creature? LeftBehind(GameSession g, TurnPlan plan, string? playerText)
+    {
+        if (playerText is null || g.State.Encounter is { Over: false } || !Asks.IsMatch(playerText)) return null;
+        if (plan.Effects.LastOrDefault(e => e.Type == "walk_to") is not { } walk || plan.Effects.Any(e => e.Type == "travel_to")) return null;
+        if (EffectOps.ResolveWhere(g, walk.Where, id => id ?? "", g.State.PlayerId) is not { } goal) return null;
+        var from = g.State.Leader.Pos;
+        return plan.Speech.Select(l => g.State.Creatures.GetValueOrDefault(l.SpeakerId ?? "")).FirstOrDefault(c => c is { Dead: false } && c.LocationId == g.State.CurrentLocationId && !g.IsPartyMember(c.Id)
+            && c.Pos.DistanceFeet(from) <= TalkingFeet && c.Pos.DistanceFeet(goal) > TalkingFeet
+            && !plan.Effects.Any(e => e.Type == "move_creature" && e.TargetIds.Contains(c.Id)));
+    }
+
     /// <summary>Whether a question comes with something said to move the other: a full sentence that is not itself a question.</summary>
     public static bool Presses(string? playerText) => playerText is not null && playerText.Contains('?')
         && Regex.Matches(playerText, @"[^.!?…]+[.!?…]?").Any(m => !m.Value.EndsWith('?') && m.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 5);
@@ -360,6 +387,9 @@ public static class PlanValidator
                         break;
                     }
         }
+
+        if (!dmInitiated && LeftBehind(g, plan, playerText) is { } behind)
+            problems.Add("LEFT_BEHIND", $"{behind.Name} answers from where the protagonist has just walked away. The answer comes first, face to face: tell it where they both stand and leave `walk_to` out (they can go with their next words); or, if {behind.Name} goes along, add move_creature for them to the same place.");
 
         // A spell the hero really casts is paid for: telling it without the effect would make magic free.
         if (!dmInitiated && !combat && playerText is not null && plan.Resolution is "auto_success" or "check" && (kinds.Count == 0 || anyAttempt)

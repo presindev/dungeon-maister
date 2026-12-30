@@ -751,7 +751,11 @@ Persuasion DC 15, several for trivial questions. Its scores measure that fault. 
 **Session F** (2026-12-30; the same adventure, hero, persona and length as E, on the repaired build): coherence 3 / variety 3 / agency 4 /
 voice 4 / fairness 3. 4 checks instead of 16 (DC 10-15), 1 repair instead of 8, 0 deterministic findings. Acted on: a roll for a note
 the player never asked for (the note to the DM invited it; reworded), debts told both ways in E (`TurnDirector.DebtsAsTold`).
-Open: people answering from another part of the place, the start at Perkard's face replayed with each new person, filler business.
+Then: people answering from another part of the place had two causes. "Tell me, and then I'll walk back" was walked first and
+answered after (`PlanValidator.AsksThenGoes` asks for the answer first, `LeftBehind` rejects the rest). And "near the party" was the
+nearest free cell even beyond a wall: a cutter talked for several turns from behind a closed door. Arrivals now stand on the same side
+of the wall and walk a real route (`EffectOps.ResolveWhere`, `Walked`). Startled people stop short twice at most (`StoppedShort`).
+Open: filler business before answers; 17 s from the player's words to the dice.
 
 ### 11.6 Fixed in the fourth pass (each with a test)
 

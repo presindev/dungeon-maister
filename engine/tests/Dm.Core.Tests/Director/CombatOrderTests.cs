@@ -150,7 +150,7 @@ public class CombatOrderTests
         for (int i = 0; i < 5 && s.View().Combat?.Reaction is not null; i++) s.AnswerReaction(false);
         Assert.Equal(GameMode.Combat, s.Mode);
         var rat = s.State.Creatures.Values.First(c => c.Attitude == Dm.Core.Rules.Attitude.Hostile);
-        var carter = s.State.Creatures.Values.First(c => c.Name == "Commoner");
+        var carter = s.State.Creatures.Values.First(c => c.Id.StartsWith("npc:commoner", StringComparison.Ordinal));
         carter.Pos = rat.Pos;   // in the very middle of it
         int slots = me.SlotsLeft(1);
         var r = Result(await h.Text("I cast burning hands on the rat"));
@@ -158,6 +158,23 @@ public class CombatOrderTests
         Assert.Contains(carter.Name, string.Join(' ', r.Narration));
         Assert.Equal(slots, me.SlotsLeft(1));
         Assert.DoesNotContain(r.Events, e => e.Type == "spell.cast");
+    }
+
+    [Fact]
+    public void Nameless_people_are_not_called_after_the_rule_book()
+    {
+        var used = new HashSet<string>();
+        for (int i = 0; i < 14; i++)
+        {
+            string n = Dm.Core.Campaign.PlainNames.For("bandit", "Bandit", "en", "seed", "npc:bandit_" + i, used.Contains);
+            Assert.True(used.Add(n));
+            Assert.StartsWith("the ", n);
+        }
+        Assert.Equal(Dm.Core.Campaign.PlainNames.For("tough", "Tough", "en", "s", "npc:1", _ => false), Dm.Core.Campaign.PlainNames.For("tough", "Tough", "en", "s", "npc:1", _ => false));
+        Assert.StartsWith("el matón ", Dm.Core.Campaign.PlainNames.For("tough", "Matón", "es", "s", "npc:1", _ => false));
+        // Two bandits side by side: the one that is named is the one that is hit.
+        var foes = new CombatOrder.Foe[] { new("b1", "the hoarse bandit", 5), new("b2", "the jumpy bandit", 10) };
+        Assert.Equal("b2", CombatOrder.Read("I attack the jumpy bandit", foes, Arms, Array.Empty<string>())!.TargetId);
     }
 
     [Fact]

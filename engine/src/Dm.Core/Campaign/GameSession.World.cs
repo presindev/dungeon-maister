@@ -142,6 +142,9 @@ public sealed partial class GameSession
         {
             do { id = $"npc:{statBlock}_{State.NextSpawn++}"; } while (State.Creatures.ContainsKey(id));
         }
+        if (name is null && def.Type.Equals("humanoid", StringComparison.OrdinalIgnoreCase))
+            name = PlainNames.For(statBlock, Packs.MonsterName(statBlock, Lang), Lang, State.Meta.Seed, id,
+                n => State.Creatures.Values.Any(o => o.Name.Equals(n, StringComparison.OrdinalIgnoreCase)));
         var c = Packs.Rules.SpawnMonster(statBlock, id, name ?? Packs.MonsterName(statBlock, Lang));
         bool person = c.CreatureType.Equals("humanoid", StringComparison.OrdinalIgnoreCase);
         c.Kind = person ? CreatureKind.Npc : CreatureKind.Monster;

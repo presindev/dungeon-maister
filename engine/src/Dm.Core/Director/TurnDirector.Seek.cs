@@ -128,17 +128,20 @@ public sealed partial class TurnDirector
     /// <summary>What the DM is asked when the characters have carried the talk for a while and nothing has changed.</summary>
     /// <summary>So many turns with nothing found, moved, risked or changed, and the world takes its turn.</summary>
     public const int StillAfter = 5;
+    /// <summary>And so many without anything coming from outside, however many dice were thrown over trifles meanwhile.</summary>
+    public const int QuietAfter = 7;
 
     private static readonly HashSet<string> LeavesThingsAsTheyWere = new(StringComparer.Ordinal) { "walk_to", "adjust_relationship", "adjust_attitude", "set_attitude", "advance_time" };
 
     private void MarkStill(bool changed, TurnPlan plan)
     {
-        if (changed) { Story.Drama.StillTurns = 0; return; }
-        if (++Story.Drama.StillTurns < StillAfter || plan.Resolution == "ask_player" || State.PendingBeats.Any(b => b.Kind != "companion")) return;
+        Story.Drama.StillTurns = changed ? 0 : Story.Drama.StillTurns + 1;
+        bool still = Story.Drama.StillTurns >= StillAfter, quiet = Story.Drama.Turn - Story.Drama.LastEventTurn >= QuietAfter;
+        if (!still && !quiet || plan.Resolution == "ask_player" || State.PendingBeats.Any(b => b.Kind != "companion")) return;
         var here = Story.Scene.Present.Where(id => !_g.IsPartyMember(id) && State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.LocationId == State.CurrentLocationId).ToList();
         if (here.Count == 0) return;
-        State.PendingBeats.Add(new BeatTrigger { Kind = "stir", Detail = Story.Drama.StillTurns.ToString(System.Globalization.CultureInfo.InvariantCulture), EntityIds = here.Take(2).ToList(), Revision = State.Revision });
-        (Story.Drama.StillTurns, Story.Drama.VoicedInRow) = (0, 0);
+        State.PendingBeats.Add(new BeatTrigger { Kind = "stir", Detail = still ? Story.Drama.StillTurns.ToString(System.Globalization.CultureInfo.InvariantCulture) : "quiet", EntityIds = here.Take(2).ToList(), Revision = State.Revision });
+        (Story.Drama.StillTurns, Story.Drama.VoicedInRow, Story.Drama.LastEventTurn) = (0, 0, Story.Drama.Turn);
     }
 
     private static readonly Regex KnowsNothing = new(
@@ -182,7 +185,8 @@ public sealed partial class TurnDirector
         var threads = Story.Trackers.Threads.Where(t => t.IsOpen).OrderBy(t => t.LastTouchedTurn).Take(4).Select(t => t.Title).ToList();
         var found = Story.CluesUsed.Select(id => Story.Bible.Clues.FirstOrDefault(c => c.Id == id)).Where(c => c is not null && !(Story.Trackers.Secret(c.Reveals)?.Revealed ?? false)).TakeLast(3).Select(c => Clip(c!.Form, 200)).ToList();
         var away = Story.Offstage.TakeLast(3).Select(o => $"{Story.Register.NameOf(o.NpcId)}: {o.Did}").ToList();
-        return $"The talk with {string.Join(" and ", beat.EntityIds.Select(Story.Register.NameOf))} has gone {beat.Detail} rounds and nothing has changed. Now something happens, here, that the protagonist has to reckon with. "
+        string who = string.Join(" and ", beat.EntityIds.Select(Story.Register.NameOf));
+        return (beat.Detail == "quiet" ? $"The protagonist is here with {who}, and for a good while everything has come from them and nothing from the world. Now" : $"The talk with {who} has gone {beat.Detail} rounds and nothing has changed. Now something happens, here, that the protagonist has to reckon with. ")
             + "It comes from what is on record and leaves the situation different. This time it is of this kind: " + StirKind(State.Meta.Seed, Story.Drama.StirCount) + " If nothing on record can bear that, take the nearest thing that can. "
             + (Story.Drama.Stirs.Count > 0 ? "These have happened already, and this is none of them over again, nor the same thing snatched, spilt or chased once more: " + string.Join(" | ", Story.Drama.Stirs) + ". Other people, another thing, another spot. " : "")
             + (threads.Count > 0 ? "Left lying longest: " + string.Join("; ", threads) + ". " : "") + (away.Count > 0 ? "Out of sight meanwhile: " + string.Join("; ", away) + ". " : "")

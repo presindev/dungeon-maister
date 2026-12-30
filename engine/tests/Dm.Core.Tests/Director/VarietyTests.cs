@@ -1022,6 +1022,24 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task Dice_over_trifles_do_not_keep_the_world_quiet_for_ever()
+    {
+        using var h = await StartAsync();
+        var drama = h.Session.State.Story.Drama;
+        h.Session.State.PendingBeats.Clear();
+        drama.StillTurns = 0;
+        drama.LastEventTurn = drama.Turn - TurnDirector.QuietAfter + 2;
+        h.Model.Enqueue(Plan("The rope lies as it lay."));
+        await h.Text("I look at the rope.");
+        Assert.Empty(h.Session.State.PendingBeats);
+        h.Model.Enqueue(Plan("It is still a rope."));
+        await h.Text("I look at the rope again.");
+        var beat = Assert.Single(h.Session.State.PendingBeats);
+        Assert.Equal(("stir", "quiet"), (beat.Kind, beat.Detail));
+        Assert.Equal(drama.Turn, drama.LastEventTurn);
+    }
+
+    [Fact]
     public void Whoever_is_in_the_cellar_does_not_go_down_again()
     {
         const string into = "Jossa has you across the green and through the little hatch under her pie window, into a cool, dim cellar.";

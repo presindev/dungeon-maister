@@ -180,6 +180,7 @@ public sealed partial class TurnDirector
         // They came here for something: whoever else has business with them waits until they have had their say.
         if (setOutSaying) _cameForAt = State.Revision;
         if (beat.Kind is "arrival" or "opening") Story.Drama.PendingSeed = null;
+        if (beat.Kind != "companion") Story.Drama.LastEventTurn = Story.Drama.Turn;
         Deliver(plan.Narration, plan.Speech, new Dictionary<string, string>(), emit, result, newSpeakers: false);
         result.Resolution = plan.Resolution;
         await ApplyPlanAsync(plan, packet, null, null, emit, result, trace, ct: ct).ConfigureAwait(false);

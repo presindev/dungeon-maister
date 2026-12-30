@@ -169,6 +169,8 @@ public sealed class DramaState
     public int VoicedInRow { get; set; }
     /// <summary>Player turns in a row, however they were answered, after which everything stood as before.</summary>
     public int StillTurns { get; set; }
+    /// <summary>The last turn on which the world did something of its own: an event, an arrival somewhere, a fight.</summary>
+    public int LastEventTurn { get; set; }
     /// <summary>What the last event told by the DM on its own was, and whether the player has yet to answer to it.</summary>
     public string LastStir { get; set; } = "";
     /// <summary>The last few such events, oldest first, and how many there have been.</summary>

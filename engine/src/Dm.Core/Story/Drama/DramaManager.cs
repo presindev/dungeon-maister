@@ -64,6 +64,7 @@ public sealed class DramaManager
         var ticks = new List<ClockTickResult>();
         d.Tension = Math.Clamp(d.Tension + TensionDelta(sig, d), 0, 100);
         string ev = sig.EventId ?? "ev:drama";
+        if (sig.Kind is SignalKind.CombatStarted or SignalKind.CombatEnded) d.LastEventTurn = d.Turn;
         if (sig.Kind is SignalKind.CheckSucceeded or SignalKind.CheckFailed or SignalKind.CombatStarted or SignalKind.CombatEnded) d.LastRollTurn = d.Turn;
         switch (sig.Kind)
         {

@@ -59,7 +59,9 @@ People and creatures:
 
 Place:
 - `set_object_state` — `object_id` (an object or exit id from the scene card), `state` (open | closed | locked | unlocked |
-  lit | unlit | broken | hidden | revealed), optional new `description`.
+  lit | unlit | broken | hidden | revealed), optional new `description`. The player sees the place drawn: when somebody
+  in your telling opens, shuts, lights, puts out, knocks over, smashes or takes down a thing on the scene card (a tent
+  pulled down is `broken`), say so with this effect in the same plan, or it will go on standing there.
 - `add_object` — `object_kind` (catalog kinds only), optional `where`, `name` (plain), `description`.
 - `walk_to` — `where` (near: | zone: | exit:). The party walks to another spot of **this same place**, because the player
   said they go there: the well, the far end of the street, a locked gate they can only look at. Anyone who comes along

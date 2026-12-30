@@ -363,6 +363,7 @@ public sealed partial class LevelBuilder
 
         var fires = new List<(Vector3 Pos, float Size, string Fx)>();
         BuildVisual(o, art, holder, os, fires);
+        if (o.Flag("broken")) Wreck(o, holder, os);
         _objectRoot.AddChild(holder);
         _view.ObjectNodes[o.Id] = holder;
 
@@ -439,6 +440,19 @@ public sealed partial class LevelBuilder
                 i++;
             }
         }
+    }
+
+    /// <summary>What the story has broken looks it: posts lie on the ground, the rest lies askew. Tents, doors and stone have broken shapes of their own.</summary>
+    private static void Wreck(MapObject o, Node3D holder, uint os)
+    {
+        if (o.Kind.Contains("tent") || o.Kind.Contains("door") || o.Kind.Contains("gate") || o.Kind.Contains("bridge") || o.Kind.Contains("pillar") || o.Kind.Contains("statue") || o.Kind.Contains("window")) return;
+        var pivot = new Node3D { Name = "Wreck" };
+        foreach (var child in holder.GetChildren()) { holder.RemoveChild(child); pivot.AddChild(child); }
+        holder.AddChild(pivot);
+        float side = Hash.F(os ^ 0x5eed) < 0.5f ? -1f : 1f;
+        bool post = o.Kind is "sign" or "signpost" or "notice_board" or "lamp_post" or "hitching_post" or "ladder" or "banner" or "candelabra" or "torch_stand" or "scarecrow" or "weapon_rack" or "bookshelf" or "wardrobe" or "shelf";
+        pivot.Rotation = new Vector3(Mathf.DegToRad(post ? 82f * side : 9f * side), 0, Mathf.DegToRad(post ? 6f : 15f * side));
+        pivot.Position = new Vector3(0, post ? 0.12f : -0.1f, 0);
     }
 
     public static Node3D? InstanceKit(string path, float scale, bool ground, bool foliage, string? tint)

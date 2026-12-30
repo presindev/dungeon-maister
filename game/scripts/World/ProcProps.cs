@@ -812,6 +812,20 @@ public static partial class ProcProps
             }
             return;
         }
+        if (b.StateOf("broken") == "true")
+        {
+            // pulled down: canvas in folds over what was inside it, the poles sticking out from under
+            for (int k = 0; k < 7; k++)
+            {
+                float an = k * 0.9f + b.R(20 + k) * 0.6f, r = k == 0 ? 0f : 0.3f + b.R(30 + k) * 0.22f;
+                c.Tint = Sh(0.74f + 0.26f * b.R(40 + k));
+                c.Rock(V(Mathf.Cos(an) * w * r, 0, Mathf.Sin(an) * d * r), V(w * (0.24f + 0.12f * b.R(50 + k)), 0.13f + 0.2f * b.R(60 + k), d * (0.2f + 0.12f * b.R(70 + k))), b.Seed ^ (uint)(k * 131 + 7), 0.22f, 8, 14, true, true);
+            }
+            c.Tint = Colors.White;
+            p.Beam(V(-w * 0.52f, 0.05f, -d * 0.2f), V(w * 0.3f, 0.34f, d * 0.1f), 0.04f, 0.04f, 6);
+            p.Beam(V(w * 0.1f, 0.3f, -d * 0.1f), V(w * 0.5f, 0.05f, d * 0.52f), 0.04f, 0.04f, 6);
+            return;
+        }
         float th = 1.9f;
         c.Prism(V(0, 0, 0), w, th, d, false);
         // back wall closed, front with a parted flap

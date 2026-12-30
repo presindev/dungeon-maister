@@ -101,6 +101,10 @@ public static class PlanValidator
         return !c.Dead && c.LocationId == g.State.CurrentLocationId && c.Attitude != Dm.Core.Rules.Attitude.Hostile && g.PartySees(c) && c.Pos.DistanceFeet(g.State.Leader.Pos) > 5 ? c : null;
     }
 
+    /// <summary>Whether a question comes with something said to move the other: a full sentence that is not itself a question.</summary>
+    public static bool Presses(string? playerText) => playerText is not null && playerText.Contains('?')
+        && Regex.Matches(playerText, @"[^.!?…]+[.!?…]?").Any(m => !m.Value.EndsWith('?') && m.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 5);
+
     public static void Normalise(TurnPlan plan)
     {
         plan.Narration = (plan.Narration ?? "").Trim();
@@ -339,7 +343,10 @@ public static class PlanValidator
         if (!dmInitiated && kinds.Count > 0 && !anyAttempt)
         {
             bool onlyAsk = kinds.All(k => k is "ask_dm" or "ask_npc" or "hypothetical" or "meta");
-            if (onlyAsk && plan.Resolution == "check")
+            // "Your palms are red with rust. Where did you get yours?" is a question with an argument behind it: words that work on
+            // somebody who has something to lose may be rolled for. A bare question never is.
+            bool pressed = kinds.Contains("ask_npc") && plan.Check?.Skill is "persuasion" or "intimidation" or "deception" or "insight" && Presses(playerText);
+            if (onlyAsk && plan.Resolution == "check" && !pressed)
                 problems.Add("QUESTION_ACTED", "The player only asked or wondered; nothing was attempted. Answer the question (resolution none); do not roll a check or change the world.");
             // Someone stepping up to answer, or a voice from the next bunk, is the world answering, not the player acting.
             bool Answering(DmEffect e) => e.Type is "advance_time" or "set_weather" || (e.Type == "walk_to" && playerText is not null && GoesUpTo.IsMatch(playerText)) || (e.Type == "spawn_creature" && e.FromId?.StartsWith("folk:", StringComparison.Ordinal) == true) || (e.Type is "spawn_creature" or "move_creature" && kinds.Contains("ask_npc") && !e.TargetIds.Any(g.IsPartyMember));

@@ -401,4 +401,12 @@ public class ValidationTests
         var r = Result(await h.Text("I listen."));
         Assert.All(r.Events, e => Assert.True(e.Public));
     }
+
+    [Theory]
+    [InlineData("Will you pay me?", false)]
+    [InlineData("Drorda. Where did you get yours?", false)]
+    [InlineData("Your palms are red with rust. Mine are too, but I got mine from the chain. Where did you get yours?", true)]
+    [InlineData("Todos aquí saben que estabas en el puente. ¿Quién quitó los pasadores?", true)]
+    [InlineData("I walk away without another word.", false)]
+    public void A_question_with_an_argument_behind_it_presses(string words, bool presses) => Assert.Equal(presses, Dm.Core.Director.PlanValidator.Presses(words));
 }

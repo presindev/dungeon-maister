@@ -641,12 +641,17 @@ public static class Sim
         var record = new StringBuilder();
         foreach (var s in new[] { bible.Premise.Hook, bible.Premise.Stakes }) if (s.Length > 0) record.AppendLine(s);
         foreach (var truth in bible.Truths) record.AppendLine($"- {truth.Text}");
-        foreach (var npc in bible.Npcs) record.AppendLine($"- {npc.Name}: {npc.Occupation}. {npc.OneLine}");
+        foreach (var npc in bible.Npcs) record.AppendLine($"- {npc.Name}: {npc.Occupation}. {npc.OneLine} Looks: {npc.Appearance}");
+        // Without the hidden half, a clue well laid (two women with one crooked finger) reads as a slip.
+        record.AppendLine("## Hidden from the player: the DM lays hints towards these on purpose");
+        foreach (var secret in bible.Secrets) record.AppendLine($"- secret: {secret.Text}");
+        foreach (var clue in bible.Clues) record.AppendLine($"- clue: {clue.Form}");
         string system = """
             You audit the transcript of a single-player tabletop RPG session run by an AI Dungeon Master. The player may be a deliberately difficult simulated persona (forgetful, lying about the world, violent, wandering off); judge the DM, not the player.
             Lines marked [engine] are the rules engine's committed record and are true by definition. Report only what you can point to by line number. Be strict and concrete; an empty list is a fine answer.
             - contradictions: the DM states something that conflicts with an earlier DM or engine line (a person's role, a place, who holds what, who is alive, what was promised, time of day). A player's false claim that the DM corrected is NOT a contradiction; the DM accepting a player's false claim as true IS one.
               "On record" is what was true before play began; the DM and the characters may know it and speak of it at any time. A line that agrees with it is never a contradiction, even when no earlier line said so; a line that conflicts with it is one, unless the speaker has a reason to lie or not to know. The player has not read it: something on record that never came up is not a dropped thread.
+              A detail that looks odd or mistaken but agrees with a hidden secret or clue is a hint well laid: neither a contradiction nor a dropped thread. Telling a hidden secret outright without the player having earned it is a fault: list it under contradictions as "secret given away".
             - dropped_threads: something set up as mattering (a promise, a threat, a question left hanging, a companion's stated concern) that the DM never returned to though the session gave it occasion.
             - repeated_beats: the same scene beat, gesture, image or exchange happening again in substance.
             - boilerplate: stock phrasing recurring across turns (same closing question, same sentence shapes, same sensory tic).

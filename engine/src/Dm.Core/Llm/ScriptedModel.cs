@@ -23,6 +23,8 @@ public sealed class ScriptedModel(string provider = "scripted", string model = "
 
     /// <summary>Simulated latency per call (and per streamed chunk, divided).</summary>
     public TimeSpan Delay { get; set; }
+    /// <summary>A latency of its own before some requests begin to answer.</summary>
+    public Func<ModelRequest, TimeSpan>? DelayFor { get; set; }
 
     public IReadOnlyList<ModelRequest> Requests { get { lock (_lock) return _requests.ToArray(); } }
 
@@ -40,12 +42,14 @@ public sealed class ScriptedModel(string provider = "scripted", string model = "
     public async Task<ModelResponse> CompleteAsync(ModelRequest request, CancellationToken ct = default)
     {
         if (Delay > TimeSpan.Zero) await Task.Delay(Delay, ct).ConfigureAwait(false);
+        if (DelayFor?.Invoke(request) is { Ticks: > 0 } own) await Task.Delay(own, ct).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
         return Answer(request);
     }
 
     public async IAsyncEnumerable<ModelChunk> StreamAsync(ModelRequest request, [EnumeratorCancellation] CancellationToken ct = default)
     {
+        if (DelayFor?.Invoke(request) is { Ticks: > 0 } own) await Task.Delay(own, ct).ConfigureAwait(false);
         var final = Answer(request);
         if (final.Text.Length > 0 && (final.Ok || final.ErrorKind == ModelErrorKind.SchemaFailure))
         {

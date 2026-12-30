@@ -77,6 +77,27 @@ public class LeanFlowTests
         Assert.DoesNotContain(h.Model.Requests, q => q.User.Contains("Another narrator is, at this moment"));
     }
 
+    [Fact]
+    public async Task When_the_ruling_stays_silent_the_opening_line_steps_in()
+    {
+        using var h = await StartLeanAsync(parallel: true);
+        h.Options.SpeculativeRuling = false;
+        h.Options.SilenceMs = 0;
+        h.Model.DelayFor = q => q.Role == "dm_turn" ? TimeSpan.FromMilliseconds(400) : TimeSpan.Zero;
+        h.Session.State.Story.Drama.LeadInLast = true;
+        h.Model.Enqueue(Lean("ruling", "The runner is frozen to the ice."));
+        var plan = PlanObject("The sledge gives a hand's breadth and grinds over the stones.", "auto_success", actor: "pc:mara_voss");
+        plan.Remove("cited_ids");
+        h.Model.Enqueue(plan.ToJsonString());
+        var updates = await h.Text("I heave at the sledge.");
+        var result = Result(updates);
+        Assert.True(result.Ok, result.Error);
+        Assert.Equal("talk>ruling+leadin", result.Path);
+        int lead = updates.FindIndex(u => u.Text?.Contains("frozen to the ice") == true), rest = updates.FindIndex(u => u.Text?.Contains("grinds over") == true);
+        Assert.True(lead >= 0 && rest > lead);
+        Assert.True(h.Session.State.Story.Drama.LeadInLast);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

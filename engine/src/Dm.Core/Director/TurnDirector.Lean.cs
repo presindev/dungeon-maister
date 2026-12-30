@@ -62,12 +62,29 @@ public sealed partial class TurnDirector
             }
         }
 
+        private bool _spoke;
+
+        /// <summary>Shows an opening line now, unless the ruling has already said something; what it says next is told on from there.</summary>
+        public bool StepIn(string leadIn, IReadOnlySet<string> names, Action show)
+        {
+            lock (_held)
+            {
+                if (_spoke || _held.Any(Speaks)) return false;
+                show();
+                (_leadIn, _names) = (leadIn, names);
+                return true;
+            }
+        }
+
+        private static bool Speaks(TurnUpdate u) => u.Kind is TurnUpdateKind.NarrationDelta or TurnUpdateKind.Narration or TurnUpdateKind.StakesDraft or TurnUpdateKind.Speech or TurnUpdateKind.CheckRolling;
+
         private string _leadIn = "", _raw = "", _shown = "";
         private IReadOnlySet<string> _names = new HashSet<string>();
 
         /// <summary>The ruling's narration goes out by whole sentences, without those that tell the lead-in again.</summary>
         private void Pass(TurnUpdate u)
         {
+            if (Speaks(u)) _spoke = true;
             if (u.Kind == TurnUpdateKind.NarrationReset) _raw = _shown = "";
             if (u.Kind != TurnUpdateKind.NarrationDelta || _leadIn.Length == 0) { inner(u); return; }
             _raw += u.Text;
@@ -213,9 +230,9 @@ public sealed partial class TurnDirector
         if (oneVoice && _g.Options.ParallelLeadIn && LooksLikeAttempt(text))
         {
             trace.Path = "ruling";
-            var alone = BuildPacket("dm_turn", text, addressee, null);
+            var packetAlone = BuildPacket("dm_turn", text, addressee, null);
             Story.Drama.LeadInLast = false;
-            return (alone, await ObtainPlanAsync(alone, emit, trace, dmInitiated: false, ct, schema: schema).ConfigureAwait(false));
+            return (packetAlone, await ObtainPlanAsync(packetAlone, emit, trace, dmInitiated: false, ct, schema: schema).ConfigureAwait(false));
         }
         if (_g.Options.ParallelLeadIn && LooksLikeAttempt(text))
         {
@@ -285,7 +302,20 @@ public sealed partial class TurnDirector
             trace.Path = "talk>ruling";
             LogStage(leanPacket, trace, answer, "one_voice");
             earlyGate.Open("", NameWords());
-            return (earlyPacket, await early.ConfigureAwait(false));
+            string steppedIn = "";
+            if (answer is { Ok: true, Route: "ruling", Narration.Length: > 0 })
+            {
+                long left = _g.Options.SilenceMs - trace.Clock.ElapsedMilliseconds;
+                if (left > 0) await Task.WhenAny(early, Task.Delay((int)left, ct)).ConfigureAwait(false);
+                if (!early.IsCompleted && earlyGate.StepIn(answer.Narration, NameWords(), () =>
+                    {
+                        if (trace.FirstTextMs < 0) trace.FirstTextMs = trace.Clock.ElapsedMilliseconds;
+                        SettleLeadIn(answer, emit, trace);
+                    })) { steppedIn = answer.Narration; trace.Path = "talk>ruling+leadin"; }
+            }
+            var alone = await early.ConfigureAwait(false);
+            if (alone is not null && steppedIn.Length > 0) FollowLeadIn(alone, steppedIn);
+            return (earlyPacket, alone);
         }
         if (early is not null && earlyPacket is not null && earlyGate is not null)
         {

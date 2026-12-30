@@ -95,3 +95,16 @@ void fragment() {
 	EMISSION = emission;
 	ALPHA = smoothstep(0.0, 0.03, vdepth);
 }
+
+// As the engine lights a surface, but the highlight levels off: a lens that looks straight into the sun's mirror image
+// sees a bright path with its ripples, not a white sheet that blooms over the bank.
+void light() {
+	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	DIFFUSE_LIGHT += nl * ATTENUATION * LIGHT_COLOR / PI;
+	vec3 h = normalize(VIEW + LIGHT);
+	float nh = clamp(dot(NORMAL, h), 0.0, 1.0), vh = clamp(dot(VIEW, h), 0.0, 1.0);
+	float a = max(ROUGHNESS * ROUGHNESS, 0.004), a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0;
+	float s = nl * 0.25 * (a2 / (PI * q * q)) * (0.04 + 0.96 * pow(1.0 - vh, 5.0)) / max(clamp(dot(NORMAL, VIEW), 0.0, 1.0), 0.2);
+	s *= SPECULAR_AMOUNT;
+	SPECULAR_LIGHT += s / (1.0 + s * 5.0) * ATTENUATION * LIGHT_COLOR;
+}

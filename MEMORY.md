@@ -123,7 +123,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Sights (2026-12-30): `harbour`, `waterfall`, `quarry` (`World/Gen/Landmarks.cs`, client notes in `game/README.md`), four oracle place sets that
   use them, and a line in the forge charter. `broken_bridge`: a deep river, two stumps, a chain, every trail led to it, "The far bank" over
   the water; `opening.elsewhere` puts present people in another zone within call. A live forge (seed port-001: dam, herring port, falls)
-  used harbour and waterfall unprompted beyond the premise; its opening was staged in play on both banks (scripted DM).
+  used harbour and waterfall unprompted beyond the premise; its opening was played live: called across the river, found the pulled pins, crossed by the chain on a high-stakes
+  Athletics roll, reached the harbour town. Walks keep out of deep water; a click across it hands the words to the DM.
+  Outdoors, ground out of sight is only shaded, open water never; the sun's glare on water levels off (`light()` in `water.gdshader`).
 - "A bridge over a gorge" in the story makes one on the map (`OutdoorTools.Gorge`, feature `chasm` outdoors). Bridges are
   one structure per crossing and carry people (they used to stand on the ground underneath).
 - People only spoken of (`presence`: elsewhere | dead) get a name but no body in the scene.

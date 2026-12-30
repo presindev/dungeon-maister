@@ -53,10 +53,11 @@ public partial class FogOfWar : MeshInstance3D
         {
             // The solid rim of an outdoor map (border thicket, cliffs) is the same backdrop as the cosmetic margin
             // beyond it, which is never fogged: leaving the rim black draws a dark outline round every clearing and
-            // gap in the tree line. Flood in from the map edge through solid cells and keep those clear.
+            // gap in the tree line. Flood in from the map edge through solid cells and keep those clear; open water too, which
+            // runs on to the horizon.
             var map = level.Map;
             var stack = new Stack<int>();
-            void Seed(int x, int y) { int i = y * _w + x; if (!_backdrop[i] && map.Tiles[i].Kind is TileKind.Wall or TileKind.Void) { _backdrop[i] = true; stack.Push(i); } }
+            void Seed(int x, int y) { int i = y * _w + x; if (!_backdrop[i] && map.Tiles[i].Kind is TileKind.Wall or TileKind.Void or TileKind.ShallowWater or TileKind.DeepWater) { _backdrop[i] = true; stack.Push(i); } }
             for (int x = 0; x < _w; x++) { Seed(x, 0); Seed(x, _h - 1); }
             for (int y = 0; y < _h; y++) { Seed(0, y); Seed(_w - 1, y); }
             while (stack.Count > 0)
@@ -72,6 +73,9 @@ public partial class FogOfWar : MeshInstance3D
         _mat.SetShaderParameter("state_tex", _tex);
         _mat.SetShaderParameter("map_rect", new Vector4(0, 0, _w * LevelView.Cell, _h * LevelView.Cell));
         _mat.SetShaderParameter("outside", level.Family == "outdoor" ? 1f : 0f);
+        // Under the sky what is out of sight lies in a haze of shade; under a roof it is dark.
+        _mat.SetShaderParameter("remembered_light", level.Family == "outdoor" ? 0.6f : 0.36f);
+        _mat.SetShaderParameter("remembered_desat", level.Family == "outdoor" ? 0.5f : 0.75f);
         Upload();
     }
 

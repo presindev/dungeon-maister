@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Dm.Core.Campaign;
 using Dm.Core.Rules;
 using Dm.Core.Story;
 using Dm.Core.Story.Memory;
@@ -18,6 +19,7 @@ public sealed partial class TurnDirector
     {
         string n = Regex.Escape(name);
         return Regex.IsMatch(text, $@"(?:^|[.!?…;:,""“]\s*)(?:(?:hey|oh|ah|well|good morning|good day|excuse me|oye|eh|hola|perdone?|buenos días)[ ,]+)?{n}\s*[,!?:]", SeekOptions)
+            || Regex.IsMatch(text, $@",\s*{n}\s*(?:\.|$)", SeekOptions)
             || Regex.IsMatch(text, $@"\b{Seeking}\s*{n}\b", SeekOptions);
     }
 
@@ -38,6 +40,36 @@ public sealed partial class TurnDirector
         return playerText is not null && Invites(playerText)
             ? $"The player is asking somebody to come along. If one of these says yes, by word or by simply falling in beside them, the plan carries the effect `companion_join` with their id (without it they stay behind): {who}. If they will not, or not yet, their answer says why and what would change it.\n"
             : $"Could travel with the party, should it come to that (`companion_join`): {who}.\n";
+    }
+
+    /// <summary>People called by name who are somewhere else altogether.</summary>
+    private List<Creature> CalledButAway(string text) => Story.Register.Seed(text).Hits.Where(h => h.Match == "alias" && !_g.IsPartyMember(h.EntityId) && !Story.Scene.Present.Contains(h.EntityId))
+        .Select(h => State.Creatures.GetValueOrDefault(h.EntityId)).Where(c => c is { Dead: false } && c.LocationId != State.CurrentLocationId).Select(c => c!).DistinctBy(c => c.Id)
+        .Where(c => CallsOrSeeks(text, c.Name) || CallsOrSeeks(text, c.Name.Split(' ')[0])).ToList();
+
+    /// <summary>Where somebody is, or, before the party has been there, where the adventure puts them.</summary>
+    private string? Whereabouts(Creature c) => !string.IsNullOrEmpty(c.LocationId) ? c.LocationId
+        : Story.Bible.Npcs.FirstOrDefault(n => n.Id == c.Id) is { Status: "alive", HomeLocationId.Length: > 0 } n ? n.HomeLocationId : null;
+
+    private string NotHere(string text)
+    {
+        var away = CalledButAway(text);
+        if (away.Count == 0) return "";
+        return "=== CALLED, BUT NOT HERE ===\n" + string.Join("; ", away.Select(c => Whereabouts(c) is { } at ? $"{c.Name} is not here but at {Story.Register.NameOf(at)} [{at}]" : $"{c.Name} is not here, and where is not on record"))
+            + ". Nobody here answers in their stead or makes a joke of it. Say it once and plainly in `narration`: they are not here, and where they are to be found and which way that is, if the party or anybody here could know it. "
+            + "If the player's words amount to going to them, they go (`travel_to`). Whatever is said to people who are here is answered as usual.\n";
+    }
+
+    /// <summary>What the DM is asked when the characters have carried the talk for a while and nothing has changed.</summary>
+    private string StirInstruction(BeatTrigger beat)
+    {
+        var threads = Story.Trackers.Threads.Where(t => t.IsOpen).OrderBy(t => t.LastTouchedTurn).Take(4).Select(t => t.Title).ToList();
+        var away = Story.Offstage.TakeLast(3).Select(o => $"{Story.Register.NameOf(o.NpcId)}: {o.Did}").ToList();
+        return $"The talk with {string.Join(" and ", beat.EntityIds.Select(Story.Register.NameOf))} has gone {beat.Detail} rounds and nothing has changed. Now something happens, here, that the protagonist has to reckon with. "
+            + "It comes from what is on record and leaves the situation different: somebody arrives with news or a demand, something is found out or goes missing, what was due comes closer, two people here fall out, somebody acts on what they have just heard. "
+            + (threads.Count > 0 ? "Left lying longest: " + string.Join("; ", threads) + ". " : "") + (away.Count > 0 ? "Out of sight meanwhile: " + string.Join("; ", away) + ". " : "")
+            + "Choose one, make it concrete, and carry it out with effects (who comes in, what changes hands or state). 2-4 sentences and at most two spoken lines; end with it still in motion. "
+            + "Do not repeat what was said in the talk, do not have anybody remind the protagonist of a task or tell them what to do, and decide nothing for them.";
     }
 
     private void WalkUpToWhoeverIsCalled(string text)

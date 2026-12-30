@@ -31,6 +31,7 @@ public sealed partial class TurnDirector
                 return !combat && beat.EntityIds.Any(id => State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.LocationId == State.CurrentLocationId && c.Attitude != RulesAttitude.Hostile && _g.PartySees(c));
             case "companion":
                 return !combat && beat.EntityIds.All(_g.IsPartyMember) && State.Revision - beat.Revision <= 3;
+            case "stir": return !combat && beat.EntityIds.Any(id => State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.LocationId == State.CurrentLocationId);
             case "combat_flavour": return combat;
             case "combat_end": return !combat;
             case "after_rest": return !combat;
@@ -72,6 +73,8 @@ public sealed partial class TurnDirector
                 return "A promise has come due (see the director's note). Let the world collect on it now: someone arrives, asks, or acts on it.";
             case InterruptTriggers.ChaosInterrupt:
                 return "Something unplanned intrudes (see the director's note: random event). Make it concrete in this scene from what is already established.";
+            case "stir":
+                return StirInstruction(beat);
             case InterruptTriggers.IdleNudge:
                 return "The scene has gone quiet. Let the world move: someone present acts on their own goal, or a detail in the scene draws attention. Do not tell the player what to do.";
             case "combat_end":

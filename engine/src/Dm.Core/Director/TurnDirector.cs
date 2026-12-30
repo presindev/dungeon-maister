@@ -668,6 +668,7 @@ public sealed partial class TurnDirector
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
         if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)
             sb.Append("=== ALREADY SHOWN ===\nThe last tellings kept coming back to: ").AppendJoin(", ", worn).Append(". They are established; leave them out of this one unless one of them matters to what happens now.\n");
+        if (!combat && playerText is not null) sb.Append(NotHere(playerText));
         if (!combat && task == "dm_turn" && WaysToNamedPlaces(playerText) is { Length: > 0 } ways)
             sb.Append("=== THE WAY THERE ===\n").Append(ways);
         if (!combat && playerText is not null && Story.Transcript.WornTopics(TextNorm.ContentSet(playerText)) is { Count: > 0 } topics)

@@ -31,6 +31,8 @@ public sealed partial class TurnDirector
     public const int MaxVoices = 3;
     /// <summary>After so many answers in a row somebody may bring the talk to an end.</summary>
     public const int WearyAfter = 4;
+    /// <summary>After so many turns answered by the characters alone the DM makes something happen.</summary>
+    public const int StirAfter = 4;
     private const int EarshotFeet = 60, WhisperFeet = 10;
 
     private static readonly Regex Whispers = new(@"\b(whisper\w*|under (my|his|her|their) breath|in a low voice|quietly|lower(s|ing)? (my|his|her|their) voice|susurr\w+|en voz baja|al o[ií]do)\b",
@@ -211,6 +213,13 @@ public sealed partial class TurnDirector
         return sb.Append('\n').ToString();
     }
 
+    /// <summary>Was their last answer already introduced by something they did? Then this one stands alone: not every line comes with a pipe or a pan.</summary>
+    private bool JustGestured(string npcId)
+    {
+        string name = Story.Register.NameOf(npcId).Split(' ')[0];
+        return Story.Transcript.Items.AsEnumerable().Reverse().TakeWhile(u => u.Kind != "player").Any(u => u.Kind == "dm" && u.Text.Contains(name, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>What travelling together adds to a part: what they stand for, and what they saw the protagonist do (or were told of it).</summary>
     private string AsCompanion(string npcId)
     {
@@ -256,6 +265,8 @@ public sealed partial class TurnDirector
         // In the order the player speaks to them, as far as their names tell.
         named = named.OrderBy(id => text.IndexOf(State.Creatures.TryGetValue(id, out var c) ? c.Name.Split(' ')[0] : id, StringComparison.OrdinalIgnoreCase)).ToList();
         if (addressee is not null && !named.Contains(addressee)) named.Insert(0, addressee);
+        // Somebody who is elsewhere is being called: nobody here answers in their stead.
+        if (CalledButAway(text).Count > 0) return new();
         if (named.Count == 0 && State.ConversationWith is { } talking) named.Add(talking);
         if (named.Count is 0 or > MaxVoices || !named.All(id => CanBeCast(id) && IsFresh(id))) return new();
         return IsPlainTalk(text, State.Creatures[named[0]].Name, addressed: addressee is not null) ? named : new();
@@ -309,7 +320,7 @@ public sealed partial class TurnDirector
             if (!problems.Ok) { trace.Rejections.AddRange(problems.Codes); return false; }
             if (lines.Count == 0 && voices.Count > 1) continue;                      // none of it was for them
             // One gesture is enough for one line of the player.
-            if (plan.Narration.Length == 0) plan.Narration = one.Narration;
+            if (plan.Narration.Length == 0 && !JustGestured(id)) plan.Narration = one.Narration;
             plan.Speech.AddRange(one.Speech);
             if (Str(root, "aside") is { Length: > 0 } aside) asides.Add((id, aside));
             trace.Attempts.Add(new Attempt { Raw = response.Text, Ms = trace.Clock.ElapsedMilliseconds, Model = response.Model });
@@ -324,6 +335,11 @@ public sealed partial class TurnDirector
         trace.Path = "npc_voice";
         foreach (var (id, aside) in asides) Story.Briefs[id].Asides.Add(aside);
         State.ConversationWith = plan.Speech[^1].SpeakerId;
+        if (++Story.Drama.VoicedInRow >= StirAfter && !State.PendingBeats.Any(b => b.Kind != "companion"))
+        {
+            State.PendingBeats.Add(new BeatTrigger { Kind = "stir", Detail = Story.Drama.VoicedInRow.ToString(System.Globalization.CultureInfo.InvariantCulture), EntityIds = voices.ToList(), Revision = State.Revision });
+            Story.Drama.VoicedInRow = 0;
+        }
         await ResolvePlanAsync(plan, packet, input, text, addressee ?? plan.Speech[0].SpeakerId, sha, emit, trace, ct).ConfigureAwait(false);
         return true;
     }

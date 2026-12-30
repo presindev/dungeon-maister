@@ -708,6 +708,23 @@ public class VarietyTests
         Assert.DoesNotContain("has contents", asked.User);
         Assert.Contains("She has begun to like this one.", s.PreviewPrompt("And you?"));
 
+        // Somebody who is elsewhere is called: nobody here answers for them, and the DM knows where they are.
+        var absent = story.Bible.Npcs.FirstOrDefault(n => n.Status == "alive" && !story.Scene.Present.Contains(n.Id) && s.State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && c.LocationId != s.State.CurrentLocationId);
+        Assert.NotNull(absent);
+        string call = $"{npc.Name} here is kind. {absent!.Name}, are the boats late?";
+        Assert.Contains($"{absent.Name} is not here but at ", s.PreviewPrompt(call));
+        Assert.DoesNotContain("CALLED, BUT NOT HERE", s.PreviewPrompt("Are the boats late?"));
+        Assert.NotEqual("npc_voice", Result(await h.Text(call)).Path);
+
+        // After a few rounds in which only the characters spoke, the DM is asked to make something happen.
+        story.Briefs[npc.Id] = new Dm.Core.Story.NpcBrief { Wants = "to be left to her work", SceneId = story.Scene.SceneId, Turn = story.Drama.Turn, Rulings = 999 };
+        s.State.PendingBeats.Clear();
+        story.Drama.VoicedInRow = TurnDirector.StirAfter - 1;
+        Assert.Equal("npc_voice", Result(await h.Text("Are the boats late?", npc.Id)).Path);
+        Assert.Equal("stir", Assert.Single(s.State.PendingBeats).Kind);
+        Assert.Equal(0, story.Drama.VoicedInRow);
+        s.State.PendingBeats.Clear();
+
         // Two people spoken to in one breath each answer for themselves; whoever has nothing to say to it keeps quiet.
         var other = story.Register.OfKind(EntityKinds.Npc).FirstOrDefault(e => e.Id != npc.Id && story.Scene.Present.Contains(e.Id) && e.Sheet is not null && s.State.Creatures[e.Id].Attitude != Dm.Core.Rules.Attitude.Hostile);
         if (other is not null)
@@ -842,6 +859,7 @@ public class VarietyTests
     [InlineData("Nannard, tell me again where the stones stood?", true)]
     [InlineData("I climb back up to Pennymarket and find Nannard.", true)]
     [InlineData("Me acerco a Nannard y le saludo.", true)]
+    [InlineData("Ilka here, Nannard. Are the boats late?", true)]
     [InlineData("What did Nannard say about the bees?", false)]
     [InlineData("I tell her that Nannard, of all people, kept bees.", false)]
     public void Calling_or_looking_for_somebody_is_told_from_talking_about_them(string text, bool seeks) => Assert.Equal(seeks, TurnDirector.CallsOrSeeks(text, "Nannard"));

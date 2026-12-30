@@ -265,6 +265,7 @@ public sealed partial class TurnDirector
         if (!combat && _g.Options.MinorNpcFastPath && await TryMinorNpcAsync(input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false)) return;
 
         if (!combat && _g.Options.Cast && await TryCastAsync(input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false)) return;
+        Story.Drama.VoicedInRow = 0;
 
         TurnPacket packet;
         TurnPlan? plan;

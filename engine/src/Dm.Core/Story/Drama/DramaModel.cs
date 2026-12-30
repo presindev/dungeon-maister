@@ -165,6 +165,8 @@ public sealed class DramaState
     /// <summary>The last turn on which the player's luck was tried: a check, or a fight.</summary>
     public int LastRollTurn { get; set; }
     public int ClueAskedTurn { get; set; }
+    /// <summary>Turns in a row answered by the characters alone, without the DM: talk in which the world stood still.</summary>
+    public int VoicedInRow { get; set; }
     public Dictionary<string, int> CompanionLastSpoke { get; set; } = new();
     public List<QueuedPortent> QueuedPortents { get; set; } = new();
     public int LastFactionTurnDay { get; set; }

@@ -29,6 +29,8 @@ public sealed partial class TurnDirector
     public const int RenewAfter = 4;
     /// <summary>How many people may answer one line of the player, each from their own call, side by side.</summary>
     public const int MaxVoices = 3;
+    /// <summary>After so many answers in a row somebody may bring the talk to an end.</summary>
+    public const int WearyAfter = 4;
     private const int EarshotFeet = 60, WhisperFeet = 10;
 
     private static readonly Regex Whispers = new(@"\b(whisper\w*|under (my|his|her|their) breath|in a low voice|quietly|lower(s|ing)? (my|his|her|their) voice|susurr\w+|en voz baja|al o[ií]do)\b",
@@ -169,6 +171,7 @@ public sealed partial class TurnDirector
         sb.Append("\n# WHAT IS AROUND (anybody here can see it)\n").Append(InPlainSight()).Append('\n');
         var heard = Story.Transcript.HeardBy(npcId, 14);
         sb.Append("\n# WHAT YOU HAVE HEARD (oldest first)\n").Append(heard.Count == 0 ? "nothing yet" : Story.Transcript.RenderFresh(heard)).Append("\n\n");
+        sb.Append(OwnLastLines(npcId));
         if (Story.Transcript.WornTopics(TextNorm.ContentSet(playerText)) is { Count: > 0 } worn)
             sb.Append("Already said often enough here, by you or others; leave it out unless asked: ").AppendJoin(", ", worn).Append(".\n");
         sb.Append($"The protagonist: {State.Player.Name}, {Clip(Story.Register.Get(State.PlayerId)?.OneLine ?? "", 200)}\n");
@@ -179,6 +182,33 @@ public sealed partial class TurnDirector
         var ids = new HashSet<string>(view.Ids) { npcId };
         ids.UnionWith(ContextPacket.IdsIn(sb.ToString()));
         return (sb.ToString(), ids);
+    }
+
+    /// <summary>
+    /// The last things this person said, set apart so that the next is not cast in the same mould; and, once the talk has gone round
+    /// long enough, leave to be done with it.
+    /// </summary>
+    private string OwnLastLines(string npcId)
+    {
+        var scene = Story.Transcript.Items.Where(u => u.SceneId == Story.Scene.SceneId).ToList();
+        var own = scene.Where(u => u.SpeakerId == npcId).Select(u => Clip(u.Text, 160)).TakeLast(5).ToList();
+        if (own.Count < 2) return "";
+        // Rounds in a row in which they answered, counted back from now.
+        int rounds = 0;
+        bool spoke = false;
+        for (int i = scene.Count - 1; i >= 0; i--)
+        {
+            if (scene[i].SpeakerId == npcId) spoke = true;
+            if (scene[i].Kind != "player") continue;
+            if (!spoke) break;
+            (rounds, spoke) = (rounds + 1, false);
+        }
+        var sb = new StringBuilder("# YOUR OWN LAST LINES\n");
+        foreach (var line in own) sb.Append("- ").Append(line).Append('\n');
+        sb.Append("Whatever they have in common (the kind of insult or pet name, an offer, a refusal, a warning, how they begin or end) is used up: this time speak without it. What they told is told.\n");
+        if (rounds >= WearyAfter)
+            sb.Append($"This has gone {rounds} rounds. Nobody goes round for ever: in a few words say the one thing you have not said yet, or come to what you want of them, or have done with it and turn back to your own work.\n");
+        return sb.Append('\n').ToString();
     }
 
     /// <summary>What travelling together adds to a part: what they stand for, and what they saw the protagonist do (or were told of it).</summary>

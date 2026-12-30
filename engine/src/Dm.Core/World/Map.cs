@@ -179,6 +179,8 @@ public sealed class Ambience
     public string? OwnWeather { get; set; }
     /// <summary>Base light before local sources: "bright", "dim" or "dark".</summary>
     public string BaseLight { get; set; } = "bright";
+    /// <summary>The time of day for which the street lamps were last seen to (null: not yet).</summary>
+    public string? LampsFor { get; set; }
     /// <summary>Free mood keyword for the renderer/audio: "eerie", "warm", "sacred", "oppressive", "festive", "desolate"…</summary>
     public string Mood { get; set; } = "neutral";
     /// <summary>0..1 volumetric fog amount.</summary>

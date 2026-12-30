@@ -40,7 +40,11 @@ public partial class ActorView : Node3D
     public bool IsDead { get; private set; }
     public bool IsProne { get; private set; }
     public bool IsMoving => _move != null;
-    public bool InCombat { get => _inCombat; set { _inCombat = value; RefreshBase(); } }
+    public bool InCombat { get => _inCombat; set { _inCombat = value; SeeToWeapons(); RefreshBase(); } }
+    /// <summary>Among people, with nothing to fear: weapons hang at the belt until a fight starts.</summary>
+    public bool AtEase { get => _atEase; set { if (_atEase == value) return; _atEase = value; SeeToWeapons(); } }
+    bool _atEase;
+    void SeeToWeapons() { if (Character != null) CharacterFactory.Stow(Character, _atEase && !_inCombat); }
     public bool Wounded { get => _wounded; set { _wounded = value; RefreshBase(); } }
     public string LastSaid { get; private set; } = "";
 
@@ -94,6 +98,7 @@ public partial class ActorView : Node3D
         Look = look; DisplayName = displayName; CreatureKind = "";
         Character = CharacterFactory.Build(look);
         _model.AddChild(Character.Root);
+        SeeToWeapons();
         Animator = ActorAnimator.Attach(Character);
         Height = Character.HeadHeight;
         Radius = 0.36f * look.Scale * Mathf.Max(look.TorsoWidth, 1f);
@@ -350,12 +355,14 @@ public partial class ActorView : Node3D
     {
         if (IsDead) { onHitMoment?.Invoke(); return; }
         await FaceTowards(targetPos, 0.25f);
+        if (Character != null && kind is not (AttackKind.Spell or AttackKind.Unarmed)) CharacterFactory.Stow(Character, false);
         Animator.SetLookTarget(targetPos + new Vector3(0, 1.4f, 0));
         var info = Animator.Play(kind switch { AttackKind.Ranged => ActionKind.RangedAttack, AttackKind.Spell => ActionKind.CastRelease, AttackKind.Unarmed => ActionKind.UnarmedAttack, _ => ActionKind.MeleeAttack }, variant);
         await Wait(info.HitTime);
         onHitMoment?.Invoke();
         await Wait(Mathf.Max(0.05f, info.Duration - info.HitTime - 0.2f));
         Animator.SetLookTarget(null);
+        SeeToWeapons();
     }
 
     /// <summary>Seconds from the start of the next attack of this kind to its contact frame (after the turn).</summary>

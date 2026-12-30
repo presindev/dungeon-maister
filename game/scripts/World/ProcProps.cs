@@ -287,7 +287,7 @@ public static partial class ProcProps
         i.Beam(V(0.55f, 2.72f, 0), V(0.55f, 2.52f, 0), 0.01f, 0.01f, 4);
         i.Box(V(0.55f, 2.5f, 0), V(0.2f, 0.03f, 0.2f)); i.Box(V(0.55f, 2.18f, 0), V(0.2f, 0.03f, 0.2f));
         foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 }) i.Box(V(0.55f + sx * 0.09f, 2.34f, sz * 0.09f), V(0.02f, 0.3f, 0.02f));
-        b.M("glow:#ffb054:5").Box(V(0.55f, 2.33f, 0), V(0.13f, 0.24f, 0.13f), 0.02f);
+        b.M(b.Object?.State.GetValueOrDefault("lit") == "false" ? "glow:#a08a68:0.25" : "glow:#ffb054:5").Box(V(0.55f, 2.33f, 0), V(0.13f, 0.24f, 0.13f), 0.02f);
         b.Fire(V(0.55f, 2.33f, 0), 0.3f, "glow");
     }
 

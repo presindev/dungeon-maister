@@ -701,6 +701,10 @@ public class VarietyTests
         Assert.Contains("Good morning, how are you?", asked.User);
         foreach (var x in story.Trackers.Secrets.Where(x => !x.Revealed && !(story.Facts.Get(x.TruthFactId ?? x.Id)?.KnownTo(npc.Id) ?? false))) Assert.DoesNotContain(x.Text, asked.User);
         Assert.DoesNotContain("DM only", asked.User);
+        for (int i = 0; i < 4; i++) { story.Transcript.Add("player", s.State.PlayerId, "Mara", "And?", 1, story.Scene.SceneId, 0); story.Transcript.Add("npc", npc.Id, npc.Name, "Eat, you noisy turnip.", 1, story.Scene.SceneId, 0); }
+        await h.Text("Are the boats late?", npc.Id);
+        Assert.Contains("rounds. Nobody goes round for ever", h.Model.Requests.Last(r => r.Role == "npc_voice").User);
+        Assert.DoesNotContain("Nobody goes round for ever", asked.User);
         Assert.DoesNotContain("has contents", asked.User);
         Assert.Contains("She has begun to like this one.", s.PreviewPrompt("And you?"));
 
@@ -862,6 +866,39 @@ public class VarietyTests
         await h.Text($"{npc.Name}, a word with you?");
         Assert.True(s.State.Leader.Pos.DistanceFeet(far) <= 15, $"{before} → {s.State.Leader.Pos.DistanceFeet(far)}");
         Assert.Contains(npc.Id, story.Scene.Present);
+    }
+
+    [Fact]
+    public async Task Street_lamps_go_out_in_the_morning_and_are_lit_when_the_light_goes()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var map = s.State.Map;
+        map.Ambience.Outdoors = true; map.Ambience.LampsFor = null;
+        var lamp = new Dm.Core.World.MapObject { Id = "obj:lamp_test", Kind = "lamp_post", Name = "lamp post", LightRadius = 30, Pos = s.State.Leader.Pos };
+        lamp.SetFlag("lit", true);
+        map.Objects.Add(lamp);
+        void Until(int hour) { do s.Wait(30); while (s.State.WorldMinutes / 60 % 24 != hour); }
+        Until(20); Assert.True(lamp.Flag("lit"));
+        Until(8); Assert.False(lamp.Flag("lit"));
+        lamp.SetFlag("lit", true); Until(10); Assert.True(lamp.Flag("lit"));      // somebody lit it by day: it stays
+        Until(19); Assert.True(lamp.Flag("lit"));
+        Until(9); Assert.False(lamp.Flag("lit"));
+    }
+
+    [Fact]
+    public async Task Nobody_comes_to_a_stand_in_the_fire()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var map = s.State.Map;
+        var start = s.State.Leader.Pos;
+        var fire = Enumerable.Range(1, 6).SelectMany(r => new[] { (r, 0), (-r, 0), (0, r), (0, -r) }).Select(d => new Dm.Core.Common.GridPos(start.X + d.Item1, start.Y + d.Item2))
+            .Last(p => map.IsWalkable(p) && map.ObjectsAt(p).Count() == 0 && Dm.Core.World.Spatial.Pathfinder.FindPath(Dm.Core.World.Spatial.MapGrid.Build(map), start, p, new()).Found);
+        map.Objects.Add(new Dm.Core.World.MapObject { Id = "obj_fire_test", Kind = "campfire", Name = "campfire", Pos = fire });
+        s.WalkWithin(fire);
+        Assert.NotEqual(fire, s.State.Leader.Pos);
+        Assert.True(s.State.Leader.Pos.DistanceTo(fire) <= 2);
     }
 
     [Fact]

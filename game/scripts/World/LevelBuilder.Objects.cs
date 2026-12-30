@@ -501,7 +501,7 @@ public sealed partial class LevelBuilder
             LightVolumetricFogEnergy = 2.6f, OmniShadowMode = OmniLight3D.ShadowMode.Cube,
             DistanceFadeEnabled = true, DistanceFadeBegin = 70f, DistanceFadeLength = 20f, DistanceFadeShadow = 45f,
         };
-        float energy = (flame ? 2.6f : 2.0f) * Mathf.Clamp(brightM / 8f, 0.45f, 1.8f) * LightEnergyScale;
+        float energy = (flame ? 2.6f : 2.0f) * Mathf.Clamp(brightM / 8f, 0.45f, 1.8f) * LightEnergyScale * (daylight && flame ? 0.4f : 1f);
         light.LightEnergy = energy;
         holder.AddChild(light);
         var fxRoot = new Node3D { Name = "Fx" };
@@ -511,7 +511,8 @@ public sealed partial class LevelBuilder
         {
             Node3D? node = f.Fx switch
             {
-                "fire" => Fx.Flame(f.Size, color.Lerp(new Color(1f, 0.55f, 0.2f), 0.5f), _q, Hash.F(os ^ (uint)k) * 10f, smoke: f.Size >= 0.6f),
+                "fire" => Fx.Flame(f.Size, color.Lerp(new Color(1f, 0.55f, 0.2f), 0.5f), _q, Hash.F(os ^ (uint)k) * 10f, smoke: f.Size >= 0.6f, glare: daylight ? 0.24f : 1f),   // by day a fire is orange, not a white hole
+               
                 "candle" => Fx.Flame(f.Size, color.Lerp(new Color(1f, 0.7f, 0.3f), 0.5f), _q, Hash.F(os ^ (uint)k) * 10f, smoke: false),
                 "magic" => Fx.Motes(0.5f * f.Size, 1.4f * f.Size, color, _q, 16, Hash.F(os ^ (uint)k) * 10f),
                 _ => null,

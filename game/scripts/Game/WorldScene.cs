@@ -525,6 +525,7 @@ public partial class WorldScene : Node3D
         {
             bool isNew = !Actors.ContainsKey(w.Id);
             var a = EnsureActor(w.Id, w.Name, w.Kind, w.Pos, w.Attitude);
+            a.AtEase = !w.InCombat && w.Attitude != "hostile";
             if (!isNew && w.Member is not null && _actorKind[w.Id] != w.Kind && !a.IsMoving && !a.IsDead && (!w.InCombat || CreatureFactory.Has(w.Kind) || CreatureFactory.Has(_actorKind[w.Id]) || _actorKind[w.Id].Split('#')[0] == w.Kind.Split('#')[0]))
             {
                 // somebody just joined: the same person, now dressed and armed for the road

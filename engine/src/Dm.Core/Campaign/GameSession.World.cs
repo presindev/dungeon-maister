@@ -429,6 +429,15 @@ public sealed partial class GameSession
         var air = map.Ambience;
         if (State.Sky is not null && Ctx.WorldMinutes >= State.SkyUntil) State.Sky = null;
         string weather = State.Sky ?? air.OwnWeather ?? air.Weather;
+        if (air.Outdoors && air.LampsFor != time)
+        {
+            // Somebody goes round the street lamps: out in the morning, lit when the light goes. In between they are as people leave them.
+            bool wanted = time != "day";
+            if (air.LampsFor is null || wanted != (air.LampsFor != "day"))
+                foreach (var lamp in map.Objects.Where(o => o.Kind == "lamp_post" && !o.Flag("broken"))) lamp.SetFlag("lit", wanted);
+            air.LampsFor = time;
+            TouchVisibility();
+        }
         if (air.TimeOfDay == time && air.Weather == weather) return;
         air.TimeOfDay = time;
         if (air.Weather != weather)

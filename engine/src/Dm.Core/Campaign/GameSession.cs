@@ -107,7 +107,9 @@ public sealed partial class GameSession : IDisposable
         var (_, json) = store.Load(campaignId, branchId);
         var state = CampaignState.Deserialize(json);
         state.Meta.BranchId = branchId;
-        return new GameSession(packs, store, model, state, options);
+        var session = new GameSession(packs, store, model, state, options);
+        session.SyncDaylight();   // a save from before the sky or the lamps followed the clock opens in the right light
+        return session;
     }
 
     public void Dispose()

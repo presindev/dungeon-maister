@@ -49,7 +49,7 @@ public static class Fx
     }
 
     /// <summary>A fire: flame tongues, a hot core glow, embers and thin smoke. <paramref name="size"/> 1 = a torch, 3 = a campfire.</summary>
-    public static Node3D Flame(float size, Color tint, QualityPreset q, float phase = 0f, bool smoke = true)
+    public static Node3D Flame(float size, Color tint, QualityPreset q, float phase = 0f, bool smoke = true, float glare = 1f)
     {
         var root = new Node3D { Name = "Flame" };
         float s = Mathf.Max(size, 0.15f);
@@ -65,7 +65,7 @@ public static class Fx
             AngleMin = -25f, AngleMax = 25f, AngularVelocityMin = -40f, AngularVelocityMax = 40f,
             TurbulenceEnabled = true, TurbulenceNoiseStrength = 0.35f * s, TurbulenceNoiseScale = 2.5f, TurbulenceInfluenceMin = 0.05f, TurbulenceInfluenceMax = 0.18f,
         };
-        var flames = Particles("Tongues", Mathf.RoundToInt(14 + 6 * s), 0.55f + 0.08f * s, pm, SpriteMaterial(ProcTextures.Sprite("flame_05"), true, 3.2f, 0.15f), new Vector2(0.5f, 0.74f) * s, q, phase);
+        var flames = Particles("Tongues", Mathf.RoundToInt(14 + 6 * s), 0.55f + 0.08f * s, pm, SpriteMaterial(ProcTextures.Sprite("flame_05"), true, 3.2f * glare, 0.15f), new Vector2(0.5f, 0.74f) * s, q, phase);
         root.AddChild(flames);
 
         var pmCore = new ParticleProcessMaterial
@@ -75,7 +75,7 @@ public static class Fx
             ScaleMin = 0.8f, ScaleMax = 1.1f, ScaleCurve = ScaleCurve((0f, 0.6f), (0.5f, 1f), (1f, 0.5f)),
             ColorRamp = Ramp((0f, new Color(hot, 0f)), (0.3f, new Color(hot, 0.85f)), (1f, new Color(mid, 0f))),
         };
-        root.AddChild(Particles("Core", 5, 0.4f, pmCore, SpriteMaterial(ProcTextures.SoftDot, true, 2.6f, 0.2f), new Vector2(0.6f, 0.6f) * s, q, phase + 1));
+        root.AddChild(Particles("Core", 5, 0.4f, pmCore, SpriteMaterial(ProcTextures.SoftDot, true, 2.6f * glare * glare, 0.2f), new Vector2(0.6f, 0.6f) * s, q, phase + 1));
 
         var pmEmber = new ParticleProcessMaterial
         {

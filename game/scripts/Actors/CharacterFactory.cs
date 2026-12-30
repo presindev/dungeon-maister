@@ -13,6 +13,10 @@ public sealed class CharacterRig
     public required ActorLook Look { get; init; }
     public BoneAttachment3D? HandR, HandL;
     public Node3D? MainItem, OffItem;
+    public string MainId = "", OffId = "";
+    /// <summary>How each item sits in the hand, kept while it hangs at the belt or on the back.</summary>
+    public Transform3D MainGrip, OffGrip;
+    public bool Stowed;
     /// <summary>Unscaled height of the crown of the head above the feet (metres, rest pose).</summary>
     public float RestHeight = 1.82f;
     public float HeadHeight => RestHeight * Look.Scale * Mathf.Lerp(1f, Look.Head, 0.12f) * Look.TorsoHeight;
@@ -346,6 +350,9 @@ public static class CharacterFactory
     {
         rig.MainItem?.QueueFree(); rig.OffItem?.QueueFree();
         rig.MainItem = rig.OffItem = null;
+        (rig.MainId, rig.OffId) = (mainHand, offHand);
+        bool stowed = rig.Stowed;
+        rig.Stowed = false;
         float inv = 1f / Mathf.Max(0.3f, rig.Look.HandSize / Mathf.Max(0.5f, rig.Look.LimbThickness));
         void Put(string id, bool right)
         {
@@ -360,9 +367,52 @@ public static class CharacterFactory
             hand.AddChild(node);
             if (rig.Look.Variant == LookVariant.Ghost)
                 CharMaterials.ForEachMesh(node, mi => mi.MaterialOverride = GhostFor(rig.Look));
-            if (right) rig.MainItem = node; else rig.OffItem = node;
+            if (right) (rig.MainItem, rig.MainGrip) = (node, node.Transform); else (rig.OffItem, rig.OffGrip) = (node, node.Transform);
         }
         Put(mainHand, true);
         Put(offHand, false);
+        if (stowed) Stow(rig, true);
+    }
+
+    /// <summary>
+    /// Puts weapons away or takes them in hand again: a blade hangs at the left hip, a second one at the right, a shield, a bow and
+    /// anything two-handed on the back. Staves, spears and tools stay in the hand: people walk and work with them.
+    /// </summary>
+    public static void Stow(CharacterRig rig, bool away)
+    {
+        if (rig.Stowed == away || rig.HandR is null || rig.HandL is null) return;
+        rig.Stowed = away;
+        var sk = rig.Skeleton;
+        bool cape = rig.Look.AddOns.Contains("cape");
+        // Model space of the rig at rest: Y up, Z forward, X to the character's left.
+        void Hang(Node3D node, string bone, string anchor, Vector3 at, Vector3 blade, Vector3 flat)
+        {
+            int b = sk.FindBone(bone);
+            if (b < 0) return;
+            var rest = sk.GetBoneGlobalRest(b);
+            Vector3 y = blade.Normalized(), x = y.Cross(flat).Normalized(), z = x.Cross(y).Normalized();
+            float scale = node.Transform.Basis.Scale.X;
+            var want = new Transform3D(new Basis(x, y, z).Scaled(Vector3.One * scale), rest.Origin + at);
+            node.Reparent(AddOns.Attach(sk, bone, anchor), false);
+            node.Transform = rest.AffineInverse() * want;
+        }
+        void One(Node3D? node, string id, bool right)
+        {
+            if (node is null || !GodotObject.IsInstanceValid(node) || ItemCatalog.Find(id) is not { } def) return;
+            if (!away) { node.Reparent(right ? rig.HandR! : rig.HandL!, false); node.Transform = right ? rig.MainGrip : rig.OffGrip; return; }
+            float girth = Mathf.Max(rig.Look.TorsoWidth, 1f), depth = (cape ? 0.2f : 0.16f) * Mathf.Max(rig.Look.TorsoDepth, 1f);
+            if (def.Kind == ItemKind.Shield) Hang(node, "spine_03", "StowBack", new Vector3(0, -0.06f, -depth - 0.03f), Vector3.Up, Vector3.Back);
+            else if (def.Kind != ItemKind.Weapon) return;
+            else if (def.Ranged && !def.TwoHanded) Hang(node, "spine_03", "StowBack", new Vector3(0, -0.02f, -depth), new Vector3(0.45f, 0.9f, 0), Vector3.Forward);
+            else if (def.TwoHanded) Hang(node, "spine_03", "StowBack", new Vector3(-0.2f * girth, 0.3f, -depth), new Vector3(0.5f, -0.86f, 0), Vector3.Forward);
+            else if (def.Length > 1.3f) return;
+            else
+            {
+                float side = right ? 1f : -1f;   // the right hand draws from the left hip
+                Hang(node, "pelvis", right ? "StowHipL" : "StowHipR", new Vector3(side * 0.2f * girth, 0.06f, 0.05f), new Vector3(side * 0.1f, -0.86f, -0.5f), new Vector3(side, 0, 0));
+            }
+        }
+        One(rig.MainItem, rig.MainId, true);
+        One(rig.OffItem, rig.OffId, false);
     }
 }

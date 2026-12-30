@@ -58,7 +58,7 @@ public sealed partial class LevelBuilder
         var mesh = new ArrayMesh();
         wood.Commit(mesh, MaterialLibrary.Prop("wood_dark"));
         iron.Commit(mesh, MaterialLibrary.Prop("iron_dark"));
-        glow.Commit(mesh, MaterialLibrary.Prop("glow:#ffb054:3"));
+        glow.Commit(mesh, MaterialLibrary.Prop(_map.Ambience.TimeOfDay == "day" ? "glow:#a08a68:0.25" : "glow:#ffb054:3"));
         var posts = AddMesh("Posts", mesh, parent: root);
         _view.Signposts.Add((posts, root.Transform * new Vector3(-half, 0, 0)));
     }

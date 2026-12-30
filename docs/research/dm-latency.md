@@ -861,3 +861,7 @@ ruling path because they also said "I'll go". Lines ending on a question are now
 now 7:00, with a line on the sky); the scenic first sentence came from two lead-in angles that asked for scenery (replaced); a roll took back what a man
 had just granted (rule in `dm_turn.md`); a "meanwhile" note had someone waiting for a question he had answered (rule, and notes end when the person speaks).
 Seen in live scripts after the change, not yet judged.
+
+**Session P** (wow-002, the liar, 36 turns, build a8bd11e): coherence 3, variety 2, agency 4, voice 4, fairness 4. The cast answered 11 turns (median 3.8 s;
+DM talk 7.3 s; ruling turns 12.8-13.3 s). Judge's main findings: conversations going round (a cook's food insults and a judge's clanking chain, turn after turn),
+and a trail lost on a failed roll told later as if it had been followed. Actors now see their own last lines and may end a talk; the trail is not addressed.

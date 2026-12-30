@@ -91,7 +91,7 @@ public sealed partial class GameSession
         // Outside combat people step aside: only hostile creatures block the way. Nobody ends a walk inside another's cell.
         bool Blocks(GridPos p) => State.Creatures.Values.Any(c => c.LocationId == State.CurrentLocationId && !c.Dead && c.Pos == p
                                                                   && !State.PartyIds.Contains(c.Id) && c.Attitude == Attitude.Hostile);
-        bool Taken(GridPos p) => Occupied(p) && !State.Party.Any(m => m.Pos == p);
+        bool Taken(GridPos p) => Occupied(p) && !State.Party.Any(m => m.Pos == p) || State.Map.ObjectsAt(p).Any(Burns);   // nobody walks into the fire
         bool Deep(GridPos p) => State.Map.TileOrVoid(p).Kind == World.TileKind.DeepWater;
         var options = new PathOptions { Occupied = Blocks, ThroughClosedDoors = true, AllowDeepWater = Deep(leader.Pos) };
         if (!options.AllowDeepWater && !WorldPathfinder.FindPath(Grid, leader.Pos, cell, options).Found && !WorldPathfinder.FindPathAdjacent(Grid, leader.Pos, cell, options).Found)
@@ -174,6 +174,15 @@ public sealed partial class GameSession
         {
             trail.RemoveAt(trail.Count - 1);
             leader.Pos = trail.Count > 0 ? trail[^1] : origin;
+        }
+        // Whoever came to a stop on a bed, a bench or in the fire steps beside it.
+        foreach (var f in followers.Where(f => walked[f.Id].Count > 0 && OnFurniture(f.Pos)))
+        {
+            var beside = GridPos.Neighbours8.Select(d => f.Pos + d).Where(p => Grid.InBounds(p) && State.Map.IsWalkable(p) && !Deep(p) && !OnFurniture(p) && !Occupied(p, f.Id)
+                && WorldPathfinder.FindPath(Grid, f.Pos, p, options) is { Found: true, Cells.Count: 1 }).OrderBy(p => p.DistanceTo(leader.Pos)).ToList();
+            if (beside.Count == 0) continue;
+            f.Pos = beside[0];
+            walked[f.Id].Add(beside[0]);
         }
         foreach (var (id, cells) in walked)
         {

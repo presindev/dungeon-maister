@@ -22,8 +22,11 @@ public sealed partial class GameSession
     private static readonly Regex NotWork = new("tree|rock|boulder|stump|bush|log|grave|statue|pillar|column|stalagmite|bed$", RegexOptions.Compiled);
     private static readonly string[] Seats = { "chair", "stool", "bench", "pew" };
 
-    /// <summary>A bed or a seat stands here: it can be climbed over, but nobody stops to talk standing on it.</summary>
-    internal bool OnFurniture(GridPos p) => State.Map.ObjectsAt(p).Any(o => Beds.Contains(o.Kind) || Seats.Contains(o.Kind));
+    /// <summary>A bed, a seat or a fire is here: it can be climbed over, but nobody stops to talk standing on it.</summary>
+    internal bool OnFurniture(GridPos p) => State.Map.ObjectsAt(p).Any(o => Beds.Contains(o.Kind) || Seats.Contains(o.Kind) || Burns(o));
+
+    /// <summary>A fire on the ground: nobody comes to a stand in it, lit or not.</summary>
+    private static bool Burns(World.MapObject o) => o.Kind is "campfire" or "bonfire" or "fire_pit" or "cooking_spit";
 
     /// <summary>Beds and seats for the people the adventure puts here, when the place would not have them anyway.</summary>
     private void FurnishForFolk(LocationSpec spec)

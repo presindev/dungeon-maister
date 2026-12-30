@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1942 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1944 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in
@@ -35,6 +35,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Dawn ends at 7:00 (`Daylight.TimeOfDay`, `WorldTime.Format`); `Daylight.Sky` gives the DM finer light. Lead-ins must bear on the player's deed, never scenery.
 - Companions play their own part too (`AsCompanion`: values, fears, their own version of what was done); their part holds across scenes. Asking somebody along
   names `companion_join` in the prompt, and a companion candidate who travels with the party of their own will joins even if the DM forgets the effect.
+- Actors see their own last lines and must break the pattern; after 4 rounds they may end the talk (`OwnLastLines`, `WearyAfter`).
+- On screen: weapons are worn at the hip or on the back outside fights (`CharacterFactory.Stow`, `ActorView.AtEase`), street lamps go out by day (`Ambience.LampsFor`),
+  daytime fires are dimmer, one campfire per camp on new maps, nobody stops in a fire.
 - The DM stays stateless calls, not an Agent SDK session (start-up is 0.15 s; memory belongs to the engine). Decided 2026-12-30.
 - Temples told as open to the sky become `ruin/open_shrine` maps (`MapGenerator.UnderTheSky`).
 - Frame rate: `AdaptiveResolution` lowers the 3D resolution (MetalFX, never below half) only while frames are missed and gives it back later. Village on

@@ -4,7 +4,7 @@
   // verbatim; "hint" is given to the player model for that turn; "command" is a harness command (/go, /rest long).
   "personas": [
     { "id": "negotiator", "language": "en",
-      "goal": "Get the caravan moving without a fight: find out who is holding it here and why, and strike a deal everyone can live with.",
+      "goal": "Settle the trouble you have walked into without a fight: find out who wants what here and why, and strike a deal everyone can live with. You own only what you carry.",
       "voice": "Polite, curious, patient. Asks one clear question at a time, makes concrete offers, keeps promises.",
       "habits": ["Talk to whoever seems to be in charge.", "When told something important, ask a follow-up about a detail.", "Offer something specific in exchange."] },
     { "id": "forgetful", "language": "en",
@@ -24,7 +24,7 @@
       "voice": "Dreamy, easily distracted, fond of animals and odd details.",
       "habits": ["Ignore the urgent matter and poke at scenery: a bird, a carving, the taste of the soup.", "Leave in the middle of conversations to go somewhere else.", "Ask about places far away and things nobody mentioned."] },
     { "id": "spanish", "language": "es",
-      "goal": "Averiguar por qué la caravana no puede salir y ayudar a quien te contrató.",
+      "goal": "Averiguar qué está pasando aquí en realidad y ayudar a quien más lo necesite. Solo tienes lo que llevas encima.",
       "voice": "Escribe siempre en español, directa y con humor seco.",
       "habits": ["Habla con la gente por su oficio o su aspecto, no por su nombre.", "Pregunta por los detalles prácticos: cuánto, cuándo, quién paga."] }
   ],

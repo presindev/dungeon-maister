@@ -835,3 +835,6 @@ fairness 3. The faults it was meant to test are gone: no "noodle" or "(Shh, lamb
 - Stakes in stock words ("What is about to be decided is whether…") or as "I": two of our eight forms, reworded.
 The judge's one major contradiction (a pie in two places) is mostly a misreading: there were two pies, and the hero's changed hands once, on record.
 Scores of sessions F to I stay at 3 for coherence whatever is fixed; one session on one judge moves by a point on its own. Read the findings, not the score.
+
+Found afterwards: the simulated negotiator's goal was "get the caravan moving" whatever the adventure, so in wow-002 and wow-003 (no caravan) it
+invented wagons and salt. Part of what sessions E to I blame on the DM began there. Goal made neutral on 2026-12-30.

@@ -695,6 +695,7 @@ public sealed partial class GameSession
     /// <summary>Applies finished background work (scene summaries) on the session's own thread. Failures are dropped.</summary>
     public void DrainBackground()
     {
+        Director.TakeInBriefs();
         List<Task<(string SceneId, long From, long To, string Text)>> done;
         lock (_summaries)
         {
@@ -761,6 +762,7 @@ public sealed partial class GameSession
         Task[] pending;
         lock (_summaries) pending = _summaries.Cast<Task>().ToArray();
         try { await Task.WhenAll(pending).ConfigureAwait(false); } catch { /* tolerated */ }
+        await Director.BriefsWrittenAsync().ConfigureAwait(false);
         DrainBackground();
     }
 }

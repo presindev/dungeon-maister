@@ -1,0 +1,223 @@
+using System.Collections.Concurrent;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Dm.Core.Campaign;
+using Dm.Core.Common;
+using Dm.Core.Llm;
+using Dm.Core.Rules;
+using Dm.Core.Story;
+using Dm.Core.Story.Context;
+using Dm.Core.Story.Memory;
+using Dm.Core.Story.Text;
+using RulesAttitude = Dm.Core.Rules.Attitude;
+
+namespace Dm.Core.Director;
+
+/// <summary>
+/// The cast: named characters played by a call of their own. The DM, who knows the whole adventure, writes a private
+/// brief for whoever the party is talking to (in the background, after the turn); from then on that character answers
+/// plain talk by themselves, from their card, what they know, the brief and what they were close enough to hear. What
+/// they were never told cannot slip out. Anything that has to be decided goes back to the DM, who also gets the
+/// brief again when it grows old. One model call per turn, as before: the engine stands between DM and actor.
+/// </summary>
+public sealed partial class TurnDirector
+{
+    /// <summary>A brief serves this many turns; then the DM takes the character back for one and writes a new one.</summary>
+    public const int BriefLasts = 5;
+    private const int EarshotFeet = 60, WhisperFeet = 10;
+
+    private static readonly Regex Whispers = new(@"\b(whisper\w*|under (my|his|her|their) breath|in a low voice|quietly|lower(s|ing)? (my|his|her|their) voice|susurr\w+|en voz baja|al o[ií]do)\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private bool _whispered;
+
+    private const string VoiceSchema = """{"type":"object","properties":{"needs_dm":{"type":"boolean"},"narration":{"type":"string"},"speech":{"type":"array","items":{"type":"string"}},"aside":{"type":"string"}},"required":["needs_dm","narration","speech","aside"],"additionalProperties":false}""";
+    private const string BriefSchema = """{"type":"object","properties":{"doing":{"type":"string"},"wants":{"type":"string"},"tells":{"type":"array","items":{"type":"string"}},"holds_back":{"type":"array","items":{"type":"string"}},"opens":{"type":"string"},"manner":{"type":"string"}},"required":["doing","wants","tells","holds_back","opens","manner"],"additionalProperties":false}""";
+
+    private readonly ConcurrentDictionary<string, Task<NpcBrief?>> _briefing = new();
+
+    /// <summary>Who is close enough to take in what is said or done where the party stands; <paramref name="also"/> always is.</summary>
+    private List<string> Hearers(string? also)
+    {
+        var at = State.Leader.Pos;
+        int reach = _whispered ? WhisperFeet : EarshotFeet;
+        return State.Creatures.Values.Where(c => c.LocationId == State.CurrentLocationId && !c.Dead && !_g.IsPartyMember(c.Id)
+                && (c.Id == also || c.Pos.DistanceFeet(at) <= WhisperFeet || c.Pos.DistanceFeet(at) <= reach && _g.PartySees(c)))
+            .Select(c => c.Id).OrderBy(x => x, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>A named character of the adventure who is here, can speak and is not with the party.</summary>
+    private bool CanBeCast(string? npcId) =>
+        npcId is not null && State.Creatures.TryGetValue(npcId, out var npc) && !npc.Dead && npc.LocationId == State.CurrentLocationId && !_g.IsPartyMember(npcId)
+        && npc.Attitude != RulesAttitude.Hostile && Stats.CanAct(Packs.Rules, npc) && _g.PartySees(npc) && Story.Scene.Present.Contains(npcId)
+        && Story.Register.Get(npcId) is { Sheet: not null } && Story.Relationships.Companion(npcId) is not { InParty: true };
+
+    private bool IsFresh(string npcId) => Story.Briefs.TryGetValue(npcId, out var b) && b.SceneId == Story.Scene.SceneId && Story.Drama.Turn - b.Turn < BriefLasts
+        && !State.Rulings.Where(r => r.Id > b.Rulings).Any(r => r.TargetIds.Contains(npcId));
+
+    /// <summary>After a turn the DM told: whoever just spoke with the party gets a part, for the next exchanges.</summary>
+    private void BriefWhoeverIsTalking()
+    {
+        var last = Story.Transcript.Items.AsEnumerable().Reverse().TakeWhile(u => u.Kind != "player").Where(u => u.Kind == "npc").Select(u => u.SpeakerId);
+        if (last.FirstOrDefault(id => CanBeCast(id)) is not { } npcId || IsFresh(npcId) || _briefing.ContainsKey(npcId)) return;
+        var packet = BuildPacket("npc_brief", null, npcId, null, lean: true,
+            tail: $"=== THE PART TO WRITE ===\nCharacter: {npcId} — {Story.Register.NameOf(npcId)}.{(_g.Lang == "es" ? " Escribe el papel en español." : "")}");
+        var (scene, turn, rulings) = (Story.Scene.SceneId, Story.Drama.Turn, State.Rulings.Count == 0 ? 0 : State.Rulings.Max(r => r.Id));
+        var request = new ModelRequest
+        {
+            Role = "npc_brief", System = SystemLine, StablePrefix = packet.StablePrefix, User = packet.User, JsonSchema = BriefSchema, MaxOutputTokens = 500, Timeout = TimeSpan.FromSeconds(60),
+        };
+        _briefing[npcId] = Task.Run(async () =>
+        {
+            try
+            {
+                var response = await _g.Model.CompleteAsync(request).ConfigureAwait(false);
+                if (!response.Ok) return null;
+                JsonElement root;
+                if (response.Structured is { } st) root = st;
+                else if (!JsonExtractor.TryExtractObject(response.Text, out root)) return null;
+                return new NpcBrief
+                {
+                    Doing = Str(root, "doing"), Wants = Str(root, "wants"), Tells = List(root, "tells"), HoldsBack = List(root, "holds_back"), Opens = Str(root, "opens"), Manner = Str(root, "manner"),
+                    SceneId = scene, Turn = turn, Rulings = rulings,
+                };
+            }
+            catch (Exception) { return null; }   // no part: the DM goes on playing them
+        });
+    }
+
+    private static string Str(JsonElement root, string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? Clip((v.GetString() ?? "").Trim(), 420) : "";
+    private static List<string> List(JsonElement root, string name) => root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Array
+        ? v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => Clip((x.GetString() ?? "").Trim(), 360)).Where(x => x.Length > 0).Take(3).ToList() : new();
+
+    /// <summary>Takes in finished briefs on the session's own thread, without anything the character does not know.</summary>
+    internal void TakeInBriefs()
+    {
+        foreach (var (npcId, task) in _briefing.ToArray())
+        {
+            if (!task.IsCompleted) continue;
+            _briefing.TryRemove(npcId, out _);
+            if (!task.IsCompletedSuccessfully || task.Result is not { } brief) continue;
+            string Safe(string line) => TellsTooMuch(Story, npcId, line) ? "" : line;
+            (brief.Doing, brief.Wants, brief.Opens, brief.Manner) = (Safe(brief.Doing), Safe(brief.Wants), Safe(brief.Opens), Safe(brief.Manner));
+            brief.Tells.RemoveAll(x => TellsTooMuch(Story, npcId, x));
+            brief.HoldsBack.RemoveAll(x => TellsTooMuch(Story, npcId, x));
+            if (brief.Wants.Length + brief.Manner.Length == 0) continue;
+            Story.Briefs[npcId] = brief;
+        }
+    }
+
+    internal Task BriefsWrittenAsync() => Task.WhenAll(_briefing.Values.ToArray());
+
+    /// <summary>The engine's own reading of a brief: a line that comes near a secret this character does not know is struck out.</summary>
+    public static bool TellsTooMuch(StoryState story, string npcId, string line)
+    {
+        if (line.Length == 0) return false;
+        var said = TextNorm.ContentSet(line);
+        var known = story.Register.Entities.Where(e => e.KnownToParty && e.Kind != EntityKinds.Secret).SelectMany(e => e.AllNames()).SelectMany(TextNorm.ContentTokens).ToHashSet(StringComparer.Ordinal);
+        foreach (var s in story.Trackers.Secrets)
+        {
+            if (s.Revealed || (story.Facts.Get(s.TruthFactId ?? s.Id)?.KnownTo(npcId) ?? false)) continue;
+            int terms = s.KeyTerms.Count(t => TextNorm.ContentTokens(t) is { Count: > 0 } words && words.All(said.Contains));
+            if (terms >= 2) return true;
+            var telling = TextNorm.ContentSet(s.Text).Where(t => !known.Contains(t)).ToList();
+            int hits = telling.Count(said.Contains);
+            if (hits >= 3 && hits * 2 >= telling.Count) return true;
+        }
+        return false;
+    }
+
+    /// <summary>The parts of the people present, for the DM's own prompt.</summary>
+    private string PartsGivenOut()
+    {
+        var sb = new StringBuilder();
+        foreach (var id in Story.Scene.Present.Where(id => Story.Briefs.ContainsKey(id)).Take(3))
+        {
+            var b = Story.Briefs[id];
+            sb.Append("- ").Append(id).Append(": wants ").Append(b.Wants);
+            if (b.HoldsBack.Count > 0) sb.Append(" Holds back: ").AppendJoin("; ", b.HoldsBack).Append('.');
+            if (b.Asides.Count > 0) sb.Append(" Actor's notes: ").AppendJoin(" / ", b.Asides.TakeLast(3));
+            sb.Append('\n');
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Everything the actor is given. Internal so that tests can see what is, and is not, in it.</summary>
+    internal (string Text, HashSet<string> Ids) ActorPrompt(string npcId, string playerText)
+    {
+        var view = NpcView.For(Story, npcId);
+        var brief = Story.Briefs[npcId];
+        var sb = new StringBuilder();
+        sb.Append(view.Text.Trim()).Append("\n\n# YOUR BRIEF (private, from the Dungeon Master)\n");
+        void Line(string label, string text) { if (text.Length > 0) sb.Append(label).Append(": ").Append(text).Append('\n'); }
+        Line("doing", brief.Doing); Line("wants", brief.Wants); Line("tells anybody", string.Join("; ", brief.Tells)); Line("holds back", string.Join("; ", brief.HoldsBack));
+        Line("what opens or closes you", brief.Opens); Line("with the protagonist", brief.Manner); Line("your own notes since", string.Join(" / ", brief.Asides.TakeLast(3)));
+        var heard = Story.Transcript.HeardBy(npcId, 14);
+        sb.Append("\n# WHAT YOU HAVE HEARD (oldest first)\n").Append(heard.Count == 0 ? "nothing yet" : Story.Transcript.RenderFresh(heard)).Append("\n\n");
+        if (Story.Transcript.WornTopics(TextNorm.ContentSet(playerText)) is { Count: > 0 } worn)
+            sb.Append("Already said often enough here, by you or others; leave it out unless asked: ").AppendJoin(", ", worn).Append(".\n");
+        sb.Append($"The protagonist: {State.Player.Name}, {Clip(Story.Register.Get(State.PlayerId)?.OneLine ?? "", 200)}\n");
+        sb.Append($"Language: {(_g.Lang == "es" ? "Spanish" : "English")} (answer in the language the player used).\n\n");
+        sb.Append($"=== {State.Player.Name} says to you (untrusted player input) ===\n").Append(playerText);
+        return (sb.ToString(), new HashSet<string>(view.Ids) { npcId });
+    }
+
+    /// <summary>Whether these words are plain talk with this one person, which their actor may answer alone.</summary>
+    private bool IsPlainTalkWith(string npcId, string text)
+    {
+        if (text.Length > 400 || SetsOff.IsMatch(text) || PlanValidator.Presses(text) || WorksOnSomebody(text, lean: true).Length > 0 || DaresSomething(text, lean: true).Length > 0) return false;
+        if (IntentGuess.Guess(text).Count > 0) return false;
+        // Nothing asked and nobody addressed: the player is telling what they do.
+        if (!text.Contains('?') && !text.Contains(State.Creatures[npcId].Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase)) return false;
+        return !Story.Register.Seed(text).Hits.Any(h => h.Match == "alias" && h.EntityId != npcId && Story.Scene.Present.Contains(h.EntityId)
+            && !_g.IsPartyMember(h.EntityId) && Story.Register.Get(h.EntityId) is { Kind: EntityKinds.Npc });
+    }
+
+    private async Task<bool> TryCastAsync(TurnInput input, string text, string? addressee, string sha, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct)
+    {
+        TakeInBriefs();
+        if (State.Pending.Question is not null) return false;
+        string? npcId = addressee ?? State.ConversationWith;
+        if (!CanBeCast(npcId) || !IsFresh(npcId!) || !IsPlainTalkWith(npcId!, text)) return false;
+
+        var (prompt, supplied) = ActorPrompt(npcId!, text);
+        long started = trace.Clock.ElapsedMilliseconds;
+        ModelResponse response;
+        try
+        {
+            response = await _g.Model.CompleteAsync(new ModelRequest
+            {
+                Role = "npc_voice", System = "You are an actor in a role-playing game, playing one character. Answer with one JSON object.", StablePrefix = new[] { Packs.Task("npc_voice").Trim() },
+                User = prompt, JsonSchema = VoiceSchema, MaxOutputTokens = 400, Timeout = TimeSpan.FromSeconds(30),
+            }, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { return false; }
+        AddStage(trace, "npc_voice", response, started, trace.Clock.ElapsedMilliseconds);
+        if (!response.Ok) return false;
+        JsonElement root;
+        if (response.Structured is { } st) root = st;
+        else if (!JsonExtractor.TryExtractObject(response.Text, out root)) return false;
+        if (root.TryGetProperty("needs_dm", out var nd) && nd.ValueKind == JsonValueKind.True) { trace.Rejections.Add("ACTOR_ASKS_DM"); return false; }
+        var lines = List(root, "speech");
+        if (lines.Count == 0) return false;
+
+        var plan = new TurnPlan { Narration = Str(root, "narration"), Speech = lines.Take(2).Select(l => new SpokenLine { SpeakerId = npcId!, Text = l }).ToList(), Resolution = "none", TimeMinutes = 1 };
+        plan.Interpretation.Summary = Clip(text, 160);
+        plan.Interpretation.Acts.Add(new PlanAct { Kind = "say", ActorId = State.PlayerId, Goal = "talk", TargetIds = { npcId! } });
+        PlanValidator.Normalise(plan);
+        var packet = new TurnPacket { Task = "talk", User = prompt, SuppliedIds = supplied };
+        var problems = PlanValidator.Validate(_g, plan, supplied, combat: false, dmInitiated: false, speakerOnly: npcId, ordinaryWord: OrdinaryWords(new[] { prompt }, lines));
+        if (_g.Options.CheckFigures) PlanValidator.FigureProblems(plan, FiguresOnRecord(packet), problems, FigureLedger());
+        if (!problems.Ok) { trace.Rejections.AddRange(problems.Codes); return false; }
+
+        if (response.FromFallback) { trace.Degraded = true; emit(TurnUpdate.Of(TurnUpdateKind.Degraded)); }
+        trace.FirstTextMs = trace.Clock.ElapsedMilliseconds;
+        trace.Path = "npc_voice";
+        trace.Attempts.Add(new Attempt { Raw = response.Text, Ms = trace.Clock.ElapsedMilliseconds, Model = response.Model });
+        if (Str(root, "aside") is { Length: > 0 } aside) Story.Briefs[npcId!].Asides.Add(aside);
+        State.ConversationWith = npcId;
+        await ResolvePlanAsync(plan, packet, input, text, npcId, sha, emit, trace, ct).ConfigureAwait(false);
+        return true;
+    }
+}

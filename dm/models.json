@@ -56,6 +56,15 @@
       { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "timeout_s": 20 }
     ],
 
+    // Named characters played by their own actor call, from a private brief the DM wrote in the background.
+    "npc_voice": [
+      { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 30 },
+      { "provider": "claude", "model": "haiku", "effort": "low", "thinking": false, "schema_mode": "prompt", "timeout_s": 20 }
+    ],
+    "npc_brief": [
+      { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 60 }
+    ],
+
     // Background jobs: free and unlimited locally; Claude only if Ollama is down.
     "summary": [
       // Claude first since 2026-12-29: the DM now reads the running summary of a long scene as what happened, and the

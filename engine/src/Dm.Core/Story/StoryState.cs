@@ -35,6 +35,23 @@ public sealed class PartyMember
 /// Everything the story layer knows about one campaign branch. One serialisable root so the campaign save can
 /// embed it (<c>Dm.Core.Common.Json</c>). Pure data plus small helpers; no I/O, no model calls.
 /// </summary>
+/// <summary>What the DM tells the actor of one character, and what the actor told the DM back.</summary>
+public sealed class NpcBrief
+{
+    public string Doing { get; set; } = "";
+    public string Wants { get; set; } = "";
+    public List<string> Tells { get; set; } = new();
+    public List<string> HoldsBack { get; set; } = new();
+    public string Opens { get; set; } = "";
+    public string Manner { get; set; } = "";
+    /// <summary>The actor's notes to the DM since the brief was written, latest last.</summary>
+    public List<string> Asides { get; set; } = new();
+    public string SceneId { get; set; } = "";
+    public int Turn { get; set; }
+    /// <summary>Rulings on record when it was written: a later one that touched this character makes the brief stale.</summary>
+    public int Rulings { get; set; }
+}
+
 public sealed class StoryState
 {
     public int Version { get; set; } = 1;
@@ -54,6 +71,8 @@ public sealed class StoryState
     public List<string> Flags { get; set; } = new();
     /// <summary>Bible clue ids already delivered to the party.</summary>
     public List<string> CluesUsed { get; set; } = new();
+    /// <summary>The part each named character is playing, by id: written by the DM, read by that character's actor.</summary>
+    public Dictionary<string, NpcBrief> Briefs { get; set; } = new();
     /// <summary>Corrections the DM owes the player in passing (asynchronous critic hits).</summary>
     public List<string> CorrectionDebts { get; set; } = new();
 

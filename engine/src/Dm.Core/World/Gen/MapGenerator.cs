@@ -11,6 +11,14 @@ namespace Dm.Core.World.Gen;
 /// </summary>
 public static class MapGenerator
 {
+    private static readonly System.Text.RegularExpressions.Regex UnderTheSky = new(
+        @"\b(?:open to the (?:sky|air|weather|rain|stars)|open[- ]air|under the (?:open )?sky|roofless|no roof|without a roof|(?:cut|carved|hewn) (?:in|into) (?:the )?(?:\w+ )?(?:rock|cliff|hill|hillside|quarry)(?: face| wall)?|quarry wall|cliff face|hilltop|al aire libre|a cielo abierto|sin techo|(?:tallad|excavad|labrad)[oa] en (?:la )?(?:roca|ladera))\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static readonly System.Text.RegularExpressions.Regex Buried = new(
+        @"\b(?:underground|buried|beneath|sunken|crypts?|vaults?|vaulted|caverns?|cellars?|catacombs?|subterr[aá]ne[oa]s?|enterrad[oa]s?|criptas?|b[oó]vedas?|cavernas?)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     private static readonly System.Text.RegularExpressions.Regex BathWords = new(
         @"\b(?:bath(?:s|ing|ers?| hall| house|house)?|hot (?:room|pool|spring)|plunge pool|caldarium|thermae|baños?|termas|bañistas?|sala caliente|piscina)\b",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
@@ -223,10 +231,17 @@ public static class MapGenerator
             report.Drop("location_kind", spec.Kind ?? "", $"unknown location kind, using '{WorldCatalog.FallbackLocationKind}'");
             kind = catalog.LocationKinds[WorldCatalog.FallbackLocationKind];
         }
+        // A sacred place told as open to the sky is not a sealed hall: gulls, weather and daylight belong to it.
+        string? openTheme = null;
+        string toldOf = string.Join(" | ", (spec.Zones ?? new()).Where(z => z != null).Select(z => z.Name + ". " + z.Description).Prepend(spec.Name + ". " + spec.Description));
+        if (kind.Key == "temple" && WorldCatalog.NormaliseKey(spec.Theme ?? "") is not ("dark_temple" or "sunken_temple") && UnderTheSky.IsMatch(toldOf) && !Buried.IsMatch(toldOf)
+            && catalog.FindLocationKind("ruin") is { } open && open.Themes.Contains("open_shrine"))
+            (kind, openTheme) = (open, "open_shrine");
         clean.Kind = kind.Key;
         if (clean.Name == "") clean.Name = Planner.Title(kind.Key);
 
-        if (!string.IsNullOrWhiteSpace(spec.Theme))
+        if (openTheme is not null) clean.Theme = openTheme;
+        else if (!string.IsNullOrWhiteSpace(spec.Theme))
         {
             string theme = WorldCatalog.NormaliseKey(spec.Theme);
             if (theme == kind.Theme || kind.Themes.Contains(theme)) clean.Theme = theme;

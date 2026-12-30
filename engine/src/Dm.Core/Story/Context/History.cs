@@ -15,11 +15,36 @@ public sealed class Utterance
     public long Seq { get; set; }
     public string SceneId { get; set; } = "";
     public long WorldMinutes { get; set; }
+    /// <summary>Characters close enough to hear or see it. Null in older saves: only those who took part are assumed.</summary>
+    public List<string>? Heard { get; set; }
 }
 
 /// <summary>Ring of the most recent exchanges, verbatim. Older text lives in the event log and in summaries.</summary>
 public sealed partial class Transcript
 {
+    /// <summary>
+    /// What one character has heard, oldest first: everything told where they could hear it. An exchange recorded without its hearers
+    /// counts only if they spoke in it.
+    /// </summary>
+    public List<Utterance> HeardBy(string npcId, int max)
+    {
+        var heard = new List<Utterance>();
+        var exchange = new List<Utterance>();
+        void Close()
+        {
+            bool took = exchange.Any(u => u.SpeakerId == npcId);
+            heard.AddRange(exchange.Where(u => u.Heard?.Contains(npcId) ?? took));
+            exchange.Clear();
+        }
+        foreach (var u in Items)
+        {
+            if (u.Kind == "player") Close();
+            exchange.Add(u);
+        }
+        Close();
+        return heard.TakeLast(max).ToList();
+    }
+
     public int Capacity { get; set; } = 200;
     public List<Utterance> Items { get; set; } = new();
     public long NextId { get; set; } = 1;

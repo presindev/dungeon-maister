@@ -261,6 +261,8 @@ public sealed partial class TurnDirector
 
         if (!combat && _g.Options.MinorNpcFastPath && await TryMinorNpcAsync(input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false)) return;
 
+        if (!combat && _g.Options.Cast && await TryCastAsync(input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false)) return;
+
         TurnPacket packet;
         TurnPlan? plan;
         if (!combat && _g.Options.LeanTalk && State.Pending.Question is null)
@@ -528,12 +530,14 @@ public sealed partial class TurnDirector
 
         await ApplyPlanAsync(plan, packet, playerText, addressee, emit, result, trace, ct: ct).ConfigureAwait(false);
         State.TurnCount++;
+        if (!combat && _g.Options.Cast && playerText is not null) BriefWhoeverIsTalking();
         Commit(result, sha, emit, trace, packet, plan, result.Outcome ?? plan.Resolution);
     }
 
     private void RecordPlayer(string text, string? addressee)
     {
-        Story.Transcript.Add("player", State.PlayerId, State.Player.Name, text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes);
+        _whispered = Whispers.IsMatch(text);
+        Story.Transcript.Add("player", State.PlayerId, State.Player.Name, text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes).Heard = Hearers(addressee);
         State.AddJournal("player", State.PlayerId, State.Player.Name, text);
         _g.Emit(new GameEvent(SessionEvents.PlayerText, text, State.PlayerId, addressee));
     }
@@ -541,7 +545,7 @@ public sealed partial class TurnDirector
     private void RecordNarration(string text)
     {
         if (string.IsNullOrWhiteSpace(text)) return;
-        Story.Transcript.Add("dm", null, "DM", text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes);
+        Story.Transcript.Add("dm", null, "DM", text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes).Heard = Hearers(null);
         State.AddJournal("narration", null, "", text);
         _g.Emit(new GameEvent(SessionEvents.Narration, text));
     }
@@ -563,7 +567,7 @@ public sealed partial class TurnDirector
             if (string.IsNullOrWhiteSpace(line.Text)) continue;
             string id = newIds.TryGetValue(line.SpeakerId, out var real) ? real : line.SpeakerId;
             string name = State.Creatures.TryGetValue(id, out var c) ? c.Name : Story.Register.NameOf(id);
-            Story.Transcript.Add("npc", id, name, line.Text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes);
+            Story.Transcript.Add("npc", id, name, line.Text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes).Heard = Hearers(id);
             State.AddJournal("speech", id, name, line.Text);
             _g.Emit(new GameEvent(SessionEvents.Speech, line.Text, id).With("speaker", name));
             result.Speech.Add(new SpokenText { SpeakerId = id, SpeakerName = name, Text = line.Text });

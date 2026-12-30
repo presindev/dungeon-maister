@@ -23,6 +23,8 @@ public sealed class SessionOptions
     public bool LogTurns { get; set; } = true;
     /// <summary>Let simple chat with minor NPCs run on the <c>npc_minor</c> role.</summary>
     public bool MinorNpcFastPath { get; set; } = true;
+    /// <summary>Named characters answer plain talk from a call of their own that knows only what they know, playing a brief the DM wrote.</summary>
+    public bool Cast { get; set; } = true;
     /// <summary>Ask the <c>dm_fast</c> role for a flavour line at combat beats (first blood, a kill, the end).</summary>
     public bool CombatFlavour { get; set; } = true;
     /// <summary>Refuse a count (13 or more, not round, not a measure) that appears nowhere in what the DM was shown.</summary>

@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1907 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1915 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in
@@ -24,6 +24,11 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   worn props, repeated costs of failure and equal DCs are named to the DM (`WornThings`, `FreshCosts`), refusals last a day (`RefusedToday`).
 - Look follows the story: an adventure without a recorded season reads winter from its hook and opening (`ThemeKit.SeasonFromText`); water that a
   public truth says never freezes runs open, dark and steaming in winter (`WarmWater`). Ruin walls and way-out posts make way for the party (`LevelView.CutRadius`, `Signposts`).
+- **The cast (owner idea, 2026-12-30):** `TurnDirector.Cast.cs`. After the DM lets a named character speak, it writes them a private brief in the background
+  (`npc_brief`, `dm/tasks/npc_brief.md`); plain talk is then answered by that character's own call (`npc_voice`, acting rules in `dm/tasks/npc_voice.md`)
+  from their card, what they know, the brief and what they heard (`Utterance.Heard`). Anything to decide goes back to the DM. A brief lasts 5 turns or until
+  a ruling touches the character. First live talk: 2.5 s an answer. `SessionOptions.Cast` turns it off.
+- Temples told as open to the sky become `ruin/open_shrine` maps (`MapGenerator.UnderTheSky`).
 - Frame rate: `AdaptiveResolution` lowers the 3D resolution (MetalFX, never below half) only while frames are missed and gives it back later. Village on
   High: 60 fps at 1600x900 full resolution, and at 1080p with x0.85. A simulated Retina load (`supersample 1.9`) settles at 18 ms. `DM_FIXED_RES=1` turns it off for measuring.
 - Forge: Opus medium, 4-8 min; three adventures in `docs/showcase/`. Repairs are pointer edits (`BiblePatch`).

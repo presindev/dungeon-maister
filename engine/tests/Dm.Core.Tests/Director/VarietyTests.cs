@@ -664,6 +664,63 @@ public class VarietyTests
         Assert.DoesNotContain(head, s.PreviewPrompt("Where does the surveyor live?"));
     }
 
+    static string Part(string wants, string holds = "She saw the lamp go out.") => "{\"doing\":\"mending a net\",\"wants\":\"" + wants + "\",\"tells\":[\"The boats are late.\"],\"holds_back\":[\"" + holds + "\"],\"opens\":\"a kind word\",\"manner\":\"wary, a little amused\"}";
+
+    [Fact]
+    public async Task Somebody_the_DM_has_given_a_part_answers_plain_talk_alone_and_knows_only_their_own()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        s.Options.Cast = true;
+        var story = s.State.Story;
+        var npc = story.Register.OfKind(EntityKinds.Npc).First(e => story.Scene.Present.Contains(e.Id) && e.Sheet is not null && s.State.Creatures[e.Id].Attitude != Dm.Core.Rules.Attitude.Hostile);
+        story.Drama.LastRollTurn = story.Drama.Turn;
+        var secret = story.Trackers.Secrets.First(x => !x.Revealed && !(story.Facts.Get(x.TruthFactId ?? x.Id)?.KnownTo(npc.Id) ?? false));
+        Assert.True(TurnDirector.TellsTooMuch(story, npc.Id, "She fears that " + secret.Text));
+        Assert.False(TurnDirector.TellsTooMuch(story, npc.Id, "She wants to be home before the rain."));
+
+        h.Model.Handler = r => new Dm.Core.Llm.ModelResponse
+        {
+            Text = r.Role switch
+            {
+                "npc_brief" => Part("to be left to her work", secret.Text),
+                "npc_voice" => "{\"needs_dm\":false,\"narration\":\"\",\"speech\":[\"Late, all of them. It is the wind.\"],\"aside\":\"She has begun to like this one.\"}",
+                _ => "{\"route\":\"talk\",\"narration\":\"\",\"speech\":[{\"speaker_id\":\"" + npc.Id + "\",\"text\":\"Morning to you.\"}],\"dm_notes\":\"\",\"loose_end\":\"\",\"settled\":[]}",
+            },
+        };
+        Assert.True(Result(await h.Text("Good morning, how are you?", npc.Id)).Ok);
+        await s.FlushBackgroundAsync();
+        Assert.Contains(npc.Id, story.Briefs.Keys);
+        Assert.Empty(story.Briefs[npc.Id].HoldsBack);                       // the DM let slip what this person does not know: struck out
+
+        var told = Result(await h.Text("Are the boats late?", npc.Id));
+        Assert.Equal("npc_voice", told.Path);
+        Assert.Equal("Late, all of them. It is the wind.", Assert.Single(told.Speech).Text);
+        var asked = h.Model.Requests.Last(r => r.Role == "npc_voice");
+        Assert.Contains("to be left to her work", asked.User);
+        Assert.Contains("Good morning, how are you?", asked.User);
+        foreach (var x in story.Trackers.Secrets.Where(x => !x.Revealed && !(story.Facts.Get(x.TruthFactId ?? x.Id)?.KnownTo(npc.Id) ?? false))) Assert.DoesNotContain(x.Text, asked.User);
+        Assert.Contains("She has begun to like this one.", s.PreviewPrompt("And you?"));
+
+        // What has to be decided is the DM's.
+        int voiced = h.Model.Requests.Count(r => r.Role == "npc_voice");
+        await h.Text("Give me your boat or I will burn it.", npc.Id);
+        Assert.Equal(voiced, h.Model.Requests.Count(r => r.Role == "npc_voice"));
+    }
+
+    [Fact]
+    public void A_character_hears_only_what_was_said_near_them()
+    {
+        var t = new Dm.Core.Story.Context.Transcript();
+        void Say(string kind, string? who, string text, params string[] near) => t.Add(kind, who, who ?? "DM", text, 1, "scn:1", 0).Heard = near.ToList();
+        Say("player", "pc:1", "Keep this between us.", "npc:carver");
+        Say("npc", "npc:carver", "Leave me out of it.", "npc:carver");
+        Say("player", "pc:1", "Good morning.", "npc:cutter", "npc:carver");
+        Say("npc", "npc:cutter", "Is it?", "npc:cutter");
+        Assert.Equal(new[] { "Good morning.", "Is it?" }, t.HeardBy("npc:cutter", 10).Select(u => u.Text));
+        Assert.Equal(3, t.HeardBy("npc:carver", 10).Count);
+    }
+
     [Fact]
     public async Task A_wanderer_meets_the_dice_too_after_a_long_time_without_them()
     {

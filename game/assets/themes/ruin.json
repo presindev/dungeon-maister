@@ -3,7 +3,8 @@
   "overgrown_ruin",
   "desert_ruin",
   "burnt_ruin",
-  "elven_ruin"
+  "elven_ruin",
+  "open_shrine"
  ],
  "kinds": [
   "ruin"

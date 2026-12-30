@@ -101,6 +101,17 @@
     "wall": { "tint": "#6c6460", "b": "dirt_dark", "b_tint": "#6a605a" },
     "env": { "fog_color": "#9c9088", "fog_density": 1.6 }
   },
+  // a shrine under the sky, cut or built and still kept: pale dressed stone, little moss
+  "open_shrine": {
+    "surfaces": {
+      "Flagstone": { "a": "flagstone", "tint": "#f2ebdc", "b": "gravel", "blend": 0.15 },
+      "Stone": { "a": "flagstone", "tint": "#ece4d2", "b": "gravel", "blend": 0.2 },
+      "Cobble": { "a": "flagstone", "tint": "#e4dccb" }
+    },
+    "wall": { "a": "sandstone_tiles", "tint": "#f4efe4", "b": "rock", "b_tint": "#ece6da", "blend": 0.25, "blend_up": 0.35, "blend_low": 0.2, "ruin": 0.4 },
+    "terrain": { "cliff": { "a": "rock", "scale": 6, "tint": "#d0c8b8" } },
+    "env": { "fog_color": "#c4c0b4" }
+  },
   "elven_ruin": {
     "look": { "leaf": "#c8a63c", "leaf_b": "#e8d890", "pale_bark": "#dcd8c4", "trees": ["CommonTree_3", "CommonTree_4"], "grass": "#a8c098" },
     "surfaces": { "Flagstone": { "tint": "#e8f0e0" }, "Stone": { "tint": "#dce6d8" } },

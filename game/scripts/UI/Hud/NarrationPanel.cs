@@ -375,7 +375,7 @@ public partial class NarrationPanel : Control
                 bool small = vm.Kind == NarrationKind.Companion;
                 var voice = UiTheme.VoiceColor(vm.SpeakerId == "" ? vm.SpeakerName : vm.SpeakerId);
                 var row = UiKit.HBox(10);
-                var portrait = new PortraitFrame(small ? 34 : 42, vm.PortraitKey == "" ? null : UiServices.Portrait(vm.PortraitKey), vm.SpeakerName) { Ring = voice, RingWidth = 1.5f, SizeFlagsVertical = SizeFlags.ShrinkBegin };
+                var portrait = new PortraitFrame(small ? 38 : 48, vm.PortraitKey == "" ? null : UiServices.Portrait(vm.PortraitKey), vm.SpeakerName) { AwaitKey = vm.PortraitKey, Ring = voice, RingWidth = 1.5f, SizeFlagsVertical = SizeFlags.ShrinkBegin };
                 portrait.MouseDefaultCursorShape = CursorShape.PointingHand;
                 portrait.GuiInput += ev => { if (ev is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) SpeakerClicked?.Invoke(vm.SpeakerId); };
                 row.AddChild(portrait);

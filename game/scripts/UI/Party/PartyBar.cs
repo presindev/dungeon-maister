@@ -102,6 +102,13 @@ public partial class PartyMemberCard : Control
         _line.Position = new Vector2(8, 88); _line.Size = new Vector2(100, 13);
         _line.ClipText = true;
         AddChild(_line);
+        // Both stand over whatever the world shows, snow included.
+        _line.AddThemeColorOverride("font_color", UiTheme.Text.Darkened(0.08f));
+        foreach (var l in new[] { _name, _line })
+        {
+            l.AddThemeColorOverride("font_outline_color", Colors.Black.A(0.85f));
+            l.AddThemeConstantOverride("outline_size", 4);
+        }
         _saveOk = new Pips(3, 0, PipShape.Circle, UiTheme.Success, 9) { Position = new Vector2(8, 91), Visible = false, Off = UiTheme.Night4 };
         _saveFail = new Pips(3, 0, PipShape.Circle, UiTheme.Failure, 9) { Position = new Vector2(56, 91), Visible = false, Off = UiTheme.Night4 };
         AddChild(_saveOk); AddChild(_saveFail);

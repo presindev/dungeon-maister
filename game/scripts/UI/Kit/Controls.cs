@@ -308,6 +308,20 @@ public partial class PortraitFrame : Control
         CustomMinimumSize = new Vector2(size, size); _tex = tex; FallbackName = fallbackName; Shape = shape;
     }
 
+    /// <summary>A face that is still being painted: the frame shows the initial and takes the picture as soon as there is one.</summary>
+    public string AwaitKey { get; set; } = "";
+    double _nextLook;
+
+    public override void _Ready() => SetProcess(_tex == null && AwaitKey != "");
+
+    public override void _Process(double delta)
+    {
+        if ((_nextLook -= delta) > 0) return;
+        _nextLook = 0.25;
+        if (_tex == null && UiServices.Portrait(AwaitKey) is { } painted) Texture = painted;
+        if (_tex != null) SetProcess(false);
+    }
+
     public override void _Draw()
     {
         var c = Size / 2f;
@@ -316,13 +330,16 @@ public partial class PortraitFrame : Control
         if (Shape == PortraitShape.Circle)
         {
             if (Glow.A > 0) for (int i = 4; i >= 1; i--) DrawArc(c, r + i * 1.6f, 0, Mathf.Tau, 64, Glow.A(Glow.A * 0.22f), 3.2f, true);
+            // A small frame is a face, a large one a bust.
+            float half = Mathf.Lerp(0.33f, 0.5f, Mathf.Clamp((r - 26f) / 30f, 0, 1));
+            var look = new Vector2(0.5f, 0.5f).Lerp(new Vector2(0.48f, 0.42f), (0.5f - half) / 0.17f);
             const int n = 56;
             var pts = new Vector2[n]; var uvs = new Vector2[n];
             for (int i = 0; i < n; i++)
             {
                 float a = Mathf.Tau * i / n;
                 var d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                pts[i] = c + d * r; uvs[i] = new Vector2(0.5f, 0.5f) + d * 0.5f;
+                pts[i] = c + d * r; uvs[i] = look + d * half;
             }
             if (_tex != null) DrawColoredPolygon(pts, mod, uvs, _tex);
             else { DrawColoredPolygon(pts, FallbackTint.Darkened(Dimmed ? 0.4f : 0f)); DrawInitial(c, r); }

@@ -203,7 +203,7 @@ public static partial class ProcProps
     /// <summary>A quarry crane: mast stepped in crossed sills, a jib with a block on the hook, and the wheel men walk in.</summary>
     private static void Crane(PropBuilder b)
     {
-        var post = b.M("tint:wood:#c79a6c"); var dark = b.M("wood_dark"); var iron = b.M("iron_dark"); var rope = b.M("straw");
+        var post = b.M("tint:wood_old:#ecc79a"); var dark = b.M("wood_dark"); var iron = b.M("iron_dark"); var rope = b.M("straw");
         foreach (float a in new[] { 0f, 90f }) { dark.Push(V(0, 0.14f, 0), a + 45f); dark.Box(Vector3.Zero, V(4.2f, 0.28f, 0.3f), 0.03f); dark.Pop(); }
         const float top = 6.4f;
         post.Beam(V(0, 0.1f, 0), V(0, top, 0), 0.19f, 0.15f, 10);

@@ -181,6 +181,14 @@ public static class MaterialLibrary
                 Roughness = 0.08f, MetallicSpecular = 0.8f, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
             };
         }
+        else if (parts[0] == "grain" && parts.Length >= 3)
+        {
+            // timber whose grain follows the mesh's own UV (V along the piece) and not the axes of the world
+            var b = (StandardMaterial3D)Prop(parts[1]).Duplicate();
+            b.AlbedoColor = ParseColor(parts[2], Colors.White);
+            b.Uv1Triplanar = false; b.Uv1WorldTriplanar = false; b.Uv1Scale = Vector3.One; b.NormalEnabled = false; b.AOEnabled = false;
+            mat = b;
+        }
         else if (parts[0] == "tint" && parts.Length >= 3)
         {
             var b = (StandardMaterial3D)Prop(parts[1]).Duplicate();

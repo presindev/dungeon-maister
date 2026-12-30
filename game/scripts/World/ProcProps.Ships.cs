@@ -10,7 +10,7 @@ public static partial class ProcProps
     {
         const float len = 13.4f, keel = -0.9f, deckY = 1.05f;
         const int stations = 22, strakes = 8;
-        var hull = b.M("tint:wood:#c79a6c"); var pale = b.M("tint:wood:#e4cda4"); var rope = b.M("straw");
+        var hull = b.M("grain:wood_old:#e0b88a"); var pale = b.M("grain:wood_old:#f6e2c0"); var rope = b.M("straw");
         // half width and rail height along the ship (0 = stern, 1 = stem)
         float Half(float t) => t < 0.45f ? Mathf.Lerp(1.55f, 2.35f, Mathf.Sin(t / 0.45f * Mathf.Pi * 0.5f)) : 2.35f * Mathf.Pow(Mathf.Max(0f, Mathf.Cos((t - 0.45f) / 0.55f * Mathf.Pi * 0.5f)), 0.62f) + 0.05f;
         float Rail(float t) => 1.75f + 1.5f * Mathf.Pow(Mathf.Abs(t - 0.45f) / 0.55f, 2.2f);
@@ -28,9 +28,9 @@ public static partial class ProcProps
                 foreach (int sg in new[] { -1, 1 })
                 {
                     Vector3 lap = V(sg * 0.035f, 0, 0);   // each plank overlaps the one below
-                    Vector3 a = P(sg, t0, j1), c = P(sg, t1, j1), d = P(sg, t1, j0) + lap, e = P(sg, t0, j0) + lap;
+                    Vector3 a = P(sg, t0, j1), c = P(sg, t1, j1), d = P(sg, t1, Mathf.Max(0, j0 - 0.025f)) + lap, e = P(sg, t0, Mathf.Max(0, j0 - 0.025f)) + lap;
                     hull.Tint = Sh((s == strakes - 2 ? 1.25f : 0.8f) + 0.16f * Hash.F(k / 3, s, b.Seed));
-                    if (sg > 0) { hull.Quad(a, c, d, e); hull.Quad(a, e, d, c); } else { hull.Quad(a, e, d, c); hull.Quad(a, c, d, e); }
+                    Strake(hull, a, c, d, e, s * 0.31f + 0.07f * sg, z0: t0 * len, z1: t1 * len); Strake(hull, c, a, e, d, s * 0.31f, t1 * len, t0 * len);
                 }
             }
             foreach (int sg in new[] { -1, 1 })
@@ -45,7 +45,19 @@ public static partial class ProcProps
             float jd0 = (deckY - keel) / (Rail(t0) - keel), jd1 = (deckY - keel) / (Rail(t1) - keel);
             float w0 = Mathf.Abs(P(1, t0, jd0).X), w1 = Mathf.Abs(P(1, t1, jd1).X), z0 = -len * 0.5f + t0 * len, z1 = -len * 0.5f + t1 * len;
             pale.Tint = Sh(k % 2 == 0 ? 0.92f : 0.82f);
-            pale.Quad(V(-w0, deckY, z0), V(-w1, deckY, z1), V(w1, deckY, z1), V(w0, deckY, z0));
+            for (int q = 0; q < 6; q++)
+            {
+                float f0 = q / 3f - 1f, f1 = (q + 1) / 3f - 1f;
+                Strake(pale, V(f1 * w1, deckY, z1), V(f1 * w0, deckY, z0), V(f0 * w0, deckY, z0), V(f0 * w1, deckY, z1), q * 0.37f, z1, z0);
+            }
+        }
+        // one plank's face: edge a-c above, e-d below, texture running from z0 to z1
+        static void Strake(MeshBuilder mb, Vector3 a, Vector3 c, Vector3 d, Vector3 e, float u, float z0, float z1)
+        {
+            var n = (c - a).Cross(e - a).Normalized();
+            const float tile = 1f / 2.2f;
+            int i0 = mb.Add(a, n, new Vector2(z0 * tile, u)), i1 = mb.Add(c, n, new Vector2(z1 * tile, u)), i2 = mb.Add(d, n, new Vector2(z1 * tile, u + 0.2f)), i3 = mb.Add(e, n, new Vector2(z0 * tile, u + 0.2f));
+            mb.Tri(i0, i2, i1); mb.Tri(i0, i3, i2);
         }
         // transom, stem post, rudder
         hull.Tint = Sh(0.78f);

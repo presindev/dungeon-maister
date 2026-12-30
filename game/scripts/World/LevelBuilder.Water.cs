@@ -82,9 +82,10 @@ public sealed partial class LevelBuilder
     {
         if (!WaterLike(x, y)) return false;
         bool sideways = x == 0 || x == W - 1; int run = 1;
+        int side = sideways ? H : W;
         foreach (int s in new[] { -1, 1 })
-            for (int k = 1; k < 12; k++) { if (!WaterLike(sideways ? x : x + s * k, sideways ? y + s * k : y)) break; run++; }
-        return run >= 10;
+            for (int k = 1; k < side; k++) { if (!WaterLike(sideways ? x : x + s * k, sideways ? y + s * k : y)) break; run++; }
+        return run >= side * 0.6f;
     }
 
     /// <summary>

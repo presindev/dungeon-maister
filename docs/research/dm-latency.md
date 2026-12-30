@@ -938,3 +938,8 @@ now shows the lines that took them in. Seen live in the prompt and followed when
 tell you, I saw nobody"; sessions AC to AF had runs of five to eight turns after which nothing had changed, because `stir` only counted turns answered by the cast. `MarkStill` now counts them on
 every path (`StillAfter` = 5), and after two empty answers the next one must be of use (`WorthAsking`). Live, eight idle turns on the same save: two leads where there had been none, and one
 event that the player let happen, with its consequence and a clue.
+
+**Session AG** (wow-001 on a new map, the forgetful player, 36 turns): coherence 3, variety 3, agency 4, voice 4, fairness 4; three checks, one failed. The first full session with `MarkStill`:
+five events (a ramp unpegged, an ox through the ice, a roof on fire, a filed wrist-tag in the slush, the census-taker at the sail locker), each growing out of the one before. Findings: a page
+that read otherwise the second time (`AlreadyWritten`); a tag whose number nobody would say, because `FIGURE_NOT_ON_RECORD` struck it out (a label is not a count now); a messenger passed over
+and forgotten (`LeftStanding`, unit test only so far); a DC 15 roll for a question to an eager child (the check instruction now asks first whether there is one).

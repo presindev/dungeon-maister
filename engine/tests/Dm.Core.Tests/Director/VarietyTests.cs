@@ -943,6 +943,34 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task What_was_read_stays_read_and_whoever_asked_is_not_forgotten()
+    {
+        var none = new HashSet<int>();
+        Assert.Null(Figures.FirstOffRecord("Grag reads the stamped number aloud: thirty-seven.", none));
+        Assert.Null(Figures.FirstOffRecord("The tag says 137, clear as day.", none));
+        Assert.NotNull(Figures.FirstOffRecord("The tag man counted thirty-seven heads.", none));
+        Assert.NotNull(Figures.FirstOffRecord("The number of oxen is 37.", none));
+
+        using var h = await StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var npc = s.State.Creatures.Values.First(c => c.LocationId == s.State.CurrentLocationId && !c.Dead && story.Scene.Present.Contains(c.Id) && c.Id != s.State.PlayerId);
+        void Say(string kind, string? id, string who, string text) => story.Transcript.Add(kind, id, who, text, 1, story.Scene.SceneId, 0).LocationId = s.State.CurrentLocationId;
+        Say("dm", null, "DM", "The census-taker turns the book round: your name, then \"bunk barges, slept\", then an empty space.");
+        Assert.Contains("your name, then", s.PreviewPrompt("Show me the page with my name on it."));
+        Assert.DoesNotContain("ALREADY READ OR WRITTEN", s.PreviewPrompt("Is the ox all right?"));
+
+        Say("npc", npc.Id, npc.Name, "Cook's asking, will you be wanting his share of the well?");
+        Assert.DoesNotContain("LEFT STANDING", s.PreviewPrompt("Is the ox all right?"));
+        Say("player", s.State.PlayerId, "Hero", "Is the ox all right?");
+        Say("dm", null, "DM", "The ox shivers.");
+        Say("player", s.State.PlayerId, "Hero", "And the rope?");
+        Say("dm", null, "DM", "The rope is wet.");
+        Assert.Contains("LEFT STANDING", s.PreviewPrompt("I coil the rope."));
+        Assert.DoesNotContain("LEFT STANDING", s.PreviewPrompt(npc.Name + ", sorry, what was that?"));
+    }
+
+    [Fact]
     public async Task When_nothing_changes_the_world_takes_its_turn()
     {
         using var h = await StartAsync();

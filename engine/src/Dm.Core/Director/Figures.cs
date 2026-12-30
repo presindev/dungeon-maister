@@ -39,6 +39,12 @@ public static class Figures
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex OrdinalBefore = new(@"(?:\bday|\bdía|\bdia|\bpage|\bpágina|\bnumber|\bnúmero|\bno\.|#)\s*$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    // A label, not a count: the number stamped on a tag, painted on a door, given to a lot.
+    private static readonly Regex LabelBefore = new(@"\b(?:number(?! of)|numbered|stamped|tag|lot|plate|número(?! de)|numerad[oa]|chapa|lote|placa)\b[^.!?;]{0,28}$", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    // Nothing is being counted: the number stands by itself.
+    private static readonly Regex LabelAfter = new(@"^\s*(?:$|[.,;:!?)""”’»—-]|and\b|y\b)", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     public sealed record Found(int Value, string Text, bool Measure);
 
     /// <summary>Every number in the text, in words or digits, with whether it reads as a measure, an age or a position.</summary>
@@ -73,7 +79,8 @@ public static class Figures
             }
             string after = text[(m.Index + m.Length)..];
             string before = text[..m.Index];
-            bool measure = UnitAfter.IsMatch(after) || OrdinalBefore.IsMatch(before.Length > 12 ? before[^12..] : before);
+            bool measure = UnitAfter.IsMatch(after) || OrdinalBefore.IsMatch(before.Length > 12 ? before[^12..] : before)
+                || LabelBefore.IsMatch(before) && LabelAfter.IsMatch(after);
             list.Add(new Found(value, shown, measure));
         }
         return list;

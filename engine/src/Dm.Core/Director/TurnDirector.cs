@@ -692,7 +692,7 @@ public sealed partial class TurnDirector
                       "with no reaction, reply or result. Do not write that part. Your `narration` holds only what follows it: the result for auto_success or impossible, the answer for none; for a check leave it empty. " +
                       "That moment before the answer is already told: do not open with another pause, look, gesture or breath by anyone. Begin with the answer or the result itself. How the thing at hand looks, feels or weighs, and whatever is going on around, may just have been told too: leave it out.\n");
         if (playerText is not null && !lean && task is "dm_turn" or "combat_turn")
-            sb.Append("=== IF YOU CALL A CHECK ===\nThis time, word `stakes` like this: ").Append(StakesForms[Story.Drama.Turn % StakesForms.Length])
+            sb.Append("=== IF YOU CALL A CHECK ===\nFirst be sure there is one. Somebody asked for what they know and have no reason to keep back just answers, and so does a child, a gossip or anyone glad of the company: no roll. Persuasion is for what they would rather not say or do, and then the stakes name that. This time, word `stakes` like this: ").Append(StakesForms[Story.Drama.Turn % StakesForms.Length])
               .Append(" The example shows the kind of sentence and nothing else: take neither its words nor its things. Say it as a plain, complete sentence that somebody who has not read these instructions understands at once. Speak of the world and to the player as \"you\", never as \"I\", and never announce that something is about to be decided. Never open it with \"Succeed and\" or \"Fail and\", do not use the words success, failure, clean result or miss, and do not balance it as either… or…, if… if not… .\n").Append(FreshCosts());
         if (lean && playerText is not null)
             sb.Append("=== IF YOU WRITE A LEAD-IN ===\nIt must have to do with what the player is doing or asking, so that the answer can follow straight on. Never weather, daylight, or a far-off sound or voice; never open with \"Between you and\". This time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
@@ -714,7 +714,7 @@ public sealed partial class TurnDirector
         if (!combat && playerText is not null)
             foreach (var (who, tricks) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, WornTricks(id))).Where(x => x.Item2.Count > 0).Take(3))
                 sb.Append($"{Story.Register.NameOf(who)} has worn out a way of speaking: ").AppendJoin(", ", tricks).Append(". Their next lines do without it; the voice shows in what they say and how they see it.\n");
-        if (!combat && playerText is not null) sb.Append(AlreadyInside()).Append(WorthAsking());
+        if (!combat && playerText is not null) sb.Append(AlreadyInside()).Append(AlreadyWritten(playerText)).Append(WorthAsking()).Append(lean ? "" : LeftStanding(playerText));
         if (!combat) sb.Append(WhatWasReallySaid(playerText, Story.Transcript.Items.TakeLast(80)));
         if (!combat && playerText is not null && Strangers() is { Count: > 0 } strangers)
             sb.Append("=== FIRST WORDS ===\nThe protagonist has not yet exchanged a word with ").AppendJoin(", ", strangers)

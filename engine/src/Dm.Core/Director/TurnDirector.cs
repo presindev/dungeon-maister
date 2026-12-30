@@ -455,6 +455,29 @@ public sealed partial class TurnDirector
     /// <summary>How many of the last thirty tellings had somebody stop short: the stock way of being startled.</summary>
     private int StoppedShort() => Story.Transcript.Items.Where(u => u.Kind == "dm").TakeLast(30).Count(u => StopsShort.IsMatch(u.Text));
 
+    /// <summary>Goods worth lying about, spoken of as one's own ("my wagon", "I'll bring both wagons", "traigo una carta sellada").</summary>
+    private static readonly System.Text.RegularExpressions.Regex Claims = new(
+        @"\b(?:(?:my|our)\s+(?:[\w'-]+\s+){0,2}?|(?:I|we)(?:'ll|'ve| will| can| do| also)?\s+(?:have|got|carry|bring|offer|own|put)\s+(?!no\b|never\b)(?:[\w',-]+\s+){0,8}?|(?:mis?|nuestr[oa]s?)\s+(?:\w+\s+){0,1}?|(?:tengo|traigo|llevo|ofrezco|tenemos|traemos|llevamos|ofrecemos)\s+(?:\w+\s+){0,5}?)"
+        + @"(?<what>wagons?|carts?|horses?|mules?|barges?|ships?|soldiers|army|salt|flour|grain|hay|wool|wine|ale|letters?|seal|warrant|writ|deed|map|jewels?|gems?|potions?|scrolls?|carretas?|carros?|caballos?|mulas?|barcos?|soldados|sal|harina|grano|lana|vino|cartas?|sello|escritura|mapa|joyas?|gemas?|poci[oó]n(?:es)?|pergaminos?)\b(?!-)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// What the player has laid claim to in this adventure without having it: a wagon denied at dawn is not to be standing in
+    /// the yard by noon because everybody has gone on talking about it. On record is what the party carries, the story objects
+    /// they hold and what the adventure's premise gives them; not facts told about them, which may repeat the claim.
+    /// </summary>
+    private List<string> ClaimedOnly(string playerText)
+    {
+        var said = Story.Transcript.Items.Where(u => u.Kind == "player").Select(u => u.Text).Append(playerText)
+            .SelectMany(t => Claims.Matches(t).Select(m => m.Groups["what"].Value.ToLowerInvariant())).DistinctBy(TextNorm.Stem).ToList();
+        if (said.Count == 0) return said;
+        var bible = Story.Bible;
+        var record = TextNorm.ContentSet(string.Join(' ', State.Party.SelectMany(m => m.Inventory).Select(i => i.ItemId.Replace('_', ' ').Replace('-', ' '))
+            .Concat(Story.Facts.Live().Where(f => f.Predicate == Predicates.HeldBy && State.PartyIds.Contains(f.Value)).Select(f => Story.Register.NameOf(f.Subject)))
+            .Append(System.Text.RegularExpressions.Regex.Replace(bible.Premise.Hook + " " + bible.Opening.Situation, @"\w+-\w+", " "))));
+        return said.Where(w => !record.Contains(TextNorm.Stem(TextNorm.Fold(w)))).Take(4).ToList();
+    }
+
     private List<string> WornThings(string playerText)
     {
         var map = State.Map;
@@ -543,6 +566,9 @@ public sealed partial class TurnDirector
         }
         string settled = StandingConsequences();
         if (settled.Length > 0) sb.Append("# What recent rolls settled (it stands until something in play changes it; nobody acts as if it had gone the other way)\n").Append(settled).Append('\n');
+        if (playerText is not null && ClaimedOnly(playerText) is { Count: > 0 } claimed)
+            sb.Append("# Only claimed (the protagonist speaks as if they had this; nothing on record says so)\n").AppendJoin(", ", claimed)
+              .Append(". People may believe it, doubt it, repeat it or count on it, but it is not there: nobody sees it, weighs it or takes it, and narration never treats it as real. Whoever counts on it asks to see it sooner or later. Only play can make it real.\n\n");
         string debts = DebtsAsTold();
         if (debts.Length > 0) sb.Append("# Who owes whom, as people have told it (keep to it; somebody who now tells it otherwise is lying or mistaken, and someone present remarks on it)\n").Append(debts).Append('\n');
         string precedents = playerText is null || lean ? "" : Precedents(intents, playerText);

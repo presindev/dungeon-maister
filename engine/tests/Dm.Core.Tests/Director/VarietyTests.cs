@@ -559,6 +559,21 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task What_the_player_only_claims_to_have_stays_a_claim()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        const string head = "# Only claimed";
+        Assert.DoesNotContain(head, s.PreviewPrompt("How long is a wagon, would you say?"));
+        Assert.DoesNotContain(head, s.PreviewPrompt("I have no wagon, friend."));
+        Assert.Contains(head + " (the protagonist speaks as if they had this; nothing on record says so)\nwagons", s.PreviewPrompt("Tell them I'll bring both wagons to whichever side they name."));
+        s.State.Story.Transcript.Add("player", s.State.PlayerId, "Mara", "I can offer my wagon's first load of salt.", 1, s.State.Story.Scene.SceneId, 0);
+        Assert.Contains("wagon", s.PreviewPrompt("Good morning.")[..].Split(head)[1][..200]);   // still only a claim an hour later
+        s.State.Player.Inventory.Add(new() { ItemId = "wagon", Qty = 1 });
+        Assert.DoesNotContain(head, s.PreviewPrompt("Good morning."));
+    }
+
+    [Fact]
     public async Task Who_refused_today_is_remembered_until_tomorrow()
     {
         using var h = await StartAsync();

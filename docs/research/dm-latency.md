@@ -802,4 +802,12 @@ Ten turns of plain talk: 7.0 and 6.1 s as logged, 4.7 and 5.1 s with the same la
 The instruction already stood earlier in the task text; what counts is that it is the last thing read.
 
 In play, scenario `rolls` on a fresh campaign, the build before and after, one run each: dice 10.4 → **9.3 s** median, 6 → 9 of
-11 and 12 under 12 s, stakes on screen 7.4 → 5.9 s, whole turn 12.5 → 11.4 s. A talk-heavy session has not been timed again yet.
+11 and 12 under 12 s, stakes on screen 7.4 → 5.9 s, whole turn 12.5 → 11.4 s.
+
+**Session G** (2026-12-30; adventure wow-002, negotiator, 32 turns, this build): coherence 3 / variety 4 / agency 4 / voice 5 / fairness 4,
+the best so far. Medians against session F: talk 7.5 → 6.0 s, ruling turns 13.7 → 11.0 s. Only one check was rolled (stakes at 7.5 s, the
+dice at 19.6 s), so the time to the dice in long play is still not known. LEFT_BEHIND caught one answer from a place just left.
+Acted on: two wagons and a load of salt, denied by the DM at dawn, were taken for real by the afternoon because the player went on
+speaking of them. What the player claims and does not have is now listed as a claim on every turn (`TurnDirector.ClaimedOnly`; a list of
+goods worth lying about, English and Spanish). Live: "that's a lot of nothing you've got parked there".
+Open: a rope and spears across a path forgotten on the way back; footing and gear-knocking filler; pet names in every line.

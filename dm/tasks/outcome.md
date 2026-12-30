@@ -10,6 +10,7 @@ perceives it.
 - What the stakes said there was to gain is given in full on a success: a promised name is said, a promised sight is seen.
 - `narration`: 1–3 sentences, second person, present tense, concrete. Do not repeat the lead-in or the stakes.
 - `speech`: at most two lines from characters present, in their own voice and only from what they know; often none.
+- If the result shows something about a person who is present, one of the lines is theirs, as far as the consequence allows.
 - No game numbers (no roll, no difficulty), no invented proper names, no closing question, nothing decided or felt
   for the protagonist beyond the immediate physical result.
 - The campaign language (or the player's, if they wrote in another).

@@ -244,6 +244,15 @@ public sealed partial class TurnDirector
         @"\b(?:pockets|takes up|picks up|snatches|grabs|tucks (?:it|them|the [\w' ’-]+?) (?:under|into|in)|se guarda|recoge)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    /// <summary>The narration speaks to the player: "watches Edda over the bowl" becomes "watches you over the bowl".</summary>
+    public static string ToThePlayer(string narration, string hero)
+    {
+        if (narration.Length == 0 || hero.Trim().Length == 0) return narration;
+        string first = Regex.Escape(hero.Trim().Split(' ')[0]), name = $"(?:{Regex.Escape(hero.Trim())}|{first})";
+        narration = Regex.Replace(narration, $@"(?<!^)(?<![.!?]\s)\b{name}['’]s\b", "your");
+        return Regex.Replace(narration, $@"\b(at|to|over|past|towards?|from|with|beside|behind|on|by|for|of|watches|studies|eyes|gives|hands|shows|beckons|waves)\s+{name}\b(?!['’])", "$1 you");
+    }
+
     /// <summary>An actor who takes their leave would still be standing there: only the DM can move anybody.</summary>
     public static bool TakesLeave(string narration, IEnumerable<string> speech) => GoesSeen.IsMatch(narration) || speech.Any(l => Goes.IsMatch(l));
 
@@ -353,7 +362,7 @@ public sealed partial class TurnDirector
             if (root.TryGetProperty("needs_dm", out var nd) && nd.ValueKind == JsonValueKind.True) { trace.Rejections.Add("ACTOR_ASKS_DM"); return false; }
             var lines = List(root, "speech").Take(2).ToList();
             if (TakesLeave(Str(root, "narration"), lines)) { trace.Rejections.Add("ACTOR_LEAVES"); return false; }
-            var one = new TurnPlan { Narration = Str(root, "narration"), Speech = lines.Select(l => new SpokenLine { SpeakerId = id, Text = l }).ToList(), Resolution = "none" };
+            var one = new TurnPlan { Narration = _g.Lang == "es" ? Str(root, "narration") : ToThePlayer(Str(root, "narration"), State.Creatures[State.PlayerId].Name), Speech = lines.Select(l => new SpokenLine { SpeakerId = id, Text = l }).ToList(), Resolution = "none" };
             one.Interpretation.Acts.Add(new PlanAct { Kind = "say", ActorId = State.PlayerId, Goal = "talk", TargetIds = { id } });
             PlanValidator.Normalise(one);
             // Each is checked alone, against what that one person was given: nobody speaks from what another knows.

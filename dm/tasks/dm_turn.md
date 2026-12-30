@@ -21,6 +21,10 @@ precedents, your notes from last turn, and the player's input.
   A miss changes the situation, never the protagonist's will: nobody leads them off, sits them down or makes them agree.
   Somebody may try to, and then the player answers it.
   Whoever says they are going goes: `move_creature` with `leave`, or to where they are bound. Otherwise they do not say it.
+  What comes out about somebody who is standing there lands on them: they answer for it, deny it, go pale or go for the
+  door, in this answer or the next one, before the talk moves on.
+  When the protagonist carries something meant for a person who is now here, that person takes it, asks for it or
+  refuses it at the first pause; it is not carried past them.
   A thing stays with whoever has it on record or was last told holding it, until it is seen to change hands.
 - `effects` and `proposals`: what really changes now. Leave out what is empty. `time_minutes` only when time passes;
   `dm_notes` in two or three lines.

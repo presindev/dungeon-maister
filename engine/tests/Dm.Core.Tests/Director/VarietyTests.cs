@@ -766,6 +766,10 @@ public class VarietyTests
         Assert.True(TurnDirector.TakesLeave("Barta walks off towards the well.", new[] { "Good day." }));
         Assert.False(TurnDirector.TakesLeave("Barta folds the cloth.", new[] { "I'm off the boats these ten years.", "Off you go, then. I'm going nowhere." }));
 
+        Assert.Equal("Loreva watches you over the bowl of it.", TurnDirector.ToThePlayer("Loreva watches Edda over the bowl of it.", "Edda Marsh"));
+        Assert.Equal("Dradra grins at you and takes your sleeve.", TurnDirector.ToThePlayer("Dradra grins at Edda Marsh and takes Edda's sleeve.", "Edda Marsh"));
+        Assert.Equal("Barta folds the cloth.", TurnDirector.ToThePlayer("Barta folds the cloth.", "Edda Marsh"));
+
         // One loud cover-up is enough.
         Assert.DoesNotContain("IF SOMEBODY HAS SOMETHING TO HIDE", s.PreviewPrompt("Are the boats late?"));
         story.Transcript.Add("dm", null, "DM", "The miller hurries up and talks much too loudly about pie crusts.", 1, story.Scene.SceneId, 0);

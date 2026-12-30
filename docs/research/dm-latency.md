@@ -900,3 +900,9 @@ described the heron.
 the old measurements, walked the line, went down to the quarry and got the surveyor's secret. Findings: a clue found twice, once by the lead-in and once by the ruling beside it; an
 actor said goodbye, carried off the reeve's book and was still there four turns later; the reeve's own mark on the sheet was never spoken of. Since then the lead-in finds nothing,
 and an actor who takes their leave hands the turn to the DM (`ACTOR_LEAVES`), who can move them.
+
+**Session Y** (wow-001 on a new map, the liar, 36 turns): coherence 3, variety 3, agency 4, voice 5, fairness 4; seven checks of four kinds, three of them failed.
+
+**The judge had not been shown the adventure's record** (sessions A-Y): it took the captain's true "two seasons with me", which is in the premise, for a contradiction. `dm audit --judge` now
+sends premise, truths and cast. The same transcripts judged again, coherence/variety/agency/voice/fairness: W 3/2/3/4/3 -> 3/3/4/4/4, X 2/3/4/4/3 -> 2/3/4/4/3, Y 3/3/4/5/4 -> 4/2/3/5/3.
+One judging each, so part of the change is the judge's own spread: read a single score as give or take one, and do not compare scores from before and after this change.

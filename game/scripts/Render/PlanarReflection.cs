@@ -25,6 +25,7 @@ public partial class PlanarReflection : Node
             Name = "ReflectionView", Size = new Vector2I(800, 450), RenderTargetUpdateMode = SubViewport.UpdateMode.Always,
             PositionalShadowAtlasSize = 0, Msaa3D = Viewport.Msaa.Disabled, ScreenSpaceAA = Viewport.ScreenSpaceAAEnum.Disabled,
             UseHdr2D = true, HandleInputLocally = false, GuiDisableInput = true, Scaling3DMode = Viewport.Scaling3DModeEnum.Bilinear,
+            MeshLodThreshold = 6f,   // under the ripples nobody counts the roof tiles
         };
         AddChild(View);
         Mirror = new Camera3D { Name = "MirrorCamera", CullMask = ReflectedLayers, Current = true };
@@ -45,16 +46,22 @@ public partial class PlanarReflection : Node
     }
 
     private ulong _frame;
+    private Transform3D _last;
 
     public override void _Process(double delta)
     {
         var vp = GetViewport();
         var cam = vp?.GetCamera3D();
         if (cam == null) return;
-        // The mirror view costs a second scene pass (with its own sun shadow pass): refresh it every other frame.
+        // The mirror view costs a second scene pass (with its own sun shadow pass): refresh it every other frame while the
+        // camera moves, and every fourth when it rests and only people and ripples do.
         _frame++;
-        View.RenderTargetUpdateMode = (_frame & 1) == 0 ? SubViewport.UpdateMode.Once : SubViewport.UpdateMode.Disabled;
-        if ((_frame & 1) != 0) return;
+        var now = cam.GlobalTransform;
+        bool rests = now.Origin.DistanceSquaredTo(_last.Origin) < 1e-6f && now.Basis.Z.DistanceSquaredTo(_last.Basis.Z) < 1e-8f;
+        bool draw = _frame % (rests ? 4u : 2u) == 0;
+        View.RenderTargetUpdateMode = draw ? SubViewport.UpdateMode.Once : SubViewport.UpdateMode.Disabled;
+        if (!draw) return;
+        _last = now;
         var size = (Vector2I)(vp!.GetVisibleRect().Size * ResolutionScale);
         size = new Vector2I(Mathf.Max(size.X, 64), Mathf.Max(size.Y, 64));
         if (View.Size != size) View.Size = size;
@@ -65,7 +72,7 @@ public partial class PlanarReflection : Node
         // vertically, which the water shader undoes.
         var basis = new Basis(Refl(t.Basis.X), -Refl(t.Basis.Y), Refl(t.Basis.Z));
         Mirror.GlobalTransform = new Transform3D(basis, origin);
-        Mirror.Fov = cam.Fov; Mirror.Near = cam.Near; Mirror.Far = cam.Far;
+        Mirror.Fov = cam.Fov; Mirror.Near = cam.Near; Mirror.Far = Mathf.Min(cam.Far, 140f);
         Mirror.KeepAspect = cam.KeepAspect;
     }
 }

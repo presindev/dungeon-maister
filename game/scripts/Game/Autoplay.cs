@@ -410,10 +410,34 @@ public partial class Autoplay : Node
             case "fps_reset": _frames = 0; _sum = 0; _worst = 0; _thinkFrames = 0; _thinkSum = 0; _thinkWorst = 0; break;
             case "fps":
                 GD.Print($"[auto] frames: {_frames} avg {(_frames > 0 ? _sum / _frames * 1000 : 0):0.0} ms worst {_worst * 1000:0.0} ms; while the DM was thinking: {_thinkFrames} frames avg {(_thinkFrames > 0 ? _thinkSum / _thinkFrames * 1000 : 0):0.0} ms worst {_thinkWorst * 1000:0.0} ms");
+                _frames = 0; _sum = 0; _worst = 0;   // each reading covers the time since the one before
                 break;
+            case "off": Off(parts[1]); break;   // what does this effect cost? "fps", "off ssil", "wait 4", "fps"
             default: GD.Print("[auto] unknown step: " + parts[0]); break;
         }
         return true;
+    }
+
+    /// <summary>Switches one effect off for the rest of the run, to weigh it (with <c>fps</c> before and after).</summary>
+    void Off(string what)
+    {
+        var tree = GetTree().Root;
+        var env = GetViewport().GetCamera3D()?.Environment ?? tree.FindChildren("*", "WorldEnvironment", true, false).Cast<WorldEnvironment>().First().Environment;
+        switch (what)
+        {
+            case "reflection": foreach (var v in tree.FindChildren("ReflectionView", "SubViewport", true, false).Cast<SubViewport>()) { v.GetParent().ProcessMode = ProcessModeEnum.Disabled; v.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled; } break;
+            case "sun": foreach (var l in tree.FindChildren("*", "DirectionalLight3D", true, false).Cast<DirectionalLight3D>()) l.ShadowEnabled = false; break;
+            case "lamps": foreach (var l in tree.FindChildren("*", "OmniLight3D", true, false).Cast<OmniLight3D>()) l.ShadowEnabled = false; break;
+            case "grass": foreach (var m in tree.FindChildren("*", "MultiMeshInstance3D", true, false).Cast<MultiMeshInstance3D>()) m.Visible = false; break;
+            case "particles": foreach (var m in tree.FindChildren("*", "GPUParticles3D", true, false).Cast<GpuParticles3D>()) m.Visible = false; break;
+            case "ssao": env.SsaoEnabled = false; break;
+            case "ssil": env.SsilEnabled = false; break;
+            case "ssr": env.SsrEnabled = false; break;
+            case "volfog": env.VolumetricFogEnabled = false; break;
+            case "glow": env.GlowEnabled = false; break;
+            case "water": foreach (var m in tree.FindChildren("Water", "MeshInstance3D", true, false).Cast<MeshInstance3D>()) m.Visible = false; break;
+            default: GD.Print("[auto] nothing called " + what); break;
+        }
     }
 
     Vector2 _mouse = new(800, 450);

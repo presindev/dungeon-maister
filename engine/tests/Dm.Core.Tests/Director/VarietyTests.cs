@@ -760,6 +760,12 @@ public class VarietyTests
         }
         else Assert.Fail("the absence should be remembered as told");
 
+        // An actor cannot walk out of the scene by saying so: only the DM moves people.
+        Assert.True(TurnDirector.TakesLeave("", new[] { "Off you go, then, and I'm back to my half-door!" }));
+        Assert.True(TurnDirector.TakesLeave("", new[] { "Well, I'm off." }));
+        Assert.True(TurnDirector.TakesLeave("Barta walks off towards the well.", new[] { "Good day." }));
+        Assert.False(TurnDirector.TakesLeave("Barta folds the cloth.", new[] { "I'm off the boats these ten years.", "Off you go, then. I'm going nowhere." }));
+
         // One loud cover-up is enough.
         Assert.DoesNotContain("IF SOMEBODY HAS SOMETHING TO HIDE", s.PreviewPrompt("Are the boats late?"));
         story.Transcript.Add("dm", null, "DM", "The miller hurries up and talks much too loudly about pie crusts.", 1, story.Scene.SceneId, 0);

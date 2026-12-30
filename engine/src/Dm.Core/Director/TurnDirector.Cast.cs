@@ -234,6 +234,19 @@ public sealed partial class TurnDirector
         return true;
     }
 
+    private static readonly Regex Goes = new(
+        @"\bI(?:['’]m| am)\s+(?:off(?=\s*(?:[,.!;]|now|then|home|to|back|before)|\s*$)|(?:going |heading |away )?(?:back to my|home\b(?= now|[,.!])))|\bI(?:['’]ll| will) be (?:off|on my way|getting (?:back|home))\b|\b(?:me voy|me marcho|me vuelvo a)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex GoesSeen = new(
+        @"\b(?:(?:walks|hurries|heads|strides|bustles|stumps|trots|goes|marches|wanders|slips)\s+(?:off|away|out|home)|turns to go|takes (?:his|her|their) leave|se (?:va|marcha|aleja))\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex TakesSeen = new(
+        @"\b(?:pockets|takes up|picks up|snatches|grabs|tucks (?:it|them|the [\w' ’-]+?) (?:under|into|in)|se guarda|recoge)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>An actor who takes their leave would still be standing there: only the DM can move anybody.</summary>
+    public static bool TakesLeave(string narration, IEnumerable<string> speech) => GoesSeen.IsMatch(narration) || speech.Any(l => Goes.IsMatch(l));
+
     /// <summary>A gesture made of the same stuff as a recent one (the eyebrow that climbs higher, again) is left out.</summary>
     private bool SeenBefore(string gesture)
     {
@@ -339,6 +352,7 @@ public sealed partial class TurnDirector
             else if (!JsonExtractor.TryExtractObject(response.Text, out root)) return false;
             if (root.TryGetProperty("needs_dm", out var nd) && nd.ValueKind == JsonValueKind.True) { trace.Rejections.Add("ACTOR_ASKS_DM"); return false; }
             var lines = List(root, "speech").Take(2).ToList();
+            if (TakesLeave(Str(root, "narration"), lines)) { trace.Rejections.Add("ACTOR_LEAVES"); return false; }
             var one = new TurnPlan { Narration = Str(root, "narration"), Speech = lines.Select(l => new SpokenLine { SpeakerId = id, Text = l }).ToList(), Resolution = "none" };
             one.Interpretation.Acts.Add(new PlanAct { Kind = "say", ActorId = State.PlayerId, Goal = "talk", TargetIds = { id } });
             PlanValidator.Normalise(one);
@@ -348,7 +362,7 @@ public sealed partial class TurnDirector
             if (!problems.Ok) { trace.Rejections.AddRange(problems.Codes); return false; }
             if (lines.Count == 0 && voices.Count > 1) continue;                      // none of it was for them
             // One gesture is enough for one line of the player.
-            if (plan.Narration.Length == 0 && !JustGestured(id) && !SeenBefore(one.Narration)) plan.Narration = one.Narration;
+            if (plan.Narration.Length == 0 && !JustGestured(id) && !SeenBefore(one.Narration) && !TakesSeen.IsMatch(one.Narration)) plan.Narration = one.Narration;
             plan.Speech.AddRange(one.Speech);
             if (Str(root, "aside") is { Length: > 0 } aside) asides.Add((id, aside));
             trace.Attempts.Add(new Attempt { Raw = response.Text, Ms = trace.Clock.ElapsedMilliseconds, Model = response.Model });

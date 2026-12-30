@@ -214,7 +214,7 @@ public sealed partial class TurnDirector
         "the way to what the protagonist goes for, or what stands between: never the thing itself, which is described right after this",
         "the person addressed: what they are in the middle of, and go on with, as the words or the deed reach them",
         "someone else present who has a stake in this very matter, and what they do about it now",
-        "what the deed or the words disturb, uncover or set going close by",
+        "what the deed or the words disturb or set going close by",
         "the first thing met on the way to what they go for, or, if they stay where they are, the thing they are talking about",
     };
 
@@ -227,7 +227,7 @@ public sealed partial class TurnDirector
         "two short sentences: what a clean result buys; what a miss costs.",
         "from the other side: what the person or thing opposed will do if this works, and what they will do if it does not.",
         "one sentence that starts with \"If\" and tells the bad turn, then a second that tells the good one.",
-        "only what a miss would cost, in under sixteen words: what the protagonist is after is plain already.",
+        "only what it costs if it goes wrong, as one full sentence in under sixteen words, without the word \"miss\": what the protagonist is after is plain already.",
         "one short breath, no more (\"One wrong word and the gate stays shut till spring.\").",
     };
 
@@ -683,7 +683,7 @@ public sealed partial class TurnDirector
               .Append(" Speak of the world and to the player as \"you\", never as \"I\", and never announce that something is about to be decided. Never open it with \"Succeed and\" or \"Fail and\", and do not use the words success or failure.\n").Append(FreshCosts());
         if (lean && playerText is not null)
             sb.Append("=== IF YOU WRITE A LEAD-IN ===\nIt must have to do with what the player is doing or asking, so that the answer can follow straight on. Never weather, daylight, or a far-off sound or voice; never open with \"Between you and\". This time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
-              .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer. Nor the protagonist's boots, footing, weight, limbs or breath, nor gear that knocks, drags or creaks.").Append(SmellsLately() ? " No smell, steam or warmth either: the last tellings were full of them." : "").Append('\n');
+              .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer. Nothing is found, turned up or noticed for the first time either, no paper, mark, track or lost thing: whatever there is to find is told right after this. Nor the protagonist's boots, footing, weight, limbs or breath, nor gear that knocks, drags or creaks.").Append(SmellsLately() ? " No smell, steam or warmth either: the last tellings were full of them." : "").Append('\n');
         if (!combat && playerText is not null && FramedReplies() >= 2)
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
         if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)

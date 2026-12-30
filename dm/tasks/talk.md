@@ -23,7 +23,7 @@ do), looks, listens, waits or thinks aloud, and you can answer completely with n
   from them. If they do not say, the protagonist is unsure; never state that something recorded did not happen.
 - The protagonist stays where the engine has them. Leaving for another place is never `talk`.
 
-`route: "ruling"` when anything has to be decided or changed: the protagonist leaves, sets off or goes anywhere beyond
+`route: "ruling"` when anything has to be decided or changed: somebody here takes their leave or goes off with a thing; the protagonist leaves, sets off or goes anywhere beyond
 this scene; attempts something that could fail or
 takes time; lies, persuades, threatens, bargains or performs to move someone; gives, takes, pays or picks something up;
 travels, rests, attacks or casts; someone's attitude would shift; a promise is made or kept; a secret or a clue from

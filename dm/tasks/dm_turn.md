@@ -20,6 +20,8 @@ precedents, your notes from last turn, and the player's input.
   cannot go beyond it. The top-level narration must not give away the result.
   A miss changes the situation, never the protagonist's will: nobody leads them off, sits them down or makes them agree.
   Somebody may try to, and then the player answers it.
+  Whoever says they are going goes: `move_creature` with `leave`, or to where they are bound. Otherwise they do not say it.
+  A thing stays with whoever has it on record or was last told holding it, until it is seen to change hands.
 - `effects` and `proposals`: what really changes now. Leave out what is empty. `time_minutes` only when time passes;
   `dm_notes` in two or three lines.
 - **If a lead-in is given below**, the player has already read it: it stands. Your `narration` holds only what follows

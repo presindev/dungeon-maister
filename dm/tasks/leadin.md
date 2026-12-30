@@ -10,6 +10,7 @@ not yet told **that has to do with their deed or question** (scenery that could 
 from the angle named at the end of this prompt (it changes every turn). One concrete image, then stop.
 Not a freeze-frame of the person addressed: their reaction belongs to the answer that follows.
 
+Nothing is found in your line: no paper, mark, track, clue or lost thing turns up. If there is one, the answer tells it.
 The deed is not carried out in your line: nothing is taken, handed over, served, eaten or agreed to yet; that is told next.
 
 No result, no reaction that settles anything, no reply from anyone, no speech, no new people, no invented names, no

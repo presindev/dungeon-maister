@@ -895,3 +895,8 @@ a man heading for the winch never got there.
 five checks of three kinds, all contradictions minor. The cast answered 10 turns (median 2.9 s; DM talk 5.7 s; ruling turns 9.5-11.1 s). The hero never left the village: a heron
 led to the hidden grain, the raked leat and the bread. Findings: a miss marched the hero to a stool; three people hid something by talking too loudly; lead-in and ruling both
 described the heron.
+
+**Session X** (wow-003 on a new map, the negotiator, 36 turns): coherence 2, variety 3, agency 4, voice 4, fairness 3; no railroading; four checks, all Persuasion, all made. The hero won
+the old measurements, walked the line, went down to the quarry and got the surveyor's secret. Findings: a clue found twice, once by the lead-in and once by the ruling beside it; an
+actor said goodbye, carried off the reeve's book and was still there four turns later; the reeve's own mark on the sheet was never spoken of. Since then the lead-in finds nothing,
+and an actor who takes their leave hands the turn to the DM (`ACTOR_LEAVES`), who can move them.

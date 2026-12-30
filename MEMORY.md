@@ -117,8 +117,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - What the hero holds on screen is what the sheet says (`ActorLooks.Held` → kind suffix `#main,off` → `Archetypes.InHand`).
 - Weather: the DM may turn it with the `set_weather` effect (`GameSession.SetWeather`, passes after `SkyUntil`); it may not tell of any other.
   Storm and fog seen on screen with the scripted DM ("I watch the sky turn to storm"); not yet chosen by the live DM. Snow only in winter.
-- Harbour town at High, 1600x900, Mac mini: about 19 ms clear, 20.5 ms in storm (the water's mirror was the biggest cost; it now redraws
-  every 4th frame at rest). Weigh an effect in autoplay with `off <effect>` + `fps` under `DM_BENCH=1`.
+- Harbour town at High, 1600x900, Mac mini: about 18 ms clear, 20 ms in storm (~55/50 fps; target 60 missed). Weigh an effect in
+  autoplay under `DM_BENCH=1` with `vsync off`, then `off <effect>` + `fps` (with vsync on the chip idles and the numbers mislead).
+  Grass is the largest single cost (~3.4 ms). Tried without gain: opaque grass shader, cheaper or no soft sun shadow.
 - Feature `ferry`: two landings, a raft on a cable (`GameSession.Ferry.cs`, event `ferry.crossed`). The first crossing is the DM's to
   allow, then a click takes it; seen on screen end to end. The scene card now lists landmarks out of sight and names the zones.
   In villages "the far bank" zone really is over the water now.

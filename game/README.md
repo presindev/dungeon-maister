@@ -465,7 +465,7 @@ background= seed= [forging_shot= shot_after= hold=]`, `continue`, `load <campaig
 `stakes yes|no`, `move <x> <y>`, `move_rel <dx> <dy>`, `exit <exit id>`, `verb <object id> <verb>`,
 `panel journal [tab]|sheet|inventory|map|pause|camp|saves|levelup|none`, `settings [section]`, `close`, `save`,
 `hover_actor <id|npc>`, `hover_cell <dx> <dy>`, `act <label> [target]`, `aim <label>`, `attack_shot <name> <label>`,
-`end_turn`, `fight [label]`, `cam yaw= zoom=`, `dump`, `shot <name>`, `fps`, `quit`.
+`end_turn`, `fight [label]`, `cam yaw= zoom=`, `dump`, `shot <name>`, `fps`, `gpu` (time per view, draws, triangles), `vsync on|off`, `off <effect>`, `quit`.
 
 ### Known limits
 

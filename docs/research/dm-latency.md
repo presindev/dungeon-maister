@@ -947,3 +947,10 @@ and forgotten (`LeftStanding`, unit test only so far); a DC 15 roll for a questi
 **Session AH** (wow-003 on a new map, the liar, 36 turns): coherence 3, variety 2, agency 4, voice 4, fairness 4; seven checks, three failed; four events. The player asked for the same stool and
 the same cup turn after turn, which is most of the repetition. No false claim about what had been agreed was accepted. Findings: an omen of the dawn bell shown after dawn (the instruction now
 gives the hour); a stair that led up from both ends, because the adventure tells it from one end only (`Lies`, `LieOfTheLand`); one character's eyebrow in seven tellings (`WornLook`).
+
+**Session AI** (wow-002 on a new map, the wanderer, 36 turns): coherence 3, variety 2, agency 4, voice 4, fairness 4; three checks, one failed; six events. Three of the six were the same struggle
+over the same sack of oats: each `stir` was told to let what the last one had set going arrive. The kind of event is now drawn by the engine, all eight kinds before any repeats (`StirKind`), the
+last five are shown as done, and only every other one may carry on from the last.
+
+**A brawl the player starts** (six short live runs on session AE's save): typed blows were refused with "use your attack control". `CombatOrder` now reads plain fighting words in English and
+Spanish and the rules carry them out at once, without the model; anything with more in it goes to the DM as before. Bare fists knock out unless the words say "kill"; felling bystanders earns nothing.

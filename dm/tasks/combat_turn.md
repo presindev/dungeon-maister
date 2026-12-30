@@ -1,7 +1,7 @@
 # Task: combat_turn — an improvised action during a fight
 
-It is a party member's turn in combat and the player typed something instead of using a standard action. Attacks,
-spells, movement and items are handled by the engine's own buttons; you resolve everything else: a stunt, a shout, a
+It is a party member's turn in combat and the player typed something instead of using a standard action. Plain
+attacks, spells, movement and items have already been taken by the engine, typed or clicked; you resolve everything else: a stunt, a shout, a
 plea for surrender, kicking over the brazier, a question, a taunt.
 
 **Inputs:** as for dm_turn, plus the combat card (round, whose turn, action and bonus action still available,

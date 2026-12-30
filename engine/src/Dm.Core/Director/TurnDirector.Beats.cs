@@ -186,6 +186,12 @@ public sealed partial class TurnDirector
         if (beat.Kind is not ("opening" or "arrival" or "companion" or "ending"))
         {
             Story.Drama.LastStir = Clip(string.Join(" ", new[] { plan.Narration }.Concat(plan.Speech.Select(l => $"{Story.Register.NameOf(l.SpeakerId)}: {l.Text}"))).Trim(), 500);
+            if (beat.Kind == "stir")
+            {
+                Story.Drama.StirCount++;
+                Story.Drama.Stirs.Add(Clip(Story.Drama.LastStir, 180));
+                if (Story.Drama.Stirs.Count > 5) Story.Drama.Stirs.RemoveAt(0);
+            }
             Story.Drama.StirFresh = true;
             Story.Drama.VoicedInRow = 0;
             Story.Drama.StillTurns = 0;
@@ -532,7 +538,7 @@ public static class CombatNarrator
             }
         }
         FlushMiss(events.Count > 0 ? events[^1].Seq : 0);
-        return lines;
+        return lines.Select(l => l.Length > 0 && char.IsLower(l[0]) ? char.ToUpperInvariant(l[0]) + l[1..] : l).ToList();
     }
 
     private static string ConditionEs(string id) => id switch

@@ -27,6 +27,8 @@ public sealed class Combatant
     public bool Surprised { get; set; }
     public bool Fled { get; set; }
     public bool Surrendered { get; set; }
+    /// <summary>A bystander the party fell upon: there is nothing to learn from beating them, and no experience in it.</summary>
+    public bool Bystander { get; set; }
     /// <summary>The reaction has been used since the start of this creature's last turn.</summary>
     public bool ReactionUsed { get; set; }
     /// <summary>Turn counter value when Sneak Attack was last used (once per turn, on anyone's turn).</summary>

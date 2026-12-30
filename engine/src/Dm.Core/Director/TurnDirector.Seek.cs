@@ -156,16 +156,39 @@ public sealed partial class TurnDirector
             + "It must agree with everything on record and with what they said before; if it touches what they hide, they let slip that there is something they would rather not say. No \"I saw nobody\", no \"couldn't tell you\".\n";
     }
 
+    private static readonly string[] StirKinds =
+    {
+        "somebody arrives who has business here, with news or a demand of their own.",
+        "something that has lain out of sight comes to light, and somebody present would rather it had not.",
+        "the weather, the water, the fire, a beast or the building itself does something nobody ordered.",
+        "two people here fall out over something they both have a stake in, and one of them goes too far.",
+        "something due on a clock or a calendar comes round: a bell, a tide, a shift, a count, a boat.",
+        "somebody acts on what the protagonist said or did earlier, for better or worse.",
+        "somebody who seemed to be of no account turns out to want something, and offers something for it.",
+        "a thing people here rely on is missing, wrong, or in somebody else's hands.",
+    };
+
+    /// <summary>Which kind of event is due: every kind once, in an order of this campaign's own, before any comes again.</summary>
+    public static string StirKind(string seed, int count)
+    {
+        int n = StirKinds.Length;
+        ulong h = Dm.Core.Common.StableHash.Hash64(seed);
+        // An odd stride walks through all eight.
+        return StirKinds[(int)((h % 8 + (ulong)count * (1 + 2 * (h / 8 % 4))) % (ulong)n)];
+    }
+
     private string StirInstruction(BeatTrigger beat)
     {
         var threads = Story.Trackers.Threads.Where(t => t.IsOpen).OrderBy(t => t.LastTouchedTurn).Take(4).Select(t => t.Title).ToList();
         var found = Story.CluesUsed.Select(id => Story.Bible.Clues.FirstOrDefault(c => c.Id == id)).Where(c => c is not null && !(Story.Trackers.Secret(c.Reveals)?.Revealed ?? false)).TakeLast(3).Select(c => Clip(c!.Form, 200)).ToList();
         var away = Story.Offstage.TakeLast(3).Select(o => $"{Story.Register.NameOf(o.NpcId)}: {o.Did}").ToList();
         return $"The talk with {string.Join(" and ", beat.EntityIds.Select(Story.Register.NameOf))} has gone {beat.Detail} rounds and nothing has changed. Now something happens, here, that the protagonist has to reckon with. "
-            + "It comes from what is on record and leaves the situation different: somebody arrives with news or a demand, something is found out or goes missing, what was due comes closer, two people here fall out, somebody acts on what they have just heard. "
+            + "It comes from what is on record and leaves the situation different. This time it is of this kind: " + StirKind(State.Meta.Seed, Story.Drama.StirCount) + " If nothing on record can bear that, take the nearest thing that can. "
+            + (Story.Drama.Stirs.Count > 0 ? "These have happened already, and this is none of them over again, nor the same thing snatched, spilt or chased once more: " + string.Join(" | ", Story.Drama.Stirs) + ". Other people, another thing, another spot. " : "")
             + (threads.Count > 0 ? "Left lying longest: " + string.Join("; ", threads) + ". " : "") + (away.Count > 0 ? "Out of sight meanwhile: " + string.Join("; ", away) + ". " : "")
             + (found.Count > 0 ? "The protagonist has found these and nobody has taken them up: " + string.Join("; ", found) + ". Somebody with a stake in one of them may have noticed, may miss it, or may act before it is understood (never explain it). " : "")
-            + (Story.Drama.LastStir.Length > 0 ? $"The last time something happened it was this: \"{Story.Drama.LastStir}\" If that set something going which has not arrived yet (somebody on their way, a thing about to be found), it arrives now, before anything new. " : "")
+            // What was set going may arrive, but not time after time: one event out of two is new.
+            + (Story.Drama.LastStir.Length > 0 && Story.Drama.StirCount % 2 == 1 ? $"The last time something happened it was this: \"{Story.Drama.LastStir}\" If that set something going which has not arrived yet (somebody on their way, a thing about to be found), it arrives now, before anything new. " : "")
             + (Story.Drama.Turn - Story.Drama.LastRollTurn >= DryAfter ? "Nobody's luck has been tried for a long while: let it be something that will go badly within moments unless somebody does something about it, and that words alone will not mend "
                 + "(a thing giving way, somebody bolting with something, a beast loose, a fire catching, a hand going where it should not). Stop before it is decided and leave the deed to the protagonist. " : "")
             + "Choose one, make it concrete, and carry it out with effects (who comes in, what changes hands or state). 2-4 sentences and at most two spoken lines; end with it still in motion. "

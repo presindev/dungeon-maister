@@ -22,7 +22,7 @@ public sealed partial class GameSession
         return null;
     }
 
-    private bool Occupied(GridPos p, string? ignoreId = null) =>
+    internal bool Occupied(GridPos p, string? ignoreId = null) =>
         State.Creatures.Values.Any(c => c.LocationId == State.CurrentLocationId && !c.Dead && c.Pos == p && c.Id != ignoreId);
 
     /// <summary>

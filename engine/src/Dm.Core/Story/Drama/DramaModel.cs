@@ -171,6 +171,9 @@ public sealed class DramaState
     public int StillTurns { get; set; }
     /// <summary>What the last event told by the DM on its own was, and whether the player has yet to answer to it.</summary>
     public string LastStir { get; set; } = "";
+    /// <summary>The last few such events, oldest first, and how many there have been.</summary>
+    public List<string> Stirs { get; set; } = new();
+    public int StirCount { get; set; }
     public bool StirFresh { get; set; }
     /// <summary>People the player has been told are not here, with the scene in which it was said: once is enough.</summary>
     public Dictionary<string, string> SaidToBeAway { get; set; } = new();

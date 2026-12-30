@@ -1,0 +1,103 @@
+using Dm.Core.Campaign;
+using Dm.Core.Director;
+using Xunit;
+using static Dm.Core.Tests.Director.Harness;
+
+namespace Dm.Core.Tests.Director;
+
+public class CombatOrderTests
+{
+    private const string Hero = "pc:mara_voss";
+    private static readonly CombatOrder.Foe[] Foes = { new("npc:cutter", "the old cutter", 10), new("mon:rat", "Giant Rat", 5) };
+    private static readonly CombatOrder.Arm[] Arms = { new("greatsword", "Greatsword", false, true), new("flail", "Flail", false, false), new("shortbow", "Shortbow", true, false) };
+    private static CombatOrder? Read(string text) => CombatOrder.Read(text, Foes, Arms, new[] { "Gillilda Barrelward" });
+
+    [Theory]
+    [InlineData("I hit the old cutter again with my fist.", "npc:cutter", null, "damage")]
+    [InlineData("I attack the rat!", "mon:rat", "greatsword", "damage")]
+    [InlineData("I swing my flail at the old cutter's", null, null, null)]
+    [InlineData("I swing my flail at the old cutter as hard as I can", "npc:cutter", "flail", "damage")]
+    [InlineData("Ataco a la rat con la espada", "mon:rat", "greatsword", "damage")]
+    [InlineData("Le doy un puñetazo en la cara", "mon:rat", null, "damage")]
+    [InlineData("I shoot the cutter with my bow", "npc:cutter", "shortbow", "damage")]
+    [InlineData("I shoot the cutter", "npc:cutter", "shortbow", "damage")]
+    [InlineData("I shove the cutter to the ground", "npc:cutter", null, "shove_prone")]
+    [InlineData("I grapple the rat", "mon:rat", null, "grapple")]
+    [InlineData("I swing at whoever is closest", "mon:rat", "greatsword", "damage")]
+    // More than a blow, or no blow at all: the DM's.
+    [InlineData("I kick sand in the rat's eyes", null, null, null)]
+    [InlineData("I kick over the brazier", null, null, null)]
+    [InlineData("I kick it again.", null, null, null)]
+    [InlineData("I hit the rope with my greatsword", null, null, null)]
+    [InlineData("Can I hit the rat from here?", null, null, null)]
+    [InlineData("I threaten to hit the cutter", null, null, null)]
+    [InlineData("I hit Gillilda with my fist", null, null, null)]
+    [InlineData("Enough! I yield.", null, null, null)]
+    [InlineData("I shove the table over and swing at whoever is closest", null, null, null)]
+    public void Plain_blows_are_read_and_the_rest_is_left_to_the_dm(string text, string? target, string? weapon, string? option)
+    {
+        var o = Read(text);
+        if (option is null) { Assert.Null(o); return; }
+        Assert.NotNull(o);
+        Assert.Equal((target, weapon, option), (o.TargetId, o.WeaponId, o.Option));
+    }
+
+    [Fact]
+    public void Her_is_whoever_was_last_spoken_of()
+    {
+        string? last = CombatOrder.LastNamed(new[] { "I end my turn.", "I punch the old cutter in the face." }, Foes);
+        Assert.Equal("npc:cutter", last);
+        Assert.Equal("npc:cutter", CombatOrder.Read("I punch her again.", Foes, Arms, Array.Empty<string>(), last)!.TargetId);
+        Assert.Equal("mon:rat", CombatOrder.Read("I punch the nearest one again.", Foes, Arms, Array.Empty<string>(), last)!.TargetId);
+        Assert.Equal("mon:rat", CombatOrder.Read("I attack the rat.", Foes, Arms, Array.Empty<string>(), last)!.TargetId);
+    }
+
+    [Fact]
+    public void Every_kind_of_event_comes_once_before_any_comes_again()
+    {
+        foreach (string seed in new[] { "wow-001", "wow-002", "another" })
+        {
+            var eight = Enumerable.Range(0, 8).Select(i => TurnDirector.StirKind(seed, i)).ToList();
+            Assert.Equal(8, eight.Distinct().Count());
+            Assert.Equal(eight[0], TurnDirector.StirKind(seed, 8));
+        }
+        Assert.True(Enumerable.Range(0, 12).Select(i => TurnDirector.StirKind("seed" + i, 0)).Distinct().Count() > 2);
+    }
+
+    [Fact]
+    public void Turns_can_be_ended_in_words_and_mercy_is_heard()
+    {
+        Assert.Equal("end", Read("I end my turn.")!.Kind);
+        Assert.Equal("end", Read("Termino mi turno")!.Kind);
+        Assert.Equal("dodge", Read("I dodge")!.Kind);
+        Assert.True(Read("I hit the rat with the flat of my blade")!.KnockOut);
+        Assert.False(Read("I hit the rat")!.KnockOut);
+        Assert.True(Read("I punch the old cutter")!.KnockOut);
+        Assert.False(Read("I punch the old cutter to death")!.KnockOut);
+    }
+
+    [Fact]
+    public async Task Typed_blows_are_struck_by_the_rules_without_asking_the_model()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var plan = PlanObject("Something grey comes out from under the sledge, teeth first.", "none");
+        var effects = (System.Text.Json.Nodes.JsonArray)plan["effects"]!;
+        effects.Add(Effect("spawn_creature", ("new_id", "new:rat"), ("stat_block", "giant_rat"), ("where", "near:" + Hero), ("attitude", "hostile")));
+        effects.Add(Effect("start_encounter", ("hostile_ids", Ids("new:rat")), ("tactics", "aggressive")));
+        h.Model.Enqueue(plan.ToJsonString());
+        await h.Text("I look under the sledge.");
+        Assert.Equal(GameMode.Combat, s.Mode);
+        int asked = h.Model.Requests.Count, rolls = 0;
+        for (int i = 0; i < 60 && s.Mode == GameMode.Combat; i++)
+        {
+            if (s.View().Combat!.Reaction is not null) { s.AnswerReaction(false); continue; }
+            var r = Result(await h.Text(i % 2 == 0 ? "I attack the rat" : "I end my turn"));
+            Assert.Equal("order", r.Path);
+            rolls += r.Events.Count(e => e.Type == "attack.rolled");
+        }
+        Assert.NotEqual(GameMode.Combat, s.Mode);
+        Assert.True(rolls > 0);
+        Assert.DoesNotContain(h.Model.Requests.Skip(asked), q => q.User.Contains("combat_turn"));
+    }
+}

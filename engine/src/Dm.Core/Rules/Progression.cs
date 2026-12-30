@@ -36,7 +36,7 @@ public static class Progression
             {
                 if (!c.Dead && c.Kind is CreatureKind.Pc or CreatureKind.Companion) recipients.Add(c);
             }
-            else if (cb.Side != Sides.Neutral && (c.Dead || c.Hp <= 0 || cb.Surrendered || Stats.Has(ctx.Rules, c, "unconscious")))
+            else if (cb.Side != Sides.Neutral && !cb.Bystander && (c.Dead || c.Hp <= 0 || cb.Surrendered || Stats.Has(ctx.Rules, c, "unconscious")))
                 total += c.XpValue;
         }
         int each = recipients.Count == 0 ? 0 : total / recipients.Count;

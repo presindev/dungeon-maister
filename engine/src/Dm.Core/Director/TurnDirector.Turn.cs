@@ -262,6 +262,8 @@ public sealed partial class TurnDirector
         (_lastText, _lastTextRevision) = (text, State.Revision);
         if (!combat && addressee is null) WalkUpToWhoeverIsCalled(text);
 
+        if (combat && TryCombatOrder(input, text, sha, emit, trace)) return;
+
         if (!combat && _g.Options.MinorNpcFastPath && await TryMinorNpcAsync(input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false)) return;
 
         if (!combat && _g.Options.Cast && await TryCastAsync(input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false)) return;
@@ -680,7 +682,11 @@ public sealed partial class TurnDirector
         bool toArms = effects.Any(e => e.Type == "start_encounter");
         int minutes = plan.TimeMinutes - EffectOps.CastingMinutes(Packs.Rules, effects);
         if (minutes > 0 && !toArms && ctx.Encounter is not { Over: false } && State.Ended is null) _g.AdvanceTime(minutes, label);
+        bool struckFirst = toArms && ctx.Encounter is not { Over: false }
+            && (AttackIntent.Declared(playerText) || AttackIntent.Confirmed(playerText) || AttackIntent.Declared(State.Pending.Question?.PlayerText));
         EffectOps.Apply(_g, effects, newIds, actorId, label);
+        if (struckFirst && _g.Ctx.Encounter is { Over: false } brawl)
+            foreach (var cb in brawl.Combatants.Where(cb => cb.Side == Sides.Enemies && _g.Ctx.Find(cb.CreatureId) is { XpValue: <= 10 })) cb.Bystander = true;
         ctx = _g.Ctx;
 
         // Anyone introduced as a person in this scene gets a body, so they can be seen, addressed and affected. Someone

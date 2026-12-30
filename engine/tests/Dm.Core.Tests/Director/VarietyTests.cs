@@ -465,6 +465,21 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task Debts_spoken_of_are_kept_with_who_said_so()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        const string head = "# Who owes whom, as people have told it";
+        void Says(string who, string text) => s.State.Story.Transcript.Add("npc", "npc:x", who, text, 1, s.State.Story.Scene.SceneId, 0);
+        Says("Jossa Needlefold", "What do I owe you? Mind the step.");
+        Assert.DoesNotContain(head, s.PreviewPrompt("And then?"));
+        Says("Jossa Needlefold", "Those two, for a start. He owes for dice, she owes for a wager on a goose. Go gently.");
+        string prompt = s.PreviewPrompt("And then?");
+        Assert.Contains(head, prompt);
+        Assert.Contains("- Jossa Needlefold: \"He owes for dice, she owes for a wager on a goose.\"", prompt);
+    }
+
+    [Fact]
     public async Task Who_refused_today_is_remembered_until_tomorrow()
     {
         using var h = await StartAsync();

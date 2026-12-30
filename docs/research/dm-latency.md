@@ -748,6 +748,11 @@ first day" after a rest (it was: the rest ended the same afternoon). Open: a pub
 Played on a build with a fault of ours: the DM was told every turn from the eighth on that no die had been rolled. 16 checks, all
 Persuasion DC 15, several for trivial questions. Its scores measure that fault. Also named: who owes the goose debt is told both ways.
 
+**Session F** (2026-12-30; the same adventure, hero, persona and length as E, on the repaired build): coherence 3 / variety 3 / agency 4 /
+voice 4 / fairness 3. 4 checks instead of 16 (DC 10-15), 1 repair instead of 8, 0 deterministic findings. Acted on: a roll for a note
+the player never asked for (the note to the DM invited it; reworded), debts told both ways in E (`TurnDirector.DebtsAsTold`).
+Open: people answering from another part of the place, the start at Perkard's face replayed with each new person, filler business.
+
 ### 11.6 Fixed in the fourth pass (each with a test)
 
 | Cause | Mechanism | Seen live since? |

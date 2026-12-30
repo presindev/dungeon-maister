@@ -414,8 +414,8 @@ public sealed partial class TurnDirector
         // A question wrapped in a courteous sentence is still a question: it is only put after a long time without a die, and never pressed.
         if (!works && !(dry >= DryAfterTurns && PlanValidator.Presses(playerText))) return refused;
         return "(engine: these words may be working on somebody. If that person has a reason to refuse or something to lose by giving in, it is "
-            + (lean ? "a `ruling`, not talk" : "a `check` against their will, with what a refusal costs") + "; if they would gladly agree, or never would, or it is something anybody would tell a stranger, there is no roll"
-            + (works && dry >= DryAfterTurns ? $". No die has been rolled for {dry} turns, so {(lean ? "hand this one to the ruling" : "roll for this one: if the whole of what they ask is out of reach or would be given anyway, put a true step on the table that is not (a condition named, a doubt let slip, somebody's name), and say what pushing costs if it fails")}" : "") + ")\n" + refused;
+            + (lean ? "a `ruling`, not talk" : "a `check` against their will, with what a refusal costs") + "; if they would gladly agree, or never would, or it is something anybody would tell a stranger, there is no roll; and never roll for a thing they did not ask for"
+            + (works && dry >= DryAfterTurns ? $". No die has been rolled for {dry} turns, so {(lean ? "hand this one to the ruling" : "roll for this one: if the whole of what they ask is out of reach or would be given anyway, roll for a true step towards that same thing (a condition named, a doubt let slip, who to see about it), and say what pushing costs if it fails")}" : "") + ")\n" + refused;
     }
 
     /// <summary>What the last failures cost, so the next one costs something else; and a word when every DC has been the same.</summary>
@@ -428,6 +428,23 @@ public sealed partial class TurnDirector
             sb.Append("The last misses cost: ").AppendJoin("; ", costs).Append(". Let this one cost something of another kind: time, money or goods, an obligation, a wrong belief, a chance that goes to somebody else, a rival who gains by it.\n");
         if (checks.Count >= 4 && checks.TakeLast(4).Select(r => r.Dc).Distinct().Count() == 1)
             sb.Append($"The last four checks were all DC {checks[^1].Dc}. Weigh this one by itself: how much is being asked, and how this person stands to the protagonist (somebody well disposed gives advantage, somebody set against them disadvantage).\n");
+        return sb.ToString();
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Owes = new(@"\b(owes?|owed|owing|in debt|debts?|(me|te|le|les|nos) deb(e|en|es|ía|ían)|deudas?)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// The first six sentences about debts that people have spoken: a debt made up in passing is no fact on record, and is
+    /// where a later scene turns creditor into debtor. The earliest are kept, since the later ones must agree with them.
+    /// </summary>
+    private string DebtsAsTold()
+    {
+        var sb = new StringBuilder();
+        foreach (var (who, said) in Story.Transcript.Items.Where(u => u.Kind == "npc")
+                     .SelectMany(u => System.Text.RegularExpressions.Regex.Matches(u.Text, @"[^.!?…]+[.!?…]*").Select(m => (u.Speaker, Said: m.Value.Trim())))
+                     .Where(x => Owes.IsMatch(x.Said) && !x.Said.EndsWith('?')).DistinctBy(x => x.Said).Take(6))
+            sb.Append($"- {who}: \"{Clip(said, 160)}\"\n");
         return sb.ToString();
     }
 
@@ -519,6 +536,8 @@ public sealed partial class TurnDirector
         }
         string settled = StandingConsequences();
         if (settled.Length > 0) sb.Append("# What recent rolls settled (it stands until something in play changes it; nobody acts as if it had gone the other way)\n").Append(settled).Append('\n');
+        string debts = DebtsAsTold();
+        if (debts.Length > 0) sb.Append("# Who owes whom, as people have told it (keep to it; somebody who now tells it otherwise is lying or mistaken, and someone present remarks on it)\n").Append(debts).Append('\n');
         string precedents = playerText is null || lean ? "" : Precedents(intents, playerText);
         if (precedents.Length > 0) sb.Append("# Precedents at this table (the same thing asked of the same person again gets the same DC; anything else gets its own)\n").Append(precedents).Append('\n');
         if (State.DmNotes.Length > 0) sb.Append("# Your private notes from last turn\n").Append(State.DmNotes.Trim()).Append("\n\n");

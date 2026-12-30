@@ -20,13 +20,14 @@ public sealed partial class TurnDirector
     private Task<string?>? _rereading;
     private int _rereadAtTurn;
 
-    private const string NotebookSchema = """{"type":"object","properties":{"told":{"type":"array","items":{"type":"object","properties":{"fact":{"type":"string"},"quote":{"type":"string"},"about":{"type":"array","items":{"type":"string"}}},"required":["fact","quote","about"],"additionalProperties":false}},"meanwhile":{"type":"array","items":{"type":"object","properties":{"npc_id":{"type":"string"},"did":{"type":"string"},"trace":{"type":"string"}},"required":["npc_id","did","trace"],"additionalProperties":false}}},"required":["told","meanwhile"],"additionalProperties":false}""";
+    private const string NotebookSchema = """{"type":"object","properties":{"told":{"type":"array","items":{"type":"object","properties":{"fact":{"type":"string"},"quote":{"type":"string"},"about":{"type":"array","items":{"type":"string"}}},"required":["fact","quote","about"],"additionalProperties":false}},"meanwhile":{"type":"array","items":{"type":"object","properties":{"npc_id":{"type":"string"},"did":{"type":"string"},"trace":{"type":"string"}},"required":["npc_id","did","trace"],"additionalProperties":false}},"owed":{"type":"array","items":{"type":"object","properties":{"deed":{"type":"string"},"quote":{"type":"string"},"comes":{"type":"string"}},"required":["deed","quote","comes"],"additionalProperties":false}}},"required":["told","meanwhile","owed"],"additionalProperties":false}""";
 
     private void Reread()
     {
         if (_rereading is not null || Story.Drama.Turn - Story.NotebookTurn < NotebookEvery) return;
         var packet = BuildPacket("notebook", null, null, null, lean: true, tail: "=== WRITE THE NOTEBOOK ===\n"
             + "Already noted (do not repeat): " + (Story.Told.Count == 0 ? "nothing" : string.Join(" | ", Story.Told.TakeLast(30).Select(t => t.Fact)))
+            + "\nAlready owed or answered (do not repeat): " + string.Join(" | ", Story.Trackers.Threads.Where(t => t.IsLooseEnd).TakeLast(14).Select(t => t.Title))
             + "\n\nEverything told lately, oldest first:\n" + Story.Transcript.RenderFresh(Story.Transcript.Items.TakeLast(70)));
         var request = new ModelRequest
         {
@@ -48,11 +49,11 @@ public sealed partial class TurnDirector
     {
         if (_rereading is not { IsCompleted: true } done) return;
         _rereading = null;
-        if (done.IsCompletedSuccessfully && done.Result is { } json) Note(Story, json, _rereadAtTurn);
+        if (done.IsCompletedSuccessfully && done.Result is { } json) Note(Story, json, _rereadAtTurn, _g.NewEventIdSafe());
     }
 
     /// <summary>Takes in one rereading. A fact stands only if its quote is really in the transcript; a note only about somebody who exists, lives and is elsewhere.</summary>
-    public static void Note(StoryState story, string json, int turn)
+    public static void Note(StoryState story, string json, int turn, string eventId = "ev:000000")
     {
         if (!JsonExtractor.TryExtractObject(json, out var root)) return;
         static string Plain(string s) => string.Join(' ', TextNorm.Tokens(s));
@@ -73,6 +74,20 @@ public sealed partial class TurnDirector
                 if (did.Length == 0 || story.Register.Get(id) is not { Kind: EntityKinds.Npc } || !story.IsAlive(id) || story.Scene.Present.Contains(id)) continue;
                 story.Offstage.RemoveAll(o => o.NpcId == id);
                 story.Offstage.Add(new OffstageNote { NpcId = id, Did = did, Trace = Str(m, "trace"), Turn = turn, Seq = story.Transcript.Items.Count > 0 ? story.Transcript.Items[^1].Seq : 0 });
+            }
+        // What the protagonist did and the world has not answered: it joins the loose ends, a little past their cap, and is asked for first.
+        if (root.TryGetProperty("owed", out var owed) && owed.ValueKind == JsonValueKind.Array)
+            foreach (var o in owed.EnumerateArray().Take(2))
+            {
+                string deed = Str(o, "deed").Trim().TrimEnd('.'), comes = Str(o, "comes").Trim().TrimEnd('.'), quote = Plain(Str(o, "quote"));
+                if (deed.Length is < 8 or > 160 || comes.Length is < 8 or > 240 || quote.Split(' ').Length < 4 || !all.Contains(" " + quote + " ", StringComparison.Ordinal)) continue;
+                if (story.Trackers.OpenLooseEnds().Count >= ThreadTypes.MaxOpenLooseEnds + 2) break;
+                if (story.Trackers.Threads.Any(t => t.IsLooseEnd && Trackers.SameMatter(t.Title, deed)) || story.Trackers.Promises.Any(p => p.Status == PromiseStatus.Open && Trackers.SameMatter(p.Terms, deed))) continue;
+                var t = story.Trackers.OpenThread(deed, ThreadTypes.LooseEnd, eventId, story.Scene.Number, story.Scene.WorldMinutes);
+                t.OpenedTurn = t.LastTouchedTurn = story.Drama.Turn;
+                t.KnownToParty = false;
+                t.Comes = comes;
+                story.Register.Add(new Entity { Id = t.Id, Kind = EntityKinds.Thread, Name = deed, OneLine = "", IntroducedEvent = eventId });
             }
         if (story.Offstage.Count > 12) story.Offstage.RemoveRange(0, story.Offstage.Count - 12);
     }

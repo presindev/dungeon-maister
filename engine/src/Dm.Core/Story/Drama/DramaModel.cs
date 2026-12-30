@@ -197,6 +197,8 @@ public sealed class LooseEndNote
     public string Id { get; set; } = "";
     public string Title { get; set; } = "";
     public int AgeTurns { get; set; }
+    /// <summary>What is likely to come of it, when it is the protagonist's own doing; empty otherwise.</summary>
+    public string Comes { get; set; } = "";
 }
 
 public sealed class DirectorNote
@@ -248,7 +250,7 @@ public sealed class DirectorNote
         if (LooseEnds.Count > 0)
         {
             sb.Append("loose ends you opened (pay one off, or close it in the fiction, before raising another): ")
-                .Append(string.Join("; ", LooseEnds.Select(l => $"{l.Title} [{l.Id}] {l.AgeTurns} turns ago"))).Append('\n');
+                .Append(string.Join("; ", LooseEnds.Select(l => $"{l.Title} [{l.Id}] {l.AgeTurns} turns ago{(l.Comes.Length > 0 ? $" (the protagonist's own doing; likely: {l.Comes})" : "")}"))).Append('\n');
         }
         if (Texture.Length > 0) sb.Append("texture for this stretch: ").Append(Texture).Append(" — ").Append(TextureHint).Append('\n');
         if (DuePromises.Count > 0) sb.Append("promises due now: ").Append(string.Join(", ", DuePromises.Select(t => $"[{t}]"))).Append('\n');

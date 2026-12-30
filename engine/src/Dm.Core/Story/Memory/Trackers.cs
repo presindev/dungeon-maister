@@ -58,6 +58,8 @@ public sealed class StoryThread
     public Deadline? Deadline { get; set; }
     public string? CloseReason { get; set; }
     public List<TrackerNote> History { get; set; } = new();
+    /// <summary>For something the protagonist did that the world has not answered yet: what is likely to come of it. DM-only, never shown to the player.</summary>
+    public string Comes { get; set; } = "";
     /// <summary>The drama turn on which the thread was opened (0 for threads from the bible).</summary>
     public int OpenedTurn { get; set; }
     /// <summary>The drama turn on which the thread was last advanced, or opened.</summary>

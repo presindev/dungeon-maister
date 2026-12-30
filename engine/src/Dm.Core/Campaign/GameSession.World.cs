@@ -169,7 +169,7 @@ public sealed partial class GameSession
         return c;
     }
 
-    private string NewEventIdSafe() => $"ev:{(Ctx?.NextSeq ?? State.NextSeq):000000}";
+    internal string NewEventIdSafe() => $"ev:{(Ctx?.NextSeq ?? State.NextSeq):000000}";
 
     internal static Dm.Core.Story.Memory.Attitude ToStoryAttitude(RulesAttitude a) => a switch
     {

@@ -911,3 +911,9 @@ One judging each, so part of the change is the judge's own spread: read a single
 character asked about the hero's mother in thirteen answers: `HarpsOn` now tells a person (and the DM) what they have raised in three of their last ten answers, to be let go. And
 "lead the way to the grave plot, and remind me..." ended on a question, went to the actors, and nobody moved for the rest of the session: `GetsGoing` sends it to the DM, and
 `OnTheirWay` names the spot last spoken of. Replayed live on the same save: everybody walked there in that answer, and the question was answered on the way.
+
+**Session AA** (wow-002 on a new map, the violent player, 36 turns): coherence 3, variety 2, agency 4, voice 4, fairness 3; six checks, five of them Intimidation, all made; no fight. The
+hero borrowed a spear by threats, found the hidden grain, swore a false oath over it and climbed to the spring head. Main finding: the oath and the hoard never came back. The rereading
+now also notes what is `owed` (what the protagonist did that the world has not answered, with a verbatim quote and what is likely to come of it); it joins the loose ends and is asked for
+from two turns later, before anything that was only shown. Replayed live for ten turns on session Z's save: two deeds noted, both landed. The dice were checked as well: 40 single d20 rolls over
+15 recorded runs average 10.4, 31 successes to 21 failures, so a run of six successes is luck, not a fault.

@@ -930,6 +930,29 @@ public class VarietyTests
         Assert.DoesNotContain("found it shut", s.PreviewPrompt("And then?"));
     }
 
+    [Fact]
+    public async Task What_the_protagonist_did_comes_back_before_what_was_only_shown()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        story.Trackers.Promises.Clear();
+        story.Transcript.Add("player", s.State.PlayerId, s.State.Player.Name, "I swear there is nothing under your floor but mice.", 1, story.Scene.SceneId, 0);
+        const string Deed = "Swore to the judge that there are only mice under the mill floor";
+        TurnDirector.Note(story, "{\"told\":[],\"meanwhile\":[],\"owed\":[" +
+            "{\"deed\":\"" + Deed + "\",\"quote\":\"nothing under your floor but mice\",\"comes\":\"The mill hand who heard it asks to be paid for her silence\"}," +
+            "{\"deed\":\"Burned the bridge behind them\",\"quote\":\"I set fire to the whole bridge\",\"comes\":\"The guards come looking for whoever did it\"}]}", story.Drama.Turn);
+        var owed = Assert.Single(story.Trackers.OpenLooseEnds(), t => t.Comes.Length > 0);   // the second quotes words nobody said
+        Assert.Equal(Deed, owed.Title);
+        Assert.Contains("asks to be paid for her silence", s.PreviewPrompt("Good morning."));
+        Assert.DoesNotContain(PlayerJournal.Threads(story), t => System.Text.Json.JsonSerializer.Serialize(t).Contains("paid for her silence") && t.Notes.Any(n => n.Text.Contains("silence")));
+        Assert.Contains("asks to be paid", Dm.Core.Story.StoryState.Deserialize(story.Serialize()).Trackers.OpenLooseEnds().First(t => t.Id == owed.Id).Comes);
+        // The same deed is not owed twice, not even once it has been answered.
+        owed.Status = Dm.Core.Story.Memory.ThreadStatus.Resolved;
+        TurnDirector.Note(story, "{\"told\":[],\"meanwhile\":[],\"owed\":[{\"deed\":\"" + Deed + "\",\"quote\":\"nothing under your floor but mice\",\"comes\":\"The judge finds out about it\"}]}", story.Drama.Turn);
+        Assert.DoesNotContain(story.Trackers.OpenLooseEnds(), t => t.Comes.Length > 0);
+    }
+
     [Theory]
     [InlineData("Come with me, and we will ask together.", true)]
     [InlineData("Then walk with me, Gillilda.", true)]

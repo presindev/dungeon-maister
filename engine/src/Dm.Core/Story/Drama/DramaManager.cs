@@ -477,7 +477,7 @@ public sealed class DramaManager
         note.DuePromises = s.Trackers.DuePromises(s.Scene.WorldMinutes).Select(p => p.Id).ToList();
         note.EndingsSatisfied = s.SatisfiedEndings().Select(e => e.Id).ToList();
 
-        note.LooseEnds = s.Trackers.OpenLooseEnds().Select(t => new LooseEndNote { Id = t.Id, Title = t.Title, AgeTurns = Math.Max(0, d.Turn - t.LastTouchedTurn) }).ToList();
+        note.LooseEnds = s.Trackers.OpenLooseEnds().Select(t => new LooseEndNote { Id = t.Id, Title = t.Title, AgeTurns = Math.Max(0, d.Turn - t.LastTouchedTurn), Comes = t.Comes }).ToList();
 
         note.Allow = d.Phase switch
         {
@@ -530,7 +530,9 @@ public sealed class DramaManager
         {
             note.PayOffId = due.Id;
             note.BeatDue = "pay_off";
-            note.Note = $"A loose end is owed: {due.Title} [{due.Id}]. Bring it back now — let it turn out to matter, or lay it to rest in plain sight — and record it with advance_thread or close_thread. Open nothing new.";
+            note.Note = due.Comes.Length > 0
+                ? $"The protagonist did something that the world has not answered yet: {due.Title} [{due.Id}]. Likely: {due.Comes}. Let it land now, as far as this scene allows: somebody acts on it, comes about it or has already drawn the consequence, and the player sees or hears that; a mere mention is not enough. When it has landed, put its id in `settled`. Open nothing new."
+                : $"A loose end is owed: {due.Title} [{due.Id}]. Bring it back now — let it turn out to matter, or lay it to rest in plain sight — and record it with advance_thread or close_thread. Open nothing new.";
         }
         else
         {
@@ -638,8 +640,13 @@ public sealed class DramaManager
     /// <summary>A loose end asked for and brought back without an end is left alone this long: asked for every turn, it becomes a refrain.</summary>
     public const int LooseEndRestTurns = 6;
 
+    /// <summary>Something the protagonist did is due this many turns after it was noted.</summary>
+    public const int OwnDoingDueAfterTurns = 2;
+
     private static LooseEndNote? PayOffDue(StoryState s, DirectorNote note)
     {
+        // What the protagonist did comes back sooner, and before what was only shown.
+        if (note.LooseEnds.FirstOrDefault(l => l.Comes.Length > 0 && l.AgeTurns >= OwnDoingDueAfterTurns && s.Trackers.Thread(l.Id) is { } t && (t.AskedTurn == 0 || s.Drama.Turn - t.AskedTurn >= LooseEndRestTurns)) is { } own) return own;
         if (note.LooseEnds.Count == 0 || (note.LooseEnds.Count < 3 && note.LooseEnds[0].AgeTurns < LooseEndDueAfterTurns)) return null;
         return note.LooseEnds.FirstOrDefault(l => s.Trackers.Thread(l.Id) is { } t && (t.AskedTurn == 0 || s.Drama.Turn - t.AskedTurn >= LooseEndRestTurns));
     }

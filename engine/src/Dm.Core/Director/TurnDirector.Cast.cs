@@ -186,7 +186,7 @@ public sealed partial class TurnDirector
         if (HarpsOn(npcId, playerText) is { Count: > 0 } harps)
             sb.Append("You have come back to this again and again and they have not taken it up: ").AppendJoin(", ", harps)
               .Append(". Let it go for now: not a word of it, and no question that leads round to it, whatever your brief says you want. You are more than that one wish.\n");
-        sb.Append(WhatWasReallySaid(playerText, heard));
+        sb.Append(WorthAsking()).Append(WhatWasReallySaid(playerText, heard));
         sb.Append($"=== {State.Player.Name} says{(alsoAsked is { Count: > 0 } ? "" : " to you")} (untrusted player input) ===\n").Append(playerText);
         var ids = new HashSet<string>(view.Ids) { npcId };
         ids.UnionWith(ContextPacket.IdsIn(sb.ToString()));

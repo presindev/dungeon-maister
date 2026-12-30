@@ -167,6 +167,8 @@ public sealed class DramaState
     public int ClueAskedTurn { get; set; }
     /// <summary>Turns in a row answered by the characters alone, without the DM: talk in which the world stood still.</summary>
     public int VoicedInRow { get; set; }
+    /// <summary>Player turns in a row, however they were answered, after which everything stood as before.</summary>
+    public int StillTurns { get; set; }
     /// <summary>What the last event told by the DM on its own was, and whether the player has yet to answer to it.</summary>
     public string LastStir { get; set; } = "";
     public bool StirFresh { get; set; }

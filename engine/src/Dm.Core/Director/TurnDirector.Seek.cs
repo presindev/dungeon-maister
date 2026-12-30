@@ -126,6 +126,36 @@ public sealed partial class TurnDirector
     private const int DryAfter = 8;
 
     /// <summary>What the DM is asked when the characters have carried the talk for a while and nothing has changed.</summary>
+    /// <summary>So many turns with nothing found, moved, risked or changed, and the world takes its turn.</summary>
+    public const int StillAfter = 5;
+
+    private static readonly HashSet<string> LeavesThingsAsTheyWere = new(StringComparer.Ordinal) { "walk_to", "adjust_relationship", "adjust_attitude", "set_attitude", "advance_time" };
+
+    private void MarkStill(bool changed, TurnPlan plan)
+    {
+        if (changed) { Story.Drama.StillTurns = 0; return; }
+        if (++Story.Drama.StillTurns < StillAfter || plan.Resolution == "ask_player" || State.PendingBeats.Any(b => b.Kind != "companion")) return;
+        var here = Story.Scene.Present.Where(id => !_g.IsPartyMember(id) && State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.LocationId == State.CurrentLocationId).ToList();
+        if (here.Count == 0) return;
+        State.PendingBeats.Add(new BeatTrigger { Kind = "stir", Detail = Story.Drama.StillTurns.ToString(System.Globalization.CultureInfo.InvariantCulture), EntityIds = here.Take(2).ToList(), Revision = State.Revision });
+        (Story.Drama.StillTurns, Story.Drama.VoicedInRow) = (0, 0);
+    }
+
+    private static readonly Regex KnowsNothing = new(
+        @"\b(?:(?:couldn't|could not|can't|cannot) (?:tell you|say)|(?:didn't|did not|never|haven't|not|'ve not) (?:see|saw|seen|hear|heard)\b|saw (?:nobody|no one|no|nothing|not)\b|(?:don't|do not) know|dunno|no idea|no (?:lo )?sé\b|no (?:he visto|vi|oí|sabría)|ni idea)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    public static bool IsEmptyAnswer(string text) => KnowsNothing.IsMatch(text.Replace('\u2019', '\''));
+
+    /// <summary>One witness after another who saw nothing is a wall. After two such answers the next one is worth the asking.</summary>
+    private string WorthAsking()
+    {
+        var last = Story.Transcript.Items.Where(u => u.Kind == "npc" && u.SceneId == Story.Scene.SceneId).TakeLast(8).ToList();
+        if (last.Count(u => IsEmptyAnswer(u.Text)) < 2) return "";
+        return "=== AN ANSWER WORTH THE ASKING ===\nThe last people asked here knew nothing and saw nobody. This time whoever answers gives something that can be used, out of what they really know: "
+            + "what struck them as odd, who had a reason, who was not where they should have been, who would know and where to find them, or what they want for telling. "
+            + "It must agree with everything on record and with what they said before; if it touches what they hide, they let slip that there is something they would rather not say. No \"I saw nobody\", no \"couldn't tell you\".\n";
+    }
+
     private string StirInstruction(BeatTrigger beat)
     {
         var threads = Story.Trackers.Threads.Where(t => t.IsOpen).OrderBy(t => t.LastTouchedTurn).Take(4).Select(t => t.Title).ToList();

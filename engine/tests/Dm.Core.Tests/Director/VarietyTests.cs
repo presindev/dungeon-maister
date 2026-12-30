@@ -943,6 +943,31 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task When_nothing_changes_the_world_takes_its_turn()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var npc = s.State.Creatures.Values.First(c => c.LocationId == s.State.CurrentLocationId && !c.Dead && story.Scene.Present.Contains(c.Id) && c.Id != s.State.PlayerId);
+        s.State.PendingBeats.Clear();
+        story.Drama.StillTurns = TurnDirector.StillAfter - 2;
+        h.Model.Enqueue(Plan("The rope lies as it lay."));
+        await h.Text("I look at the rope.");
+        Assert.Empty(s.State.PendingBeats);
+        h.Model.Enqueue(Plan("It is still a rope."));
+        await h.Text("I look at the rope again.");
+        Assert.Equal("stir", Assert.Single(s.State.PendingBeats).Kind);
+        Assert.Equal(0, story.Drama.StillTurns);
+
+        // Two people who saw nothing are enough.
+        Assert.DoesNotContain("AN ANSWER WORTH THE ASKING", s.PreviewPrompt("Who was at the stone?"));
+        foreach (var line in new[] { "Couldn\u2019t tell you. My nights go on dough.", "I saw nobody go up to it." })
+            story.Transcript.Add("npc", npc.Id, npc.Name, line, 1, story.Scene.SceneId, 0);
+        Assert.Contains("AN ANSWER WORTH THE ASKING", s.PreviewPrompt("Who was at the stone?"));
+        Assert.False(TurnDirector.IsEmptyAnswer("I saw the reeve there, and he saw me."));
+    }
+
+    [Fact]
     public void Whoever_is_in_the_cellar_does_not_go_down_again()
     {
         const string into = "Jossa has you across the green and through the little hatch under her pie window, into a cool, dim cellar.";

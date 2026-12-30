@@ -933,3 +933,8 @@ that tells the lead-in again, and `WhatWasReallySaid` looks up what somebody is 
 nobody, so no fight was due; a separate live turn that punches a bystander is warned of the cost first. Findings: stakes copied the wording of the instructions ("What would tip him against
 you is…"), so `StakesForms` now shows examples; the hero went down the same cellar steps twice, because a cellar that only the telling knows is on no map. `InTheNook` (`TurnDirector.Nook.cs`)
 now shows the lines that took them in. Seen live in the prompt and followed when the DM refused the hiding place; a granted one has only been tested by unit test.
+
+**Session AF** (wow-002 on a new map, the negotiator, 36 turns): coherence 3, variety 3, agency 4, voice 4, fairness 4; two checks, both made. Findings: a dozen answers of the kind "couldn't
+tell you, I saw nobody"; sessions AC to AF had runs of five to eight turns after which nothing had changed, because `stir` only counted turns answered by the cast. `MarkStill` now counts them on
+every path (`StillAfter` = 5), and after two empty answers the next one must be of use (`WorthAsking`). Live, eight idle turns on the same save: two leads where there had been none, and one
+event that the player let happen, with its consequence and a clue.

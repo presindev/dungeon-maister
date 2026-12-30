@@ -716,6 +716,8 @@ public sealed partial class TurnDirector
         if (Story.Trackers.Thread(packet.PayOffId) is { } asked) asked.AskedTurn = Story.Drama.Turn;
         if (packet.ClueDueId is not null) Story.Drama.ClueAskedTurn = Math.Max(1, Story.Drama.Turn);
         _g.Drama.EndTurn(Story);
+        if (playerText is not null && ctx.Encounter is not { Over: false })
+            MarkStill(branch is not null || discovery || newIds.Count > 0 || State.Ended is not null || effects.Any(e => !LeavesThingsAsTheyWere.Contains(e.Type)), plan);
 
         if (plan.Resolution == "ask_player" && plan.Question.Length > 0)
         {

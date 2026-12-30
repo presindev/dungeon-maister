@@ -186,6 +186,7 @@ public sealed partial class TurnDirector
             Story.Drama.LastStir = Clip(string.Join(" ", new[] { plan.Narration }.Concat(plan.Speech.Select(l => $"{Story.Register.NameOf(l.SpeakerId)}: {l.Text}"))).Trim(), 500);
             Story.Drama.StirFresh = true;
             Story.Drama.VoicedInRow = 0;
+            Story.Drama.StillTurns = 0;
         }
         Commit(result, null, emit, trace, packet, plan, "beat:" + beat.Kind);
     }

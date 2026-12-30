@@ -172,7 +172,7 @@ public partial class WorldScene : Node3D
             bool dark = map.Ambience.BaseLight == "dark";
             _partyLight = new OmniLight3D
             {
-                Name = "PartyLight", LightColor = new Color(1f, 0.8f, 0.58f), LightEnergy = dark ? 1.6f : 1.1f, OmniRange = 14f, OmniAttenuation = 1.2f,
+                Name = "PartyLight", LightColor = new Color(1f, 0.8f, 0.58f), LightEnergy = dark ? 1.9f : 1.3f, OmniRange = 14f, OmniAttenuation = 1.1f,
                 ShadowEnabled = true, ShadowBlur = 2f, LightSize = 0.15f, LightSpecular = 0f, LightVolumetricFogEnergy = 0.25f,
             };
             AddChild(_partyLight);
@@ -664,7 +664,7 @@ public partial class WorldScene : Node3D
             Level.Watched.Clear();
             foreach (var (_, other) in Actors)
                 if (other != la && other.GlobalPosition.DistanceSquaredTo(la.GlobalPosition) < 15f * 15f) Level.Watched.Add(other.GlobalPosition);
-            if (_partyLight != null) _partyLight.Position = la.GlobalPosition + new Vector3(0, 2.1f, 0);
+            if (_partyLight != null) _partyLight.Position = la.GlobalPosition + new Vector3(0, 3.1f, 0);   // well clear of the head, or hood and face burn out
             var cell = Level.WorldToCell(la.GlobalPosition);
             if (cell != _lastLeaderCell) { _lastLeaderCell = cell; Level.RevealInteriorAt(cell); }
         }

@@ -318,7 +318,7 @@ public static class PlanValidator
             if (onlyAsk && plan.Resolution == "check")
                 problems.Add("QUESTION_ACTED", "The player only asked or wondered; nothing was attempted. Answer the question (resolution none); do not roll a check or change the world.");
             // Someone stepping up to answer, or a voice from the next bunk, is the world answering, not the player acting.
-            bool Answering(DmEffect e) => e.Type is "advance_time" || (e.Type == "spawn_creature" && e.FromId?.StartsWith("folk:", StringComparison.Ordinal) == true) || (e.Type is "spawn_creature" or "move_creature" && kinds.Contains("ask_npc") && !e.TargetIds.Any(g.IsPartyMember));
+            bool Answering(DmEffect e) => e.Type is "advance_time" || (e.Type == "walk_to" && playerText is not null && GoesUpTo.IsMatch(playerText)) || (e.Type == "spawn_creature" && e.FromId?.StartsWith("folk:", StringComparison.Ordinal) == true) || (e.Type is "spawn_creature" or "move_creature" && kinds.Contains("ask_npc") && !e.TargetIds.Any(g.IsPartyMember));
             if (onlyAsk && !plan.Effects.All(Answering))
                 problems.Add("QUESTION_ACTED", "The player only asked or wondered. A question is not an action: remove the effects and just answer.");
             if (kinds.Contains("offer"))

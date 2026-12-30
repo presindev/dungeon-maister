@@ -111,6 +111,20 @@ public class FolkTests : IDisposable
     }
 
     [Theory]
+    [InlineData("I sit on the edge of the bed and ask: did you see him jump?", true)]
+    [InlineData("Did anybody see him jump?", false)]
+    public async Task A_question_asked_on_the_way_over_may_walk_there(string words, bool walks)
+    {
+        using var h = await Ward();
+        var plan = Harness.PlanObject("A shrug from the pillow.", "none", "ask_npc", "pc:mara_voss");
+        plan["effects"] = new JsonArray(Harness.Effect("walk_to", ("where", "near:" + h.Session.State.Map.Folk.First(f => f.ObjectId is not null).ObjectId)));
+        h.Model.Enqueue(plan.ToJsonString());
+        h.Model.Enqueue(Harness.PlanObject("A shrug from the pillow.", "none", "ask_npc", "pc:mara_voss").ToJsonString());
+        Assert.True(Harness.Result(await h.Text(words)).Ok);
+        Assert.Equal(!walks, h.Model.Requests.Any(r => r.User.Contains("QUESTION_ACTED")));
+    }
+
+    [Theory]
     [InlineData("caravan patients", "caravan patient")]
     [InlineData("village women", "village woman")]
     [InlineData("midwives", "midwife")]

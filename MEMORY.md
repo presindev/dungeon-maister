@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 2034 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 2035 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in
@@ -60,6 +60,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   Spells, potions, dash, disengage and closing in too (`CombatOrder.Magic.cs`); an area that would catch a friend is refused with the reason.
 - `SelfQuote`: a speaker's sentence, or its tail, already said word for word is cut, unless the player asked to hear it again.
 - `AlternateLeadIn`: every other attempt has no lead-in (one voice, first words at about 8 s instead of 3.5). `StockThings`: worn-out onlookers per place.
+- Nameless people get a plain description from `PlainNames` ("the hired hand"), never the stat block's name. Typed spells seen on screen (fire bolt, magic missile).
 - Events of the world are of a kind drawn by the engine, all eight before any repeats (`StirKind`).
 - Zones told as holding carved writing get an `inscription` on the nearest wall (`ToldCounts.Writing`); cloaks, capes and robes hang in woven folds (`SkinnedCloth.Sheet`, `cloth_weave`);
   cave floors have drifts, pools and crusts (`cave_floor` in `terrain.gdshader`). All seen on screen; no measurable cost at 1080p.

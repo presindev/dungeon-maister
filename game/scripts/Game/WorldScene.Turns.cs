@@ -200,6 +200,8 @@ public partial class WorldScene
                         break;
                     case TurnUpdateKind.Events:
                         if (streaming) { Hud.Narration.EndLine(); streaming = false; }
+                        // An order the rules carried out is being shown; nobody is thinking about it.
+                        if (u.Events is { Count: > 0 }) { DmThinking = false; Hud.Narration.SetActivity(DmActivity.Idle); }
                         if (u.Events is { Count: > 0 } events) await Events.Play(events, Host.ViewNow());
                         break;
                     case TurnUpdateKind.Question:

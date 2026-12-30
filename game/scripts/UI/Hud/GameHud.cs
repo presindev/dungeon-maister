@@ -118,7 +118,8 @@ public partial class GameHud : Control
         World.DescribeRequested += _ => Composer.FocusInput();
         Narration.SpeakerClicked += id => Composer.SetAddressee(id);
         Actions.Resized += ApplyMode;
-        Log.Resized += ApplyMode;
+        // the log sets its own offsets while it resizes: place it once that is over
+        Log.Resized += () => Callable.From(() => { if (IsInstanceValid(this)) ApplyMode(); }).CallDeferred();
         Actions.VisibilityChanged += ApplyMode;
         ApplyMode();
     }

@@ -456,6 +456,11 @@ public static class PlanValidator
                 problems.Add("STAKES_MISSING", "check.stakes is required: say what success gets and what failure risks, before the roll.");
             if ((c.OnSuccess.Narration.Length == 0 && c.OnSuccess.Consequence.Length < 12) || (c.OnFailure.Narration.Length == 0 && c.OnFailure.Consequence.Length < 12))
                 problems.Add("BRANCH_MISSING", "Both check.on_success and check.on_failure must say what happens (consequence). The outcomes are fixed before the dice are rolled.");
+            // A miss that hands over what the hit was for leaves the dice nothing to decide.
+            static IEnumerable<string> Reveals(OutcomeBranch? b) => b is null ? Array.Empty<string>()
+                : b.Proposals.Where(p => p.Kind is ProposalKinds.RevealSecret or ProposalKinds.PlantClue).Select(p => p.ClueId ?? p.SecretId ?? "").Where(x => x.Length > 0);
+            if (Reveals(c.OnFailure).Intersect(Reveals(c.OnSuccess)).FirstOrDefault() is { } both)
+                problems.Add("MISS_GIVES_IT_AWAY", $"check.on_failure reveals {both} just as check.on_success does. A miss may not give what the roll was for, late or dearly either: write another on_failure in which it stays hidden and something else changes.");
             foreach (var (name, b) in plan.Branches())
                 if (b.Consequence.Length > 500)
                     problems.Add("CONSEQUENCE_TOO_LONG", $"check.{name}.consequence is too long: one binding sentence, not the telling.");

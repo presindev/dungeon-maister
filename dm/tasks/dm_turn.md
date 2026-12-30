@@ -17,7 +17,8 @@ precedents, your notes from last turn, and the player's input.
   not take it back unless the player has broken their side.
   `on_success` and `on_failure` each carry one binding `consequence` sentence (exactly
   what that outcome means: who does what, what is gained, lost or learned) plus the effects and proposals of that
-  outcome. Do **not** write the outcome's narration or speech: it is told after the roll from your consequence, and
+  outcome. What was sought stays out of reach on a miss: never the same secret, name or paper late or at a price. A paper
+  won or found says in the consequence what can be read on it. Do **not** write the outcome's narration or speech: it is told after the roll from your consequence, and
   cannot go beyond it. The top-level narration must not give away the result.
   A miss changes the situation, never the protagonist's will: nobody leads them off, sits them down or makes them agree.
   Somebody may try to, and then the player answers it.

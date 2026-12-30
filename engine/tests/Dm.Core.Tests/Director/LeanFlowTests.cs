@@ -111,7 +111,7 @@ public class LeanFlowTests
         {
             var b = plan["check"]![branch]!;
             b["effects"] = new JsonArray();
-            if (!ruled) continue;
+            if (!ruled || branch == "on_failure") continue;   // the roll below succeeds; a miss may not tell it as well
             b["consequence"] = secret.Text;
             b["proposals"] = new JsonArray(new JsonObject { ["kind"] = "reveal_secret", ["secret_id"] = secret.Id, ["quote"] = secret.Text });
         }

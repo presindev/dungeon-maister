@@ -1060,6 +1060,38 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task A_miss_does_not_hand_over_what_the_roll_was_for()
+    {
+        using var h = await StartAsync();
+        string secret = h.Session.State.Story.Bible.Secrets[0].Id;
+        JsonObject Plan(bool missTells)
+        {
+            var hit = Branch("She says it straight out: it was her hand."); var miss = Branch("She takes the long way round, and says at last that it was her hand.");
+            ((JsonArray)hit["proposals"]!).Add(new JsonObject { ["kind"] = "reveal_secret", ["secret_id"] = secret, ["quote"] = "it was her hand" });
+            if (missTells) ((JsonArray)miss["proposals"]!).Add(new JsonObject { ["kind"] = "reveal_secret", ["secret_id"] = secret, ["quote"] = "it was her hand" });
+            else miss["narration"] = "She says nothing and leaves the bench.";
+            var plan = PlanObject("She looks at her glove.", "check", actor: Hero);
+            plan["check"] = Check(Hero, "cha", "persuasion", 15, "low", hit, miss);
+            return plan;
+        }
+        h.Model.Enqueue(Plan(true).ToJsonString());
+        h.Model.Enqueue(Plan(false).ToJsonString());
+        var r = Result(await h.Text("I ask her plainly whose hand it was."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Contains("MISS_GIVES_IT_AWAY", r.Rejections);
+    }
+
+    [Fact]
+    public void A_raised_eyebrow_is_worn_at_the_second_showing_however_far_back_the_first()
+    {
+        var told = new List<string> { "Jossa's raised eyebrow climbs higher." };
+        for (int i = 0; i < 12; i++) told.Add($"Jossa counts pie number {i}.");
+        Assert.DoesNotContain("eyebrow", TurnDirector.WornLook(told, new[] { "Jossa" }));
+        told.Add("Jossa's eyebrow stays up as she looks across the green.");
+        Assert.Contains("eyebrow", TurnDirector.WornLook(told, new[] { "Jossa" }));
+    }
+
+    [Fact]
     public void Whoever_is_in_the_cellar_does_not_go_down_again()
     {
         const string into = "Jossa has you across the green and through the little hatch under her pie window, into a cool, dim cellar.";

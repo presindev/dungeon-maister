@@ -975,3 +975,7 @@ Real faults fixed: a newcomer's line was told after the answer to it (`Deliver`)
 "secrets given away" were village gossip and a slip forced out by a flour bin over the fire: the judge's wording was too strict and is corrected. Real faults, now handled: an arrival told twice (it is given
 what the player has just read) and a companion silent for the rest of the session (`SilentCompanion`, after 8 turns). "Tonight" and "dinner" at eight in the morning: the hour now stands where the DM starts to write.
 Not in AN: the seven-turn limit without a world event (`QuietAfter`). Session AO tries it.
+
+**Session AO** (wow-003, the negotiator, 36 turns; `QuietAfter` in, AN's later fixes not): 3 / 2 / 3 / 4 / 2. Four events of the world (three stirs, one goal) against one or two before; variety did not move, the judge
+marks repeated demands and gestures. Worst fault: a missed roll told the adventure's central secret, because success and failure revealed the same one. The engine now refuses such a plan (`MISS_GIVES_IT_AWAY`).
+Also: a found paper must say what can be read on it, and what a person is drawn with (eyebrow, pipe, beard) counts as worn at the second showing. The judge now knows that stakes lines are shown on purpose.

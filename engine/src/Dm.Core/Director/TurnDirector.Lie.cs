@@ -45,11 +45,16 @@ public sealed partial class TurnDirector
     public static List<string> WornLook(IEnumerable<string> narration, IReadOnlyList<string> names)
     {
         var skip = new HashSet<string>(names.SelectMany(TextNorm.ContentTokens), StringComparer.Ordinal);
-        var about = narration.SelectMany(t => Regex.Split(t, @"(?<=[.!?…])\s+")).Where(s => names.Any(n => s.Contains(n, StringComparison.OrdinalIgnoreCase))).TakeLast(8).ToList();
-        return about.SelectMany(s => Regex.Matches(s, @"\b(?:his|her|their|its|su|sus)\s+(?:[\p{L}'’-]+\s+){0,2}?(?<thing>[\p{L}'’-]{4,})", LieOptions).Select(m => m.Groups["thing"].Value.ToLowerInvariant())
+        var about = narration.SelectMany(t => Regex.Split(t, @"(?<=[.!?…])\s+")).Where(s => names.Any(n => s.Contains(n, StringComparison.OrdinalIgnoreCase))).ToList();
+        // What people are drawn with is worn at the second showing, however long ago the first was.
+        var drawn = about.SelectMany(s => Regex.Matches(s, @"\b(?:eyebrows?|pipe|pencil|apron|moustache|beard|spectacles|cejas?|pipa|lápiz|delantal|bigote|barba)\b", LieOptions).Select(m => m.Value.ToLowerInvariant()).DistinctBy(TextNorm.Stem))
+            .Where(w => !skip.Contains(TextNorm.Stem(w))).GroupBy(TextNorm.Stem).Where(g => g.Count() >= 2).OrderByDescending(g => g.Count()).Select(g => g.Last()).ToList();
+        about = about.TakeLast(8).ToList();
+        var worn = about.SelectMany(s => Regex.Matches(s, @"\b(?:his|her|their|its|su|sus)\s+(?:[\p{L}'’-]+\s+){0,2}?(?<thing>[\p{L}'’-]{4,})", LieOptions).Select(m => m.Groups["thing"].Value.ToLowerInvariant())
                 .Concat(Regex.Matches(s, @"\b(?:eyebrow|pipe|pencil|slate|apron|shawls?|mittens?|moustache|beard|spectacles|stick|ceja|pipa|lápiz|pizarra|delantal|bigote|barba|bastón)\b", LieOptions).Select(m => m.Value.ToLowerInvariant()))
                 .Where(w => !Common.Contains(w) && !skip.Contains(TextNorm.Stem(w))).DistinctBy(TextNorm.Stem))
             .GroupBy(TextNorm.Stem).Where(g => g.Count() >= 3).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(3).Select(g => g.Last()).ToList();
+        return worn.Concat(drawn).DistinctBy(TextNorm.Stem).Take(3).ToList();
     }
 
     private static readonly HashSet<string> Common = new(StringComparer.Ordinal)

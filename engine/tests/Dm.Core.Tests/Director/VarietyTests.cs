@@ -1276,4 +1276,19 @@ public class VarietyTests
         Told("A cart goes by."); Told("The bell rings twice.");
         Assert.DoesNotContain("let the spoken words stand alone", s.PreviewPrompt("And you?"));
     }
+
+    [Fact]
+    public void The_same_onlookers_are_noticed_across_scenes_but_only_at_one_place()
+    {
+        var t = new Dm.Core.Story.Context.Transcript();
+        for (int i = 0; i < 6; i++)
+        {
+            t.Add("dm", null, "DM", $"Heads turn at the pie window, number {i}.", i, "scene" + i, 0).LocationId = "loc:a";
+            t.Add("dm", null, "DM", $"The ferry creaks, number {i}.", i, "scene" + i, 0).LocationId = "loc:b";
+        }
+        var worn = t.StockThings("loc:a", new HashSet<string>());
+        Assert.Contains("window", worn);
+        Assert.DoesNotContain("ferry", worn);
+        Assert.DoesNotContain("window", t.StockThings("loc:a", Dm.Core.Story.Text.TextNorm.ContentSet("I look at the window")));
+    }
 }

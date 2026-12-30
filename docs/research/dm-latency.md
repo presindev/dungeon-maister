@@ -958,3 +958,10 @@ Spanish and the rules carry them out at once, without the model; anything with m
 **Session AJ** (wow-001, the violent player, 36 turns): coherence 4 (first time in this series), variety 3, agency 4, voice 4, fairness 4; no contradictions found. Only two events of the
 world fell due, of two different kinds, so `StirKind` is still barely tried. The player threatened for 36 turns and never struck, so nothing was learned about fights: the persona now strikes at the
 second refusal. One character said the same sentence twice though the prompt listed it as used up: `SelfQuote` cuts what a speaker already said word for word (unit tested, not yet seen live).
+
+**Session AK** (wow-003, the violent player): coherence 3, variety 2, agency 4, voice 4, fairness 4. A line about some object in the way before nearly every ruling (12 times) and the same onlookers at
+the pie window (10). The lead-in, written blind beside the ruling, had been forbidden everything but furniture. An attempt after one with a lead-in is now told by the ruling alone (`AlternateLeadIn`),
+and `StockThings` notices props and onlookers overused at a place across scenes. The persona still never strikes; fights are tested by script.
+
+**Session AL** (same adventure and persona, with the above; another map and other choices, so a rough comparison): 4 / 2 / 4 / 4 / 4. No obstacle lines in the verdict, 4 parallel or early lead-ins in the log
+against 16. First text on the 13 one-voice turns: median 8.0 to 9.0 s against 3.3 to 3.6 s with a lead-in; whole turn about the same (12 to 14 s).

@@ -76,6 +76,20 @@ public sealed partial class Transcript
     }
 
     /// <summary>
+    /// Onlookers and props the telling lives off all day ("window", "customers"), across scenes: words in at least
+    /// <paramref name="times"/> of the DM's last <paramref name="window"/> passages at one place.
+    /// </summary>
+    public List<string> StockThings(string? locationId, IReadOnlySet<string> needed, int window = 30, int times = 5, int max = 4)
+    {
+        var last = Items.Where(u => u.Kind == "dm" && u.LocationId == locationId).TakeLast(window);
+        var seen = new Dictionary<string, (int Count, string Word)>(StringComparer.Ordinal);
+        foreach (var u in last)
+            foreach (var g in TextNorm.Tokens(u.Text).Where(w => w.Length >= 5 && !TextNorm.IsStopword(w) && !Plain.Contains(w)).GroupBy(TextNorm.Stem))
+                if (!needed.Contains(g.Key)) seen[g.Key] = ((seen.TryGetValue(g.Key, out var s) ? s.Count : 0) + 1, g.Last());
+        return seen.Values.Where(s => s.Count >= times).OrderByDescending(s => s.Count).ThenBy(s => s.Word, StringComparer.Ordinal).Take(max).Select(s => s.Word).ToList();
+    }
+
+    /// <summary>
     /// What people keep bringing up: words spoken by somebody in at least <paramref name="times"/> of the last <paramref name="window"/>
     /// answers to the player ("the surveyor", "the tent"), the most worn first. <paramref name="asked"/>: stems the player has just named.
     /// </summary>

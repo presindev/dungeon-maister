@@ -115,7 +115,7 @@ public sealed partial class TurnDirector
     /// validated as a plan without effects or proposals. Never throws except for cancellation.
     /// </summary>
     private async Task<LeanAnswer> RunLeanAsync(TurnPacket packet, string schema, string stage, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct,
-        Action<string>? onRoute = null)
+        Action<string>? onRoute = null, bool talkOnly = false)
     {
         var answer = new LeanAnswer();
         long started = trace.Clock.ElapsedMilliseconds, first = -1;
@@ -143,7 +143,7 @@ public sealed partial class TurnDirector
                         call(routed);
                     }
                     string? narration = PartialJson.ReadStringField(acc.ToString(), "narration");
-                    if (narration is not null)
+                    if (narration is not null && !(talkOnly && PartialJson.ReadStringField(acc.ToString(), "route") != "talk"))
                     {
                         int brace = narration.IndexOf('{');
                         if (brace >= 0) narration = narration[..brace];
@@ -209,6 +209,14 @@ public sealed partial class TurnDirector
     private async Task<(TurnPacket Packet, TurnPlan? Plan)> RunLeanFirstAsync(string text, string? addressee, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct)
     {
         string schema = _g.Options.LazyOutcomes ? TurnPlanSchema.JsonLazy() : TurnPlanSchema.Json();
+        bool oneVoice = _g.Options.AlternateLeadIn && Story.Drama.LeadInLast;
+        if (oneVoice && _g.Options.ParallelLeadIn && LooksLikeAttempt(text))
+        {
+            trace.Path = "ruling";
+            var alone = BuildPacket("dm_turn", text, addressee, null);
+            Story.Drama.LeadInLast = false;
+            return (alone, await ObtainPlanAsync(alone, emit, trace, dmInitiated: false, ct, schema: schema).ConfigureAwait(false));
+        }
         if (_g.Options.ParallelLeadIn && LooksLikeAttempt(text))
         {
             trace.Path = "leadin|ruling";
@@ -241,22 +249,26 @@ public sealed partial class TurnDirector
         void OnRoute(string route)
         {
             trace.RouteAtMs = trace.Clock.ElapsedMilliseconds;
-            if (route == "ruling") StartRuling();
+            if (route == "ruling")
+            {
+                StartRuling();
+                if (oneVoice) earlyGate?.Open("", NameWords());   // nobody else is speaking: it need not wait
+            }
             else earlyStop.Cancel();   // plain talk: the ruling started on a guess is not wanted
         }
         void StartRuling()
         {
             if (early is not null || !_g.Options.ParallelLeadIn || !_g.Options.EarlyRoute) return;
-            earlyPacket = BuildPacket("dm_turn", text, addressee, null, leadInElsewhere: true);
+            earlyPacket = BuildPacket("dm_turn", text, addressee, null, leadInElsewhere: !oneVoice);
             earlyGate = new GatedEmit(emit);
             var (p, g) = (earlyPacket, earlyGate);
-            early = Task.Run(() => ObtainPlanAsync(p, g.Emit, trace, dmInitiated: false, earlyStop.Token, schema: schema, leadIn: LeadInPlaceholder), CancellationToken.None);
+            early = Task.Run(() => ObtainPlanAsync(p, g.Emit, trace, dmInitiated: false, earlyStop.Token, schema: schema, leadIn: oneVoice ? null : LeadInPlaceholder), CancellationToken.None);
         }
         // Measured: the lean call names its route only after its hidden reasoning, about three seconds in. Words that do
         // not end on a question nearly always need a ruling, so it starts now and is dropped if the answer is "talk".
         if (_g.Options.SpeculativeRuling && !EndsOnQuestion(text)) StartRuling();
         LeanAnswer answer;
-        try { answer = await RunLeanAsync(leanPacket, TurnPlanSchema.Lean, "talk", emit, trace, ct, OnRoute).ConfigureAwait(false); }
+        try { answer = await RunLeanAsync(leanPacket, TurnPlanSchema.Lean, "talk", emit, trace, ct, OnRoute, talkOnly: oneVoice).ConfigureAwait(false); }
         catch (OperationCanceledException)
         {
             if (early is not null) { try { await early.ConfigureAwait(false); } catch (Exception) { /* cancelled with us */ } }
@@ -266,6 +278,14 @@ public sealed partial class TurnDirector
         {
             try { await early.ConfigureAwait(false); } catch (Exception) { /* dropped on purpose */ }
             early = null;
+        }
+        if (oneVoice && answer.Route != "talk") Story.Drama.LeadInLast = false;
+        if (oneVoice && early is not null && earlyPacket is not null && earlyGate is not null)
+        {
+            trace.Path = "talk>ruling";
+            LogStage(leanPacket, trace, answer, "one_voice");
+            earlyGate.Open("", NameWords());
+            return (earlyPacket, await early.ConfigureAwait(false));
         }
         if (early is not null && earlyPacket is not null && earlyGate is not null)
         {
@@ -306,7 +326,7 @@ public sealed partial class TurnDirector
         }
 
         trace.Path = "leadin+ruling";
-        string told = answer.Route == "talk" ? SettleLeadIn(null, emit, trace, answer.Streamed) : SettleLeadIn(answer, emit, trace);
+        string told = answer.Route == "talk" || oneVoice ? SettleLeadIn(null, emit, trace, answer.Streamed) : SettleLeadIn(answer, emit, trace);
         trace.Rejections.AddRange(answer.Codes.Where(c => c is not "LEADIN_SHAPE"));
         LogStage(leanPacket, trace, answer, answer.Route == "talk" ? "talk_rejected" : "leadin");
         emit(TurnUpdate.Of(TurnUpdateKind.Thinking));
@@ -411,6 +431,7 @@ public sealed partial class TurnDirector
         {
             trace.Streamed = false;   // the paragraph is final; a later repair must not withdraw it
             emit(TurnUpdate.Of(TurnUpdateKind.Narration, lead.Narration));
+            Story.Drama.LeadInLast = true;
             return lead.Narration;
         }
         if (lead?.Streamed == true || streamed) emit(TurnUpdate.Of(TurnUpdateKind.NarrationReset));

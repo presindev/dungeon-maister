@@ -47,6 +47,11 @@ public sealed class SessionOptions
     /// <summary>When the keyword router already sees an attempt, run the lead-in and the ruling side by side.</summary>
     public bool ParallelLeadIn { get; set; } = true;
     /// <summary>
+    /// A lead-in hides the wait but is written blind beside the ruling, and can only describe what stands about. With this on, an
+    /// attempt after one that had a lead-in is told by the ruling alone, in one voice.
+    /// </summary>
+    public bool AlternateLeadIn { get; set; } = true;
+    /// <summary>
     /// The ruling fixes one binding consequence per outcome before the roll; the telling of the outcome the dice chose
     /// is written afterwards (<c>dm_outcome</c>). Off: every branch is narrated in full before the roll.
     /// </summary>

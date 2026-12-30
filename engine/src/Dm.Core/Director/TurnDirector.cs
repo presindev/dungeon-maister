@@ -572,7 +572,9 @@ public sealed partial class TurnDirector
         var map = State.Map;
         var needed = TextNorm.ContentSet(playerText + " " + string.Join(' ', map.Zones.Select(z => z.Name)) + " " + map.Name + " "
             + string.Join(' ', State.Creatures.Values.Where(c => c.LocationId == State.CurrentLocationId).Select(c => c.Name)));
-        return Story.Transcript.WornThings(Story.Scene.SceneId, needed);
+        // A zone may be called after the window, but its customers need not lean out of it at every word.
+        var named = TextNorm.ContentSet(playerText + " " + map.Name + " " + string.Join(' ', State.Creatures.Values.Where(c => c.LocationId == State.CurrentLocationId).Select(c => c.Name)));
+        return Story.Transcript.WornThings(Story.Scene.SceneId, needed).Concat(Story.Transcript.StockThings(State.CurrentLocationId, named)).Distinct().Take(7).ToList();
     }
 
     /// <summary>SRD 5.2.1, Influence: after a failed check one waits 24 hours before urging the same creature in the same way.</summary>

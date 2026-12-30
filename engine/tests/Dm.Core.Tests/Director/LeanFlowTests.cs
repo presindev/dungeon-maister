@@ -57,6 +57,29 @@ public class LeanFlowTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task After_a_lead_in_the_next_attempt_is_told_in_one_voice(bool parallel)
+    {
+        using var h = await StartLeanAsync(parallel);
+        h.Options.SpeculativeRuling = false;
+        h.Session.State.Story.Drama.LeadInLast = true;
+        string words = "The sledge gives a hand's breadth under you and grinds over the ice.";
+        // The keyword router knows this for an attempt when calls run side by side; otherwise the lean call is asked first.
+        if (!parallel) h.Model.Enqueue(Lean("ruling", "A lantern burns on its post, a few paces off."));
+        var plan = PlanObject(words, "auto_success", actor: "pc:mara_voss");
+        plan.Remove("cited_ids");
+        h.Model.Enqueue(plan.ToJsonString());
+        var updates = await h.Text(parallel ? "I climb onto the sledge." : "I heave at the sledge.");
+        var result = Result(updates);
+        Assert.True(result.Ok, result.Error + string.Join(" ", result.Rejections) + " path " + result.Path);
+        Assert.Contains(words, string.Join(' ', result.Narration));
+        Assert.DoesNotContain(updates, u => u.Text?.Contains("lantern burns") == true);
+        Assert.False(h.Session.State.Story.Drama.LeadInLast);
+        Assert.DoesNotContain(h.Model.Requests, q => q.User.Contains("Another narrator is, at this moment"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task A_secret_the_ruling_brings_out_may_be_told_and_any_other_may_not(bool ruled)
     {
         using var h = await StartLeanAsync(pregenerate: false);

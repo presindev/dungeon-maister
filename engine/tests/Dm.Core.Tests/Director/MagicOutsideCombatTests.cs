@@ -124,6 +124,29 @@ public class MagicOutsideCombatTests
     }
 
     [Fact]
+    public async Task What_a_turn_leaves_behind_outlives_the_time_the_turn_took()
+    {
+        var (h, c) = await Start("wizard");
+        using var _ = h;
+        c.PreparedSpells.Add("detect_magic");
+        long before = h.Session.State.WorldMinutes;
+        var plan = PlanObject("Ten quiet minutes, and the gangway begins to glimmer.", "auto_success", "attempt", Hero);
+        plan["effects"] = new JsonArray(Effect("cast_spell", ("spell_id", "detect_magic"), ("ritual", true)), Effect("condition", ("target_ids", new JsonArray(Hero)), ("condition", "restrained"), ("duration_rounds", 10)));
+        plan["time_minutes"] = 10;   // the ritual's own ten minutes, not ten more
+        h.Model.Enqueue(plan.ToJsonString());
+        Assert.True(Result(await h.Text("I cast Detect Magic as a ritual with one foot in the mooring rope.")).Ok);
+        Assert.Equal(before + 10, h.Session.State.WorldMinutes);
+        Assert.Contains(c.Effects, e => e.Key == "detect_magic");
+
+        plan = PlanObject("The rope draws tight.", "auto_success", "attempt", Hero);
+        plan["effects"] = new JsonArray(Effect("condition", ("target_ids", new JsonArray(Hero)), ("condition", "restrained"), ("duration_rounds", 10)));
+        plan["time_minutes"] = 5;
+        h.Model.Enqueue(plan.ToJsonString());
+        Assert.True(Result(await h.Text("I pull at the rope for a while.")).Ok);
+        Assert.Contains(c.Effects, e => e.Condition == "restrained");
+    }
+
+    [Fact]
     public async Task The_prompt_says_when_nobody_can_cast_the_spell()
     {
         var (h, _) = await Start("fighter");

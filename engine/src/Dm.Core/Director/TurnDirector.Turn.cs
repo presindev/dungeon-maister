@@ -609,6 +609,10 @@ public sealed partial class TurnDirector
 
         var newIds = applied.NewIds;
         var effects = plan.Effects.Concat(branch?.Effects ?? new List<DmEffect>()).ToList();
+        // The time a turn takes passes while it is done: what it leaves behind (a state, a spell) starts afterwards.
+        bool toArms = effects.Any(e => e.Type == "start_encounter");
+        int minutes = plan.TimeMinutes - EffectOps.CastingMinutes(Packs.Rules, effects);
+        if (minutes > 0 && !toArms && ctx.Encounter is not { Over: false } && State.Ended is null) _g.AdvanceTime(minutes, label);
         EffectOps.Apply(_g, effects, newIds, actorId, label);
         ctx = _g.Ctx;
 
@@ -627,8 +631,6 @@ public sealed partial class TurnDirector
 
         Deliver("", plan.Speech, newIds, emit, result, newSpeakers: true);
         if (branch is not null) Deliver(branch.Narration, branch.Speech, newIds, emit, result);
-
-        if (plan.TimeMinutes > 0 && _g.Ctx.Encounter is not { Over: false } && State.Ended is null) _g.AdvanceTime(plan.TimeMinutes, label);
 
         // Companions judge what they witnessed; the strongest feeling becomes a beat for the DM to voice.
         if (plan.Interpretation.ActTags.Count > 0 && plan.Interpretation.Acts.Any(a => a.Kind == "attempt") && plan.Resolution != "impossible")

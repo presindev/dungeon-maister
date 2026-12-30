@@ -27,7 +27,7 @@ public static class Program
             default:
                 Console.WriteLine("""
                     dm new    [--bible FILE --seed S | --forge [--premise TEXT]] --hero "free text" [--name N] [--species S] [--class C]
-                              [--background B] [--lang en|es] [--id CAMPAIGN] [--db FILE] [--no-opening]
+                              [--background B] [--lang en|es] [--id CAMPAIGN] [--level 1-5] [--db FILE] [--no-opening]
                     dm play   <campaign> [--branch B] [--db FILE]        interactive session (free text; /help for commands)
                     dm script <campaign> <file> [--out FILE.md] [--db FILE]   run a file of inputs and print the transcript
                     dm list   [--db FILE]                                saved campaigns

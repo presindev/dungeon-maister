@@ -47,6 +47,8 @@ public sealed class NewCampaignRequest
     public string? CampaignId { get; set; }
     /// <summary>Ask the DM for the opening narration before returning (otherwise it waits as a pending beat).</summary>
     public bool NarrateOpening { get; set; } = true;
+    /// <summary>The level the party starts at.</summary>
+    public int StartLevel { get; set; } = 1;
     /// <summary>
     /// Where the history of forged hands is kept, so a new adventure does not draw what recent ones drew. Null:
     /// <c>oracle-history.json</c> beside the campaign database. Only a forged adventure reads or writes it.
@@ -205,6 +207,7 @@ public static class CampaignFactory
         var result = new NewCampaign { Session = session };
         result.Notes.AddRange(notes);
 
+        if (request.StartLevel > 1 && session.RaiseParty(request.StartLevel) is { Ok: false } raised) result.Notes.Add(raised.Error ?? "");
         if (request.NarrateOpening)
         {
             progress?.Report("The Dungeon Master sets the scene…");

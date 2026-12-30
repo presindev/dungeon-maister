@@ -61,7 +61,7 @@ public static class Game
         {
             Seed = Opt(args, "--seed") ?? (Flag(args, "--forge") ? Guid.NewGuid().ToString("N")[..8] : ""),
             Language = Opt(args, "--lang") ?? "en", Premise = Opt(args, "--premise") ?? "", BiblePath = Opt(args, "--bible"), Forge = Flag(args, "--forge"),
-            CampaignId = Opt(args, "--id"), NarrateOpening = !Flag(args, "--no-opening"),
+            StartLevel = int.TryParse(Opt(args, "--level"), out int lv) ? lv : 1, CampaignId = Opt(args, "--id"), NarrateOpening = !Flag(args, "--no-opening"),
             Hero = new HeroSpec
             {
                 Name = Opt(args, "--name") ?? "", Species = Opt(args, "--species"), Lineage = Opt(args, "--lineage"), Class = Opt(args, "--class"), Background = Opt(args, "--background"),

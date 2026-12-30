@@ -390,12 +390,7 @@ public partial class Autoplay : Node
                 await World.Host.Run(s =>
                 {
                     var hero = s.State.Player;
-                    for (int guard = 0; hero.Level < goal && guard < 10; guard++)
-                    {
-                        while (s.Packs.Rules.LevelForXp(hero.Xp) <= hero.Level) hero.Xp += 100;
-                        var r = s.LevelUp(hero.Id);
-                        if (!r.Ok) { GD.Print($"[auto] level up refused: {r.Error}"); break; }
-                    }
+                    if (s.RaiseParty(goal) is { Ok: false } r) GD.Print($"[auto] level up refused: {r.Error}");
                     foreach (string id in known) if (s.Packs.Rules.Spells.ContainsKey(id) && !hero.PreparedSpells.Contains(id)) hero.PreparedSpells.Add(id);
                     return true;
                 });

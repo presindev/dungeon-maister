@@ -100,6 +100,20 @@ public sealed partial class GameSession
         return errors.Count > 0 ? string.Join(" ", errors) : null;
     });
 
+    /// <summary>Brings the whole party to a level with the class defaults: an adventure begun by experienced heroes, or a rehearsal of a class.</summary>
+    public CommandOutcome RaiseParty(int level)
+    {
+        var last = new CommandOutcome { Ok = true };
+        foreach (string id in State.PartyIds.ToList())
+            while (State.Creatures[id] is { ClassId: not null } c && c.Level < Math.Min(level, Packs.Rules.Tables.XpThresholds.Count))
+            {
+                c.Xp = Math.Max(c.Xp, Packs.Rules.XpForLevel(c.Level + 1));
+                last = LevelUp(id);
+                if (!last.Ok) return last;
+            }
+        return last;
+    }
+
     /// <summary>Changes equipment. Slots: main_hand, off_hand, shield, armor. A null item empties the slot. In combat it follows the action economy.</summary>
     public CommandOutcome Equip(string creatureId, string? itemId, string slot) => Run(_ =>
     {

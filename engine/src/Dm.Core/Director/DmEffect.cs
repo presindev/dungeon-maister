@@ -578,6 +578,10 @@ public static class EffectOps
         return null;
     }
 
+    /// <summary>Minutes that the spells of a plan take by themselves (rituals, long castings); the plan's own time already counts them.</summary>
+    internal static int CastingMinutes(Rulepack rules, IEnumerable<DmEffect> effects) => effects.Where(e => e.Type == "cast_spell").Sum(e =>
+        e.Ritual == true ? 10 : !rules.Spells.TryGetValue(e.SpellId ?? "", out var s) ? 0 : s.CastingTime == "ten_minutes" ? 10 : s.CastingTime == "minute" ? 1 : 0);
+
     public static IReadOnlyList<string> AllowedStatBlocks(GameSession g)
     {
         var bounds = g.State.Story.Bible.ContentBounds;

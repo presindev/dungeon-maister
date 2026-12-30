@@ -750,6 +750,7 @@ public class VarietyTests
         // What happens then is the DM's to carry on: the characters do not chat over it.
         h.Model.Enqueue(Plan("The rope on the third barge parts with a crack."));
         await h.Beats();
+        Assert.Contains("rounds and nothing has changed", h.Model.Requests[^1].User);
         Assert.True(story.Drama.StirFresh);
         Assert.Contains("third barge", story.Drama.LastStir);
         Assert.NotEqual("npc_voice", Result(await h.Text("Are the boats late?", npc.Id)).Path);

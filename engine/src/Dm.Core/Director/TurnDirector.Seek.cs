@@ -71,6 +71,9 @@ public sealed partial class TurnDirector
             + "If the player's words amount to going to them, they go (`travel_to`). Whatever is said to people who are here is answered as usual.\n";
     }
 
+    /// <summary>Turns without a check or a fight after which the next event is one that can go wrong.</summary>
+    private const int DryAfter = 8;
+
     /// <summary>What the DM is asked when the characters have carried the talk for a while and nothing has changed.</summary>
     private string StirInstruction(BeatTrigger beat)
     {
@@ -80,6 +83,8 @@ public sealed partial class TurnDirector
             + "It comes from what is on record and leaves the situation different: somebody arrives with news or a demand, something is found out or goes missing, what was due comes closer, two people here fall out, somebody acts on what they have just heard. "
             + (threads.Count > 0 ? "Left lying longest: " + string.Join("; ", threads) + ". " : "") + (away.Count > 0 ? "Out of sight meanwhile: " + string.Join("; ", away) + ". " : "")
             + (Story.Drama.LastStir.Length > 0 ? $"The last time something happened it was this: \"{Story.Drama.LastStir}\" If that set something going which has not arrived yet (somebody on their way, a thing about to be found), it arrives now, before anything new. " : "")
+            + (Story.Drama.Turn - Story.Drama.LastRollTurn >= DryAfter ? "Nobody's luck has been tried for a long while: let it be something that will go badly within moments unless somebody does something about it, and that words alone will not mend "
+                + "(a thing giving way, somebody bolting with something, a beast loose, a fire catching, a hand going where it should not). Stop before it is decided and leave the deed to the protagonist. " : "")
             + "Choose one, make it concrete, and carry it out with effects (who comes in, what changes hands or state). 2-4 sentences and at most two spoken lines; end with it still in motion. "
             + "Do not repeat what was said in the talk, do not have anybody remind the protagonist of a task or tell them what to do, and decide nothing for them.";
     }

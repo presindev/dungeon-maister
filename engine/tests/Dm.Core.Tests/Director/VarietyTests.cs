@@ -376,7 +376,7 @@ public class VarietyTests
         }
         story.Drama.Turn = start;
         Assert.True(textures.Count >= 4, string.Join(",", textures));
-        Assert.Equal(6, forms.Count);
+        Assert.Equal(8, forms.Count);
     }
 
     [Fact]
@@ -431,6 +431,37 @@ public class VarietyTests
         Assert.Single(s.State.Rulings, r => r.Resolution == "check");
         Assert.DoesNotContain(asked, s.PreviewPrompt(courteous));
         Assert.DoesNotContain(dry, s.PreviewPrompt("I'll pay you well for it."));
+    }
+
+    [Fact]
+    public async Task What_the_telling_keeps_coming_back_to_is_left_out_unless_the_player_names_it()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        void Told(string text) => s.State.Story.Transcript.Add("dm", null, "DM", text, 1, s.State.Story.Scene.SceneId, 0);
+        const string shown = "=== ALREADY SHOWN ===";
+        Told("She fills the kettle at the pump."); Told("The kettle begins to sing.");
+        Assert.DoesNotContain(shown, s.PreviewPrompt("And then?"));
+        Told("One finger on the kettle, she thinks it over.");
+        Assert.Contains("kept coming back to: kettle", s.PreviewPrompt("And then?"));
+        Assert.DoesNotContain(shown, s.PreviewPrompt("Is that your kettle?"));
+    }
+
+    [Fact]
+    public async Task The_next_miss_is_asked_to_cost_something_else_and_the_same_dc_is_noticed()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        void Rolled(string outcome, string cost, int dc) => s.State.Rulings.Add(new RulingRecord { Id = s.State.Rulings.Count + 1, WorldMinutes = s.State.WorldMinutes, ActorId = s.State.PlayerId, Intent = "Ask.", Resolution = "check", Skill = "persuasion", Dc = dc, Outcome = outcome, Consequence = cost });
+        Rolled("failure", "She tells the whole square.", 15);
+        Assert.DoesNotContain("The last misses cost", s.PreviewPrompt("I plead with her."));
+        Rolled("failure", "He calls it across the green.", 15); Rolled("success", "He nods.", 15);
+        Assert.Contains("something of another kind", s.PreviewPrompt("I plead with her."));
+        Assert.DoesNotContain("were all DC 15", s.PreviewPrompt("I plead with her."));
+        Rolled("success", "He nods.", 15);
+        Assert.Contains("were all DC 15", s.PreviewPrompt("I plead with her."));
+        Rolled("success", "He nods.", 20);
+        Assert.DoesNotContain("were all DC", s.PreviewPrompt("I plead with her."));
     }
 
     [Fact]

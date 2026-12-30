@@ -216,6 +216,8 @@ public sealed partial class TurnDirector
         "two short sentences: what a clean result buys; what a miss costs.",
         "from the other side: what the person or thing opposed will do if this works, and what they will do if it does not.",
         "one sentence that starts with \"If\" and tells the bad turn, then a second that tells the good one.",
+        "only what a miss would cost, in under sixteen words: what the protagonist is after is plain already.",
+        "as the protagonist would weigh it to themselves, in one short breath (\"One wrong word and the gate stays shut till spring.\").",
     };
 
     /// <summary>Every story object the party knows of, with its holder on record; the newest first, at most fourteen.</summary>
@@ -416,6 +418,27 @@ public sealed partial class TurnDirector
             + (works && dry >= DryAfterTurns ? $". No die has been rolled for {dry} turns, so {(lean ? "hand this one to the ruling" : "roll for this one: if the whole of what they ask is out of reach or would be given anyway, put a true step on the table that is not (a condition named, a doubt let slip, somebody's name), and say what pushing costs if it fails")}" : "") + ")\n" + refused;
     }
 
+    /// <summary>What the last failures cost, so the next one costs something else; and a word when every DC has been the same.</summary>
+    private string FreshCosts()
+    {
+        var checks = State.Rulings.Where(r => r.Resolution == "check").ToList();
+        var sb = new StringBuilder();
+        var costs = checks.Where(r => r.Outcome.EndsWith("failure", StringComparison.Ordinal) && r.Consequence.Length > 0).TakeLast(3).Select(r => "\"" + Clip(r.Consequence, 120) + "\"").ToList();
+        if (costs.Count >= 2)
+            sb.Append("The last misses cost: ").AppendJoin("; ", costs).Append(". Let this one cost something of another kind: time, money or goods, an obligation, a wrong belief, a chance that goes to somebody else, a rival who gains by it.\n");
+        if (checks.Count >= 4 && checks.TakeLast(4).Select(r => r.Dc).Distinct().Count() == 1)
+            sb.Append($"The last four checks were all DC {checks[^1].Dc}. Weigh this one by itself: how much is being asked, and how this person stands to the protagonist (somebody well disposed gives advantage, somebody set against them disadvantage).\n");
+        return sb.ToString();
+    }
+
+    private List<string> WornThings(string playerText)
+    {
+        var map = State.Map;
+        var needed = TextNorm.ContentSet(playerText + " " + string.Join(' ', map.Zones.Select(z => z.Name)) + " " + map.Name + " "
+            + string.Join(' ', State.Creatures.Values.Where(c => c.LocationId == State.CurrentLocationId).Select(c => c.Name)));
+        return Story.Transcript.WornThings(Story.Scene.SceneId, needed);
+    }
+
     private static readonly string[] SocialSkills = { "persuasion", "deception", "intimidation", "performance" };
 
     /// <summary>SRD 5.2.1, Influence: after a failed check one waits 24 hours before urging the same creature in the same way.</summary>
@@ -497,7 +520,7 @@ public sealed partial class TurnDirector
         string settled = StandingConsequences();
         if (settled.Length > 0) sb.Append("# What recent rolls settled (it stands until something in play changes it; nobody acts as if it had gone the other way)\n").Append(settled).Append('\n');
         string precedents = playerText is null || lean ? "" : Precedents(intents, playerText);
-        if (precedents.Length > 0) sb.Append("# Precedents at this table (stay consistent with them)\n").Append(precedents).Append('\n');
+        if (precedents.Length > 0) sb.Append("# Precedents at this table (the same thing asked of the same person again gets the same DC; anything else gets its own)\n").Append(precedents).Append('\n');
         if (State.DmNotes.Length > 0) sb.Append("# Your private notes from last turn\n").Append(State.DmNotes.Trim()).Append("\n\n");
         if (State.Pending.Question is { } pq && playerText is not null)
             sb.Append($"# You had asked the player\n\"{pq.Question}\" (about: \"{pq.PlayerText}\")\n\n");
@@ -526,12 +549,14 @@ public sealed partial class TurnDirector
                       "That moment before the answer is already told: do not open with another pause, look, gesture or breath by anyone. Begin with the answer or the result itself.\n");
         if (playerText is not null && !lean && task is "dm_turn" or "combat_turn")
             sb.Append("=== IF YOU CALL A CHECK ===\nThis time, word `stakes` like this: ").Append(StakesForms[Story.Drama.Turn % StakesForms.Length])
-              .Append(" Never open it with \"Succeed and\" or \"Fail and\", and do not use the words success or failure.\n");
+              .Append(" Never open it with \"Succeed and\" or \"Fail and\", and do not use the words success or failure.\n").Append(FreshCosts());
         if (lean && playerText is not null)
             sb.Append("=== IF YOU WRITE A LEAD-IN ===\nThis time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
               .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer.\n");
         if (!combat && playerText is not null && FramedReplies() >= 2)
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
+        if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)
+            sb.Append("=== ALREADY SHOWN ===\nThe last tellings kept coming back to: ").AppendJoin(", ", worn).Append(". They are established; leave them out of this one unless one of them matters to what happens now.\n");
         if (tail is { Length: > 0 }) sb.Append(tail.Trim()).Append('\n');
 
         packet.User = sb.ToString();

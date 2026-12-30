@@ -33,6 +33,33 @@ public sealed class Transcript
 
     public Utterance? Get(string id) => Items.FirstOrDefault(u => u.Id == id);
 
+    /// <summary>
+    /// Things the telling keeps coming back to: words in at least <paramref name="times"/> of the DM's last
+    /// <paramref name="window"/> passages of this scene, the most worn first, as last written.
+    /// <paramref name="needed"/>: stems the scene cannot do without (its places, its people, what the player just named).
+    /// </summary>
+    public List<string> WornThings(string? sceneId, IReadOnlySet<string> needed, int window = 8, int times = 3, int max = 5)
+    {
+        var last = Items.Where(u => u.Kind == "dm" && (sceneId is null || u.SceneId == sceneId)).TakeLast(window).ToList();
+        var seen = new Dictionary<string, (int Count, string Word, int At)>(StringComparer.Ordinal);
+        for (int i = 0; i < last.Count; i++)
+            foreach (var g in TextNorm.Tokens(last[i].Text).Where(w => w.Length >= 4 && !TextNorm.IsStopword(w) && !Plain.Contains(w)).GroupBy(TextNorm.Stem))
+                if (!needed.Contains(g.Key)) seen[g.Key] = (seen.TryGetValue(g.Key, out var s) ? s.Count + 1 : 1, g.Last(), i);
+        return seen.Values.Where(s => s.Count >= times).OrderByDescending(s => s.Count).ThenByDescending(s => s.At).ThenBy(s => s.Word, StringComparer.Ordinal).Take(max).Select(s => s.Word).ToList();
+    }
+
+    /// <summary>Words any telling is made of: repeating them is no habit.</summary>
+    private static readonly HashSet<string> Plain = new(StringComparer.Ordinal)
+    {
+        "with", "from", "your", "them", "they", "their", "into", "over", "back", "down", "only", "more", "than", "then", "through", "again", "along", "under", "between", "other", "each", "every",
+        "against", "still", "without", "like", "once", "upon", "very", "nothing", "anything", "something", "somebody", "nobody", "across", "away", "toward", "towards", "himself", "herself", "themselves",
+        "stand", "stands", "look", "looks", "turn", "turns", "take", "takes", "come", "comes", "goes", "going", "keep", "keeps", "give", "gives", "hold", "holds", "leave", "leaves", "make", "makes",
+        "hand", "hands", "face", "eyes", "head", "word", "words", "voice", "side", "time", "long", "enough", "little", "first", "another", "until", "together", "among", "half", "both", "answer", "answers",
+        "question", "says", "said", "speaks", "walks", "loud", "last", "next", "same", "around", "near", "before", "after", "where", "while", "stays", "puts", "sets", "lets", "whole", "close",
+        "para", "como", "pero", "sobre", "entre", "hasta", "desde", "hacia", "cuando", "donde", "mientras", "antes", "despues", "mano", "manos", "cara", "ojos", "cabeza", "palabra", "palabras",
+        "tiempo", "lado", "nada", "nadie", "alguien", "deja", "mira", "vuelve", "queda", "tiene", "hace", "pone", "sigue", "misma", "mismo", "cada", "sino", "aunque", "respuesta",
+    };
+
     /// <summary>The newest utterances that fit the token budget, oldest first. Always returns at least the newest one.</summary>
     public List<Utterance> Recent(int maxCount, int tokenBudget, string? sceneId = null)
     {

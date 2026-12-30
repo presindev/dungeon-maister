@@ -154,4 +154,21 @@ public static class Fx
         p.VisibilityAabb = new Aabb(-extents - Vector3.One * 6, extents * 2 + Vector3.One * 12);
         return p;
     }
+
+    /// <summary>Hearth smoke from a chimney: a thin plume that rises, leans with the air and is gone a few metres up.</summary>
+    public static GpuParticles3D ChimneySmoke(QualityPreset q, float phase = 0f)
+    {
+        var c = new Color(0.82f, 0.83f, 0.86f);
+        var pm = new ParticleProcessMaterial
+        {
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.12f,
+            Direction = Vector3.Up, Spread = 7f, InitialVelocityMin = 0.5f, InitialVelocityMax = 0.8f, Gravity = new Vector3(0.07f, 0.02f, 0.03f),
+            ScaleMin = 0.8f, ScaleMax = 1.25f, ScaleCurve = ScaleCurve((0f, 0.35f), (1f, 2.1f)),
+            ColorRamp = Ramp((0f, new Color(c, 0f)), (0.12f, new Color(c, 0.75f)), (0.5f, new Color(c, 0.4f)), (1f, new Color(c, 0f))),
+            AngleMin = -180f, AngleMax = 180f, AngularVelocityMin = -12f, AngularVelocityMax = 12f,
+        };
+        var p = Particles("Smoke", 14, 5.5f, pm, SpriteMaterial(ProcTextures.Sprite("smoke_04"), false, 1f, 0.4f), new Vector2(0.9f, 0.9f), q, phase);
+        p.VisibilityAabb = new Aabb(new Vector3(-3, -1, -3), new Vector3(7, 9, 7));
+        return p;
+    }
 }

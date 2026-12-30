@@ -439,8 +439,8 @@ public sealed partial class LevelBuilder
                 roofRoot.AddChild(ch);
                 if (glow > 0 || _map.Ambience.Weather is "snow" or "clear")
                 {
-                    var smoke = Fx.Mist(new Vector3(0.35f, 1.4f, 0.35f), new Color(0.6f, 0.6f, 0.62f), _q, 6, Hash.F(bs ^ 33) * 10f);
-                    smoke.Position = ch.Position + Vector3.Up * 5.2f;
+                    var smoke = Fx.ChimneySmoke(_q, Hash.F(bs ^ 33) * 10f);
+                    smoke.Position = ch.Position + Vector3.Up * 3.0f;
                     roofRoot.AddChild(smoke);
                     bv.Smoke = smoke;
                 }

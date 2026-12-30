@@ -234,7 +234,7 @@
   "stone_block": { "proc": "stone_block", "random_rot": "small" },
   "waterfall": { "alias": "bridge" },
   "dock_post": { "proc": "post" },
-  "fishing_net": { "proc": "cobweb", "scale": 1.0 },
+  "fishing_net": { "proc": "fishing_net", "scale": 1.0 },
   "puddle": { "proc": "decal", "arg": "puddle", "shadow": false, "random_rot": "any" },
   "bloodstain": { "proc": "decal", "arg": "blood", "shadow": false, "random_rot": "any" },
   "debris": { "proc": "rubble", "arg": "debris", "random_rot": "any" },

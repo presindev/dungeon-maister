@@ -26,7 +26,7 @@ public static partial class ProcProps
         ["lava_vent"] = LavaVent, ["spit"] = Spit, ["forge"] = Forge, ["trough"] = Trough, ["obelisk"] = Obelisk,
         ["font"] = Font, ["lectern"] = Lectern, ["wall_art"] = WallArt_, ["rack"] = Rack, ["target"] = Target,
         ["grate"] = Grate, ["beam"] = SupportBeam, ["ore"] = Ore, ["mine_cart"] = MineCart, ["vines"] = Vines,
-        ["nest"] = Nest, ["cocoon"] = Cocoon, ["cobweb"] = Cobweb, ["trap"] = Trap, ["scarecrow"] = Scarecrow,
+        ["nest"] = Nest, ["cocoon"] = Cocoon, ["cobweb"] = Cobweb, ["fishing_net"] = FishingNet, ["trap"] = Trap, ["scarecrow"] = Scarecrow,
         ["crops"] = Crops, ["platform"] = Platform, ["pile"] = SupplyPile, ["stones"] = SteppingStones, ["cave_mouth"] = CaveMouth,
         ["bed"] = Bed, ["wardrobe"] = Wardrobe, ["tub"] = Tub, ["torture"] = Torture, ["globe"] = Globe, ["beehive"] = Beehive,
         ["corpse"] = Corpse, ["cart"] = Cart, ["bench"] = Bench, ["stall"] = Stall,

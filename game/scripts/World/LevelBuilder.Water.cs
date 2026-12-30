@@ -123,6 +123,30 @@ public sealed partial class LevelBuilder
             const float far = 260f;
             Sheet(cx == 0 ? -far : ex, cy == 0 ? -far : ez, cx == 0 ? 0 : ex + far, cy == 0 ? 0 : ez + far);
         }
+        // The land stands out into open water as a cape: past the hills beside it the water goes on, or the sky would
+        // show under the horizon there.
+        float past = reach - 0.5f; const float wide = 260f;
+        bool Open(bool alongX, int line)
+        {
+            int n = alongX ? W : H, wetCells = 0;
+            for (int k = 0; k < n; k++) if (alongX ? WaterLike(k, line) : WaterLike(line, k)) wetCells++;
+            return wetCells >= n * 0.6f;
+        }
+        bool west = Open(false, 0), east = Open(false, W - 1), north = Open(true, 0), south = Open(true, H - 1);
+        if (west || east)
+        {
+            float x0 = west && !WaterLike(0, 0) ? -wide : 0, x1 = east && !WaterLike(W - 1, 0) ? ex + wide : ex;
+            if (!north) Sheet(x0, -wide, x1, -past);
+            x0 = west && !WaterLike(0, H - 1) ? -wide : 0; x1 = east && !WaterLike(W - 1, H - 1) ? ex + wide : ex;
+            if (!south) Sheet(x0, ez + past, x1, ez + wide);
+        }
+        if (north || south)
+        {
+            float z0 = north && !WaterLike(0, 0) ? -wide : 0, z1 = south && !WaterLike(0, H - 1) ? ez + wide : ez;
+            if (!west) Sheet(-wide, z0, -past, z1);
+            z0 = north && !WaterLike(W - 1, 0) ? -wide : 0; z1 = south && !WaterLike(W - 1, H - 1) ? ez + wide : ez;
+            if (!east) Sheet(ex + past, z0, ex + wide, z1);
+        }
     }
 
     /// <summary>A rounded stone rim round every bath pool: it hides the bare cut of the floor and tells the eye that someone built this.</summary>

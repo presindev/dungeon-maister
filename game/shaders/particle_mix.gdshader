@@ -24,6 +24,7 @@ void fragment() {
 		float scene = -p.z / p.w;
 		a *= clamp((scene + VERTEX.z) / soft, 0.0, 1.0);
 	}
+	a *= smoothstep(3.0, 12.0, -VERTEX.z); // a puff drifting past the lens thins out instead of whiting out the picture
 	ALBEDO = t.rgb * COLOR.rgb * energy;
 	ALPHA = a;
 }

@@ -132,6 +132,31 @@ public static partial class ProcProps
         }
     }
 
+    /// <summary>A fishing net hung over a pole to dry: a slack mesh with cork floats along its foot, the rest of it in a heap.</summary>
+    private static void FishingNet(PropBuilder b)
+    {
+        var w = b.M("wood_old");
+        foreach (float x in new[] { -0.78f, 0.78f }) { w.Beam(V(x, 0, 0), V(x, 1.62f, 0), 0.05f, 0.04f, 6); w.Beam(V(x, 1.0f, 0), V(x, 0, -0.42f), 0.03f, 0.03f, 5); }
+        w.Beam(V(-0.95f, 1.56f, 0), V(0.95f, 1.6f, 0), 0.035f, 0.03f, 6);
+        string[] twine = { "#8a7a58", "#6f7462", "#7d5a3e" };
+        var n = b.M("tint:canvas:" + twine[(int)(b.Seed % 3)]);
+        const int cols = 9, rows = 9; float phase = b.R(3) * 6f;
+        Vector3 Knot(int c, int r)
+        {
+            float u = c / (float)cols, v = r / (float)rows, sag = Mathf.Sin(u * Mathf.Pi);
+            return V(Mathf.Lerp(-0.72f, 0.72f, u) * (1f - 0.1f * v), 1.58f - v * (1.12f + 0.24f * sag), 0.06f + 0.3f * v * v + 0.07f * Mathf.Sin(u * 11f + phase) * v);
+        }
+        for (int r = 0; r < rows; r++) for (int c = r % 2; c <= cols; c += 2)   // knots on every other crossing: diamonds
+        {
+            if (c > 0) n.Beam(Knot(c, r), Knot(c - 1, r + 1), 0.011f, 0.011f, 3, false);
+            if (c < cols) n.Beam(Knot(c, r), Knot(c + 1, r + 1), 0.011f, 0.011f, 3, false);
+        }
+        for (int c = 0; c < cols; c++) n.Beam(Knot(c, rows), Knot(c + 1, rows), 0.018f, 0.018f, 4, false);
+        var cork = b.M("tint:wood:#b9743c");
+        for (int c = 0; c <= cols; c += 3) cork.Sphere(Knot(c, rows), V(0.065f, 0.05f, 0.05f), 5, 8);
+        n.Rock(V(0.3f, 0, 0.42f), V(0.36f, 0.17f, 0.26f), b.Seed, 0.3f); cork.Sphere(V(0.2f, 0.17f, 0.5f), V(0.065f, 0.05f, 0.05f), 5, 8); cork.Sphere(V(0.46f, 0.13f, 0.4f), V(0.05f, 0.06f, 0.05f), 5, 8);
+    }
+
     /// <summary>A bottle kiln of brick, its stoke hole glowing.</summary>
     private static void Kiln(PropBuilder b)
     {
@@ -179,8 +204,8 @@ public static partial class ProcProps
 
     private static void Smoke(PropBuilder b, Vector3 at)
     {
-        var m = Fx.Mist(V(0.35f, 1.5f, 0.35f), new Color(0.6f, 0.6f, 0.62f), b.Q, 3, b.R(77) * 10f);
-        m.Position = at + Vector3.Up * 0.8f;
+        var m = Fx.ChimneySmoke(b.Q, b.R(77) * 10f);
+        m.Position = at;
         b.Extras.Add(m);
     }
 

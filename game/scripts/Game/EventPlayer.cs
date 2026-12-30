@@ -297,6 +297,7 @@ public sealed class EventPlayer(WorldScene world)
                         await Wait(0.25f);
                         break;
                     }
+                    case SessionEvents.FerryCrossed: await Ferry(e); break;
                     case SessionEvents.ItemTransferred:
                     {
                         string to = Str(e.Data, "to");
@@ -393,6 +394,44 @@ public sealed class EventPlayer(WorldScene world)
         if (combat && !world.IsParty(e.ActorId!)) world.Rig.FocusOn(world.Level!.CellToWorld(path[^1]), 0.5f);
         await a.MoveAlong(path, MoveKind.Jog);
     }
+
+    /// <summary>The raft goes over: aboard, across with everyone standing on it, and off at the landing.</summary>
+    async Task Ferry(GameEvent e)
+    {
+        if (world.Level is not { } level || level.ObjectNode(Str(e.Data, "object_id")) is not { } raft || Pos(e.Data["from"]) is not { } from || Pos(e.Data["to"]) is not { } to) return;
+        var start = raft.GlobalPosition;
+        var shift = new Vector3((to.X - from.X) * World.LevelView.Cell, 0, (to.Y - from.Y) * World.LevelView.Cell);
+        var way = shift.Normalized();
+        var beside = new Vector3(-way.Z, 0, way.X);
+        var aboard = new List<(ActorView Actor, GridPos Off)>();
+        if (e.Data["riders"] is JsonObject riders)
+            foreach (var (id, cells) in riders)
+                if (Actor(id) is { } a && cells is JsonArray { Count: 2 } two && Pos(two[1]) is { } off) aboard.Add((a, off));
+        var deck = start + Vector3.Up * World.ProcProps.RaftDeck;
+        // the leader forward, the others behind, two and two
+        await Task.WhenAll(aboard.Select((r, i) => r.Actor.MoveAlong(new[]
+        {
+            deck - way * 2.7f + beside * (i % 2 == 0 ? 0.5f : -0.5f),
+            deck + way * (1.5f - 1.4f * ((i + 1) / 2)) + beside * (i == 0 ? 0f : i % 2 == 0 ? 0.8f : -0.8f),
+        }, MoveKind.Walk)));
+        foreach (var (a, _) in aboard) _ = a.FaceTowards(a.GlobalPosition + way * 5f);
+        float seconds = Mathf.Clamp(shift.Length() / 1.5f, 2.5f, 9f);
+        if (aboard.Count == 0) seconds *= 0.6f;
+        double clock = 0;
+        var at = start;
+        while (clock < seconds && GodotObject.IsInstanceValid(raft) && raft.IsInsideTree())
+        {
+            await raft.ToSignal(raft.GetTree(), SceneTree.SignalName.ProcessFrame);
+            if (!GodotObject.IsInstanceValid(raft)) return;
+            clock += raft.GetProcessDeltaTime();
+            float t = Mathf.Clamp((float)(clock / seconds), 0, 1);
+            var next = start + shift * Mathf.SmoothStep(0, 1, t) + Vector3.Up * (0.035f * Mathf.Sin((float)clock * 1.9f) * Mathf.Sin(t * Mathf.Pi));
+            foreach (var (a, _) in aboard) if (GodotObject.IsInstanceValid(a)) a.GlobalPosition += next - at;
+            raft.GlobalPosition = at = next;
+        }
+        await Task.WhenAll(aboard.Select(r => r.Actor.MoveAlong(new[] { r.Off }, MoveKind.Walk)));
+    }
+
 
     async Task Attack(GameEvent e, List<GameEvent> damage)
     {

@@ -29,7 +29,7 @@ internal static class VillageLayout
         }
 
         // ---------------------------------------------------------------- water first, so plots avoid it
-        var banks = ctx.HasFeature("broken_bridge") ? Landmarks.River(ctx, null) : null;
+        var banks = Landmarks.TwoBanks(ctx) ? Landmarks.River(ctx, null) : null;
         bool river = ctx.HasFeature("river") && banks == null;
         if (river) OutdoorTools.Watercourse(ctx, true);
         if (banks == null && (ctx.HasFeature("stream") || ctx.HasFeature("bridge") && !river)) OutdoorTools.Watercourse(ctx, false);
@@ -50,6 +50,14 @@ internal static class VillageLayout
             int inland = ctx.HasFeature("harbour") ? 5 : 2;
             centre += shore switch { "n" => new GridPos(0, inland), "s" => new GridPos(0, -inland), "w" => new GridPos(inland, 0), _ => new GridPos(-inland, 0) };
             centre = new GridPos(Math.Clamp(centre.X, 7, W - 8), Math.Clamp(centre.Y, 7, H - 8));
+        }
+        // With a river through the village its middle is the middle of the near bank; what is told to be over there has its own.
+        if (banks != null) centre = MidBank(false);
+        GridPos MidBank(bool far)
+        {
+            bool low = far == banks!.FarIsLow;
+            int across = banks.Horizontal ? H : W, over = low ? (banks.Row - banks.Half) / 2 : (banks.Row + banks.Half + across) / 2;
+            return banks.At(Math.Clamp(banks.Cross + rng.Range(-3, 3), 7, (banks.Horizontal ? W : H) - 8), over);
         }
         if (starts.Count >= 2)
         {
@@ -99,12 +107,13 @@ internal static class VillageLayout
         if (squareReq != null)
         {
             int w = Math.Min(squareReq.W, W - 10), h = Math.Min(squareReq.H, H - 10);
-            var r = new Rect(Math.Clamp(centre.X - w / 2, 4, W - 4 - w), Math.Clamp(centre.Y - h / 2, 4, H - 4 - h), w, h);
+            var middle = banks != null && banks.Far.Contains(squareReq) ? MidBank(true) : centre;
+            var r = new Rect(Math.Clamp(middle.X - w / 2, 4, W - 4 - w), Math.Clamp(middle.Y - h / 2, 4, H - 4 - h), w, h);
             var cells = new List<GridPos>();
             foreach (var c in r.Cells())
             {
                 ref Tile t = ref ctx.T(c);
-                if (t.Kind != TileKind.Floor) continue;
+                if (t.Kind != TileKind.Floor || banks != null && banks.OnFar(c) != banks.Far.Contains(squareReq)) continue;
                 if (t.Surface != Surface.Bridge) t.Surface = squareReq.Purpose.Floor;
                 cells.Add(c);
             }
@@ -194,10 +203,11 @@ internal static class VillageLayout
                         ref Tile t = ref ctx.Map.Tiles[i];
                         if (t.Kind != TileKind.Floor || t.Zone >= 0 || ctx.PathCell[i] || ctx.Keep[i]) return false;
                     }
+                    if (banks != null && !req.Filler && banks.OnFar(r.Center) != banks.Far.Contains(req)) return false;
                     int d = Nearest(roadDist, ctx, r);
                     if (gate.TryGetValue(req, out var g) && (r.Center.DistanceTo(g) < 4 || r.Center.DistanceTo(g) > 11)) return false;
                     return d <= maxRoad;
-                }, atWater ? 1500 : 60);
+                }, atWater ? 1500 : banks != null ? 300 : 60);
                 if (site != null) break;
                 if (maxRoad < 100 && (w <= req.Purpose.MinSize[0] || h <= req.Purpose.MinSize[1])) { maxRoad = maxRoad < 8 ? 8 : 1000; w = Math.Min(req.W, W - 10); h = Math.Min(req.H, H - 10); continue; }
                 if (w <= 3 && h <= 3) break;

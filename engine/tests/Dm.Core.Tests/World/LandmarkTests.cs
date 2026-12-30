@@ -139,6 +139,32 @@ public class LandmarkTests
         Assert.True(stumps >= 36, $"stumps: {stumps}/40");
     }
 
+    [Theory]
+    [InlineData("road")] [InlineData("camp")] [InlineData("village")]
+    public void A_ferry_lies_at_the_near_landing_and_its_other_berth_is_at_the_far_one(string kind)
+    {
+        int good = 0;
+        var why = new List<string>();
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            var spec = Place(kind, "ferry", kind == "village" ? "market" : "clearing", kind == "village" ? "house" : "camp", "clearing");
+            spec.Zones[0].Name = "The ferry landing"; spec.Zones[2].Name = "The far bank";
+            var (map, report) = WorldTestKit.Gen(spec, seed);
+            Assert.False(report.UsedFallback, $"seed {seed}: {string.Join("; ", report.RejectedAttempts)}");
+            var raft = Assert.Single(map.Objects, o => o.Kind == "ferry");
+            Assert.Single(map.Objects, o => o.Kind == "ferry_cable");
+            Assert.DoesNotContain(map.Objects, o => o.Kind is "broken_bridge");
+            var landing = Dry(map, map.Zones[0].Center);
+            var shift = new GridPos(raft.Number("to_x"), raft.Number("to_y")) - raft.Pos;
+            bool near = raft.Cells().Any(c => GridPos.Orthogonal.Any(d => landing.Contains(c + d)));
+            bool far = raft.Cells().Any(c => GridPos.Orthogonal.Any(d => map.InBounds(c + shift + d) && map.At(c + shift + d).Surface == Surface.Bridge && !landing.Contains(c + shift + d)));
+            bool afloat = raft.Cells().All(c => map.At(c).Kind == TileKind.DeepWater && map.At(c + shift).Kind == TileKind.DeepWater);
+            if (near && far && afloat && !landing.Contains(map.Zones[2].Center)) good++;
+            else why.Add($"{seed}: near {near} far {far} afloat {afloat}");
+        }
+        Assert.True(good >= 36, $"{good}/40 " + string.Join("; ", why));
+    }
+
     [Fact]
     public void A_village_can_lose_its_bridge()
     {

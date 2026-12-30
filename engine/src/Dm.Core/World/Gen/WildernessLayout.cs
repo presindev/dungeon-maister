@@ -33,7 +33,7 @@ internal static class WildernessLayout
         }
 
         // ---------------------------------------------------------------- lake shore first (zones avoid it)
-        bool down = ctx.HasFeature("broken_bridge");
+        bool down = Landmarks.TwoBanks(ctx);
         string? lakeSide = ctx.HasFeature("lake_shore") || ctx.HasFeature("harbour") ? Landmarks.Shore(ctx, 0.16, 4, down ? new Landmarks.Banks { Horizontal = ctx.ArrivalSide is "n" or "s" } : null) : null;
         var fall = ctx.HasFeature("waterfall") ? Landmarks.Waterfall(ctx, lakeSide) : null;
         var banks = down ? Landmarks.River(ctx, fall) : null;

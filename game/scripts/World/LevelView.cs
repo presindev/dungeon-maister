@@ -219,7 +219,7 @@ public partial class LevelView : Node3D
                 Pull(new Vector2(o.Pos.X + 0.5f, o.Pos.Y + 0.5f), o.LightRadius > 0 ? 2f : 1f);
         Pull(new Vector2(Map.Width * 0.5f, Map.Height * 0.5f), 3f);
         // What the place is remembered by, and whoever the scene is with, count for more than its furniture.
-        foreach (var o in Map.Objects) if (o.Kind is "waterfall" or "ship" or "broken_bridge" or "bridge" or "crane") Pull(new Vector2(o.Pos.X + o.W * 0.5f, o.Pos.Y + o.H * 0.5f), 34f, 28f);
+        foreach (var o in Map.Objects) if (o.Kind is "waterfall" or "ship" or "broken_bridge" or "ferry" or "bridge" or "crane") Pull(new Vector2(o.Pos.X + o.W * 0.5f, o.Pos.Y + o.H * 0.5f), 34f, 28f);
         foreach (var p in people ?? Enumerable.Empty<GridPos>()) Pull(new Vector2(p.X + 0.5f, p.Y + 0.5f), 9f);
         if (weight <= 0 || sum.Length() < 0.05f * weight) return fallback;
         var look = sum.Normalized();

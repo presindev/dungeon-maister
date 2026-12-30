@@ -327,7 +327,15 @@ public sealed partial class TurnDirector
         var unseenTraps = map.Objects.Where(o => o.Tags.Contains("trap") && !o.Flag("spotted") && !o.Flag("sprung") && o.Pos.DistanceFeet(State.Leader.Pos) <= 30).ToList();
         if (unseenTraps.Count > 0)
             sb.Append("\nDM only — unnoticed traps nearby: ").AppendJoin("; ", unseenTraps.Select(o => $"{o.Id} = {o.Name}, {o.Pos.DistanceFeet(State.Leader.Pos)} ft {Direction(State.Leader.Pos, o.Pos)}"));
-        sb.Append("\nZone ids: ").AppendJoin(", ", map.Zones.Select(z => z.Id));
+        // The DM knows the whole place, not only what is in view: it can send people to the landing behind the houses.
+        var far = map.Objects.Where(o => MapDescriber.IsLandmark(o) && !o.Flag("hidden") && !o.Cells().Any(visible.Contains)).GroupBy(o => o.Name).Select(g => g.OrderBy(o => o.Pos.DistanceTo(State.Leader.Pos)).First())
+            .OrderBy(o => o.Pos.DistanceTo(State.Leader.Pos)).ThenBy(o => o.Id, StringComparer.Ordinal).Take(6).ToList();
+        if (far.Count > 0)
+            sb.Append("\nAlso in this place, out of sight from here (it exists; locals know it, and the party finds it by going there): ")
+              .AppendJoin("; ", far.Select(o => $"{o.Id} = {o.Name}, {o.Pos.DistanceFeet(State.Leader.Pos)} ft {Direction(State.Leader.Pos, o.Pos)}"));
+        if (_g.FerryNote() is { } ferry) sb.Append("\nFerry: ").Append(ferry);
+        var inView = visible.Select(p => (int)map.TileOrVoid(p).Zone).ToHashSet();
+        sb.Append("\nZone ids: ").AppendJoin(", ", map.Zones.Select((z, i) => $"{z.Id} ({z.Name}{(inView.Contains(i) ? "" : ", not in view")})"));
         sb.Append("\nExit ids: ").AppendJoin("; ", map.Exits.Select(x =>
             $"{x.Id} → {x.ToLocationId ?? "nowhere"}{(x.Locked ? " (locked)" : "")}{(x.Hidden ? " (HIDDEN: the party has not found it)" : "")}"));
         return sb.ToString();

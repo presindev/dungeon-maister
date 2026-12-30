@@ -424,6 +424,58 @@ public class SessionFlowTests
         finally { File.Delete(path); }
     }
 
+    /// <summary>The first crossing is the DM's to allow; after it the raft is there to be used, and it lies where it was left.</summary>
+    [Fact]
+    public async Task A_ferry_takes_the_party_over_once_the_dm_has_said_so_and_then_whenever_they_click()
+    {
+        string bible = File.ReadAllText(Path.Combine(Dm.Core.Tests.Story.TestPaths.RepoRoot, "docs", "showcase", "adventure-wow-001.json"));
+        var node = System.Text.Json.Nodes.JsonNode.Parse(bible, documentOptions: new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true })!;
+        string start = (string)node["start_location_id"]!;
+        var spec = node["locations"]!.AsArray().First(l => (string)l!["id"]! == start)!["spec"]!;
+        spec["features"] = new System.Text.Json.Nodes.JsonArray("ferry");
+        spec["zones"]!.AsArray().Add(System.Text.Json.Nodes.JsonNode.Parse("""{"id":"over","name":"The far bank","kind":"clearing","description":"Two bare posts.","size":"small"}"""));
+        string path = Path.Combine(Path.GetTempPath(), $"bible-{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, node.ToJsonString());
+        try
+        {
+            using var h = await StartAsync(biblePath: path);
+            var s = h.Session;
+            var map = s.State.Map;
+            string Zone(GridPos p) => map.At(p).Zone is >= 0 and var z ? map.Zones[z].Id : "";
+            var raft = map.Objects.Single(o => o.Kind == "ferry");
+            var berth = raft.Pos;
+            var over = map.Zones.Single(z => z.Id == "over").Center;
+            var home = s.State.Leader.Pos;
+
+            string told = s.PreviewPrompt("Is there a way over?");
+            Assert.Contains("lies at the party's bank", told);
+            Assert.Contains("over (The far bank", told);
+
+            var click = s.MoveTo(over);
+            Assert.Contains("ferry", click.Escalate ?? "");
+            Assert.Equal(home, s.State.Leader.Pos);
+            Assert.Equal(berth, raft.Pos);
+
+            for (int i = 0; i < 4 && raft.Pos == berth; i++) s.WalkWithin(over);   // somebody may stop them for a word on the way
+            Assert.NotEqual(berth, raft.Pos);
+            for (int i = 0; i < 4 && Zone(s.State.Leader.Pos) != "over"; i++) s.WalkWithin(over);
+            Assert.Equal("over", Zone(s.State.Leader.Pos));
+
+            CommandOutcome back = s.MoveTo(home);
+            for (int i = 0; i < 4 && raft.Pos != berth; i++) back = s.MoveTo(home);
+            Assert.Null(back.Escalate);
+            Assert.Equal(berth, raft.Pos);
+            var ride = back.Events.Last(e => e.Type == SessionEvents.FerryCrossed);
+            Assert.True(ride.Data["riders"]!.AsObject().ContainsKey(s.State.Leader.Id));
+            Assert.All(s.State.Party, m => Assert.NotEqual(Dm.Core.World.TileKind.DeepWater, map.At(m.Pos).Kind));
+
+            // Chained up, it is a matter for the DM again.
+            raft.SetFlag("locked", true);
+            Assert.Contains("ferry", s.MoveTo(over).Escalate ?? "");
+        }
+        finally { File.Delete(path); }
+    }
+
     [Fact]
     public async Task The_clock_lights_every_place_and_a_road_keeps_its_length()
     {

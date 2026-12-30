@@ -29,7 +29,8 @@ Hard rules:
    built indoors (temple, interior, crypt…) has no quay or street in it: make the quay its own outdoor location.
    Let one place in the adventure be a sight: the features `harbour` (piers, a moored ship), `waterfall`, `quarry` (cut benches,
    a crane), `chasm` with `bridge`. When a bridge is down, ask for `broken_bridge` (a deep river, both stumps, one chain across) and
-   name the zone over the water "The far bank"; whoever calls from there goes in `opening.elsewhere`. Only where the story really happens there, and never two in one location.
+   name the zone over the water "The far bank"; whoever calls from there goes in `opening.elsewhere`. For a river people cross by raft, ask for `ferry` (two landings, a raft
+   on a cable) and say who keeps it and what a crossing costs. Only where the story really happens there, and never two in one location.
 8. Keep combat optional where possible: most problems must have a social, a stealthy and a violent approach.
    Stat blocks stay within the content bounds.
 9. Avoid the habits of machine-written fantasy: no prophecy, no chosen one, no amnesia, no ancient evil awakening,

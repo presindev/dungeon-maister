@@ -21,6 +21,8 @@ public static class SessionEvents
     public const string AttitudeChanged = "attitude.changed";
     public const string TimeAdvanced = "time.advanced";
     public const string WeatherChanged = "weather.changed";
+    /// <summary>A raft went over the water: object_id, from, to (its berths), riders (id → where they stood, where they step off).</summary>
+    public const string FerryCrossed = "ferry.crossed";
     public const string SceneStarted = "scene.started";
     public const string TrapSpotted = "trap.spotted";
     public const string TrapTriggered = "trap.triggered";

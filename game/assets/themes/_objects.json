@@ -230,6 +230,8 @@
   "ship": { "proc": "ship", "mount": "water" },
   "pier": { "alias": "bridge" },
   "broken_bridge": { "proc": "bridge_wreck", "mount": "water" },
+  "ferry": { "proc": "ferry_raft", "mount": "water" },
+  "ferry_cable": { "proc": "ferry_cable", "mount": "water" },
   "crane": { "proc": "crane" },
   "stone_block": { "proc": "stone_block", "random_rot": "small" },
   "waterfall": { "alias": "bridge" },

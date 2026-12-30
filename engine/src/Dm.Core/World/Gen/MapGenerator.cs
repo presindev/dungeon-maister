@@ -197,6 +197,7 @@ public static class MapGenerator
         ("harbour", new(@"\b(harbou?r|wharf|wharves|docks|quay|quays|quayside|piers?|puerto|muelles?|embarcadero)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
         ("waterfall", new(@"\b(waterfalls?|cataract|cascadas?|the falls)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
         ("broken_bridge", new(@"\b(fallen|broken|ruined|collapsed|wrecked|burnt|burned|shattered|downed) (\w+ )?bridge\b|\bbridge (is|lies|has) (\w+ )?(down|gone|out|broken|wrecked|fallen|collapsed)\b|\bpuente (\w+ )?(roto|ca[ií]do|hundido|derrumbado|quemado|destruido)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
+        ("ferry", new(@"\b(ferry|ferries|ferry-landing|balsa|barcaza|transbordador)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)),
         ("quarry", new(@"\b(quarry|quarries|canteras?)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
     };
 

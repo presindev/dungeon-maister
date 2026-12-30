@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1881 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1885 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
@@ -118,6 +118,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   Storm and fog seen on screen with the scripted DM ("I watch the sky turn to storm"); not yet chosen by the live DM. Snow only in winter.
 - Harbour town at High, 1600x900, Mac mini: about 19 ms clear, 20.5 ms in storm (the water's mirror was the biggest cost; it now redraws
   every 4th frame at rest). Weigh an effect in autoplay with `off <effect>` + `fps` under `DM_BENCH=1`.
+- Feature `ferry`: two landings, a raft on a cable (`GameSession.Ferry.cs`, event `ferry.crossed`). The first crossing is the DM's to
+  allow, then a click takes it; seen on screen end to end. The scene card now lists landmarks out of sight and names the zones.
+  In villages "the far bank" zone really is over the water now.
 - Bound (speed 0) heroes who click to walk or leave try to get loose instead: the DM rules (`HeldFast`); fallen ones stand up to walk.
   A pointed question with an argument behind it may be rolled for (`PlanValidator.Presses`). Showcase: `docs/showcase/session-the-bridge.md`.
 - Before a roll, a hero whose words lay hands on or step up to somebody is walked there (`PlanValidator.GoneUpTo`); "Named lately but NOT

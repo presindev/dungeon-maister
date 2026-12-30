@@ -102,6 +102,7 @@ public sealed partial class GameSession
             {
                 var bank = over.Cells.TakeWhile(p => !Deep(p)).Append(leader.Pos).MinBy(p => p.DistanceTo(cell));
                 if (Deep(cell) && bank.DistanceTo(cell) <= 3) { if (bank == leader.Pos) return null; cell = bank; }
+                else if (TakeFerry(cell, outcome, told, out var ferryError)) return ferryError;
                 else if (told) options = swim;
                 else
                 {
@@ -395,6 +396,10 @@ public sealed partial class GameSession
                 if (verb == "douse" && !lit) return "It is not lit.";
                 SetObjectFlag(o, "lit", verb == "light", actor.Id);
                 UpdatePerception();
+                return null;
+            case "cross" or "board" when o.Kind == "ferry" && Ferry() is { } ferry:
+                if (TakeFerry(ferry.Here.Any(l => l.DistanceTo(actor.Pos) <= 2) ? ferry.There[0] : ferry.Here[0], outcome, told: false, out var ferryError)) return ferryError;
+                outcome.Escalate = escalate(verb);
                 return null;
             default:
                 outcome.Escalate = escalate(verb.Replace('_', ' '));

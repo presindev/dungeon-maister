@@ -9,6 +9,72 @@ public static partial class ProcProps
     /// What is left of a bridge, between the two stumps of deck the level builder draws. Runs along Z over a gap of three
     /// cells; the origin is on the water line, the anchor posts stand on the banks' last planks.
     /// </summary>
+    /// <summary>Height of a ferry's deck over the water it floats on.</summary>
+    public const float RaftDeck = 0.3f;
+
+    /// <summary>A raft six metres long (Z) and nearly four wide: logs, a plank deck, a rail down each side, posts that ride the cable.</summary>
+    private static void FerryRaft(PropBuilder b)
+    {
+        var dark = b.M("wood_dark"); var old = b.M("wood_old"); var iron = b.M("iron");
+        for (int k = 0; k < 7; k++)
+        {
+            float x = -1.62f + k * 0.54f, end = 2.86f - 0.12f * ((k * 5) % 3);
+            dark.Tint = Sh(0.75f + 0.08f * ((k * 3) % 4));
+            dark.Beam(V(x, 0f, -end), V(x, 0f, end), 0.24f, 0.22f, 9);
+        }
+        for (int k = 0; k < 19; k++)
+        {
+            old.Tint = Sh(1.35f + 0.1f * ((k * 7) % 5));
+            old.Box(V(0.03f * ((k * 5) % 3 - 1), RaftDeck - 0.04f, -2.62f + k * 0.291f), V(3.62f, 0.07f, 0.262f), 0.012f);
+        }
+        dark.Tint = Sh(0.85f);
+        foreach (int s in new[] { -1, 1 })
+        {
+            float x = s * 1.72f;
+            for (int k = 0; k < 4; k++) dark.Box(V(x, RaftDeck + 0.48f, -2.4f + k * 1.6f), V(0.11f, 1.0f, 0.11f), 0.015f);
+            old.Box(V(x, RaftDeck + 0.95f, 0), V(0.09f, 0.08f, 5.0f), 0.012f);
+            old.Box(V(x, RaftDeck + 0.52f, 0), V(0.06f, 0.07f, 4.9f), 0.01f);
+        }
+        // the two horns the cable runs through, each with its sheave
+        foreach (int s in new[] { -1, 1 })
+        {
+            dark.Beam(V(1.72f, RaftDeck, s * 1.9f), V(1.72f, RaftDeck + 1.42f, s * 1.9f), 0.1f, 0.085f, 8);
+            iron.Beam(V(1.62f, RaftDeck + 1.2f, s * 1.9f), V(1.98f, RaftDeck + 1.2f, s * 1.9f), 0.12f, 0.12f, 10);
+        }
+        // a coil of rope, a pole laid along the rail
+        for (int k = 0; k < 14; k++)
+        {
+            float a = k * Mathf.Tau / 14, c = (k + 1) * Mathf.Tau / 14;
+            old.Tint = Sh(1.15f);
+            for (int r = 0; r < 3; r++) old.Beam(V(-1.25f + 0.24f * Mathf.Cos(a), RaftDeck + 0.03f + r * 0.055f, 2.2f + 0.24f * Mathf.Sin(a)), V(-1.25f + 0.24f * Mathf.Cos(c), RaftDeck + 0.03f + r * 0.055f, 2.2f + 0.24f * Mathf.Sin(c)), 0.032f, 0.032f, 5);
+        }
+        old.Tint = Sh(0.9f);
+        old.Beam(V(-1.5f, RaftDeck + 0.06f, -2.3f), V(-1.42f, RaftDeck + 0.06f, 1.7f), 0.035f, 0.03f, 6);
+        old.Tint = dark.Tint = Colors.White;
+    }
+
+    /// <summary>The cable from post to post over the river; the raft's horns ride on it.</summary>
+    private static void FerryCable(PropBuilder b)
+    {
+        var dark = b.M("wood_dark"); var rope = b.M("wood_old"); var iron = b.M("iron");
+        const float reach = 11.2f, side = 1.85f, top = 1.95f, low = 1.5f;
+        foreach (int s in new[] { -1, 1 })
+        {
+            dark.Beam(V(side, -0.8f, s * reach), V(side, top + 0.3f, s * (reach + 0.1f)), 0.19f, 0.16f, 9);
+            dark.Beam(V(side, 0.1f, s * (reach + 1.5f)), V(side, top - 0.15f, s * (reach + 0.12f)), 0.09f, 0.08f, 7);   // a strut against the pull
+            iron.Cylinder(V(side, top - 0.1f, s * (reach + 0.08f)), 0.21f, 0.21f, 0.16f, 10);
+        }
+        rope.Tint = Sh(0.55f);
+        float Y(float u) => Mathf.Lerp(low, top, Mathf.Pow(Mathf.Abs(u), 2.4f));
+        const int n = 28;
+        for (int k = 0; k < n; k++)
+        {
+            float u = k * 2f / n - 1f, v = (k + 1) * 2f / n - 1f;
+            rope.Beam(V(side, Y(u), u * reach), V(side, Y(v), v * reach), 0.034f, 0.034f, 6);
+        }
+        rope.Tint = Colors.White;
+    }
+
     private static void BridgeWreck(PropBuilder b)
     {
         var dark = b.M("wood_dark"); var old = b.M("wood_old"); var iron = b.M("iron");

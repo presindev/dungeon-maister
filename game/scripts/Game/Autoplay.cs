@@ -157,6 +157,7 @@ public partial class Autoplay : Node
                 await Idle();
                 await World.ScriptMove(new GridPos(int.Parse(parts[1]), int.Parse(parts[2])));
                 break;
+            case "go": await Idle(); _ = World.ScriptMove(new GridPos(int.Parse(parts[1]), int.Parse(parts[2]))); await Frames(3); break;   // sets off, and the script goes on
             case "move_rel":
             {
                 await Idle();

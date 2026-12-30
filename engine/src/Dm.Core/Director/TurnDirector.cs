@@ -172,7 +172,19 @@ public sealed partial class TurnDirector
         }
         foreach (var f in _g.FolkHere(seenOnly: false)) supplied.Add(f.Id);
         string folk = _g.FolkNotes();
-        return sb.Length == 0 && folk.Length == 0 ? "Nobody but the party.\n" : sb + folk;
+        return (sb.Length == 0 && folk.Length == 0 ? "Nobody but the party.\n" : sb + folk) + NotHere();
+    }
+
+    /// <summary>People the last exchanges speak of who are somewhere else: the talk was in another place, or they were only named.</summary>
+    private string NotHere()
+    {
+        string told = string.Join("\n", Story.Transcript.Recent(6, 4000).Select(x => x.Speaker + ": " + x.Text));
+        var away = Story.Register.Seed(told).Hits.Where(h => h.Match == "alias" && Story.Register.Get(h.EntityId) is { Kind: EntityKinds.Npc })
+            .Select(h => h.EntityId).Distinct().Where(id => State.Creatures.TryGetValue(id, out var c) && !c.Dead && !_g.IsPartyMember(id) && c.LocationId != State.CurrentLocationId)
+            .Select(id => State.Creatures[id]).ToList();
+        if (away.Count == 0) return "";
+        return "Named lately but NOT here (they see, hear and do nothing in this scene unless an effect brings them): "
+            + string.Join("; ", away.Select(c => $"{c.Name}{(Story.Register.Get(c.LocationId ?? "") is { } place ? $", at {place.Name}" : "")}")) + "\n";
     }
 
     /// <summary>The consequences of the last few checks, so a refusal won on a failed roll is not forgotten three turns later.</summary>

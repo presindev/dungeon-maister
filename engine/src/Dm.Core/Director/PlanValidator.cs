@@ -79,6 +79,28 @@ public static class PlanValidator
         plan.Interpretation.Acts.Add(new PlanAct { Kind = "attempt", ActorId = g.State.PlayerId, Goal = "go up to them" });
     }
 
+    private static readonly Regex LaysHands = new(
+        @"\b(grab|seize|hold|search|frisk|shove|push|pull|block|corner|hug|embrace|shake|tap|(stand|step|get|plant myself) (between|in front|before|beside|next|behind|in)|agarro|cojo|sujeto|registro|cacheo|empujo|abrazo|bloqueo|me (pongo|planto|coloco|interpongo) (entre|delante|frente|al lado|junto|detr[aá]s))\b",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex Quoted = new("[\"“”«»][^\"“”«»]*[\"“”«»]", RegexOptions.Compiled);
+
+    /// <summary>
+    /// The person the player's own words take them up to (a hand on the wrist, standing in someone's way) when the plan
+    /// forgets the walk: the party is there before the dice, so that the picture shows what the words tell. Null when
+    /// nobody has to move: already close, a plan that moves them itself, something done unseen, or an enemy.
+    /// </summary>
+    public static Dm.Core.Rules.Creature? GoneUpTo(GameSession g, TurnPlan plan, string? playerText)
+    {
+        if (playerText is null || g.State.Encounter is { Over: false } || plan.Resolution is not ("check" or "auto_success" or "none")) return null;
+        if (plan.Effects.Any(e => e.Type is "walk_to" or "travel_to" or "start_encounter") || plan.Check?.Skill is "stealth" or "sleight_of_hand") return null;
+        string deeds = Quoted.Replace(playerText, " ");
+        if (!GoesUpTo.IsMatch(deeds) && !LaysHands.IsMatch(deeds)) return null;
+        var id = plan.Interpretation.Acts.Where(a => a.Kind == "attempt").SelectMany(a => a.TargetIds).FirstOrDefault(t => g.State.Creatures.ContainsKey(t) && !g.IsPartyMember(t));
+        if (id is null) return null;
+        var c = g.State.Creatures[id];
+        return !c.Dead && c.LocationId == g.State.CurrentLocationId && c.Attitude != Dm.Core.Rules.Attitude.Hostile && g.PartySees(c) && c.Pos.DistanceFeet(g.State.Leader.Pos) > 5 ? c : null;
+    }
+
     public static void Normalise(TurnPlan plan)
     {
         plan.Narration = (plan.Narration ?? "").Trim();

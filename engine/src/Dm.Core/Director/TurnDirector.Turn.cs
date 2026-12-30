@@ -448,6 +448,8 @@ public sealed partial class TurnDirector
         if (plan.LeadIn.Length > 0) Deliver(plan.LeadIn, new List<SpokenLine>(), new Dictionary<string, string>(), _ => { }, result);
         Deliver(plan.Narration, plan.Speech, new Dictionary<string, string>(), emit, result, newSpeakers: false);
 
+        if (!combat && PlanValidator.GoneUpTo(_g, plan, playerText) is { } reached) _g.WalkWithin(reached.Pos);
+
         if (plan.Check is { } check && check.Risk == "high" && !combat && input.Kind != "beat")
         {
             // Stakes are stated and the game waits. Nothing is applied; the whole validated plan is kept for the go-ahead.

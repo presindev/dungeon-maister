@@ -133,6 +133,46 @@ public class SessionFlowTests
         Assert.DoesNotContain(r.Narration, n => n.StartsWith("The runners crack"));
     }
 
+    [Theory]
+    [InlineData("I walk over and stand between them and the door.", true)]
+    [InlineData("I grab them by the wrist.", true)]
+    [InlineData("I shout across the room: \"Come over to me!\"", false)]
+    public async Task Laying_hands_on_someone_across_the_scene_walks_there_before_the_dice(string words, bool walks)
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var seen = s.View().Creatures.Select(c => c.Id).ToHashSet();
+        var who = s.State.Creatures.Values.First(c => seen.Contains(c.Id) && c.Id != s.State.PlayerId && !s.State.Party.Contains(c) && !c.Dead && c.Attitude != Dm.Core.Rules.Attitude.Hostile);
+        var from = s.State.Leader.Pos;
+        var view = s.View();
+        who.Pos = Enumerable.Range(0, view.Width * view.Height).Where(i => view.Visible[i]).Select(i => new GridPos(i % view.Width, i / view.Width))
+            .First(p => s.State.Map.At(p).Walkable && p.DistanceFeet(from) is >= 20 and <= 40 && !s.State.Creatures.Values.Any(c => c.LocationId == s.State.CurrentLocationId && c.Pos == p)
+                && !s.State.Map.ObjectsAt(p).Any());
+        var plan = System.Text.Json.Nodes.JsonNode.Parse(CheckPlan(15, "high"))!;
+        plan["interpretation"]!["acts"]![0]!["target_ids"] = Ids(who.Id);
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text(words));
+        Assert.True(r.AwaitingStakes, r.Error + " " + string.Join(",", r.Rejections) + " " + r.Resolution + " " + string.Join(" | ", h.Model.Requests.TakeLast(1).Select(q => q.User[^Math.Min(900, q.User.Length)..])));
+        Assert.Equal(walks, s.State.Leader.Pos.DistanceFeet(who.Pos) <= 5);
+        Assert.Equal(!walks, s.State.Leader.Pos == from);
+    }
+
+    [Fact]
+    public async Task Someone_lately_spoken_of_who_is_elsewhere_is_listed_as_not_here()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var who = s.State.Creatures.Values.First(c => c.LocationId == s.State.CurrentLocationId && !s.State.Party.Contains(c) && !c.Dead && s.State.Story.Register.Get(c.Id) is not null);
+        s.State.Story.Transcript.Add("narration", null, "", $"{who.Name} turns toward you.", 0, "", 0);
+        h.Model.Enqueue(Plan("Snow falls."));
+        Assert.True(Result(await h.Text("I look around.")).Ok);
+        Assert.DoesNotContain("Named lately but NOT here", h.Model.Requests[^1].User);
+        who.LocationId = "loc:somewhere_else";
+        h.Model.Enqueue(Plan("Snow falls still."));
+        Assert.True(Result(await h.Text("I look around again.")).Ok);
+        Assert.Contains($"brings them): {who.Name}", h.Model.Requests[^1].User);
+    }
+
     [Fact]
     public async Task High_stakes_pause_and_withdrawing_changes_nothing()
     {

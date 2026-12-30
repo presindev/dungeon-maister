@@ -16,6 +16,29 @@ public class ForgeTests
     private static readonly GamePacks Packs = GamePacks.Load(TestPaths.RepoRoot);
     private static string Draft => File.ReadAllText(Path.Combine(TestPaths.FixturesDir, "forge-draft-wow-002.json"));
 
+    /// <summary>The draft was written for a hand drawn when there were fewer place sets: a set added since would deal seed wow-002 another one.</summary>
+    private static ForgePacks PacksOfTheDraft()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"oracle-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            foreach (string f in Directory.GetFiles(Path.Combine(TestPaths.RepoRoot, "worldpack", "oracle"))) File.Copy(f, Path.Combine(dir, Path.GetFileName(f)));
+            string sets = Path.Combine(dir, "location_sets.json");
+            var table = JsonNode.Parse(File.ReadAllText(sets))!;
+            var rows = table["rows"]!.AsArray();
+            while ((string)rows[^1]!["id"]! != "hospice_rock") rows.RemoveAt(rows.Count - 1);
+            File.WriteAllText(sets, table.ToJsonString());
+            var now = Packs.ForgePacks();
+            return new ForgePacks
+            {
+                Tables = Dm.Core.Story.Oracle.OracleTables.LoadFromDirectory(dir), Names = now.Names, Catalog = now.Catalog, Stories = now.Stories, StatBlockCr = now.StatBlockCr, ItemIds = now.ItemIds,
+                CharterText = now.CharterText, ExampleBibleJson = now.ExampleBibleJson, ExampleHandText = now.ExampleHandText,
+            };
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
+
     private static BibleEdit Edit(string op, string path, string? valueJson = null) =>
         new() { Op = op, Path = path, Value = valueJson is null ? null : JsonDocument.Parse(valueJson).RootElement.Clone() };
 
@@ -47,7 +70,7 @@ public class ForgeTests
         var model = new ScriptedModel { ValidateSchema = false };
         model.Enqueue(Draft);
         model.Enqueue("""{"edits":[{"op":"replace","path":"/oracle_usage/12/element","value":"constraint:no_mysterious_stranger"}]}""");
-        var forge = new AdventureForge(model, Packs.ForgePacks());
+        var forge = new AdventureForge(model, PacksOfTheDraft());
         var result = await forge.ForgeAsync(new ForgeRequest { CampaignSeed = "wow-002", PartyLines = { "A level 1 human fighter" } }, new OracleHistory());
         Assert.True(result.Ok, result.Error);
         Assert.Equal(1, result.Repairs);
@@ -69,7 +92,7 @@ public class ForgeTests
         model.Enqueue(Draft);
         model.Enqueue("""{"edits":[{"op":"replace","path":"/oracle_usage/99/element","value":"x"}]}""");
         model.Enqueue("""{"edits":[]}""");
-        var forge = new AdventureForge(model, Packs.ForgePacks());
+        var forge = new AdventureForge(model, PacksOfTheDraft());
         var result = await forge.ForgeAsync(new ForgeRequest { CampaignSeed = "wow-002", PartyLines = { "A level 1 human fighter" } }, new OracleHistory());
         Assert.False(result.Ok);
         Assert.Equal(2, result.PatchRepairs);

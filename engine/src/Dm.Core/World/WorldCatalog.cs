@@ -107,7 +107,7 @@ public sealed class WorldCatalog
         {
             if (!IsKey(key)) errors.Add($"object kind '{key}': keys must be lower snake_case");
             if (string.IsNullOrWhiteSpace(o.Name)) errors.Add($"object kind '{key}': name is empty");
-            if (o.W < 1 || o.H < 1 || o.W > 4 || o.H > 4) errors.Add($"object kind '{key}': footprint {o.W}x{o.H} out of range 1..4");
+            if (o.W < 1 || o.H < 1 || o.W > 4 || o.H > 8) errors.Add($"object kind '{key}': footprint {o.W}x{o.H} out of range (4 wide, 8 long)");
             if (o.LightRadius < 0 || o.LightRadius > 120) errors.Add($"object kind '{key}': light_radius out of range");
             if (o.LightRadius % GridPos.FeetPerCell != 0) errors.Add($"object kind '{key}': light_radius must be a multiple of 5 ft");
             if (o.Container && string.IsNullOrWhiteSpace(o.LootTable)) errors.Add($"object kind '{key}': container without loot_table");

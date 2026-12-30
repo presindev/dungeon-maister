@@ -141,7 +141,7 @@
    "text": "a quarry that has cut into a burial ground",
    "entries": [
     { "kind": "village", "flavour": "stonecutters' hamlet", "role": "start" },
-    { "kind": "mine", "flavour": "terraced quarry face", "role": "key" },
+    { "kind": "camp", "flavour": "terraced quarry and its huts", "role": "key" },
     { "kind": "crypt", "flavour": "rock-cut tombs exposed by blasting", "role": "finale" },
     { "kind": "road", "flavour": "sled road down to the river", "role": "wild" },
     { "kind": "temple", "flavour": "half-carved shrine in the quarry wall", "role": "site" }
@@ -334,6 +334,50 @@
     { "kind": "village", "flavour": "fishing village that supplies it", "role": "site" },
     { "kind": "crypt", "flavour": "charnel chapel", "role": "site" },
     { "kind": "cave", "flavour": "tidal grotto with a healing reputation", "role": "finale" }
+   ]
+  },
+  {
+   "id": "herring_port",
+   "text": "a herring port waiting for a fleet that is late",
+   "entries": [
+    { "kind": "village", "flavour": "harbour town of salters and net-menders", "role": "start" },
+    { "kind": "interior", "flavour": "fish hall and its scales", "role": "site" },
+    { "kind": "road", "flavour": "coast road with a storm shelter", "role": "wild" },
+    { "kind": "tower", "flavour": "light tower whose keeper is paid by two sides", "role": "key" },
+    { "kind": "cave", "flavour": "sea cave that opens only at the lowest tide", "role": "finale" }
+   ]
+  },
+  {
+   "id": "white_stair",
+   "text": "a mountain valley that lives by its falling water",
+   "entries": [
+    { "kind": "village", "flavour": "mill hamlet below the falls", "role": "start" },
+    { "kind": "forest", "flavour": "waterfall and the pool where nobody swims", "role": "key" },
+    { "kind": "interior", "flavour": "fulling mill with its hammers stopped", "role": "site" },
+    { "kind": "road", "flavour": "pack track cut into the gorge side", "role": "wild" },
+    { "kind": "cave", "flavour": "dry gallery behind the water", "role": "finale" }
+   ]
+  },
+  {
+   "id": "wreckers_shore",
+   "text": "a shore that eats what the sea brings",
+   "entries": [
+    { "kind": "road", "flavour": "beach road marked with ships' ribs", "role": "start" },
+    { "kind": "village", "flavour": "fishing village with too many good roofs", "role": "site" },
+    { "kind": "camp", "flavour": "salvage camp at a makeshift harbour", "role": "key" },
+    { "kind": "temple", "flavour": "chapel where the drowned are named", "role": "site" },
+    { "kind": "cave", "flavour": "store cave above the tide line", "role": "finale" }
+   ]
+  },
+  {
+   "id": "ferry_quarrel",
+   "text": "two banks, one ferry, and a bridge half paid for",
+   "entries": [
+    { "kind": "village", "flavour": "ferry landing with a quay on the near bank", "role": "start" },
+    { "kind": "camp", "flavour": "bridge-builders' quarry", "role": "key" },
+    { "kind": "tavern", "flavour": "ferrymen's inn", "role": "site" },
+    { "kind": "forest", "flavour": "timber wood both banks claim", "role": "wild" },
+    { "kind": "tower", "flavour": "toll tower on the far bank", "role": "finale" }
    ]
   }
  ]

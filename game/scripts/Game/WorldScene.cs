@@ -179,6 +179,7 @@ public partial class WorldScene : Node3D
         Audio.SetAmbience(map.Ambience.SoundBed, map.Ambience.Weather, map.Ambience.TimeOfDay, map.Ambience.Outdoors);
         foreach (var o in map.Objects)
         {
+            if (o.Kind == "waterfall" && level.Theme?.Water.Frozen != true) Audio.AddEmitter(level.CellToWorld(o.Pos) + Vector3.Up, "stream");
             if (o.LightRadius <= 0 || !View.Objects.Any(x => x.Id == o.Id)) continue;
             string kind = o.Kind.Contains("torch") || o.Kind.Contains("lantern") || o.Kind.Contains("candle") ? "torch" : o.Kind.Contains("fire") || o.Kind.Contains("brazier") || o.Kind.Contains("hearth") ? "fire" : "";
             if (kind != "") Audio.AddEmitter(level.CellToWorld(o.Pos) + Vector3.Up, kind);

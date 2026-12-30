@@ -192,6 +192,13 @@ public static class MapGenerator
 
     // ------------------------------------------------------------------ sanitising
 
+    private static readonly (string Feature, System.Text.RegularExpressions.Regex Words)[] NamedLandmarks =
+    {
+        ("harbour", new(@"\b(harbou?r|wharf|wharves|docks|quay|quays|quayside|piers?|puerto|muelles?|embarcadero)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
+        ("waterfall", new(@"\b(waterfalls?|cataract|cascadas?|the falls)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
+        ("quarry", new(@"\b(quarry|quarries|canteras?)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)),
+    };
+
     private static readonly string[] ExitKinds = { "door", "double_door", "gate", "portcullis", "road", "path", "stairs_up", "stairs_down", "ladder", "trapdoor", "cave_mouth", "portal" };
 
     /// <summary>
@@ -247,6 +254,11 @@ public static class MapGenerator
             if (!clean.Features.Contains(key)) clean.Features.Add(key);
         }
 
+        // What the place or one of its zones is called must be there to see, asked for or not.
+        string signs = string.Join(" | ", (spec.Zones ?? new()).Where(z => z != null).Select(z => z.Name ?? "").Prepend(spec.Name));
+        foreach (var (key, words) in NamedLandmarks)
+            if (words.IsMatch(signs) && !clean.Features.Contains(key) && catalog.FindFeature(key)?.Families.Contains(kind.Family) == true) clean.Features.Add(key);
+
         var zoneIds = new HashSet<string>();
         var occupants = new HashSet<string>();
         var idMap = new Dictionary<string, string>();
@@ -290,6 +302,8 @@ public static class MapGenerator
                 if (def == null) { report.Drop("prop", raw, $"unknown object kind in zone '{unique}'"); continue; }
                 if (def.Place == "doorway") { report.Drop("prop", raw, "doors and passages come from the layout; tag the zone 'locked' or 'secret' instead"); continue; }
                 if (kind.Outdoors && def.Key is "bridge" or "rope_bridge") { if (!clean.Features.Contains("bridge") && catalog.FindFeature("bridge")?.Families.Contains(kind.Family) == true) clean.Features.Add("bridge"); report.Drop("prop", raw, "bridges are laid where a path crosses water or a gorge: ask for the feature 'bridge'"); continue; }
+                if (kind.Outdoors && def.Key is "ship" or "pier") { if (!clean.Features.Contains("harbour") && catalog.FindFeature("harbour")?.Families.Contains(kind.Family) == true) clean.Features.Add("harbour"); report.Drop("prop", raw, "ships lie at a pier: ask for the feature 'harbour'"); continue; }
+                if (def.Key == "waterfall") { if (!clean.Features.Contains("waterfall") && catalog.FindFeature("waterfall")?.Families.Contains(kind.Family) == true) clean.Features.Add("waterfall"); report.Drop("prop", raw, "a waterfall needs its cliff: ask for the feature 'waterfall'"); continue; }
                 if (cz.Props.Count >= 16) { report.Warn($"Zone '{unique}' keeps only its first 16 requested props."); break; }
                 cz.Props.Add(def.Key);
             }

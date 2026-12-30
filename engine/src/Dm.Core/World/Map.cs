@@ -40,6 +40,8 @@ public enum TileFlags : byte
     HeavilyObscured = 8,
     /// <summary>Damaging when entered (fire, lava, acid); details live on a MapObject hazard.</summary>
     Hazard = 16,
+    /// <summary>On a wall: the face of a step in open ground. Nobody walks through it, everybody sees over it.</summary>
+    Ledge = 32,
 }
 
 public struct Tile
@@ -55,7 +57,7 @@ public struct Tile
     public byte Variant { get; set; }
 
     [JsonIgnore] public readonly bool Walkable => Kind is TileKind.Floor or TileKind.ShallowWater or TileKind.DeepWater;
-    [JsonIgnore] public readonly bool BlocksSight => Kind is TileKind.Wall or TileKind.Void;
+    [JsonIgnore] public readonly bool BlocksSight => Kind is TileKind.Void || Kind is TileKind.Wall && (Flags & TileFlags.Ledge) == 0;
     [JsonIgnore] public readonly bool IsDifficult => (Flags & TileFlags.Difficult) != 0 || Kind is TileKind.ShallowWater or TileKind.DeepWater;
 }
 

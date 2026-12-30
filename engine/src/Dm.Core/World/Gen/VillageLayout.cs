@@ -32,23 +32,7 @@ internal static class VillageLayout
         bool river = ctx.HasFeature("river");
         if (river) OutdoorTools.Watercourse(ctx, true);
         if (ctx.HasFeature("stream") || (ctx.HasFeature("bridge") && !river)) OutdoorTools.Watercourse(ctx, false);
-        if (ctx.HasFeature("lake_shore"))
-        {
-            var sides = new List<string> { "n", "e", "s", "w" };
-            sides.RemoveAll(s => ctx.Spec.Exits.Exists(e => e.Side == s));
-            if (sides.Count > 0)
-            {
-                string lakeSide = rng.Pick(sides);
-                for (int i = 0; i < ctx.Map.Tiles.Length; i++)
-                {
-                    var p = ctx.P(i);
-                    int dist = lakeSide switch { "n" => p.Y, "s" => H - 1 - p.Y, "w" => p.X, _ => W - 1 - p.X };
-                    double depth = Math.Min(W, H) * 0.14 + 3 * ctx.Noise.At(p.X + 11, p.Y + 5, 8);
-                    if (dist < depth) OutdoorTools.Wet(ctx, p, dist < depth - 2);
-                }
-            }
-            else ctx.Report.Warn("Lake shore skipped: every side has an exit.");
-        }
+        string? shore = ctx.HasFeature("lake_shore") || ctx.HasFeature("harbour") ? Landmarks.Shore(ctx, 0.14, 3) : null;
 
         // ---------------------------------------------------------------- roads
         var takenExits = new List<GridPos>();
@@ -60,6 +44,12 @@ internal static class VillageLayout
             starts.Add((ex, OutdoorTools.OpenEdgeExit(ctx, ex, takenExits, road, 2)));
         }
         GridPos centre = new(W / 2 + rng.Range(-2, 2), H / 2 + rng.Range(-2, 2));
+        if (shore != null)   // the middle of the land, not of the map, and room for the waterfront
+        {
+            int inland = ctx.HasFeature("harbour") ? 5 : 2;
+            centre += shore switch { "n" => new GridPos(0, inland), "s" => new GridPos(0, -inland), "w" => new GridPos(inland, 0), _ => new GridPos(-inland, 0) };
+            centre = new GridPos(Math.Clamp(centre.X, 7, W - 8), Math.Clamp(centre.Y, 7, H - 8));
+        }
         if (starts.Count >= 2)
         {
             // Main street through (or near) the centre.
@@ -91,7 +81,10 @@ internal static class VillageLayout
             GridPos a = mainHorizontal ? new GridPos(centre.X + rng.Range(-6, 6), 5) : new GridPos(5, centre.Y + rng.Range(-5, 5));
             GridPos b = mainHorizontal ? new GridPos(centre.X + rng.Range(-6, 6), H - 6) : new GridPos(W - 6, centre.Y + rng.Range(-5, 5));
             foreach (var end in rng.Chance(0.6) ? new[] { a, b } : new[] { rng.Chance(0.5) ? a : b })
-                OutdoorTools.Path(ctx, end, p => ctx.PathCell[ctx.I(p)] && p.DistanceTo(end) > 3, centre, Surface.Dirt, 1, wander: 1.5);
+            {
+                if (ctx.KindAt(end) is TileKind.ShallowWater or TileKind.DeepWater) continue;   // a lane ends on dry land
+                    OutdoorTools.Path(ctx, end, p => ctx.PathCell[ctx.I(p)] && p.DistanceTo(end) > 3, centre, Surface.Dirt, 1, wander: 1.5);
+            }
         }
         OutdoorTools.Crossings(ctx, true);
         if (ctx.Map.Exits.Count > 0) ctx.Arrival = ctx.Map.Exits[0].Cells[0];
@@ -139,7 +132,7 @@ internal static class VillageLayout
                 }
         }
         var order = new List<ZoneRequest>();
-        order.AddRange(ctx.Requests.Where(r => !plans.ContainsKey(r) && !r.Filler).OrderByDescending(r => r.Area));
+        order.AddRange(ctx.Requests.Where(r => !plans.ContainsKey(r) && !r.Filler).OrderBy(r => shore != null && r.Purpose.Key == "dock" ? 0 : 1).ThenByDescending(r => r.Area));
         order.AddRange(ctx.Requests.Where(r => !plans.ContainsKey(r) && r.Filler));
         var buildings = new List<(ZoneRequest Req, Rect Outer)>();
         var yards = new List<(ZoneRequest Req, Rect Area)>();
@@ -149,6 +142,8 @@ internal static class VillageLayout
             int w = Math.Min(req.W, W - 10), h = Math.Min(req.H, H - 10);
             Rect? site = null;
             int maxRoad = 3;
+            bool atWater = shore != null && req.Purpose.Key == "dock";
+            if (atWater) maxRoad = 1000;
             while (site == null)
             {
                 int ow = building ? w + 2 : w, oh = building ? h + 2 : h;
@@ -184,6 +179,7 @@ internal static class VillageLayout
                 site = OutdoorTools.PickSite(ctx, ow, oh, taken, building ? 2 : 2, 3, r =>
                 {
                     double s = -Nearest(roadDist, ctx, r) * 2.0;
+                    if (atWater) return s * 0.2 - Landmarks.Out(ctx, shore!, r.Center) * 3.0 + rng.NextDouble();
                     if (gate.TryGetValue(req, out var g)) return s - r.Center.ManhattanTo(g) * 1.5 + rng.NextDouble();
                     s += (edgeLover ? 0.25 : -0.25) * r.Center.ManhattanTo(hub);
                     return s + rng.NextDouble() * 3;
@@ -199,7 +195,7 @@ internal static class VillageLayout
                     int d = Nearest(roadDist, ctx, r);
                     if (gate.TryGetValue(req, out var g) && (r.Center.DistanceTo(g) < 4 || r.Center.DistanceTo(g) > 11)) return false;
                     return d <= maxRoad;
-                });
+                }, atWater ? 1500 : 60);
                 if (site != null) break;
                 if (maxRoad < 100 && (w <= req.Purpose.MinSize[0] || h <= req.Purpose.MinSize[1])) { maxRoad = maxRoad < 8 ? 8 : 1000; w = Math.Min(req.W, W - 10); h = Math.Min(req.H, H - 10); continue; }
                 if (w <= 3 && h <= 3) break;
@@ -333,6 +329,7 @@ internal static class VillageLayout
         if (ctx.Arrival == null && ctx.Map.Exits.Count > 0 && ctx.Map.Exits[0].Cells.Count > 0) ctx.Arrival = ctx.Map.Exits[0].Cells[0];
         if (ctx.Zones.Count == 0) throw new LayoutFailedException("No zones could be placed.");
 
+        if (shore != null && ctx.HasFeature("harbour")) Landmarks.Harbour(ctx, shore);
         if (ctx.HasFeature("pond") && !OutdoorTools.Pond(ctx, rng.Range(2, 3))) ctx.Report.Warn("No room for the pond.");
         if (ctx.HasFeature("palisade") && taken.Count > 0)
         {

@@ -16,14 +16,14 @@ internal static class OutdoorTools
     }
 
     /// <summary>Picks the top-left corner for a w×h area by best-of-N sampling; returns null when nothing fits.</summary>
-    public static Rect? PickSite(GenContext ctx, int w, int h, List<Rect> taken, int gap, int margin, Func<Rect, double> score, Func<Rect, bool>? valid = null)
+    public static Rect? PickSite(GenContext ctx, int w, int h, List<Rect> taken, int gap, int margin, Func<Rect, double> score, Func<Rect, bool>? valid = null, int tries = 60)
     {
         var rng = ctx.Rng;
         Rect? best = null;
         double bestScore = double.MinValue;
         int x1 = ctx.W - margin - w, y1 = ctx.H - margin - h;
         if (x1 < margin || y1 < margin) return null;
-        for (int t = 0; t < 60; t++)
+        for (int t = 0; t < tries; t++)
         {
             var r = new Rect(rng.Range(margin, x1), rng.Range(margin, y1), w, h);
             bool ok = true;

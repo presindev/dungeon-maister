@@ -37,6 +37,7 @@ public sealed partial class LevelBuilder
                         b.Tri(i0, i1, i2); b.Tri(i0, i2, i3);
                     }
             }
+        if (_theme.Family == "outdoor") OpenWater(b, y);
         if (b.IsEmpty) return;
         bool bath = Array.Exists(_bathZone, z => z);
         var art = bath ? new WaterArt { Shallow = "#58c2b0", Deep = "#1f7f80", Clarity = 4.5f, FoamAmount = 0.05f, Wave = 0.45f, Flow = new[] { 0.03f, 0.02f }, Murk = 0.03f } : _theme.Water;
@@ -74,6 +75,53 @@ public sealed partial class LevelBuilder
         _view.WaterMaterial = mat;
         _view.WaterMesh = mi;
         _view.SetupReflection();
+    }
+
+    /// <summary>A lake or the sea at the map's edge, not a river running out: wet for a good way to one side or the other.</summary>
+    private bool OpenShore(int x, int y)
+    {
+        if (!WaterLike(x, y)) return false;
+        bool sideways = x == 0 || x == W - 1; int run = 1;
+        foreach (int s in new[] { -1, 1 })
+            for (int k = 1; k < 12; k++) { if (!WaterLike(sideways ? x : x + s * k, sideways ? y + s * k : y)) break; run++; }
+        return run >= 10;
+    }
+
+    /// <summary>
+    /// Outside the map the bed goes on under the hills, so the surface must too: a river runs on between its banks and
+    /// a lake or the sea to where the haze takes it. Strips, one per wet edge cell: nobody walks there.
+    /// </summary>
+    private void OpenWater(MeshBuilder b, float y)
+    {
+        void Sheet(float x0, float z0, float x1, float z1)
+        {
+            int i0 = b.AddRaw(new Vector3(x0, y, z0), Vector3.Up, Colors.White, default), i1 = b.AddRaw(new Vector3(x1, y, z0), Vector3.Up, Colors.White, default);
+            int i2 = b.AddRaw(new Vector3(x1, y, z1), Vector3.Up, Colors.White, default), i3 = b.AddRaw(new Vector3(x0, y, z1), Vector3.Up, Colors.White, default);
+            b.Tri(i0, i1, i2); b.Tri(i0, i2, i3);
+        }
+        float reach = _margin * S, ex = W * S, ez = H * S;
+        void Edge(int n, Func<int, bool> wet, Action<float, float, float> strip)
+        {
+            bool Near(int k) => wet(k) || k > 0 && wet(k - 1) || k < n - 1 && wet(k + 1);   // as inside: under the sloped banks too
+            int run = 0;
+            for (int k = 0; k <= n; k++)
+            {
+                if (k < n && Near(k)) { run++; continue; }
+                if (run > 0) strip((k - run) * S, k * S, run >= n * 0.6f ? 260f : reach);
+                run = 0;
+            }
+        }
+        Edge(W, k => WaterLike(k, 0), (a, c, far) => Sheet(a, -far, c, 0));
+        Edge(W, k => WaterLike(k, H - 1), (a, c, far) => Sheet(a, ez, c, ez + far));
+        Edge(H, k => WaterLike(0, k), (a, c, far) => Sheet(-far, a, 0, c));
+        Edge(H, k => WaterLike(W - 1, k), (a, c, far) => Sheet(ex, a, ex + far, c));
+        // corners of open water
+        foreach (var (cx, cy) in new[] { (0, 0), (W - 1, 0), (0, H - 1), (W - 1, H - 1) })
+        {
+            if (!WaterLike(cx, cy)) continue;
+            const float far = 260f;
+            Sheet(cx == 0 ? -far : ex, cy == 0 ? -far : ez, cx == 0 ? 0 : ex + far, cy == 0 ? 0 : ez + far);
+        }
     }
 
     /// <summary>A rounded stone rim round every bath pool: it hides the bare cut of the floor and tells the eye that someone built this.</summary>
@@ -166,6 +214,13 @@ public sealed partial class LevelBuilder
         var dir = alongX ? Vector3.Right : Vector3.Back;
         float reach = built ? 0.05f : single ? 0f : chasm ? S * 0.95f : S * 0.45f;   // the drawn bank is rounder than the grid: rest well onto it
         float half = len * 0.5f + reach;
+        // a pier meets land at one end only: it stays level over the water
+        bool Ashore(int side)
+        {
+            for (int y = y0; alongX && y <= y1; y++) if (Land(side < 0 ? x0 - 1 : x1 + 1, y)) return true;
+            for (int x = x0; !alongX && x <= x1; x++) if (Land(x, side < 0 ? y0 - 1 : y1 + 1)) return true;
+            return false;
+        }
         float Bank(float side)
         {
             float best = float.MinValue;
@@ -174,7 +229,7 @@ public sealed partial class LevelBuilder
         }
         float a, b;
         if (single && !Land(x0 - 1, y0) && !Land(x0 + 1, y0) && !Land(x0, y0 - 1) && !Land(x0, y0 + 1)) a = b = DeckHeight(x0, y0);
-        else { a = Bank(-1); b = Bank(1); float level = DeckHeight((x0 + x1) / 2, (y0 + y1) / 2) - 0.14f; if (a < level - 2.5f) a = b; if (b < level - 2.5f) b = a; if (a < level - 2.5f) a = b = level; a += 0.1f; b += 0.1f; }
+        else { a = Bank(-1); b = Bank(1); float level = DeckHeight((x0 + x1) / 2, (y0 + y1) / 2) - 0.14f; if (a < level - 2.5f) a = b; if (b < level - 2.5f) b = a; if (a < level - 2.5f) a = b = level; if (!chasm && !single) { if (!Ashore(-1)) a = b; else if (!Ashore(1)) b = a; } a += 0.1f; b += 0.1f; }
         _view.Decks.Add(new LevelView.DeckSpan(new Vector2(mid.X, mid.Z), alongX, half, wide * 0.5f + 0.2f, a + 0.04f, b + 0.04f));
 
         float pitch = Mathf.Atan2(b - a, half * 2f);

@@ -183,4 +183,60 @@ public static partial class ProcProps
         m.Position = at + Vector3.Up * 0.8f;
         b.Extras.Add(m);
     }
+
+    /// <summary>A block squared for building: drill marks down one face, another on top now and then.</summary>
+    private static void StoneBlock(PropBuilder b)
+    {
+        var st = b.M("tint:marble:#b9b3a5"); var dark = b.M("tint:marble:#7a756b");
+        float w = b.Range(1.25f, 1.6f, 1), h = b.Range(0.7f, 0.95f, 2), d = b.Range(0.85f, 1.1f, 3);
+        st.Tint = Sh(b.Range(0.88f, 1f, 4)); st.Box(V(0, h * 0.5f, 0), V(w, h, d), 0.05f);
+        for (int i = 0; i < 5; i++) dark.Box(V(-w * 0.36f + i * w * 0.18f, h - 0.09f, d * 0.5f), V(0.045f, 0.16f, 0.02f));   // wedge holes along the brink
+        if (b.R(5) > 0.55f)
+        {
+            st.Push(V(b.Range(-0.12f, 0.12f, 6), h, b.Range(-0.05f, 0.05f, 7)), b.Range(-14, 14, 8));
+            st.Tint = Sh(0.94f); st.Box(V(0, 0.32f, 0), V(w * 0.78f, 0.62f, d * 0.85f), 0.05f); st.Pop();
+        }
+        else for (int i = 0; i < 4; i++) dark.Rock(V(b.Range(-0.9f, 0.9f, 20 + i), 0.05f, d * 0.5f + b.Range(0.12f, 0.4f, 30 + i)), V(0.12f, 0.09f, 0.1f), b.Seed + (uint)i);
+        st.Tint = Colors.White;
+    }
+
+    /// <summary>A quarry crane: mast stepped in crossed sills, a jib with a block on the hook, and the wheel men walk in.</summary>
+    private static void Crane(PropBuilder b)
+    {
+        var post = b.M("tint:wood:#c79a6c"); var dark = b.M("wood_dark"); var iron = b.M("iron_dark"); var rope = b.M("straw");
+        foreach (float a in new[] { 0f, 90f }) { dark.Push(V(0, 0.14f, 0), a + 45f); dark.Box(Vector3.Zero, V(4.2f, 0.28f, 0.3f), 0.03f); dark.Pop(); }
+        const float top = 6.4f;
+        post.Beam(V(0, 0.1f, 0), V(0, top, 0), 0.19f, 0.15f, 10);
+        for (int i = 0; i < 4; i++)
+        {
+            float a = Mathf.Pi * 0.25f + i * Mathf.Pi * 0.5f; var foot = V(Mathf.Cos(a) * 1.85f, 0.2f, Mathf.Sin(a) * 1.85f);
+            dark.Beam(foot, V(0, 2.7f, 0), 0.1f, 0.09f, 7);
+        }
+        // jib, strut and stay
+        Vector3 heel = V(0.1f, 3.3f, 0), tip = V(3.5f, 6.9f, 0);
+        post.Beam(heel, tip, 0.14f, 0.1f, 8); dark.Beam(V(0.1f, 5.6f, 0), heel.Lerp(tip, 0.62f), 0.07f, 0.07f, 6);
+        rope.Tint = Sh(0.6f);
+        rope.Beam(V(0, top - 0.1f, 0), tip, 0.028f, 0.028f, 5); rope.Beam(V(0, top - 0.1f, 0), V(-1.9f, 1.4f, 0), 0.028f, 0.028f, 5);
+        iron.Push(new Transform3D(Basis.FromEuler(V(Mathf.Pi / 2, 0, 0)), tip + V(0, 0, -0.08f))); iron.Cylinder(Vector3.Zero, 0.2f, 0.2f, 0.16f, 12, true, true); iron.Pop();
+        // the load, slung in chains
+        float hang = 2.3f; rope.Beam(tip + V(0.18f, 0, 0), V(tip.X + 0.18f, hang + 1.35f, 0), 0.03f, 0.03f, 5);
+        foreach (int s in new[] { -1, 1 }) iron.Beam(V(tip.X + 0.18f, hang + 1.35f, 0), V(tip.X + 0.18f + s * 0.52f, hang + 0.66f, 0), 0.03f, 0.03f, 5);
+        b.M("tint:marble:#b9b3a5").Box(V(tip.X + 0.18f, hang + 0.33f, 0), V(1.15f, 0.66f, 0.8f), 0.05f);
+        rope.Tint = Colors.White;
+        // treadwheel behind the mast, still while nobody walks in it
+        var hub = V(-1.55f, 1.5f, 0); const float r = 1.25f; const int n = 18;
+        dark.Beam(hub + V(0, 0, -0.75f), hub + V(0, 0, 0.75f), 0.1f, 0.1f, 8);
+        for (int k = 0; k < n; k++)
+        {
+            float a = Mathf.Tau * k / n, a2 = Mathf.Tau * (k + 1) / n;
+            Vector3 p0 = V(Mathf.Cos(a) * r, Mathf.Sin(a) * r, 0), p1 = V(Mathf.Cos(a2) * r, Mathf.Sin(a2) * r, 0);
+            foreach (int s in new[] { -1, 1 })
+            {
+                post.Beam(hub + p0 + V(0, 0, s * 0.45f), hub + p1 + V(0, 0, s * 0.45f), 0.065f, 0.065f, 5, false);
+                if (k % 3 == 0) dark.Beam(hub + V(0, 0, s * 0.45f), hub + p0 + V(0, 0, s * 0.45f), 0.05f, 0.045f, 5);
+            }
+            post.Beam(hub + p0 * 0.97f + V(0, 0, -0.45f), hub + p0 * 0.97f + V(0, 0, 0.45f), 0.05f, 0.05f, 5, false);
+        }
+        foreach (int s in new[] { -1, 1 }) { dark.Beam(V(-2.1f, 0.1f, s * 0.68f), hub + V(0, 0.1f, s * 0.68f), 0.09f, 0.08f, 6); dark.Beam(V(-1f, 0.1f, s * 0.68f), hub + V(0, 0.1f, s * 0.68f), 0.09f, 0.08f, 6); }
+    }
 }

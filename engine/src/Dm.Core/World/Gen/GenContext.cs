@@ -310,7 +310,7 @@ internal sealed class GenContext
     /// <summary>Object kinds that may be placed on water cells.</summary>
     public static readonly HashSet<string> WaterKinds = new(StringComparer.Ordinal)
     {
-        "boat", "lily_pads", "stepping_stones", "reeds", "dock_post", "fishing_net", "bridge", "rope_bridge", "raft", "cattails",
+        "boat", "lily_pads", "stepping_stones", "reeds", "dock_post", "fishing_net", "bridge", "rope_bridge", "raft", "cattails", "ship", "pier", "waterfall",
     };
 
     /// <summary>

@@ -67,7 +67,7 @@ public sealed partial class LevelBuilder
                 if (dx * dx + dy * dy < bestD && In(x + dx, y + dy) && T(x + dx, y + dy).Walkable && !ChasmLike(x + dx, y + dy) && !WaterLike(x + dx, y + dy)) { bestD = dx * dx + dy * dy; best = T(x + dx, y + dy).Elevation; }
         return best;
     }
-    private bool RockCell(int x, int y) { var t = T(x, y); return t.Kind == TileKind.Wall && !_building[y * W + x] && t.Surface is Surface.Rock or Surface.None; }
+    private bool RockCell(int x, int y) { var t = T(x, y); return t.Kind == TileKind.Wall && (t.Flags & TileFlags.Ledge) == 0 && !_building[y * W + x] && t.Surface is Surface.Rock or Surface.None; }
 
     /// <summary>Boulders heaped on the small outcrops so they read as rock, not as a bump in the lawn.</summary>
     private void OutcropBoulders()
@@ -257,10 +257,11 @@ public sealed partial class LevelBuilder
                     float wx = (i + 0.5f) * step, wz = (j + 0.5f) * step;
                     float hill = Hash.Fbm2(wx * 0.035f + 11.3f, wz * 0.035f + 4.7f, _seed, 4);
                     float grow = Mathf.SmoothStep(0.5f, 9f, outside);
+                    if (OpenShore(ccx, ccy)) h -= 7f * Mathf.SmoothStep(0.5f, 9f, outside);   // the bed falls away: no seam where it ends
                     if (!WaterLike(ccx, ccy) && !ChasmLike(ccx, ccy)) h += _theme.Terrain.Relief * grow * (hill * 1.6f - 0.25f);
                 }
                 hq[q] = h;
-                rockq[q] = rock ? (cave ? 1f : OutcropScale(ccx, ccy)) : 0f;
+                rockq[q] = rock ? (cave ? 1f : (t.Flags & TileFlags.Ledge) != 0 ? 0f : OutcropScale(ccx, ccy)) : 0f;
                 flatq[q] = inMap && (_building[cy * W + cx] || (t.Kind == TileKind.Wall && !rock && !IsThicket(cx, cy))) ? 1f : 0f;
                 if (cave)
                 {
@@ -281,6 +282,27 @@ public sealed partial class LevelBuilder
         var flatv = QuadsToVerts(flatq, qw, qd);
         var wv = new float[4][]; for (int k = 0; k < 4; k++) { wv[k] = QuadsToVerts(wq[k], qw, qd); BoxBlur(wv[k], fw, fd, Math.Max(1, R / 4)); }
         BoxBlur(h0, fw, fd, Math.Max(1, R / 2)); BoxBlur(h0, fw, fd, 1);
+        if (!cave && Array.Exists(_map.Tiles, t => (t.Flags & TileFlags.Ledge) != 0))
+        {
+            // Cut steps: near a ledge the slope between two levels is pushed together into a face with a level foot and brink.
+            const float tall = 3f;
+            var near = new float[qw * qd];
+            for (int q = 0; q < near.Length; q++)
+            {
+                int cx = q % qw / R - M, cy = q / qw / R - M;
+                if (In(cx, cy) && (T(cx, cy).Flags & TileFlags.Ledge) != 0) near[q] = 1f;
+            }
+            var close = QuadsToVerts(near, qw, qd);
+            BoxBlur(close, fw, fd, R / 2); BoxBlur(close, fw, fd, R / 2);
+            for (int v = 0; v < h0.Length; v++)
+            {
+                float k = Mathf.SmoothStep(0.06f, 0.24f, close[v]);
+                if (k <= 0) continue;
+                float wx = v % fw * step, wz = v / fw * step, f = h0[v] / tall, lv = Mathf.Floor(f), part = f - lv;
+                float rag = (Hash.Fbm2(wx * 0.7f, wz * 0.7f, _seed ^ 0xD5, 3) - 0.5f) * 0.3f;
+                h0[v] = Mathf.Lerp(h0[v], (lv + Mathf.SmoothStep(0.36f, 0.6f, part + rag * (1f - Mathf.Abs(part * 2f - 1f)))) * tall, k);
+            }
+        }
         if (chasmq != null)
         {
             // The outline of a drop is its own smooth, slightly ragged line; the ground beside it keeps its height to the brink.
@@ -309,7 +331,7 @@ public sealed partial class LevelBuilder
                 rise += rk * (Hash.Fbm2(wx * 0.9f, wz * 0.9f, _seed ^ 0xB2, 2) - 0.5f) * 0.7f;
                 float micro = (Hash.Fbm2(wx * 0.33f, wz * 0.33f, _seed ^ 0xB3, 3) - 0.5f) * (cave ? 0.1f : 0.16f)
                             + (Hash.Fbm2(wx * 1.3f, wz * 1.3f, _seed ^ 0xB4, 2) - 0.5f) * 0.05f;
-                hgt[v] = h0[v] + rise + micro * (1f - Mathf.Clamp(flatv[v] * 1.5f, 0f, 1f));
+                hgt[v] = h0[v] + rise - FallBed(wx, wz) + micro * (1f - Mathf.Clamp(flatv[v] * 1.5f, 0f, 1f));
             }
         _rockMask = rockv;
         _view.FineH = hgt; _view.FineW = fw; _view.FineD = fd; _view.FineRes = R; _view.FineMargin = M;

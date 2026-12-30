@@ -33,24 +33,8 @@ internal static class WildernessLayout
         }
 
         // ---------------------------------------------------------------- lake shore first (zones avoid it)
-        string? lakeSide = null;
-        if (ctx.HasFeature("lake_shore"))
-        {
-            var sides = new List<string> { "n", "e", "s", "w" };
-            sides.RemoveAll(s => ctx.Spec.Exits.Exists(e => e.Side == s));
-            if (sides.Count == 0) ctx.Report.Warn("Lake shore skipped: every side has an exit.");
-            else
-            {
-                lakeSide = rng.Pick(sides);
-                for (int i = 0; i < ctx.Map.Tiles.Length; i++)
-                {
-                    var p = ctx.P(i);
-                    int dist = lakeSide switch { "n" => p.Y, "s" => H - 1 - p.Y, "w" => p.X, _ => W - 1 - p.X };
-                    double depth = Math.Min(W, H) * 0.16 + 4 * ctx.Noise.At(p.X + 11, p.Y + 5, 8);
-                    if (dist < depth) OutdoorTools.Wet(ctx, p, dist < depth - 2);
-                }
-            }
-        }
+        string? lakeSide = ctx.HasFeature("lake_shore") || ctx.HasFeature("harbour") ? Landmarks.Shore(ctx, 0.16, 4) : null;
+        var fall = ctx.HasFeature("waterfall") ? Landmarks.Waterfall(ctx, lakeSide) : null;
 
         // ---------------------------------------------------------------- zone sites
         var taken = new List<Rect>();
@@ -90,6 +74,7 @@ internal static class WildernessLayout
             {
                 site = OutdoorTools.PickSite(ctx, w, h, taken, 2, 4, r =>
                 {
+                    if (lakeSide != null && req.Purpose.Key == "dock") return -Landmarks.Out(ctx, lakeSide, r.Center) * 3 + rng.NextDouble();
                     if (req == central) return -r.Center.ManhattanTo(campTarget);
                     if (req.Far) return r.Center.ManhattanTo(arrivalPoint);
                     return rng.NextDouble() * 10;
@@ -98,7 +83,7 @@ internal static class WildernessLayout
                     foreach (var c in r.Cells())
                         if (ctx.Map.Tiles[ctx.I(c)].Kind != TileKind.Floor) return false;
                     return true;
-                });
+                }, lakeSide != null && req.Purpose.Key == "dock" ? 1500 : 60);
                 if (site == null) { if (w >= h) w--; else h--; }
             }
             if (site == null)
@@ -236,6 +221,7 @@ internal static class WildernessLayout
         bool river = ctx.HasFeature("river");
         bool stream = ctx.HasFeature("stream") || (ctx.HasFeature("bridge") || ctx.HasFeature("ford")) && !river && lakeSide == null;
         if (OutdoorTools.HasGorge(ctx) && lakeSide == null) { OutdoorTools.Gorge(ctx); stream = ctx.HasFeature("stream"); }
+        if (fall is { } f) Landmarks.RunOff(ctx, f);
         if (river) OutdoorTools.Watercourse(ctx, true);
         if (stream) OutdoorTools.Watercourse(ctx, false);
         if (ctx.HasFeature("pond") && !OutdoorTools.Pond(ctx, rng.Range(2, Math.Max(2, Math.Min(W, H) / 8))))
@@ -253,11 +239,13 @@ internal static class WildernessLayout
                 else if (swamp && m > threshold - 0.06) ctx.T(p).Surface = Surface.Mud;
             }
         }
+        if (lakeSide != null && ctx.HasFeature("harbour")) Landmarks.Harbour(ctx, lakeSide);
         OutdoorTools.Crossings(ctx, ctx.HasFeature("bridge") && !ctx.HasFeature("ford"));
 
         // ---------------------------------------------------------------- border, cliff, palisade, vegetation
         OutdoorTools.BorderThicket(ctx, 1.2, 2.4);
-        if (ctx.HasFeature("cliff")) Cliff(ctx);
+        if (ctx.HasFeature("quarry")) Landmarks.Quarry(ctx);
+        else if (ctx.HasFeature("cliff") && fall == null) Cliff(ctx);
         if (ctx.HasFeature("palisade"))
         {
             var z = central != null && plans.TryGetValue(central, out var cp) ? cp : ctx.Zones.OrderByDescending(q => q.Cells.Count).First();

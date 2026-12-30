@@ -213,6 +213,7 @@ public sealed partial class LevelBuilder
     {
         const int Rings = 6, Seg = 20;
         var side = new Vector2(along.Y, -along.X);
+        float highest = _view.Terrain(c.X, c.Y) + 0.35f;   // against a rock face it lies at the foot, it does not climb
         Vector3 At(int r, int s)
         {
             float t = r / (float)Rings, ang = s * Mathf.Tau / Seg;
@@ -220,7 +221,7 @@ public sealed partial class LevelBuilder
             var q = c + (along * (Mathf.Cos(ang) * a) + side * (Mathf.Sin(ang) * b)) * (t * rag);
             float f = 1f - t * t; f *= f;
             float y = h * f * (0.8f + 0.4f * Hash.Noise2(q.X * 2.3f, q.Y * 2.3f, seed ^ 77u));
-            return new Vector3(q.X, _view.Terrain(q.X, q.Y) + y - 0.03f * t * t, q.Y);
+            return new Vector3(q.X, Mathf.Min(_view.Terrain(q.X, q.Y), highest) + y - 0.03f * t * t, q.Y);
         }
         var ids = new int[(Rings + 1) * Seg];
         for (int r = 0; r <= Rings; r++)

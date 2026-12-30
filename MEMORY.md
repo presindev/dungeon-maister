@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1847 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1860 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
@@ -120,6 +120,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   the fight, one run each; it used to take about 20 s with a rejected first answer).
 - Landmarks (`MapDescriber.IsLandmark`: bridge, gate, well, altar…) are always named to the DM with their id, however far; other
   objects are still cut by distance. Before this the DM put the hero on a bridge the engine had not walked them to.
+- Sights (2026-12-30): `harbour`, `waterfall`, `quarry` (`World/Gen/Landmarks.cs`, client notes in `game/README.md`), four oracle place sets that
+  use them, and a line in the forge charter. Seen in lab renders (day, dusk, winter); not yet walked through in play or forged live.
 - "A bridge over a gorge" in the story makes one on the map (`OutdoorTools.Gorge`, feature `chasm` outdoors). Bridges are
   one structure per crossing and carry people (they used to stand on the ground underneath).
 - People only spoken of (`presence`: elsewhere | dead) get a name but no body in the scene.

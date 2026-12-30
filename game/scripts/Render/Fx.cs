@@ -123,6 +123,22 @@ public static class Fx
         return root;
     }
 
+    /// <summary>Water thrown up where a fall meets its pool: puffs of white that rise, spread and drop back.</summary>
+    public static Node3D Spray(float half, QualityPreset q, float phase = 0f)
+    {
+        var white = new Color(0.94f, 0.98f, 1f);
+        var pm = new ParticleProcessMaterial
+        {
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(half, 0.05f, 0.25f),
+            Direction = new Vector3(0, 1f, 0.45f), Spread = 32f, InitialVelocityMin = 1.2f, InitialVelocityMax = 3.4f, Gravity = new Vector3(0, -5.5f, 0),
+            ScaleMin = 0.5f, ScaleMax = 1.3f, ScaleCurve = ScaleCurve((0f, 0.4f), (1f, 1.5f)), AngleMin = -180f, AngleMax = 180f,
+            ColorRamp = Ramp((0f, new Color(white, 0f)), (0.15f, new Color(white, 0.5f)), (0.6f, new Color(white, 0.22f)), (1f, new Color(white, 0f))),
+        };
+        var root = new Node3D { Name = "Spray" };
+        root.AddChild(Particles("Puffs", 34, 0.95f, pm, SpriteMaterial(ProcTextures.Sprite("smoke_07"), false, 1f, 0.5f), new Vector2(1.1f, 1.1f), q, phase));
+        return root;
+    }
+
     /// <summary>Low drifting mist sheets over water and swampy ground (cheap, complements volumetric fog).</summary>
     public static GpuParticles3D Mist(Vector3 extents, Color color, QualityPreset q, int amount, float phase = 0f)
     {

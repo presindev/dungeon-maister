@@ -276,16 +276,16 @@ public partial class DiceOverlay : Control
         if (GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit) return;
         bool go = key.Keycode is Key.Enter or Key.KpEnter or Key.Space;
         bool back = key.Keycode == Key.Escape;
-        if (_ask != null && (go || back))
-        {
-            GetViewport().SetInputAsHandled();
-            Answer(go);
-        }
-        else if (_awaitingContinue && (go || back))
-        {
-            GetViewport().SetInputAsHandled();
-            Dismiss();
-        }
+        if ((go || back) && TakeKey(go)) GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>Enter (go) or Escape for the card, also when it was pressed in an empty text box. False when the card waits for nothing.</summary>
+    public bool TakeKey(bool go)
+    {
+        if (_ask != null) Answer(go);
+        else if (_awaitingContinue) Dismiss();
+        else return false;
+        return true;
     }
 
     void Answer(bool roll)

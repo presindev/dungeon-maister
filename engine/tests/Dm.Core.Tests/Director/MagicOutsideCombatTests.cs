@@ -175,4 +175,20 @@ public class MagicOutsideCombatTests
         using var __ = h;
         Assert.Equal(expected, h.Session.PowerNotesFor(text).Split('\n', StringSplitOptions.RemoveEmptyEntries).Length);
     }
+
+    [Fact]
+    public async Task A_lone_bard_inspires_a_friend_in_the_scene_through_the_DM()
+    {
+        var (h, c) = await Start("bard");
+        using var _ = h;
+        Assert.DoesNotContain(h.Session.PowersOf(Hero), p => p.Id == "bardic_inspiration");   // nobody in the party to offer on the sheet
+        var npc = h.Session.State.Creatures.Values.First(x => x.Id.StartsWith("npc:") && !x.Dead && x.LocationId == c.LocationId);
+        int uses = c.ResourceLeft("bardic_inspiration");
+        var plan = PlanObject("The tune puts iron in their back.", "auto_success", "attempt", Hero);
+        plan["effects"] = new JsonArray(Effect("use_feature", ("feature_id", "bardic_inspiration"), ("target_ids", new JsonArray(npc.Id))));
+        h.Model.Enqueue(plan.ToJsonString());
+        Assert.True(Result(await h.Text("I play them something brave: Bardic Inspiration.")).Ok);
+        Assert.NotNull(Inspiration.Held(h.Session.State.Creatures[npc.Id]));
+        Assert.Equal(uses - 1, h.Session.State.Creatures[Hero].ResourceLeft("bardic_inspiration"));
+    }
 }

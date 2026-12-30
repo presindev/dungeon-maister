@@ -316,6 +316,7 @@ what the Dungeon Master model may use for improvised rulings, and `EffectExecuto
 | `on_success` | SaveSuccess | What a successful save does to damage: none or half. Non-damage effects are always negated. Values: none, half. Default `SaveSuccess.None`. | `"none"` |
 | `ignore_cover` | bool | Half and three-quarters cover give no bonus to this save (Sacred Flame). | `true` |
 | `or` | Ability? | The target may use the better of this ability and `ability` (grapple/shove: Str or Dex). Values: str, dex, con, int, wis, cha. | `"dex"` |
+| `advantage_in_fight` | bool | The target saves with Advantage while there is fighting (Charm Person). | `true` |
 
 `save_ends` (`SaveEndsSpec`):
 
@@ -325,6 +326,7 @@ what the Dungeon Master model may use for improvised rulings, and `EffectExecuto
 | `ability` | Ability? | Null = the same ability as the original save. Values: str, dex, con, int, wis, cha. | `"wis"` |
 | `dc` | int? | Null = the same DC as the original save. | `13` |
 | `escalate` | Effect? | If set, a FAILED repeat save replaces this effect with the given one (Sleep: Incapacitated → Unconscious). The original effect ends either way. | `{"type": "condition", "condition": "unconscious", "duration": {"unit": "minutes", "amount": 1}, "ends_on_da…` |
+| `on_damage` | bool | The save is also repeated, with Advantage, each time the creature takes damage (Hideous Laughter). | `true` |
 
 `duration` (`DurationSpec`). One minute is 10 rounds; in combat durations tick on turns, outside it on the world clock.
 
@@ -368,6 +370,7 @@ Modifiers (`Modifier`), used in `effect.modifiers` and in a feature's always-on 
 | `value` | int? | Flat value. | `60` |
 | `value_from` | string? | Named value added to `value`: "proficiency", "level", "str_mod".."cha_mod", "wis_mod_min1" (of the bearer). | `"wis_mod_min1"` |
 | `dice` | string? | Bonus die rolled and added, e.g. "1d4" (Bless). | `"1d4"` |
+| `penalty` | bool | `dice` is subtracted instead of added (Bane). | `true` |
 | `adv` | AdvantageState? | Advantage or disadvantage granted on the roll. | `"advantage"` |
 | `abilities` | list<Ability>? | Limit to these abilities (saves/checks/attacks using them). Values: str, dex, con, int, wis, cha. | `["int"]` |
 | `skills` | list<string>? | Limit to these skill ids. The placeholder "$skill" is replaced by the skill chosen in the command (Guidance). | `["athletics"]` |
@@ -1035,10 +1038,10 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
 
 ### Scope limits
 
-1. **Levels 1–5 only**, seven classes with one subclass each (Fighter/Champion, Rogue/Thief, Cleric/Life Domain,
+1. **Levels 1–5 only**, eight classes with one subclass each (Fighter/Champion, Rogue/Thief, Cleric/Life Domain,
    Wizard/Evoker, Barbarian/Berserker, Ranger/Hunter, Paladin/Devotion, Bard/Lore), five species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
    spell-list names.
-2. **Seed spell list**: 45 spells of levels 0–3. Consequences: a level-5 Cleric can prepare 9 spells but the
+2. **Seed spell list**: 80 spells of levels 0–3. Consequences: a level-5 Cleric can prepare 9 spells but the
    seed list (beyond the always-prepared Life Domain spells) offers fewer, so the builder prepares what exists;
    High Elf and Drow lineage spells that are not in the list (for example Faerie Fire is present, Darkness is
    not) are skipped; monster spells not in the list are recorded in `spellcasting.omitted` and cannot be cast.
@@ -1151,8 +1154,8 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
     the quarry, and the longer durations of higher slots, are left to the DM. Moving the mark costs no slot.
 35. **Ranger**: Druidic Warrior and Horde Breaker are not offered (Hunter's Prey is always Colossus Slayer), Deft
     Explorer's two languages are fixed, and Hunter's Lore is text only.
-36. **Paladin**: Blessed Warrior, Faithful Steed and the oath spells Protection from Evil and Good and Zone of Truth
-    are missing. Sacred Weapon applies to any melee weapon in hand and always deals the weapon's own damage type. Divine
+36. **Paladin**: Blessed Warrior, Faithful Steed and the oath spell Protection from Evil and Good
+    is missing. Sacred Weapon applies to any melee weapon in hand and always deals the weapon's own damage type. Divine
     Sense reveals Celestials, Fiends and Undead within 60 feet at the moment of use; it does not sense places.
 
 37. **Magic outside combat**: the party is taken to gather round, so range and sight to willing creatures are not checked,

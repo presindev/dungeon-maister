@@ -88,7 +88,10 @@ public sealed partial class GameSession
     });
 
     /// <summary>What this party member can do with spells and features while nobody is fighting.</summary>
-    public List<PartyPower> PowersOf(string creatureId)
+    public List<PartyPower> PowersOf(string creatureId) => PowersOf(creatureId, alsoForOthers: false);
+
+    /// <summary>With <paramref name="alsoForOthers"/> (the DM's effects), also what helps only people outside the party: a lone Bard may inspire a friend in the scene.</summary>
+    internal List<PartyPower> PowersOf(string creatureId, bool alsoForOthers)
     {
         var list = new List<PartyPower>();
         if (!State.Creatures.TryGetValue(creatureId, out var c) || !IsPartyMember(creatureId) || c.Dead) return list;
@@ -140,7 +143,7 @@ public sealed partial class GameSession
                 case "bardic_inspiration":
                     power.Mode = "each";
                     power.Targets.AddRange(party.Where(m => !m.Dead && m.Id != c.Id).Select(m => On(m, Inspiration.Held(m) is null ? null : es ? $"{m.Name} ya está inspirado." : $"{m.Name} is already inspired.")));
-                    if (power.Targets.Count == 0) continue;
+                    if (power.Targets.Count == 0 && !alsoForOthers) continue;
                     break;
                 case "font_of_inspiration":
                     power.Mode = "self"; power.Targets.Add(On(c, null));

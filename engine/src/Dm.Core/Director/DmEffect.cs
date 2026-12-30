@@ -418,11 +418,19 @@ public static class EffectOps
         var caster = g.State.Creatures[casterId];
         if (e.Type == "use_feature")
         {
-            var power = g.PowersOf(casterId).Where(p => p.Kind == "feature").ToList();
+            var power = g.PowersOf(casterId, alsoForOthers: true).Where(p => p.Kind == "feature").ToList();
             if (power.Find(p => p.Id == e.FeatureId) is not { } chosen)
                 P("FEATURE_UNKNOWN", $"{caster.Name} has no feature '{e.FeatureId}' to use outside a fight. {(power.Count > 0 ? "Usable: " + string.Join(", ", power.Select(p => p.Id)) + "." : "")}");
             else if (chosen.Problem is not null) P("FEATURE_SPENT", chosen.Problem);
-            else foreach (var id in e.TargetIds) if (present(id, "target", true) is { Dead: true } gone) P("TARGET_DEAD", $"{gone.Name} is dead.");
+            else
+            {
+                foreach (var id in e.TargetIds) if (present(id, "target", true) is { Dead: true } gone) P("TARGET_DEAD", $"{gone.Name} is dead.");
+                if (chosen.Id == Inspiration.Key)
+                {
+                    if (e.TargetIds.Count != 1 || e.TargetIds[0] == casterId) P("TARGET_INVALID", $"{chosen.Name} goes to exactly one other person here: name them in target_ids (one use_feature effect for each person).");
+                    else if (g.State.Creatures.TryGetValue(e.TargetIds[0], out var friend) && Inspiration.Held(friend) is not null) P("TARGET_INVALID", $"{friend.Name} is already inspired.");
+                }
+            }
             return;
         }
         if (string.IsNullOrEmpty(e.SpellId) || !rules.Spells.TryGetValue(e.SpellId!, out var spell))

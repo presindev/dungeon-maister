@@ -275,6 +275,9 @@ public partial class Composer : Control
         TextSubmitted?.Invoke(text, to);
     }
 
+    /// <summary>Enter (true) or Escape (false) pressed with nothing written: whoever is waiting for an answer may take it (the roll card).</summary>
+    public Func<bool, bool>? EmptyKey { get; set; }
+
     void OnEditInput(InputEvent ev)
     {
         if (ev is not InputEventKey { Pressed: true } k) return;
@@ -282,7 +285,7 @@ public partial class Composer : Control
         {
             case Key.Enter or Key.KpEnter when !k.ShiftPressed:
                 _edit.AcceptEvent();
-                if (!k.Echo) Submit();
+                if (!k.Echo && !(_edit.Text.Trim().Length == 0 && EmptyKey?.Invoke(true) == true)) Submit();
                 break;
             case Key.Tab:
                 _edit.AcceptEvent();
@@ -290,6 +293,7 @@ public partial class Composer : Control
                 break;
             case Key.Escape:
                 _edit.AcceptEvent();
+                if (!k.Echo && _edit.Text.Trim().Length == 0 && EmptyKey?.Invoke(false) == true) break;
                 _edit.ReleaseFocus();
                 break;
             case Key.Up when _edit.GetCaretLine() == 0 && (_history.Count > 0 || _queued != null):

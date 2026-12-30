@@ -40,6 +40,7 @@ public partial class WorldScene
 
     void WireHud()
     {
+        Hud.Composer.EmptyKey = go => Hud.Dice.TakeKey(go);
         Hud.Composer.TextSubmitted += (text, to) => _ = SubmitText(text, to);
         Hud.World.VerbChosen += (target, verb) => _ = OnVerb(target, verb);
         Hud.World.DescribeRequested += target => DescribeTarget(target);

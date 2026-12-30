@@ -22,7 +22,8 @@ Rules effects (the engine rolls every die):
   (Detect Magic, Mage Hand, a Fire Bolt at a rope): then you say what it shows or does, within what the spell can do and
   what the record holds, with other effects for real changes. On someone unwilling: call a check for what it does to
   them, or start the encounter if it wounds.
-- `use_feature` — `feature_id`, `source_id`, `target_ids`: Lay On Hands, Second Wind, Divine Spark, Divine Sense…
+- `use_feature` — `feature_id`, `source_id`, `target_ids`: Lay On Hands, Second Wind, Divine Spark, Divine Sense, Bardic Inspiration (one other person
+  here, in the party or not; the engine keeps the die and rolls it when a test of theirs would fail)…
 - `forced_move` — `target_ids`, `feet` (5–30), `direction` (away | toward), `source_id`.
 
 Things and money (nothing can be given that is not held):

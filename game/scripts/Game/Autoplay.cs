@@ -136,7 +136,9 @@ public partial class Autoplay : Node
             {
                 var vm = Adapters.Title(_app.Packs, _app.Store, _app.Settings.Vm.Model);
                 if (vm.Continue is null) { GD.Print("[auto] nothing to continue"); return false; }
-                await _app.LoadCampaign(vm.Continue.CampaignId);
+                var load = _app.LoadCampaign(vm.Continue.CampaignId);
+                await Until(() => load.IsCompleted || _app.World is { StakesPending: true }, 240, "load");   // a save may open on a roll that waits for the player
+                if (load.IsCompleted) await load;
                 break;
             }
             case "dump": Dump(); break;

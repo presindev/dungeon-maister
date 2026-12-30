@@ -69,7 +69,7 @@ Place:
   party stays behind and is not in the next scene.
 - `advance_time` — `minutes` (use the plan's `time_minutes` for the time the action itself takes).
 - `set_weather` — `state` (clear | overcast | rain | storm | fog | snow), optional `duration_minutes` (six hours if left
-  out). The player sees the sky: the weather is what the Ambience line says and nothing else. Never tell of rain, snow or
+  out; snow only in winter). The player sees the sky: the weather is what the Ambience line says and nothing else. Never tell of rain, snow or
   fog that is not there; when it should turn, turn it with this effect and tell it as it happens.
 - `rest` — `rest_kind` (short | long).
 

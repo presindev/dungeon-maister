@@ -204,6 +204,11 @@ public partial class EnvironmentDirector : Node3D
         env.FogAerialPerspective = a.Outdoors ? 0.5f : 0f;
         env.FogSunScatter = 0.15f;
         env.FogHeight = 3f; env.FogHeightDensity = a.Outdoors ? 0.006f + (float)a.Fog * 0.012f : 0f;
+        if (a.Outdoors && weather == "fog")
+        {
+            // A foggy day must be one: people near the party stay clear, the far side of the place is a shape, the rest is gone.
+            env.FogDensity += 0.0085f; env.FogHeight = 1.8f; env.FogHeightDensity = 0.06f; env.FogSkyAffect = 0.97f; env.FogAerialPerspective = 0.15f;
+        }
 
         ApplyGrade(env, mood, a);
         bool winter = theme?.Winter == true && a.Outdoors;

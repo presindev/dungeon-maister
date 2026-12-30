@@ -74,7 +74,7 @@ public partial class FogOfWar : MeshInstance3D
         _mat.SetShaderParameter("map_rect", new Vector4(0, 0, _w * LevelView.Cell, _h * LevelView.Cell));
         _mat.SetShaderParameter("outside", level.Family == "outdoor" ? 1f : 0f);
         // Under the sky what is out of sight lies in a haze of shade; under a roof it is dark.
-        _mat.SetShaderParameter("remembered_light", level.Family == "outdoor" ? 0.6f : 0.36f);
+        _mat.SetShaderParameter("remembered_light", level.Family != "outdoor" ? 0.36f : level.Map.Ambience.Weather == "fog" ? 0.9f : 0.6f);   // shade in a fog would be a dark hole in it
         _mat.SetShaderParameter("remembered_desat", level.Family == "outdoor" ? 0.5f : 0.75f);
         Upload();
     }

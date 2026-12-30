@@ -102,8 +102,8 @@ public sealed class ScriptedDm
     }
 
     static readonly string[] FightWords = { "ambush", "rats", "something moves", "kick the", "fight" };
-    /// <summary>Story levers for rehearsing flows: a milestone (XP), a companion joining, a deadly fall, a trip indoors.</summary>
-    static readonly string[] StoryWords = { "milestone", "join me", "thin ice", "into the hold" };
+    /// <summary>Story levers for rehearsing flows: a milestone (XP), a companion joining, a deadly fall, a trip indoors, a change in the weather ("I watch the sky turn to storm").</summary>
+    static readonly string[] StoryWords = { "milestone", "join me", "thin ice", "into the hold", "sky turn" };
     static readonly string[] SocialWords = { "persuade", "convince", "lie", "bribe", "bluff", "talk my way", "insist" };
     static readonly string[] BodyWords = { "climb", "shove", "push", "force", "heave", "lift", "jump", "break" };
     /// <summary>"garble": the stand-in answers with an invalid plan every time, so the turn fails (exercises the withdraw-everything path).</summary>
@@ -247,6 +247,12 @@ public sealed class ScriptedDm
         {
             plan = Base("The ice says one word, flatly, and the canal opens under your boots. The cold is absolute.", "auto_success", hero);
             ((JsonArray)plan["effects"]!).Add(new JsonObject { ["type"] = "damage", ["target_ids"] = Ids(hero), ["dice"] = "2d10", ["damage_type"] = "cold" });
+            return plan;
+        }
+        if (Has(text, "sky turn"))
+        {
+            plan = Base("The light goes the colour of slate, and the first cold breath of it comes over the ground.", "none", hero);
+            ((JsonArray)plan["effects"]!).Add(new JsonObject { ["type"] = "set_weather", ["state"] = Dm.Core.Campaign.GameSession.Weathers.FirstOrDefault(w => text.Contains(w, System.StringComparison.OrdinalIgnoreCase)) ?? "rain" });
             return plan;
         }
         if (Has(text, "into the hold"))

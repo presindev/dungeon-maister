@@ -385,6 +385,8 @@ public static class EffectOps
                 case "set_weather":
                     if (inCombat) P("IN_COMBAT", "The weather does not turn in the middle of a fight.");
                     if (!GameSession.Weathers.Contains(e.State ?? "")) P("WEATHER_UNKNOWN", $"state must be one of: {string.Join(", ", GameSession.Weathers)}.");
+                    if (e.State == "snow" && !(state.Meta.Season is "" or "winter") && !state.Story.Bible.Locations.Any(l => l.Spec?.Weather == "snow"))
+                        P("WEATHER_SEASON", $"It is {state.Meta.Season}: no snow. Use rain, storm, fog, overcast or clear.");
                     if (e.DurationMinutes is < 10 or > 2880) P("EFFECT_OUT_OF_BOUNDS", "duration_minutes must be between 10 and 2880.");
                     break;
                 case "end_adventure":

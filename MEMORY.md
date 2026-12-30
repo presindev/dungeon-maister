@@ -115,7 +115,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   down by `capture` tactics, woke prone and in irons with the story carrying on from it).
 - What the hero holds on screen is what the sheet says (`ActorLooks.Held` → kind suffix `#main,off` → `Archetypes.InHand`).
 - Weather: the DM may turn it with the `set_weather` effect (`GameSession.SetWeather`, passes after `SkyUntil`); it may not tell of any other.
-  Unit-tested; a storm brought on by the DM has not been seen on screen yet.
+  Storm and fog seen on screen with the scripted DM ("I watch the sky turn to storm"); not yet chosen by the live DM. Snow only in winter.
 - Before a roll, a hero whose words lay hands on or step up to somebody is walked there (`PlanValidator.GoneUpTo`); "Named lately but NOT
   here" in the packet keeps people of the last place out of this one.
 - Combat colour lines get the resolved blows (`BeatTrigger.Facts`) and the last lines told; near-repeats are dropped. Spear throwers close in.

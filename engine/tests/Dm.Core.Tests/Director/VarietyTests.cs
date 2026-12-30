@@ -770,6 +770,25 @@ public class VarietyTests
         Assert.Equal("Dradra grins at you and takes your sleeve.", TurnDirector.ToThePlayer("Dradra grins at Edda Marsh and takes Edda's sleeve.", "Edda Marsh"));
         Assert.Equal("Barta folds the cloth.", TurnDirector.ToThePlayer("Barta folds the cloth.", "Edda Marsh"));
 
+        // Setting off is the DM's to carry out, even when a question follows; and the DM is told where they were going.
+        Assert.True(TurnDirector.GetsGoing("Jossa, lead the way to the grave plot, and remind me, who was he?"));
+        Assert.False(TurnDirector.GetsGoing("Who leads the masons here?"));
+        var spot = s.State.Map.Zones.Where((z, i) => i != s.State.Map.TileOrVoid(s.State.Leader.Pos).Zone).FirstOrDefault(z => z.Name.StartsWith("the ", StringComparison.Ordinal));
+        if (spot is not null)
+        {
+            Assert.Contains($"[zone:{spot.Id}]", s.PreviewPrompt($"Lead the way to {spot.Name}."));
+            Assert.DoesNotContain("=== SETTING OFF", s.PreviewPrompt("Are the boats late?"));
+        }
+
+        // Nobody harps on one thing for ever.
+        for (int i = 0; i < 3; i++)
+        {
+            story.Transcript.Add("player", s.State.PlayerId, s.State.Player.Name, "And the weather?", 1, story.Scene.SceneId, 0);
+            story.Transcript.Add("npc", npc.Id, npc.Name, $"Grey. {new[] { "Who", "Where", "How" }[i]} is your grandmother?", 1, story.Scene.SceneId, 0);
+        }
+        Assert.Contains("keeps coming back to: ", s.PreviewPrompt("Are the boats late?"));
+        Assert.Contains("grandmother", story.Transcript.WornBy(npc.Id, new HashSet<string>()));
+
         // One loud cover-up is enough.
         Assert.DoesNotContain("IF SOMEBODY HAS SOMETHING TO HIDE", s.PreviewPrompt("Are the boats late?"));
         story.Transcript.Add("dm", null, "DM", "The miller hurries up and talks much too loudly about pie crusts.", 1, story.Scene.SceneId, 0);

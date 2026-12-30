@@ -48,6 +48,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - New maps put down as many of a requested object as the zone's description tells of ("seven stones", "five graves in a row"), capped by room and 14, in a line when told so
   or when the zone is tagged `boundary` (`ToldCounts`, rule `line`). Seen on screen in wow-002. Only requested props are counted; the location's own summary is not read.
 - Nobody is placed in an open fire (`MapObject.IsOpenFire`): the generator keeps fires off spawn cells, `FreeCellNear` skips them, and old saves are put right on load.
+- Setting off for a spot of the same map goes to the DM with that spot named (`GetsGoing`, `OnTheirWay`); a person who harps on one thing is told to let it go (`HarpsOn`).
+- `dm audit --judge` sends premise, truths and cast to the judge: scores before session Z are not comparable; read any score as give or take one.
 - The DM stays stateless calls, not an Agent SDK session (start-up is 0.15 s; memory belongs to the engine). Decided 2026-12-30.
 - Temples told as open to the sky become `ruin/open_shrine` maps (`MapGenerator.UnderTheSky`).
 - Frame rate: `AdaptiveResolution` lowers the 3D resolution (MetalFX, never below half) only while frames are missed and gives it back later. Village on

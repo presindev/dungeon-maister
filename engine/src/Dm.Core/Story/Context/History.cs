@@ -90,6 +90,23 @@ public sealed partial class Transcript
             .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(max).Select(g => g.Last().Value).ToList();
     }
 
+    /// <summary>What one person keeps coming back to: words in at least <paramref name="times"/> of their last <paramref name="window"/> answers that the player has not just named.</summary>
+    public List<string> WornBy(string speakerId, IReadOnlySet<string> asked, int window = 10, int times = 3, int max = 4)
+    {
+        var answers = new List<Dictionary<string, string>>();
+        bool fresh = true;
+        foreach (var u in Items)
+            if (u.Kind == "player") fresh = true;
+            else if (u.Kind == "npc" && u.SpeakerId == speakerId)
+            {
+                if (fresh) answers.Add(new(StringComparer.Ordinal));
+                fresh = false;
+                foreach (var w in TextNorm.Tokens(u.Text).Where(w => w.Length >= 4 && !TextNorm.IsStopword(w) && !Plain.Contains(w))) answers[^1][TextNorm.Stem(w)] = w;
+            }
+        return answers.TakeLast(window).SelectMany(a => a).Where(w => !asked.Contains(w.Key)).GroupBy(w => w.Key).Where(g => g.Count() >= times)
+            .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(max).Select(g => g.Last().Value).ToList();
+    }
+
     /// <summary>Words any telling is made of: repeating them is no habit.</summary>
     private static readonly HashSet<string> Plain = new(StringComparer.Ordinal)
     {

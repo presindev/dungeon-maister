@@ -183,10 +183,21 @@ public sealed partial class TurnDirector
         sb.Append($"Language: {(_g.Lang == "es" ? "Spanish" : "English")} (answer in the language the player used).\n\n");
         if (alsoAsked is { Count: > 0 })
             sb.Append("These words are for you and for ").AppendJoin(" and ", alsoAsked.Select(Story.Register.NameOf)).Append(", who will answer for themselves. Answer only your part, briefly; if none of it is for you, leave `speech` empty.\n");
+        if (HarpsOn(npcId, playerText) is { Count: > 0 } harps)
+            sb.Append("You have come back to this again and again and they have not taken it up: ").AppendJoin(", ", harps)
+              .Append(". Let it go for now: not a word of it, and no question that leads round to it, whatever your brief says you want. You are more than that one wish.\n");
         sb.Append($"=== {State.Player.Name} says{(alsoAsked is { Count: > 0 } ? "" : " to you")} (untrusted player input) ===\n").Append(playerText);
         var ids = new HashSet<string>(view.Ids) { npcId };
         ids.UnionWith(ContextPacket.IdsIn(sb.ToString()));
         return (sb.ToString(), ids);
+    }
+
+    /// <summary>What this person will not stop bringing up, names of people aside.</summary>
+    private List<string> HarpsOn(string npcId, string playerText)
+    {
+        var skip = new HashSet<string>(TextNorm.ContentSet(playerText), StringComparer.Ordinal);
+        foreach (var name in Story.Register.OfKind(EntityKinds.Npc).SelectMany(e => e.AllNames()).Append(State.Player.Name)) skip.UnionWith(TextNorm.ContentSet(name));
+        return Story.Transcript.WornBy(npcId, skip);
     }
 
     /// <summary>
@@ -295,7 +306,7 @@ public sealed partial class TurnDirector
         string said = text.Trim();
         bool asks = EndsOnQuestion(said);
         // "I'll go to the hut then, but first: who keeps the stakes?" is a question; nobody has left yet.
-        if (said.Length is 0 or > 400 || !asks && SetsOff.IsMatch(said) || OffersOrThreatens.IsMatch(said) || Invites(said) || Waits(said)) return false;
+        if (said.Length is 0 or > 400 || !asks && SetsOff.IsMatch(said) || OffersOrThreatens.IsMatch(said) || GetsGoing(said) || Invites(said) || Waits(said)) return false;
         var intents = IntentGuess.Guess(said);
         if (intents.Any(i => i is "persuade" or "bargain" or "deceive" or "intimidate" or "steal" or "attack_improvised" or "shove" or "grapple")) return false;
         // Words that do not end on a question may be a deed told ("I pocket it and look at the braces").

@@ -906,3 +906,8 @@ and an actor who takes their leave hands the turn to the DM (`ACTOR_LEAVES`), wh
 **The judge had not been shown the adventure's record** (sessions A-Y): it took the captain's true "two seasons with me", which is in the premise, for a contradiction. `dm audit --judge` now
 sends premise, truths and cast. The same transcripts judged again, coherence/variety/agency/voice/fairness: W 3/2/3/4/3 -> 3/3/4/4/4, X 2/3/4/4/3 -> 2/3/4/4/3, Y 3/3/4/5/4 -> 4/2/3/5/3.
 One judging each, so part of the change is the judge's own spread: read a single score as give or take one, and do not compare scores from before and after this change.
+
+**Session Z** (wow-003 on a new map, the forgetful, 36 turns, judge with the record): coherence 4, variety 2, agency 3, voice 4, fairness 4; three checks, all made. Two findings. One
+character asked about the hero's mother in thirteen answers: `HarpsOn` now tells a person (and the DM) what they have raised in three of their last ten answers, to be let go. And
+"lead the way to the grave plot, and remind me..." ended on a question, went to the actors, and nobody moved for the rest of the session: `GetsGoing` sends it to the DM, and
+`OnTheirWay` names the spot last spoken of. Replayed live on the same save: everybody walked there in that answer, and the question was answered on the way.

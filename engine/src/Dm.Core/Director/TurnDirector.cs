@@ -688,13 +688,16 @@ public sealed partial class TurnDirector
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
         if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)
             sb.Append("=== ALREADY SHOWN ===\nThe last tellings kept coming back to: ").AppendJoin(", ", worn).Append(". They are established; leave them out of this one unless one of them matters to what happens now.\n");
-        if (!combat && playerText is not null) sb.Append(NotHere(playerText, lean)).Append(TheyWait(playerText));
+        if (!combat && playerText is not null) sb.Append(NotHere(playerText, lean)).Append(TheyWait(playerText)).Append(lean ? "" : OnTheirWay(playerText));
         if (task == "open_scene") sb.Append(DidNotWork());
         if (!combat && task == "dm_turn" && WaysToNamedPlaces(playerText) is { Length: > 0 } ways)
             sb.Append("=== THE WAY THERE ===\n").Append(ways);
         if (!combat && playerText is not null && Story.Transcript.WornTopics(TextNorm.ContentSet(playerText)) is { Count: > 0 } topics)
             sb.Append("=== THEY HAVE HEARD IT ===\nIn answer after answer people here have come back to: ").AppendJoin(", ", topics)
               .Append(". The player knows and has chosen something else for now. Nobody reminds them, warns them or points them there again unless asked. Answer what was asked and stop there; if a warning has been given its time, let the thing itself happen, seen or heard of, instead of being announced once more.\n");
+        if (!combat && playerText is not null)
+            foreach (var (who, harps) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, HarpsOn(id, playerText))).Where(x => x.Item2.Count > 0).Take(3))
+                sb.Append($"{Story.Register.NameOf(who)} keeps coming back to: ").AppendJoin(", ", harps).Append(". Not this time, unless asked; if it matters that much to them, let them do something about it instead.\n");
         if (!combat && playerText is not null && Strangers() is { Count: > 0 } strangers)
             sb.Append("=== FIRST WORDS ===\nThe protagonist has not yet exchanged a word with ").AppendJoin(", ", strangers)
               .Append(". If one of them speaks now, they meet the protagonist as a stranger would: if the premise gives the protagonist a face, a name, a debt or a reputation that this person could recognise, it strikes them now, in their own way and once. If it gives nothing of the kind, leave it.\n");

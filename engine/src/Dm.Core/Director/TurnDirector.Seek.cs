@@ -1,3 +1,4 @@
+using Dm.Core.Story.Text;
 using System.Text;
 using System.Text.RegularExpressions;
 using Dm.Core.Campaign;
@@ -28,6 +29,33 @@ public sealed partial class TurnDirector
 
     private static readonly Regex Invitation = new(@"\b(?:(?:come|walk|travel|ride|go|join|stay)(?: along)?(?: with)? (?:me|us)|come along|join (?:me|us|the party)|(?:side by side|together) (?:with me|then)|ven(?:te|ga)? (?:conmigo|con nosotros)|acomp[aá]ñ(?:ame|anos|eme|enos)|[uú]nete|vente)\b",
         SeekOptions | RegexOptions.Compiled);
+
+    private static readonly Regex Going = new(@"\b(?:lead (?:the way|on)\b|(?:take|show|bring) (?:me|us) (?:there|to the)\b|let['’]?s (?:go|walk|head|be off|get going)\b|after you\b|I(?:['’]m| am) coming\b|I(?:['’]ll| will) come along\b|gu[ií]a(?:me|nos)\b|ll[eé]va(?:me|nos)\b|te sigo\b|vamos (?:all[aá]|al?|hacia)\b|ya voy\b)",
+        SeekOptions | RegexOptions.Compiled);
+
+    /// <summary>Are these words setting off, whatever is asked along the way? Characters can say yes to that, but only the DM can move anybody.</summary>
+    public static bool GetsGoing(string text) => Going.IsMatch(text);
+
+    /// <summary>Setting off for a spot of this same place that has been talked of: tell the DM which, so that they get there instead of talking of it for ever.</summary>
+    private string OnTheirWay(string playerText)
+    {
+        if (!GetsGoing(playerText) && !SetsOff.IsMatch(playerText)) return "";
+        var map = State.Map;
+        int here = map.TileOrVoid(State.Leader.Pos).Zone;
+        foreach (var said in Story.Transcript.Items.Where(u => u.SceneId == Story.Scene.SceneId && u.Kind is "player" or "npc").TakeLast(14).Select(u => u.Text).Append(playerText).Reverse())
+        {
+            var words = Regex.Split(TextNorm.Fold(said), @"[^\p{L}\p{Nd}]+").ToHashSet();
+            for (int z = 0; z < map.Zones.Count; z++)
+            {
+                if (z == here || !map.Zones[z].Name.StartsWith("the ", StringComparison.OrdinalIgnoreCase)) continue;
+                var name = Regex.Split(TextNorm.Fold(map.Zones[z].Name), @"[^\p{L}\p{Nd}]+").Where(w => w.Length >= 4).ToList();
+                if (name.Count == 0 || !name.All(words.Contains)) continue;
+                return $"=== SETTING OFF ===\nThe last spot here that was spoken of is {map.Zones[z].Name} [zone:{map.Zones[z].Id}]. If that is where they are going, they get there in this answer: `walk_to` with `where: \"zone:{map.Zones[z].Id}\"`, and `move_creature` for each one who goes along. "
+                    + "Tell the arrival and what waits there, not the first steps. A question asked on the way is answered on the way.\n";
+            }
+        }
+        return "";
+    }
 
     /// <summary>Are these words asking somebody to come along?</summary>
     public static bool Invites(string text) => Invitation.IsMatch(text);

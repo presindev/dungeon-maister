@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1954 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1955 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in
@@ -43,7 +43,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   the DM answers the turn after an event (`StirFresh`), the next event brings what the last one announced (`LastStir`), and "I'll wait" lets time pass (`Waits`).
 - Actors do not know a name nobody said in their hearing (`KnowTheName`), do not repeat a recent gesture (`SeenBefore`), and are told not to echo the player's word or see what is not there.
 - That somebody is elsewhere is told once a scene (`SaidToBeAway`) and not by the lead-in; the DM sees who missed which places (`WereNotThere`); actors who were at the opening
-  keep its situation in their part; events may pick up clues found and not followed. Not yet judged.
+  keep its situation in their part; events may pick up clues found and not followed. Session U: the refrain is gone and the opening holds.
+- An arrival scene is told what the player said as they set out (`setOutSaying`); one roll settles a whole job (`FreshCosts`, dm-core). Not yet judged.
 - The DM stays stateless calls, not an Agent SDK session (start-up is 0.15 s; memory belongs to the engine). Decided 2026-12-30.
 - Temples told as open to the sky become `ruin/open_shrine` maps (`MapGenerator.UnderTheSky`).
 - Frame rate: `AdaptiveResolution` lowers the 3D resolution (MetalFX, never below half) only while frames are missed and gives it back later. Village on

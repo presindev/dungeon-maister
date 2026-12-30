@@ -527,6 +527,7 @@ public class SessionFlowTests
         Assert.Equal("open_scene", arrival.Task);
         Assert.False(s.HasPendingBeats);
         Assert.Contains("just arrived", h.Model.Requests[^1].User);
+        Assert.DoesNotContain("said as they set out", h.Model.Requests[^1].User);   // they left by a click, not with words
 
         string hamlet = Json.Serialize(s.State.Locations["loc:hamlet"]);
         string moorings = Json.Serialize(s.State.Locations["loc:moorings"]);

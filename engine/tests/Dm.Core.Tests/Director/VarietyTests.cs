@@ -232,7 +232,7 @@ public class VarietyTests
         Assert.DoesNotContain("WHAT DID NOT WORK", prompt);
 
         // A new scene is written with the failures, and only the failures, in view.
-        s.State.Rulings.Add(new RulingRecord { Id = 2, Resolution = "check", Outcome = "success", Consequence = "The lamp is hers to keep." });
+        s.State.Rulings.Add(new RulingRecord { Id = 2, WorldMinutes = s.State.WorldMinutes, Resolution = "check", Outcome = "success", Consequence = "The lamp is hers to keep." });
         s.State.PendingBeats.Clear();
         s.State.PendingBeats.Add(new BeatTrigger { Kind = "arrival", EntityIds = { s.State.CurrentLocationId } });
         h.Model.Enqueue(Plan("Smoke hangs over the planks, and somebody is dragging a crate."));
@@ -241,6 +241,20 @@ public class VarietyTests
         string missed = scene[scene.IndexOf("=== WHAT DID NOT WORK ===", StringComparison.Ordinal)..];
         Assert.Contains("refuses any name or help", missed);
         Assert.DoesNotContain("The lamp is hers to keep.", missed);
+        Assert.Contains("One roll settles a whole job", s.PreviewPrompt("I carry on."));
+    }
+
+    [Fact]
+    public async Task A_scene_opens_on_what_the_party_came_for()
+    {
+        using var h = await StartAsync();
+        var go = PlanObject("You climb the gangplank.", "auto_success", actor: Hero);
+        ((JsonArray)go["effects"]!).Add(Effect("travel_to", ("exit_id", "exit_barge_hold")));
+        h.Model.Enqueue(go.ToJsonString());
+        Assert.True(Result(await h.Text("I go down into the hold to see the cook.")).Ok);
+        h.Model.Enqueue(Plan("Onion steam rolls over you, and the stoves roar."));
+        await h.Beats();
+        Assert.Contains("said as they set out (untrusted player input): \"I go down into the hold to see the cook.\"", h.Model.Requests[^1].User);
     }
 
     [Fact]

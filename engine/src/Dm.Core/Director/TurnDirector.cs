@@ -458,6 +458,8 @@ public sealed partial class TurnDirector
         var costs = checks.Where(r => r.Outcome.EndsWith("failure", StringComparison.Ordinal) && r.Consequence.Length > 0).TakeLast(3).Select(r => "\"" + Clip(r.Consequence, 120) + "\"").ToList();
         if (costs.Count >= 2)
             sb.Append("The last misses cost: ").AppendJoin("; ", costs).Append(". Let this one cost something of another kind: time, money or goods, an obligation, a wrong belief, a chance that goes to somebody else, a rival who gains by it.\n");
+        if (checks.Count > 0 && checks[^1] is { Outcome: "success" or "great_success" } done && State.WorldMinutes - done.WorldMinutes <= 60)
+            sb.Append($"The last check ({done.Ability}{(done.Skill is { Length: > 0 } sk ? " / " + sk : "")}, DC {done.Dc}) succeeded: \"{Clip(done.Consequence, 160)}\" One roll settles a whole job. If this is the rest of the same job done the same way, it simply goes on well (`auto_success`, the whole of what is left at once) unless something new has made it harder.\n");
         if (checks.Count >= 4 && checks.TakeLast(4).Select(r => r.Dc).Distinct().Count() == 1)
             sb.Append($"The last four checks were all DC {checks[^1].Dc}. Weigh this one by itself: how much is being asked, and how this person stands to the protagonist (somebody well disposed gives advantage, somebody set against them disadvantage).\n");
         return sb.ToString();

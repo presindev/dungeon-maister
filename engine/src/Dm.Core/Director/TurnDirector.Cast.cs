@@ -171,7 +171,7 @@ public sealed partial class TurnDirector
         Line("what opens or closes you", brief.Opens); Line("with the protagonist", brief.Manner); Line("your own notes since", string.Join(" / ", brief.Asides.TakeLast(3)));
         if (_g.IsPartyMember(npcId)) sb.Append(AsCompanion(npcId));
         if (Story.Bible.Opening is { Situation.Length: > 0 } start && start.PresentNpcIds.Contains(npcId))
-            sb.Append("\n# HOW IT BEGAN (you were there; it is so unless somebody has changed it since)\n").Append(start.Situation).Append('\n');
+            sb.Append("\n# HOW IT BEGAN (you were there. This is how things stood THEN; what you have heard and seen since, below, is newer and goes before it)\n").Append(start.Situation).Append('\n');
         sb.Append("\n# WHAT IS AROUND (anybody here can see it)\n").Append(InPlainSight()).Append('\n');
         var heard = Story.Transcript.HeardBy(npcId, 14);
         sb.Append("\n# WHAT YOU HAVE HEARD (oldest first)\n").Append(heard.Count == 0 ? "nothing yet" : Story.Transcript.RenderFresh(heard)).Append("\n\n");

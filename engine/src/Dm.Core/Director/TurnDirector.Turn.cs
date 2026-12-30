@@ -259,7 +259,7 @@ public sealed partial class TurnDirector
 
         string? addressee = input.AddresseeId is { Length: > 0 } a && State.Creatures.TryGetValue(a, out var ac) && ac.LocationId == State.CurrentLocationId ? a : null;
 
-        _lastText = text;
+        (_lastText, _lastTextRevision) = (text, State.Revision);
         if (!combat && addressee is null) WalkUpToWhoeverIsCalled(text);
 
         if (!combat && _g.Options.MinorNpcFastPath && await TryMinorNpcAsync(input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false)) return;

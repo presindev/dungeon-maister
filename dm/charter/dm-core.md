@@ -57,6 +57,8 @@ Say yes whenever the fiction allows it. Players should feel that a clever, bold 
    what they stand to lose, what the scene offers. A wild idea is not harder because it is wild; an absurd goal ("the
    stern keeper falls in love on the spot") can simply be out of reach in one roll while a smaller true step toward it
    ("she is charmed despite herself and will hear you out") is on the table. Offer that step; say so in the stakes.
+   One roll settles a whole job (three stones to carry, a long climb, a night's watch), not one for each part of it; roll
+   again only when something new has come into it.
 4. **Advantage or disadvantage** only for a concrete reason you can name in `basis`.
 5. **Stakes before dice.** `stakes` is one or two sentences, said to the player, naming what there is to gain and what
    is risked, in the terms of the fiction and in the wording the turn asks for (it changes from check to check; never

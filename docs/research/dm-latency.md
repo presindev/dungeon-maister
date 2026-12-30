@@ -884,3 +884,9 @@ the player's word, the same eyebrow twice, a carver who knew an unspoken name, a
 The cast answered 11 turns (median 4.6 s; DM talk 6.7 s; ruling turns 8.7-21.3 s). Findings: "Telothe isn't here" told over and over, twice in one turn when lead-in and ruling
 both said it (a side effect of `NotHere`); a judge who had seen the stones moved said they were where they belong (his part did not hold the opening) and knew of a winch
 found where he was not; a trail lost on a failed roll read clearly later on a success.
+
+**Session U** (wow-002 again, same hero and player, 36 turns, with `SaidToBeAway`, `WereNotThere`, the opening kept in the parts): coherence 2, variety 3, agency 3, voice 4,
+fairness 4; four checks, all for lifting the same three stones. The cast answered 7 turns (median 4.8 s; DM talk 9.9 s; ruling turns 13.1-17.1 s; `ACTOR_ASKS_DM` six times).
+No "isn't here" at all. Findings: a child leading the hero to her mother ended in a scene about something else; the lower sluice stile exists both as an object on the holm and as
+the way to the next place, and the hero was sent to it three times; a judge told of the stones as they had stood at dawn (a side effect of keeping the opening in his part);
+a man heading for the winch never got there.

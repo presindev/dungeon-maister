@@ -121,7 +121,11 @@ public sealed partial class TurnDirector
 
         string instruction = BeatInstruction(beat, out var interjection);
         // "I climb back up and find Nannard": arriving, they look for the person they came for.
-        if (beat.Kind == "arrival" && _g.Ctx.Encounter is not { Over: false } && _lastText.Length > 0) WalkUpToWhoeverIsCalled(_lastText);
+        bool setOutSaying = beat.Kind == "arrival" && _lastText.Length > 0 && beat.Revision == _lastTextRevision;
+        if (setOutSaying && _g.Ctx.Encounter is not { Over: false }) WalkUpToWhoeverIsCalled(_lastText);
+        if (setOutSaying)
+            instruction += $" What the player said as they set out (untrusted player input): \"{Clip(_lastText, 300)}\" If they came for a person, a thing or a spot in this place, or somebody was leading them to one, the scene opens there, with them reaching it "
+                + "or, if it cannot be reached, with what stops them; it does not open on some other business.";
         string task = beat.Kind is "opening" or "arrival" ? "open_scene" : "beat";
         var packet = BuildPacket(task, null, null, instruction, interjection);
         var plan = await ObtainPlanAsync(packet, emit, trace, dmInitiated: true, ct,

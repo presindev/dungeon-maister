@@ -11,6 +11,8 @@ namespace Dm.Core.Director;
 public sealed partial class TurnDirector
 {
     private string _lastText = "";
+    /// <summary>The revision that text was played on: a journey begun later, by a click on the map, was not begun with those words.</summary>
+    private long _lastTextRevision = -1;
 
     private const RegexOptions SeekOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private const string Seeking = @"(?:find|look(?:ing)? for|seek(?: out)?|go(?:ing)? (?:up |over |back )?to|walk(?:ing)? (?:up |over |back )?to|head(?:ing)? (?:over |back )?to|call(?:ing)? (?:out )?to|(?:speak|talk)(?:ing)? (?:to|with)|look(?:ing)? in on|visit|busco a|encuentro a|voy (?:a (?:ver|buscar|hablar con) (?:a )?|con |hacia )|me acerco a|hablo con|llamo a)";

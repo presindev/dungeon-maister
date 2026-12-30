@@ -586,6 +586,9 @@ public sealed partial class TurnDirector
             sb.Append("=== ALREADY SHOWN ===\nThe last tellings kept coming back to: ").AppendJoin(", ", worn).Append(". They are established; leave them out of this one unless one of them matters to what happens now.\n");
         if (!combat && playerText is not null && StoppedShort() >= 2)
             sb.Append("=== IF SOMEBODY IS STARTLED ===\nPeople here have already been told stopping short, freezing or dropping what they hold. The next one takes it another way, their own: laughs too loudly, talks on too fast, pretends to have seen nothing, turns angry, asks a favour, does sums, looks for a third person.\n");
+        // Measured (docs/research/dm-latency.md, section 12): the same rulings and answers, a fifth sooner.
+        if (playerText is not null && task is "dm_turn" or "talk")
+            sb.Append("=== NOW ===\nThe table is waiting. Start writing the JSON straight away, `").Append(task == "talk" ? "route" : "resolution").Append("` first, without weighing it up beforehand.\n");
         if (tail is { Length: > 0 }) sb.Append(tail.Trim()).Append('\n');
 
         packet.User = sb.ToString();

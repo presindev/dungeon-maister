@@ -782,3 +782,24 @@ Live calls of the fourth pass, counted from the call traces: 138 Sonnet calls (`
 with the judge, 6 for the two rolls), some of them speculative rulings that were cancelled, and 72 small Haiku calls
 (49 for the simulated player). No usage limit was met, no call used an API key. The `fin2`, `es1` and `liar1` calls were
 made in the third pass and are not in this count.
+
+## 12. Fifth pass: less hidden reasoning (2026-12-30)
+
+In the conversation-heavy sessions E and F the roll came at a median of 16-17 s. The stage log says why: a call takes about as long as
+what it writes (roughly 130 tokens a second), the JSON of a ruling is 400-900 tokens, and the slow rulings spend 600-1,300 more on
+hidden reasoning before the first of them. `dm replay` (new) asks again for logged prompts, so wordings are compared on the same turns.
+
+Eight slow rulings of session F, Sonnet low, mean of a run:
+
+| Wording | seconds | hidden tokens |
+|---|---|---|
+| as logged | 12.7, 13.0 | 853, 900 |
+| the engine works out skill, DC and advantage and hands them over | 11.5 (one ruling changed) | 760 |
+| last line: "The table is waiting. Start writing the JSON straight away, `resolution` first, without weighing it up beforehand." | **10.3, 10.4** | 570, 562 |
+| the same, saying that thinking does not make the ruling better | 11.2, 10.9 | 663, 640 |
+
+Ten turns of plain talk: 7.0 and 6.1 s as logged, 4.7 and 5.1 s with the same last line; the answers read as well. Adopted for both.
+The instruction already stood earlier in the task text; what counts is that it is the last thing read.
+
+In play, scenario `rolls` on a fresh campaign, the build before and after, one run each: dice 10.4 → **9.3 s** median, 6 → 9 of
+11 and 12 under 12 s, stakes on screen 7.4 → 5.9 s, whole turn 12.5 → 11.4 s. A talk-heavy session has not been timed again yet.

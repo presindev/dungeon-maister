@@ -165,6 +165,9 @@ public sealed partial class GameSession : IDisposable
     /// </summary>
     public string PreviewPrompt(string playerText) => Director.BuildPacket("dm_turn", playerText, null, null).User;
 
+    /// <summary>The request a ruling (or the quick call that answers plain talk) makes with this changing part of the prompt (to ask again for a logged turn).</summary>
+    public Dm.Core.Llm.ModelRequest RulingRequest(string user, bool talk = false) => Director.RulingRequest(user, talk);
+
     private bool Enter() => Interlocked.CompareExchange(ref _busy, 1, 0) == 0;
     private void Leave() => Interlocked.Exchange(ref _busy, 0);
 

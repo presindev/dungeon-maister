@@ -317,6 +317,16 @@ public sealed partial class TurnDirector
     /// Calls the model (streamed), validates the plan and asks for up to <c>MaxRepairs</c> corrections. Returns the
     /// valid, name-substituted plan, or null when the model was unavailable or never produced a valid plan.
     /// </summary>
+    internal ModelRequest RulingRequest(string user, bool talk = false) => talk ? new()
+    {
+        Role = "dm_lean", System = SystemLine, StablePrefix = BuildPacket("talk", "", null, null, lean: true).StablePrefix, User = user, JsonSchema = TurnPlanSchema.Lean,
+        MaxOutputTokens = 1200, Timeout = TimeSpan.FromSeconds(90),
+    } : new()
+    {
+        Role = "dm_turn", System = SystemLine, StablePrefix = BuildPacket("dm_turn", "", null, null).StablePrefix, User = user, JsonSchema = TurnPlanSchema.JsonLazy(),
+        MaxOutputTokens = 2400, Timeout = TimeSpan.FromSeconds(150),
+    };
+
     private async Task<TurnPlan?> ObtainPlanAsync(TurnPacket packet, Action<TurnUpdate> emit, TurnTrace trace, bool dmInitiated, CancellationToken ct, string role = "dm_turn",
         string? schema = null, string? leadIn = null, Action<TurnPlan, PlanProblems>? extraCheck = null)
     {

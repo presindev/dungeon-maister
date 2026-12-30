@@ -15,7 +15,8 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Engine: 1899 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
-  outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
+  outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in
+  long conversations. Weigh a change of prompt wording with `dm replay` (same logged turns, before and after).
   Numbers and rejected experiments: `docs/research/dm-latency.md`.
 - Long play: three 42-44 turn simulated sessions; memory failures found and fixed with tests. Model judge still
   gives 3/5 on coherence and variety (sessions D and F). Dice: when words work on somebody the engine puts the question of a roll, and

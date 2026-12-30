@@ -23,6 +23,7 @@ public static class Program
             case "script": return await Game.Script(args.Skip(1).ToArray());
             case "list": return Game.List(args.Skip(1).ToArray());
             case "simulate": return await Sim.Simulate(args.Skip(1).ToArray());
+            case "replay": return await Replay.Run(args.Skip(1).ToArray());
             case "audit": return await Sim.Audit(args.Skip(1).ToArray());
             default:
                 Console.WriteLine("""
@@ -34,6 +35,7 @@ public static class Program
                     dm simulate <campaign> --persona P [--scenario S] [--turns N] [--reload-at T] [--out FILE.md] [--stats FILE.json] [--db FILE]
                               a model plays a persona against the real DM (personas: evals/sim/personas.json)
                     dm audit  <campaign> [--judge] [--out FILE.md] [--db FILE]   coherence audit of a played campaign
+                    dm replay <campaign> --export DIR [--turns 4,6] | --dir DIR [--db FILE]   ask again for logged rulings, to weigh a change of wording
                     dm forge  [--seed S] [--premise TEXT] [--lang en|es] [--out FILE] [--replay DRAFT.json]   generate an adventure bible only
                     Saves live in var/adventures.sqlite unless --db is given. The DM model is configured in dm/models.json.
                     """);

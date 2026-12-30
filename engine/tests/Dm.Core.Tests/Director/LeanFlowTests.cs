@@ -54,6 +54,33 @@ public class LeanFlowTests
         Assert.True(result.StakesShownMs >= 0 && result.StakesShownMs <= result.RollAtMs);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_secret_the_ruling_brings_out_may_be_told_and_any_other_may_not(bool ruled)
+    {
+        using var h = await StartLeanAsync(pregenerate: false);
+        var secret = h.Session.State.Story.Trackers.Secrets.First(s => !s.Revealed);
+        string confession = "It comes out all at once. " + secret.Text;
+        var plan = JsonNode.Parse(LazyCheck("pc:mara_voss", 5, "low"))!;
+        foreach (string branch in new[] { "on_success", "on_failure" })
+        {
+            var b = plan["check"]![branch]!;
+            b["effects"] = new JsonArray();
+            if (!ruled) continue;
+            b["consequence"] = secret.Text;
+            b["proposals"] = new JsonArray(new JsonObject { ["kind"] = "reveal_secret", ["secret_id"] = secret.Id, ["quote"] = secret.Text });
+        }
+        h.Model.Enqueue(Lean("ruling", "The runner is frozen to the ice."));
+        h.Model.Enqueue(plan.ToJsonString());
+        h.Model.Enqueue(Outcome(confession));
+        var result = Result(await h.Text("I heave at the sledge until somebody talks."));
+        Assert.True(result.Ok, result.Error);
+        Assert.Equal(!ruled, result.Rejections.Contains("OUTCOME_SECRET_LEAK"));
+        Assert.Equal(ruled, string.Join(" ", result.Narration).Contains("It comes out all at once."));
+        Assert.Equal(ruled, h.Session.State.Story.Trackers.Secrets.First(s => s.Id == secret.Id).Revealed);
+    }
+
     [Fact]
     public async Task Plain_talk_is_answered_by_the_lean_call_alone()
     {

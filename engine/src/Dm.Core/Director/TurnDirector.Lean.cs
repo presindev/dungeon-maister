@@ -593,6 +593,9 @@ public sealed partial class TurnDirector
                 probe.Narration = text.Narration; probe.Speech = text.Speech;
             }
             PlanValidator.Normalise(probe);
+            // A secret this outcome was ruled to bring out is no leak when it is told: the confession the dice earned must be heard.
+            foreach (var p in plan.Proposals.Concat(branch.Proposals).Where(p => p.Kind == ProposalKinds.RevealSecret && p.SecretId is not null))
+                probe.Proposals.Add(new Proposal { Kind = p.Kind, SecretId = p.SecretId, Quote = probe.Narration.Length > 80 ? probe.Narration[..80] : probe.Narration });
             PlanProblems problems;
             lock (_stateLock)
                 problems = PlanValidator.Validate(_g, probe, supplied, combat: false, dmInitiated: true,

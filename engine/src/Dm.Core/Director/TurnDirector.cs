@@ -367,6 +367,7 @@ public sealed partial class TurnDirector
         if (_g.FerryNote() is { } ferry) sb.Append("\nFerry: ").Append(ferry);
         var inView = visible.Select(p => (int)map.TileOrVoid(p).Zone).ToHashSet();
         sb.Append("\nZone ids: ").AppendJoin(", ", map.Zones.Select((z, i) => $"{z.Id} ({z.Name}{(inView.Contains(i) ? "" : ", not in view")})"));
+        if (LieOfTheLand() is { Length: > 0 } lie) sb.Append('\n').Append(lie.TrimEnd());
         sb.Append("\nExit ids: ").AppendJoin("; ", map.Exits.Select(x =>
             $"{x.Id} → {x.ToLocationId ?? "nowhere"}{(x.Locked ? " (locked)" : "")}{(x.Hidden ? " (HIDDEN: the party has not found it)" : "")}"));
         return sb.ToString();
@@ -714,6 +715,9 @@ public sealed partial class TurnDirector
         if (!combat && playerText is not null)
             foreach (var (who, tricks) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, WornTricks(id))).Where(x => x.Item2.Count > 0).Take(3))
                 sb.Append($"{Story.Register.NameOf(who)} has worn out a way of speaking: ").AppendJoin(", ", tricks).Append(". Their next lines do without it; the voice shows in what they say and how they see it.\n");
+        if (!combat)
+            foreach (var (who, look) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, WornLook(id))).Where(x => x.Item2.Count > 0).Take(3))
+                sb.Append($"{Story.Register.NameOf(who)} has been shown again and again with: ").AppendJoin(", ", look).Append(". It is established: leave it out, and if they are seen doing something, let it be something else.\n");
         if (!combat && playerText is not null) sb.Append(AlreadyInside()).Append(AlreadyWritten(playerText)).Append(WorthAsking()).Append(lean ? "" : LeftStanding(playerText));
         if (!combat) sb.Append(WhatWasReallySaid(playerText, Story.Transcript.Items.TakeLast(80)));
         if (!combat && playerText is not null && Strangers() is { Count: > 0 } strangers)

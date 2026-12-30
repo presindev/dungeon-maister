@@ -72,7 +72,9 @@ public sealed partial class TurnDirector
                        "You may propose adjust_relationship within the allowed range. No other effects.";
             }
             case InterruptTriggers.Portent:
-                return "A portent is due (see the director's note: pending portents). Show it in the scene now as something the party perceives; do not explain what it means.";
+                return "A portent is due (see the director's note: pending portents). Show it in the scene now as something the party perceives; do not explain what it means. "
+                    + $"It is {WorldTime.Format(State.WorldMinutes)} now, and the hour does not run back. If the portent belongs to another hour (a dawn bell, a night light), that hour is not now: "
+                    + "show what is left of it, or let somebody who was there speak of it as this morning's or last night's; no bell of the day rings twice.";
             case InterruptTriggers.PromiseDue:
                 return "A promise has come due (see the director's note). Let the world collect on it now: someone arrives, asks, or acts on it.";
             case InterruptTriggers.ChaosInterrupt:

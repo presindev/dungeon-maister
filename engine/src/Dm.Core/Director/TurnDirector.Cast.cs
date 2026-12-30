@@ -172,7 +172,7 @@ public sealed partial class TurnDirector
         if (_g.IsPartyMember(npcId)) sb.Append(AsCompanion(npcId));
         if (Story.Bible.Opening is { Situation.Length: > 0 } start && start.PresentNpcIds.Contains(npcId))
             sb.Append("\n# HOW IT BEGAN (you were there. This is how things stood THEN; what you have heard and seen since, below, is newer and goes before it)\n").Append(start.Situation).Append('\n');
-        sb.Append("\n# WHAT IS AROUND (anybody here can see it)\n").Append(InPlainSight()).Append('\n');
+        sb.Append("\n# WHAT IS AROUND (anybody here can see it)\n").Append(InPlainSight()).Append('\n').Append(LieOfTheLand());
         var heard = Story.Transcript.HeardBy(npcId, 14);
         sb.Append("\n# WHAT YOU HAVE HEARD (oldest first)\n").Append(heard.Count == 0 ? "nothing yet" : Story.Transcript.RenderFresh(heard)).Append("\n\n");
         sb.Append(OwnLastLines(npcId));
@@ -266,6 +266,7 @@ public sealed partial class TurnDirector
         foreach (var line in own) sb.Append("- ").Append(line).Append('\n');
         sb.Append("Whatever they have in common (the kind of insult or pet name, an offer, a refusal, a warning, how they begin or end) is used up: this time speak without it. What they told is told.\n");
         if (WornTricks(npcId) is { Count: > 0 } tricks) sb.Append("Worn out for now, however much it is your way of speaking: ").AppendJoin(", ", tricks).Append(".\n");
+        if (WornLook(npcId) is { Count: > 0 } look) sb.Append("You have been shown again and again with: ").AppendJoin(", ", look).Append(". Everybody has seen it: leave it out of anything you do now.\n");
         if (rounds >= WearyAfter)
             sb.Append($"This has gone {rounds} rounds. Nobody goes round for ever: in a few words say the one thing you have not said yet, or come to what you want of them, or have done with it and turn back to your own work.\n");
         return sb.Append('\n').ToString();

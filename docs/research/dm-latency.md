@@ -943,3 +943,7 @@ event that the player let happen, with its consequence and a clue.
 five events (a ramp unpegged, an ox through the ice, a roof on fire, a filed wrist-tag in the slush, the census-taker at the sail locker), each growing out of the one before. Findings: a page
 that read otherwise the second time (`AlreadyWritten`); a tag whose number nobody would say, because `FIGURE_NOT_ON_RECORD` struck it out (a label is not a count now); a messenger passed over
 and forgotten (`LeftStanding`, unit test only so far); a DC 15 roll for a question to an eager child (the check instruction now asks first whether there is one).
+
+**Session AH** (wow-003 on a new map, the liar, 36 turns): coherence 3, variety 2, agency 4, voice 4, fairness 4; seven checks, three failed; four events. The player asked for the same stool and
+the same cup turn after turn, which is most of the repetition. No false claim about what had been agreed was accepted. Findings: an omen of the dawn bell shown after dawn (the instruction now
+gives the hour); a stair that led up from both ends, because the adventure tells it from one end only (`Lies`, `LieOfTheLand`); one character's eyebrow in seven tellings (`WornLook`).

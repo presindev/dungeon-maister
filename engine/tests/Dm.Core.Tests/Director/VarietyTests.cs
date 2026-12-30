@@ -971,6 +971,32 @@ public class VarietyTests
     }
 
     [Fact]
+    public void The_pit_is_below_from_both_ends_and_an_eyebrow_wears_out()
+    {
+        var bible = new Dm.Core.Story.Bible.AdventureBible();
+        bible.Locations.Add(new() { Id = "loc:hamlet", Entrances = { new() { From = "loc:quarry", Kind = "the cutters' stair up from the pit" } } });
+        bible.Locations.Add(new() { Id = "loc:quarry", Entrances = { new() { From = "loc:hamlet", Kind = "the cutters' stair and the pit gate, open by day" }, new() { From = "loc:road", Kind = "the sled ramp" } } });
+        bible.Locations.Add(new() { Id = "loc:road" });
+        bible.Locations.Add(new() { Id = "loc:tombs", Entrances = { new() { From = "loc:quarry", Kind = "a ladder; it can be drawn up from above" } } });
+        Assert.Equal(-1, TurnDirector.Lies(bible, "loc:quarry", "loc:tombs"));
+        // A way that is told as going down to somewhere else says nothing.
+        bible.Locations.Add(new() { Id = "loc:hold", Entrances = { new() { From = "loc:pump_house", Kind = "ice ladder at the stern, down to the old lock cut" }, new() { From = "loc:shrine", Kind = "a scaffold down the quarry wall" } } });
+        Assert.Equal(0, TurnDirector.Lies(bible, "loc:pump_house", "loc:hold"));
+        Assert.Equal(-1, TurnDirector.Lies(bible, "loc:shrine", "loc:hold"));
+        Assert.Equal(1, TurnDirector.Lies(bible, "loc:quarry", "loc:hamlet"));
+        Assert.Equal(-1, TurnDirector.Lies(bible, "loc:hamlet", "loc:quarry"));
+        Assert.Equal(0, TurnDirector.Lies(bible, "loc:road", "loc:quarry"));
+
+        var told = new[]
+        {
+            "Jossa's raised eyebrow climbs a little higher, and she stays at your elbow.", "Jossa stays planted where she is and raises her eyebrow a notch higher.",
+            "Nannard rubs his inky thumb.", "Jossa holds the cup out to you, floury fingers round it and one eyebrow well up.",
+        };
+        Assert.Equal("eyebrow", Assert.Single(TurnDirector.WornLook(told, new[] { "Jossa Needlefold", "Jossa" })));
+        Assert.Empty(TurnDirector.WornLook(told, new[] { "Nannard" }));
+    }
+
+    [Fact]
     public async Task When_nothing_changes_the_world_takes_its_turn()
     {
         using var h = await StartAsync();

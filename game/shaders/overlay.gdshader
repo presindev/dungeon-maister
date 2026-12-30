@@ -38,7 +38,7 @@ void fragment() {
 		vec2 g = abs(uv - 0.5) * 2.0;
 		float corner = smoothstep(0.9, 1.0, g.x) * smoothstep(0.9, 1.0, g.y) * 0.35;
 		float breathe = 0.85 + 0.15 * sin(TIME * 2.0 * speed + (world_pos.x + world_pos.z) * 0.35);
-		a = (fill + soft * soft * 0.22) * breathe + border * edge + corner * fill * 2.0;
+		a = (fill + soft * soft * fill * 1.7) * breathe + border * edge + corner * fill * 2.0;
 		glow = 1.0 + border * 1.2;
 	} else if (mode == 1) {
 		float across = abs(UV.y - 0.5) * 2.0;

@@ -67,7 +67,7 @@ public partial class GridOverlay : Node3D
                 for (int i = 0; i < sub; i++)
                 {
                     float u0 = (float)i / sub, u1 = (float)(i + 1) / sub, v0 = (float)j / sub, v1 = (float)(j + 1) / sub;
-                    Vector3 P(float u, float v) { float x = (c.X + u) * S, z = (c.Y + v) * S; return new Vector3(x, Y(x, z), z); }
+                    Vector3 P(float u, float v) { float x = (c.X + u) * S, z = (c.Y + v) * S; return new Vector3(x, Mathf.Min(Y(x, z), mid + 0.4f), z); }   // never up the face of a wall
                     bool Over(float u, float v) => Y((c.X + u) * S, (c.Y + v) * S) < mid - 0.45f;
                     if (Over(u0, v0) || Over(u1, v0) || Over(u1, v1) || Over(u0, v1)) continue;   // past the brink there is nothing to stand on
                     int a0 = b.AddRaw(P(u0, v0), Vector3.Up, edges, default, new Vector2(u0, v0));
@@ -77,14 +77,14 @@ public partial class GridOverlay : Node3D
                     b.Tri(a0, a1, a2); b.Tri(a0, a2, a3);
                 }
         }
-        mi.Mesh = b.ToMesh(Mat(0, color, fill, edge, 1.6f, 0f, priority));
+        mi.Mesh = b.ToMesh(Mat(0, color, fill, edge, layer is "reach" or "dash" ? 1.05f : 1.6f, 0f, priority));
     }
 
     /// <summary>Cells the selected character can move to this turn (optionally a second ring reachable by dashing).</summary>
     public void ShowReachable(IEnumerable<GridPos> cells, IEnumerable<GridPos>? dashCells = null)
     {
-        ShowCells("reach", cells, MoveColor, 0.13f, 0.85f, 10);
-        ShowCells("dash", dashCells ?? Enumerable.Empty<GridPos>(), DashColor, 0.07f, 0.6f, 9);
+        ShowCells("reach", cells, MoveColor, 0.05f, 0.5f, 10);
+        ShowCells("dash", dashCells ?? Enumerable.Empty<GridPos>(), DashColor, 0.035f, 0.4f, 9);
     }
     public void ClearReachable() { ShowCells("reach", Enumerable.Empty<GridPos>(), MoveColor); ShowCells("dash", Enumerable.Empty<GridPos>(), DashColor); }
 

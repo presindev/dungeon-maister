@@ -226,7 +226,7 @@ public static class TurnPlanSchema
         ["attitude"] = Str("hostile | indifferent | friendly"),
         ["object_id"] = Str(),
         ["object_kind"] = Str("Catalog object kind (add_object)."),
-        ["state"] = Str("open | closed | locked | unlocked | lit | unlit | broken | hidden | revealed; for spawn_creature, only if they are wounded: hurt | badly_hurt"),
+        ["state"] = Str("open | closed | locked | unlocked | lit | unlit | broken | hidden | revealed; for spawn_creature, only if they are wounded: hurt | badly_hurt; for set_weather: clear | overcast | rain | storm | fog | snow"),
         ["description"] = Str("New visible description of the object."),
         ["hostile_ids"] = Arr(Str()),
         ["surprised_ids"] = Arr(Str()),

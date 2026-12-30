@@ -16,7 +16,8 @@ the party perceives it right now, who is here, the party, and the beat instructi
 - `speech`: at most one or two lines, only if someone would naturally speak first.
 - Mention at least one concrete thing the protagonist could act on (an object, an exit, a person's business).
 - If the director's note carries a random event or a portent, weave it in as something perceived.
-- `effects`: normally none. `proposals`: only what the narration really establishes.
+- The weather is the one in the Ambience line; to have it turn, use `set_weather`.
+- `effects`: otherwise normally none. `proposals`: only what the narration really establishes.
 
 **Check before you answer:** no proper names beyond those in the cards; no secrets shown; nothing done or felt on the
 protagonist's behalf; the language is the campaign's.

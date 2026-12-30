@@ -44,7 +44,7 @@ public partial class WorldScene : Node3D
     LocationMap? _clientMap;
     MapGrid? _grid;
     string _levelLocation = "";
-    string _levelTime = "";
+    string _levelTime = "", _levelWeather = "";
     readonly HashSet<string> _builtObjects = new();
     readonly Dictionary<string, string> _objectState = new();
     readonly Dictionary<string, HashSet<string>> _actorConditions = new();
@@ -164,7 +164,7 @@ public partial class WorldScene : Node3D
         _fog.Setup(Level, View.Explored);
         _fog.SnapNow();
         Grid.Setup(Level);
-        _levelLocation = map.Id; _levelTime = map.Ambience.TimeOfDay;
+        _levelLocation = map.Id; _levelTime = map.Ambience.TimeOfDay; _levelWeather = map.Ambience.Weather;
         _lastLeaderCell = new GridPos(-999, -999);
         if (!map.Ambience.Outdoors && map.Ambience.BaseLight != "bright")
         {
@@ -319,7 +319,7 @@ public partial class WorldScene : Node3D
     public async Task ApplyView(SceneView v, bool snap = false)
     {
         bool travelled = v.LocationId != _levelLocation && _levelLocation != "";
-        bool relit = !travelled && _levelLocation != "" && v.Ambience.TimeOfDay != _levelTime && v.Combat is null;
+        bool relit = !travelled && _levelLocation != "" && (v.Ambience.TimeOfDay != _levelTime || v.Ambience.Weather != _levelWeather) && v.Combat is null;
         bool newObjects = !travelled && v.Objects.Any(o => !_builtObjects.Contains(o.Id));
         View = v;
         if (travelled)
@@ -524,14 +524,15 @@ public partial class WorldScene : Node3D
         {
             bool isNew = !Actors.ContainsKey(w.Id);
             var a = EnsureActor(w.Id, w.Name, w.Kind, w.Pos, w.Attitude);
-            if (!isNew && w.Member is not null && _actorKind[w.Id] != w.Kind && !a.IsMoving && !a.IsDead && (!w.InCombat || CreatureFactory.Has(w.Kind) || CreatureFactory.Has(_actorKind[w.Id])))
+            if (!isNew && w.Member is not null && _actorKind[w.Id] != w.Kind && !a.IsMoving && !a.IsDead && (!w.InCombat || CreatureFactory.Has(w.Kind) || CreatureFactory.Has(_actorKind[w.Id]) || _actorKind[w.Id].Split('#')[0] == w.Kind.Split('#')[0]))
             {
                 // somebody just joined: the same person, now dressed and armed for the road
+                bool person = _actorKind[w.Id].Split('#')[0] != w.Kind.Split('#')[0];   // else only what they hold has changed
                 _actorKind[w.Id] = w.Kind;
                 _actorConditions.Remove(w.Id);
                 try { a.ConfigureKind(w.Kind, SeedOf(w.Id), w.Name); }
                 catch (Exception e) { GD.Print($"[game] actor {w.Id} could not change into '{w.Kind}': {e.Message}"); }
-                App.RequestPortrait(Adapters.PortraitKey(w.Id), w.Kind, SeedOf(w.Id), ActorLooks.Mood(w.Attitude));
+                if (person) App.RequestPortrait(Adapters.PortraitKey(w.Id), w.Kind, SeedOf(w.Id), ActorLooks.Mood(w.Attitude));
             }
             if (!a.IsMoving && a.Cell != w.Pos) a.SetCell(w.Pos);
             if (!a.IsMoving && (isNew || a.IsPosed != w.Pose is not null || _posed.GetValueOrDefault(w.Id) != w.Pose)) { ApplyPose(a, w); _posed[w.Id] = w.Pose; }
@@ -546,6 +547,7 @@ public partial class WorldScene : Node3D
             foreach (var c in now.Where(c => !had.Contains(c))) a.SetConditionVisual(c, true);
             foreach (var c in had.Where(c => !now.Contains(c)).ToList()) a.SetConditionVisual(c, false);
             _actorConditions[w.Id] = now;
+            if (!a.IsDead && a.IsProne != w.Conditions.Contains("prone")) a.SetProne(!a.IsProne);   // somebody knocked out who comes round is still on the ground
             UpdateNameplate(w, a);
         }
         if (Leader is { } lead && Actors.TryGetValue(lead.Sheet.Id, out var la) && !_cameraHeld) Rig.FollowTarget = la;

@@ -175,6 +175,8 @@ public sealed class Ambience
     public string TimeOfDay { get; set; } = "day";
     /// <summary>"clear", "overcast", "rain", "storm", "fog", "snow".</summary>
     public string Weather { get; set; } = "clear";
+    /// <summary>The weather the place was made with, kept while a passing change stands over it (null: nothing has changed).</summary>
+    public string? OwnWeather { get; set; }
     /// <summary>Base light before local sources: "bright", "dim" or "dark".</summary>
     public string BaseLight { get; set; } = "bright";
     /// <summary>Free mood keyword for the renderer/audio: "eerie", "warm", "sacred", "oppressive", "festive", "desolate"…</summary>

@@ -254,7 +254,7 @@ public sealed partial class TurnDirector
         sb.Append(Packs.Task("combat_flavour").Trim()).Append("\n\n");
         sb.Append($"Place: {State.Map.Name}. {State.Map.Description}\n");
         sb.Append("Fighters: ").AppendJoin("; ", _g.PresentCreatures().Where(c => _g.Ctx.Encounter?.Find(c.Id) is not null && _g.PartySees(c))
-            .Select(c => $"{c.Name} ({GameSession.HpBand(c).Replace('_', ' ')})")).Append('\n');
+            .Select(c => $"{c.Name} ({(c.Id == State.PlayerId ? "the protagonist: write \"you\"; " : "")}{GameSession.HpBand(c).Replace('_', ' ')})")).Append('\n');
         if (beat.Facts.Count > 0) sb.Append("What just happened (exact: who struck whom, hit or miss):\n- ").AppendJoin("\n- ", beat.Facts).Append('\n');
         var told = State.Journal.Where(j => j.Kind == "narration").TakeLast(3).Select(j => j.Text).ToList();
         if (told.Count > 0) sb.Append("Already told (use none of these images or phrases again):\n- ").AppendJoin("\n- ", told).Append('\n');

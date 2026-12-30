@@ -32,6 +32,20 @@ public static class ActorLooks
     public static string ForHero(string? classId, string? speciesId, string? lineageId = null) =>
         ForClass(classId) + (Archetypes.SpeciesKinds.Contains((speciesId ?? "").ToLowerInvariant()) ? "+" + speciesId!.ToLowerInvariant() : "") + Scales(speciesId, lineageId);
 
+    /// <summary>"#claymore,": what the sheet says is in each hand, after the kind (see <see cref="Archetypes.InHand"/>).</summary>
+    static string Held(Dm.Core.Rules.EquippedItems e) => "#" + Model(e.MainHand) + "," + (e.Shield is not null ? "shield" : Model(e.OffHand));
+
+    static string Model(string? weapon) => weapon switch
+    {
+        null => "",
+        "club" => "club", "greatclub" => "club_big", "dagger" or "dart" => "dagger", "sickle" => "dagger2", "handaxe" or "war_pick" => "axe_small", "battleaxe" => "axe",
+        "greataxe" or "halberd" => "axe_double", "mace" or "light_hammer" or "warhammer" => "mace", "maul" => "warhammer", "morningstar" or "flail" => "morningstar",
+        "javelin" => "spear_short", "spear" or "trident" or "pike" or "lance" or "glaive" => "spear", "quarterstaff" => "staff",
+        "longsword" => "sword", "greatsword" => "claymore", "shortsword" or "scimitar" or "rapier" => "sword2",
+        "shortbow" or "longbow" => "bow", "light_crossbow" or "heavy_crossbow" or "hand_crossbow" => "skel_crossbow",
+        _ => "",
+    };
+
     static string Scales(string? speciesId, string? lineageId) => speciesId == "dragonborn" && !string.IsNullOrEmpty(lineageId) ? "+scale_" + lineageId : "";
 
     /// <summary>A person whose description says what they are ("an old dwarf with…") gets that build.</summary>
@@ -53,7 +67,7 @@ public static class ActorLooks
     public static string ForParty(PartyMemberView m)
     {
         if (m.Sheet.Form is { } beast) return ForText(beast.TemplateId, "beast", "", "", false);
-        if (!string.IsNullOrEmpty(m.Sheet.ClassId)) return ForHero(m.Sheet.ClassId, m.Sheet.SpeciesId, m.Sheet.LineageId) + Traits(m.Body);
+        if (!string.IsNullOrEmpty(m.Sheet.ClassId)) return ForHero(m.Sheet.ClassId, m.Sheet.SpeciesId, m.Sheet.LineageId) + Traits(m.Body) + Held(m.Sheet.Equipped);
         return ForText(m.Sheet.TemplateId, m.Sheet.CreatureType, m.Sheet.Name, "", false);
     }
 

@@ -213,7 +213,6 @@ public sealed partial class GameSession : IDisposable
     internal List<GameEvent> FinishCommand(string? requestId = null, string? inputSha = null, string? resultJson = null)
     {
         ProcessEngineEvents();
-        SyncDaylight();
         var events = TakeEvents();
         Commit(events, requestId, inputSha, resultJson);
         return events;
@@ -403,6 +402,7 @@ public sealed partial class GameSession : IDisposable
         State.Encounter = Ctx.Encounter is { Over: true } ? null : Ctx.Encounter;
         if (Ctx.Encounter is { Over: true }) Ctx.Encounter = null;
         Story.Scene.WorldMinutes = State.WorldMinutes;
+        SyncDaylight();   // whoever moved the clock, a command or the DM
         UpdateMode();
         long expected = State.Revision;
         State.Revision = expected + 1;

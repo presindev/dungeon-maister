@@ -24,7 +24,7 @@ public sealed class DmEffect
         "damage", "heal", "temp_hp", "condition", "remove_condition", "buff", "forced_move",
         "give_item", "take_item", "transfer_coins", "spawn_creature", "move_creature", "set_object_state", "add_object",
         "set_attitude", "start_encounter", "end_encounter", "companion_join", "companion_leave", "grant_inspiration", "grant_xp",
-        "walk_to", "travel_to", "rest", "advance_time", "end_adventure", "cast_spell", "use_feature",
+        "walk_to", "travel_to", "rest", "advance_time", "set_weather", "end_adventure", "cast_spell", "use_feature",
     };
 
     public string Type { get; set; } = "";
@@ -381,6 +381,11 @@ public static class EffectOps
                 case "advance_time":
                     if (inCombat) P("IN_COMBAT", "Time is counted in rounds during a fight.");
                     if (e.Minutes is not (>= 1 and <= 720)) P("EFFECT_OUT_OF_BOUNDS", "minutes must be between 1 and 720.");
+                    break;
+                case "set_weather":
+                    if (inCombat) P("IN_COMBAT", "The weather does not turn in the middle of a fight.");
+                    if (!GameSession.Weathers.Contains(e.State ?? "")) P("WEATHER_UNKNOWN", $"state must be one of: {string.Join(", ", GameSession.Weathers)}.");
+                    if (e.DurationMinutes is < 10 or > 2880) P("EFFECT_OUT_OF_BOUNDS", "duration_minutes must be between 10 and 2880.");
                     break;
                 case "end_adventure":
                 {
@@ -843,6 +848,9 @@ public static class EffectOps
                     break;
                 case "advance_time":
                     g.AdvanceTime(e.Minutes ?? 0, e.Reason ?? label);
+                    break;
+                case "set_weather":
+                    g.SetWeather(e.State!, e.DurationMinutes ?? 360);
                     break;
                 case "end_adventure":
                 {

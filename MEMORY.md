@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1867 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1872 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
@@ -111,7 +111,13 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   opening hour of the adventure. The client rebuilds the level under a fade when the light changes (not in combat). A road keeps the length
   of its first journey (`MapExit.TravelMinutes`). Seen at day, dusk, night and dawn in the snow gate only.
 - Knocked out = down (`Creature.KnockedOut`, part of `IsDown`): enemies leave them alone, a side with nobody standing loses, they wake after
-  an hour or when healed. Unit-tested and seen lying down from a save; not yet seen end to end in a live capture.
+  an hour or when healed. Played live end to end (struck a reeve, beaten
+  down by `capture` tactics, woke prone and in irons with the story carrying on from it).
+- What the hero holds on screen is what the sheet says (`ActorLooks.Held` → kind suffix `#main,off` → `Archetypes.InHand`).
+- Weather: the DM may turn it with the `set_weather` effect (`GameSession.SetWeather`, passes after `SkyUntil`); it may not tell of any other.
+  Unit-tested; a storm brought on by the DM has not been seen on screen yet.
+- Before a roll, a hero whose words lay hands on or step up to somebody is walked there (`PlanValidator.GoneUpTo`); "Named lately but NOT
+  here" in the packet keeps people of the last place out of this one.
 - Combat colour lines get the resolved blows (`BeatTrigger.Facts`) and the last lines told; near-repeats are dropped. Spear throwers close in.
   Live two-guard fight with a companion played through (2 on 2, companion down, victory). Open: bodies placed on load all share one pose.
 - Bath halls: zone purpose `bath` in interiors, manors, temples, houses and ruins (sunken pools, tiles, rim, steam). A hall or room named like a

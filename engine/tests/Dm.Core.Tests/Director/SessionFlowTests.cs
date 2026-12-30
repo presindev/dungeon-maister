@@ -158,6 +158,28 @@ public class SessionFlowTests
     }
 
     [Fact]
+    public async Task Weather_the_dm_brings_on_is_really_there_and_passes()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        string own = s.View().Ambience.Weather;
+        string turned = own == "storm" ? "rain" : "storm";
+        var plan = PlanObject("The sky closes and it begins.", "none");
+        plan["effects"] = new System.Text.Json.Nodes.JsonArray(Effect("set_weather", ("state", turned), ("duration_minutes", 60)));
+        h.Model.Enqueue(plan.ToJsonString());
+        Assert.True(Result(await h.Text("I look at the sky.")).Ok);
+        Assert.Equal(turned, s.View().Ambience.Weather);
+        Assert.Equal(turned, CampaignState.Deserialize(s.State.Serialize()).Map.Ambience.Weather);
+
+        var wait = PlanObject("You wait it out.", "auto_success");
+        wait["effects"] = new System.Text.Json.Nodes.JsonArray(Effect("advance_time", ("minutes", 90)));
+        h.Model.Enqueue(wait.ToJsonString());
+        Assert.True(Result(await h.Text("I wait until it has passed.")).Ok);
+        Assert.Equal(own, s.View().Ambience.Weather);
+        Assert.Null(s.State.Map.Ambience.OwnWeather);
+    }
+
+    [Fact]
     public async Task Someone_lately_spoken_of_who_is_elsewhere_is_listed_as_not_here()
     {
         using var h = await StartAsync();

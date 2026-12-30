@@ -20,6 +20,7 @@ public static class SessionEvents
     public const string CreatureSighted = "creature.sighted";
     public const string AttitudeChanged = "attitude.changed";
     public const string TimeAdvanced = "time.advanced";
+    public const string WeatherChanged = "weather.changed";
     public const string SceneStarted = "scene.started";
     public const string TrapSpotted = "trap.spotted";
     public const string TrapTriggered = "trap.triggered";

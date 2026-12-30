@@ -258,9 +258,24 @@ public static class Archetypes
 
     public static ActorLook FromSeed(ulong seed, string archetype)
     {
-        var look = FromSeedPlain(seed, archetype);
+        int hash = archetype.IndexOf('#');
+        var look = FromSeedPlain(seed, hash < 0 ? archetype : archetype[..hash]);
+        if (hash >= 0) look = InHand(look, archetype[(hash + 1)..].Split(','));
         bool winter = Winter ?? DmGame.World.ThemeKit.DefaultSeason == "winter";
         return winter ? Winterise(look, seed) : look;
+    }
+
+    /// <summary>
+    /// Arms a look with what is really in its hands ("claymore", "" or "shield" for the class's own shield). Empty hands
+    /// keep a caster's staff, which is a focus and not a weapon; a staff stays the one that suits the class.
+    /// </summary>
+    static ActorLook InHand(ActorLook l, string[] hands)
+    {
+        string main = hands[0], off = hands.Length > 1 ? hands[1] : "";
+        if (ItemCatalog.Find(l.MainHand)?.Kind == ItemKind.Staff && main is "" or "staff" && l.MainHand != "") main = l.MainHand;
+        if (off == "shield") off = ItemCatalog.Find(l.OffHand)?.Kind == ItemKind.Shield ? l.OffHand : "shield_round";
+        bool two = ItemCatalog.Find(main)?.TwoHanded ?? false;
+        return l with { MainHand = main, OffHand = two ? "" : off, TwoHanded = two };
     }
 
     /// <summary>Species with a build of their own; written after the archetype as "fighter+dwarf".</summary>

@@ -199,6 +199,10 @@ public sealed class CampaignState
     /// <summary>Creatures (ids) that already greeted or noticed the party this scene.</summary>
     public List<string> MetThisScene { get; set; } = new();
     public int TurnCount { get; set; }
+    /// <summary>A change in the weather the DM brought on ("rain"), over every place until <see cref="SkyUntil"/>; null: each place has its own.</summary>
+    public string? Sky { get; set; }
+    /// <summary>World minute at which that weather has passed.</summary>
+    public long SkyUntil { get; set; }
     /// <summary>Combat beats ("first_blood", "kill"…) already given a flavour line in the current fight.</summary>
     public List<string> FlavourGiven { get; set; } = new();
     public bool OpeningDelivered { get; set; }

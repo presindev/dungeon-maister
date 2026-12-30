@@ -426,11 +426,32 @@ public sealed partial class GameSession
     {
         if (State.CurrentLocationId.Length == 0 || !State.Locations.TryGetValue(State.CurrentLocationId, out var map)) return;
         string time = Daylight.TimeOfDay(Ctx.WorldMinutes);
-        if (map.Ambience.TimeOfDay == time) return;
-        map.Ambience.TimeOfDay = time;
+        var air = map.Ambience;
+        if (State.Sky is not null && Ctx.WorldMinutes >= State.SkyUntil) State.Sky = null;
+        string weather = State.Sky ?? air.OwnWeather ?? air.Weather;
+        if (air.TimeOfDay == time && air.Weather == weather) return;
+        air.TimeOfDay = time;
+        if (air.Weather != weather)
+        {
+            if (air.Outdoors) air.Fog = Math.Round(Math.Clamp(air.Fog + (weather == "fog" ? 0.4 : 0) - (air.Weather == "fog" ? 0.4 : 0), 0, 1), 2);
+            air.OwnWeather ??= air.Weather;
+            air.Weather = weather;
+            if (air.OwnWeather == weather) air.OwnWeather = null;
+        }
         if (Packs.Catalog.FindLocationKind(map.Kind) is { } kind)
             map.Ambience.BaseLight = Daylight.BaseLight(map.Ambience.Outdoors, kind.BaseLight, time, map.Ambience.Weather);
         TouchVisibility();
+    }
+
+    public static readonly string[] Weathers = { "clear", "overcast", "rain", "storm", "fog", "snow" };
+
+    /// <summary>The weather turns, here and everywhere the party goes, until it passes.</summary>
+    internal void SetWeather(string weather, int minutes)
+    {
+        State.Sky = weather;
+        State.SkyUntil = Ctx.WorldMinutes + minutes;
+        SyncDaylight();
+        Emit(new GameEvent(SessionEvents.WeatherChanged, "") { Public = false }.With("weather", weather).With("minutes", minutes));
     }
 
     /// <summary>Advances the clock inside a scene (a search, a long talk), expiring effects and crossing day boundaries.</summary>

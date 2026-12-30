@@ -49,6 +49,21 @@ public sealed partial class Transcript
         return seen.Values.Where(s => s.Count >= times).OrderByDescending(s => s.Count).ThenByDescending(s => s.At).ThenBy(s => s.Word, StringComparer.Ordinal).Take(max).Select(s => s.Word).ToList();
     }
 
+    /// <summary>
+    /// What people keep bringing up: words spoken by somebody in at least <paramref name="times"/> of the last <paramref name="window"/>
+    /// answers to the player ("the surveyor", "the tent"), the most worn first. <paramref name="asked"/>: stems the player has just named.
+    /// </summary>
+    public List<string> WornTopics(IReadOnlySet<string> asked, int window = 8, int times = 4, int max = 3)
+    {
+        var answers = new List<Dictionary<string, string>>();
+        foreach (var u in Items)
+            if (u.Kind == "player") answers.Add(new(StringComparer.Ordinal));
+            else if (u.Kind == "npc" && answers.Count > 0)
+                foreach (var w in TextNorm.Tokens(u.Text).Where(w => w.Length >= 4 && !TextNorm.IsStopword(w) && !Plain.Contains(w))) answers[^1][TextNorm.Stem(w)] = w;
+        return answers.TakeLast(window).SelectMany(a => a).Where(w => !asked.Contains(w.Key)).GroupBy(w => w.Key).Where(g => g.Count() >= times)
+            .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).Take(max).Select(g => g.Last().Value).ToList();
+    }
+
     /// <summary>Words any telling is made of: repeating them is no habit.</summary>
     private static readonly HashSet<string> Plain = new(StringComparer.Ordinal)
     {

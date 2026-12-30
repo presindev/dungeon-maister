@@ -644,6 +644,41 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task What_everybody_keeps_reminding_the_player_of_is_left_alone_until_asked()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        const string head = "=== THEY HAVE HEARD IT ===";
+        void Turn(string said, string answer)
+        {
+            story.Transcript.Add("player", s.State.PlayerId, "Mara", said, 1, story.Scene.SceneId, 0);
+            story.Transcript.Add("npc", "npc:x", "Barta", answer, 1, story.Scene.SceneId, 0);
+        }
+        Turn("Do gulls land here?", "Seldom. Ask the surveyor about your stones.");
+        Turn("And the wren?", "She nests by the well. The surveyor would know more.");
+        Turn("What is this chip?", "Old shell. The surveyor draws them, the surveyor and nobody else.");
+        Assert.DoesNotContain(head, s.PreviewPrompt("Is that a spider?"));
+        Turn("Is that a spider?", "It is. You should go and see the surveyor.");
+        Assert.Contains(head + "\nIn answer after answer people here have come back to: surveyor.", s.PreviewPrompt("Does she sing?"));
+        Assert.DoesNotContain(head, s.PreviewPrompt("Where does the surveyor live?"));
+    }
+
+    [Fact]
+    public async Task Somebody_who_has_not_spoken_yet_meets_the_hero_as_a_stranger()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        story.Transcript.Items.RemoveAll(u => u.Kind == "npc");
+        var npc = story.Register.OfKind(EntityKinds.Npc).First(e => story.Scene.Present.Contains(e.Id) && e.Sheet is not null);
+        string First() => s.PreviewPrompt("Good morning.").Split("=== FIRST WORDS ===").Skip(1).FirstOrDefault()?.Split("\n===")[0] ?? "";
+        Assert.Contains(npc.Name, First());
+        story.Transcript.Add("npc", npc.Id, npc.Name, "Morning.", 1, story.Scene.SceneId, 0);
+        Assert.DoesNotContain(npc.Name, First());
+    }
+
+    [Fact]
     public void News_once_told_is_not_news_again()
     {
         var t = new Dm.Core.Story.Context.Transcript();

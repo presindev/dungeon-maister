@@ -838,3 +838,10 @@ Scores of sessions F to I stay at 3 for coherence whatever is fixed; one session
 
 Found afterwards: the simulated negotiator's goal was "get the caravan moving" whatever the adventure, so in wow-002 and wow-003 (no caravan) it
 invented wagons and salt. Part of what sessions E to I blame on the DM began there. Goal made neutral on 2026-12-30.
+
+**Session J** (wow-003, the wanderer, 36 turns, build 2aa8196): coherence 3, variety 2, agency 4, voice 3, fairness 4. Talk 6.8 s, ruling turns 10.1 s
+(medians). No deterministic finding, no dice at all (this player only looks and asks). The judge's main complaints: people sent the player to the
+surveyor or back to the tent in answer after answer, and nobody after the opening noticed the dead man's face. Two prompt rules followed:
+`Transcript.WornTopics` ("THEY HAVE HEARD IT": a word spoken in 4 of the last 8 answers and not named by the player) and `TurnDirector.Strangers`
+("FIRST WORDS"). In a five-call live replay from the end of J there was no further reminder, the tent was taken down on the player's return, and two men
+stopped talking to look at the face. The full session has not been judged again.

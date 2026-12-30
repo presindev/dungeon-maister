@@ -482,6 +482,14 @@ public sealed partial class TurnDirector
         return said.Where(w => !record.Contains(TextNorm.Stem(TextNorm.Fold(w)))).Take(4).ToList();
     }
 
+    /// <summary>Named people here who have never spoken in the protagonist's hearing.</summary>
+    private List<string> Strangers()
+    {
+        var heard = Story.Transcript.Items.Where(u => u.Kind == "npc").Select(u => u.SpeakerId).ToHashSet();
+        return Story.Scene.Present.Where(id => !State.PartyIds.Contains(id) && !heard.Contains(id) && Story.Register.Get(id) is { Sheet: not null } && State.Creatures.GetValueOrDefault(id) is { Dead: false })
+            .Select(id => Story.Register.NameOf(id)).Take(4).ToList();
+    }
+
     private static readonly System.Text.RegularExpressions.Regex Smells = new(@"\b(smell(s|ing|ed)?|scents?|whiffs?|reeks?|stench|steam|warmth|huele|olor(es)?|vapor|tufo)\b",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
@@ -620,6 +628,12 @@ public sealed partial class TurnDirector
             sb.Append("=== ALREADY SHOWN ===\nThe last tellings kept coming back to: ").AppendJoin(", ", worn).Append(". They are established; leave them out of this one unless one of them matters to what happens now.\n");
         if (!combat && task == "dm_turn" && WaysToNamedPlaces(playerText) is { Length: > 0 } ways)
             sb.Append("=== THE WAY THERE ===\n").Append(ways);
+        if (!combat && playerText is not null && Story.Transcript.WornTopics(TextNorm.ContentSet(playerText)) is { Count: > 0 } topics)
+            sb.Append("=== THEY HAVE HEARD IT ===\nIn answer after answer people here have come back to: ").AppendJoin(", ", topics)
+              .Append(". The player knows and has chosen something else for now. Nobody reminds them, warns them or points them there again unless asked. Answer what was asked and stop there; if a warning has been given its time, let the thing itself happen, seen or heard of, instead of being announced once more.\n");
+        if (!combat && playerText is not null && Strangers() is { Count: > 0 } strangers)
+            sb.Append("=== FIRST WORDS ===\nThe protagonist has not yet exchanged a word with ").AppendJoin(", ", strangers)
+              .Append(". If one of them speaks now, they meet the protagonist as a stranger would: if the premise gives the protagonist a face, a name, a debt or a reputation that this person could recognise, it strikes them now, in their own way and once. If it gives nothing of the kind, leave it.\n");
         if (!combat && playerText is not null && StoppedShort() >= 2)
             sb.Append("=== IF SOMEBODY IS STARTLED ===\nPeople here have already been told stopping short, freezing or dropping what they hold. The next one takes it another way, their own: laughs too loudly, talks on too fast, pretends to have seen nothing, turns angry, asks a favour, does sums, looks for a third person.\n");
         // Measured (docs/research/dm-latency.md, section 12): the same rulings and answers, a fifth sooner.

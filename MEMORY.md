@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1887 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1888 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).

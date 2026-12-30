@@ -419,6 +419,31 @@ public class VarietyTests
         Assert.DoesNotContain(dry, s.PreviewPrompt("I'll pay you well for it."));
         s.State.Story.Drama.Turn = s.State.Story.Drama.LastRollTurn + 12;
         Assert.Contains(dry + " for 12 turns", s.PreviewPrompt("I'll pay you well for it."));
+
+        // A courteous question is only put after a dry spell; a roll that really happens ends the spell.
+        const string courteous = "Thank you for showing me the stones. Who do I ask about the sled road?";
+        Assert.Contains(asked, s.PreviewPrompt(courteous));
+        var plan = PlanObject("You lean on the sledge.", "check", actor: s.State.PlayerId);
+        plan["check"] = Check(s.State.PlayerId, "str", "athletics", 10, "low", Branch("It moves."), Branch("It does not move."));
+        h.Model.Enqueue(plan.ToJsonString());
+        await h.Text("I put my shoulder to the stuck sledge and shove it free.");
+        Assert.Single(s.State.Rulings, r => r.Resolution == "check");
+        Assert.DoesNotContain(asked, s.PreviewPrompt(courteous));
+        Assert.DoesNotContain(dry, s.PreviewPrompt("I'll pay you well for it."));
+    }
+
+    [Fact]
+    public async Task Who_refused_today_is_remembered_until_tomorrow()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var npc = s.State.Creatures.Values.First(c => c.LocationId == s.State.CurrentLocationId && !c.Dead && !s.State.PartyIds.Contains(c.Id));
+        const string line = "I'll pay you well for it.", refused = "tried and failed today";
+        Assert.DoesNotContain(refused, s.PreviewPrompt(line));
+        s.State.Rulings.Add(new RulingRecord { Id = 1, WorldMinutes = s.State.WorldMinutes, ActorId = s.State.PlayerId, Intent = "Ask what the wager was.", Resolution = "check", Skill = "persuasion", Dc = 15, Outcome = "failure", TargetIds = new() { npc.Id } });
+        Assert.Contains(refused + ": " + npc.Name + ", by persuasion: Ask what the wager was", s.PreviewPrompt(line));
+        s.State.WorldMinutes += 24 * 60;
+        Assert.DoesNotContain(refused, s.PreviewPrompt(line));
     }
 
     [Fact]

@@ -406,11 +406,26 @@ public sealed partial class TurnDirector
     {
         if (!State.Creatures.Values.Any(c => c.LocationId == State.CurrentLocationId && !c.Dead && !_g.IsPartyMember(c.Id))) return "";
         bool social = IntentGuess.Guess(playerText).Any(i => i is "persuade" or "bargain" or "deceive" or "intimidate");
-        if (!social && !OffersOrThreatens.IsMatch(playerText) && !PlanValidator.Presses(playerText)) return "";
+        bool works = social || OffersOrThreatens.IsMatch(playerText);
         int dry = Story.Drama.Turn - Story.Drama.LastRollTurn;
+        string refused = works || PlanValidator.Presses(playerText) ? RefusedToday() : "";
+        // A question wrapped in a courteous sentence is still a question: it is only put after a long time without a die.
+        if (!works && !(dry >= DryAfterTurns && PlanValidator.Presses(playerText))) return refused;
         return "(engine: these words may be working on somebody. If that person has a reason to refuse or something to lose by giving in, it is "
             + (lean ? "a `ruling`, not talk" : "a `check` against their will, with what a refusal costs") + "; if they would gladly agree, or never would, there is no roll"
-            + (dry >= DryAfterTurns ? $". No die has been rolled for {dry} turns, so {(lean ? "hand this one to the ruling" : "roll for this one: if the whole of what they ask is out of reach or would be given anyway, put a true step on the table that is not (a condition named, a doubt let slip, somebody's name), and say what pushing costs if it fails")}" : "") + ")\n";
+            + (dry >= DryAfterTurns ? $". No die has been rolled for {dry} turns, so {(lean ? "hand this one to the ruling" : "roll for this one: if the whole of what they ask is out of reach or would be given anyway, put a true step on the table that is not (a condition named, a doubt let slip, somebody's name), and say what pushing costs if it fails")}" : "") + ")\n" + refused;
+    }
+
+    private static readonly string[] SocialSkills = { "persuasion", "deception", "intimidation", "performance" };
+
+    /// <summary>SRD 5.2.1, Influence: after a failed check one waits 24 hours before urging the same creature in the same way.</summary>
+    private string RefusedToday()
+    {
+        var no = State.Rulings.Where(r => r.Resolution == "check" && r.Outcome.EndsWith("failure", StringComparison.Ordinal) && SocialSkills.Contains(r.Skill) && State.WorldMinutes - r.WorldMinutes < 24 * 60)
+            .Select(r => (Ruling: r, Who: r.TargetIds.Select(id => State.Creatures.GetValueOrDefault(id)).FirstOrDefault(c => c is { Dead: false } && c.LocationId == State.CurrentLocationId && !_g.IsPartyMember(c.Id))))
+            .Where(x => x.Who is not null).TakeLast(3).Select(x => $"{x.Who!.Name}, by {x.Ruling.Skill}: {Clip(x.Ruling.Intent, 110).TrimEnd('.')}").ToList();
+        return no.Count == 0 ? "" : "(engine: tried and failed today: " + string.Join("; ", no)
+            + ". Asked for the same thing in the same way they hold to their answer, with no roll. Another approach, something new in hand, or another matter is judged afresh.)\n";
     }
 
     /// <summary>Builds the volatile part of the prompt for one call.</summary>

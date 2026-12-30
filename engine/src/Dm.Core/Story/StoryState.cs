@@ -95,6 +95,8 @@ public sealed class StoryState
     public List<ToldFact> Told { get; set; } = new();
     /// <summary>What people out of sight have done meanwhile, until they are met again.</summary>
     public List<OffstageNote> Offstage { get; set; } = new();
+    /// <summary>People in whose hearing the protagonist's name has been said.</summary>
+    public HashSet<string> KnowTheName { get; set; } = new();
     /// <summary>The drama turn at which the notebook was last written.</summary>
     public int NotebookTurn { get; set; }
     /// <summary>Corrections the DM owes the player in passing (asynchronous critic hits).</summary>

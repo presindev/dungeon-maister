@@ -720,6 +720,18 @@ public class VarietyTests
         Assert.DoesNotContain("has contents", asked.User);
         Assert.Contains("She has begun to like this one.", s.PreviewPrompt("And you?"));
 
+        // A name nobody has said here is not known; once said, it stays known.
+        story.KnowTheName.Clear();
+        story.Transcript.Items.Clear();
+        const string Unknown = "Nobody has said their name in your hearing";
+        await h.Text("Are the boats late?", npc.Id);
+        Assert.Contains(Unknown, h.Model.Requests.Last(r => r.Role == "npc_voice").User);
+        await h.Text($"I am {s.State.Player.Name}, by the way. Are the boats late?", npc.Id);
+        Assert.DoesNotContain(Unknown, h.Model.Requests.Last(r => r.Role == "npc_voice").User);
+        story.Transcript.Items.Clear();
+        await h.Text("Are the boats late?", npc.Id);
+        Assert.DoesNotContain(Unknown, h.Model.Requests.Last(r => r.Role == "npc_voice").User);
+
         // Somebody who is elsewhere is called: nobody here answers for them, and the DM knows where they are.
         var absent = story.Bible.Npcs.FirstOrDefault(n => n.Status == "alive" && !story.Scene.Present.Contains(n.Id) && s.State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && c.LocationId != s.State.CurrentLocationId);
         Assert.NotNull(absent);

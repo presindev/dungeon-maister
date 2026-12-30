@@ -177,6 +177,7 @@ public sealed partial class TurnDirector
         if (Story.Transcript.WornTopics(TextNorm.ContentSet(playerText)) is { Count: > 0 } worn)
             sb.Append("Already said often enough here, by you or others; leave it out unless asked: ").AppendJoin(", ", worn).Append(".\n");
         sb.Append($"The protagonist: {State.Player.Name}, {Clip(Story.Register.Get(State.PlayerId)?.OneLine ?? "", 200)}\n");
+        if (!HasHeardTheName(npcId, playerText)) sb.Append("Nobody has said their name in your hearing: unless your card or your brief says that you know them, you do not know it and do not use it.\n");
         sb.Append($"Language: {(_g.Lang == "es" ? "Spanish" : "English")} (answer in the language the player used).\n\n");
         if (alsoAsked is { Count: > 0 })
             sb.Append("These words are for you and for ").AppendJoin(" and ", alsoAsked.Select(Story.Register.NameOf)).Append(", who will answer for themselves. Answer only your part, briefly; if none of it is for you, leave `speech` empty.\n");
@@ -218,6 +219,30 @@ public sealed partial class TurnDirector
     {
         string name = Story.Register.NameOf(npcId).Split(' ')[0];
         return Story.Transcript.Items.AsEnumerable().Reverse().TakeWhile(u => u.Kind != "player").Any(u => u.Kind == "dm" && u.Text.Contains(name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Has the protagonist's name been spoken where this person could hear it?</summary>
+    private bool HasHeardTheName(string npcId, string now)
+    {
+        if (_g.IsPartyMember(npcId) || Story.KnowTheName.Contains(npcId)) return true;
+        string name = State.Player.Name.Split(' ')[0];
+        bool Says(string text) => Regex.IsMatch(text, $@"(?<![\p{{L}}]){Regex.Escape(name)}(?![\p{{L}}])", RegexOptions.IgnoreCase);
+        if (!Says(now) && !Story.Transcript.HeardBy(npcId, 500).Any(u => u.Kind is "player" or "npc" && Says(u.Text))) return false;
+        Story.KnowTheName.Add(npcId);   // the transcript forgets; they do not
+        return true;
+    }
+
+    /// <summary>A gesture made of the same stuff as a recent one (the eyebrow that climbs higher, again) is left out.</summary>
+    private bool SeenBefore(string gesture)
+    {
+        var names = Story.Register.Entities.SelectMany(e => e.AllNames()).SelectMany(TextNorm.ContentTokens).ToHashSet(StringComparer.Ordinal);
+        HashSet<string> Stuff(string text) { var set = TextNorm.ContentSet(text); set.ExceptWith(names); return set; }
+        var now = Stuff(gesture);
+        return now.Count > 0 && Story.Transcript.Items.Where(u => u.Kind == "dm").TakeLast(16).Any(u =>
+        {
+            int shared = Stuff(u.Text).Count(now.Contains);
+            return shared >= Math.Min(3, now.Count) && shared * 2 >= now.Count;
+        });
     }
 
     /// <summary>What travelling together adds to a part: what they stand for, and what they saw the protagonist do (or were told of it).</summary>
@@ -321,7 +346,7 @@ public sealed partial class TurnDirector
             if (!problems.Ok) { trace.Rejections.AddRange(problems.Codes); return false; }
             if (lines.Count == 0 && voices.Count > 1) continue;                      // none of it was for them
             // One gesture is enough for one line of the player.
-            if (plan.Narration.Length == 0 && !JustGestured(id)) plan.Narration = one.Narration;
+            if (plan.Narration.Length == 0 && !JustGestured(id) && !SeenBefore(one.Narration)) plan.Narration = one.Narration;
             plan.Speech.AddRange(one.Speech);
             if (Str(root, "aside") is { Length: > 0 } aside) asides.Add((id, aside));
             trace.Attempts.Add(new Attempt { Raw = response.Text, Ms = trace.Clock.ElapsedMilliseconds, Model = response.Model });

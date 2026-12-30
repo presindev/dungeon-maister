@@ -90,6 +90,7 @@ public static class MaterialLibrary
         ["marble"] = ("plaster", "#e2ddd2", 2.5f, 0.45f, 0f),
         ["rock"] = ("rock", "#c8c3bb", 2.5f, 1f, 0f),
         ["rock_mossy"] = ("rock_strata", "#a2a58f", 2.5f, 1f, 0f),
+        ["menhir"] = ("rock_blue", "#fff6e6", 1.8f, 1f, 0f),
         ["rock_wet"] = ("rock_face", "#a09a94", 2.2f, 0.6f, 0f),
         ["brick"] = ("red_brick", "#b09a8c", 1.6f, 1f, 0f),
         ["wood"] = ("wood", "#a98d6c", 1.6f, 1f, 0f),

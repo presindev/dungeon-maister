@@ -1496,13 +1496,21 @@ public static partial class ProcProps
     private static void Obelisk(PropBuilder b)
     {
         bool standing = b.Is("standing"); bool idol = b.Is("idol");
-        var s = b.M(standing ? "rock" : "stone_dark");
+        var s = b.M(standing ? "menhir" : "stone_dark");
         if (standing)
         {
             float h = b.Range(2.2f, 3.2f, 1);
             s.Push(new Transform3D(Basis.FromEuler(V(b.Range(-0.08f, 0.08f, 2), b.R(3) * 6f, b.Range(-0.08f, 0.08f, 4))), Vector3.Zero));
-            s.Rock(V(0, h * 0.45f, 0), V(b.Range(0.46f, 0.62f, 5), h * 0.6f, b.Range(0.24f, 0.32f, 6)), b.Seed, 0.2f, 7, 7);   // a split slab, not a trunk
+// widest a little above the ground and sunk in it: a slab somebody set up, not an egg on its tip
+            float w = b.Range(0.46f, 0.62f, 5), d = b.Range(0.25f, 0.34f, 6);
+            s.Rock(V(0, h * 0.26f, 0), V(w, h * 0.74f, d), b.Seed, 0.2f, 9, 9);
             s.Pop();
+            // packed round the foot with what was at hand
+            for (int k = 0; k < 5; k++)
+            {
+                float a = Mathf.Tau * (k + 0.6f * b.R(20 + k)) / 5f, size = b.Range(0.1f, 0.2f, 30 + k);
+                s.Rock(V(Mathf.Cos(a) * (w + 0.04f), size * 0.25f, Mathf.Sin(a) * (d + 0.16f)), V(size, size * 0.7f, size * 0.85f), b.Seed + 40u + (uint)k, 0.3f, 5, 6);
+            }
             b.M("glow:#8fd0ff:1.6").Box(V(0, 1.3f, 0.0f), V(0.02f, 0.02f, 0.02f));
             return;
         }

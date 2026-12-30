@@ -74,6 +74,7 @@
   "painting": { "proc": "wall_art", "arg": "painting", "mount": "wall" },
   "tapestry": { "proc": "wall_art", "arg": "tapestry", "mount": "wall" },
   "banner": { "proc": "wall_art", "arg": "banner", "mount": "wall" },
+  "inscription": { "proc": "wall_art", "arg": "inscription", "mount": "wall" },
   "trophy_mount": { "proc": "wall_art", "arg": "trophy", "mount": "wall" },
   "rug": { "proc": "rug", "shadow": false },
   "fur_rug": { "proc": "rug", "arg": "fur", "shadow": false, "random_rot": "small" },

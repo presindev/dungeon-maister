@@ -659,6 +659,45 @@ internal static class Furnisher
 
     private const int MostTold = 14;
 
+    /// <summary>Writing the story tells of goes on a real wall, one that looks towards the player if there is any. No wall, no writing.</summary>
+    private static void CutLetters(GenContext ctx, ZonePlan zone)
+    {
+        if (ctx.Catalog.FindObjectKind("inscription") is not { } def) return;
+        // The part of a cave a zone covers may lie clear of the rock: then the nearest wall serves.
+        var spots = new List<Spot>();
+        for (int reach = 0; reach <= 6 && spots.Count == 0; reach += 3)
+            for (int y = 0; y < ctx.Map.Height; y++)
+                for (int x = 0; x < ctx.Map.Width; x++)
+                {
+                    var c = new GridPos(x, y);
+                    if (!ctx.T(c).Walkable || !zone.Cells.Any(z => z.DistanceTo(c) <= reach)) continue;
+                    for (int rot = 0; rot < 4; rot++)
+                    {
+                        var back = rot switch { 0 => new GridPos(x, y - 1), 2 => new GridPos(x, y + 1), 1 => new GridPos(x + 1, y), _ => new GridPos(x - 1, y) };
+                        if (ctx.In(back) && ctx.IsSolid(back) && !ctx.DoorCell[ctx.I(back)] && ctx.CanPlace(def, c, rot)) spots.Add(new Spot(c, rot));
+                    }
+                }
+        if (spots.Count == 0) { ctx.Report.Warn($"Zone '{zone.Request.Id}' tells of carved writing; it has no wall for it."); return; }
+        var facing = spots.Where(s => s.Rot == 0).ToList();
+        if (facing.Count == 0) facing = spots.Where(s => s.Rot != 2).ToList();
+        // As long a stretch as there is, up to three panels side by side.
+        if (facing.Count == 0) facing = spots;
+        List<Spot> Run(Spot s)
+        {
+            var run = new List<Spot> { s };
+            for (int k = 1; k < 3; k++)
+            {
+                var next = new Spot(s.Rot is 0 or 2 ? new GridPos(s.Pos.X + k, s.Pos.Y) : new GridPos(s.Pos.X, s.Pos.Y + k), s.Rot);
+                if (!facing.Contains(next)) break;
+                run.Add(next);
+            }
+            return run;
+        }
+        var runs = facing.Select(Run).ToList();
+        int longest = runs.Max(r => r.Count);
+        foreach (var at in ctx.Rng.Pick(runs.Where(r => r.Count == longest).ToList())) ctx.TryPlace(def.Key, at.Pos, at.Rot);
+    }
+
     private static void ZoneProps(GenContext ctx, ZonePlan zone)
     {
         var rng = ctx.Rng;
@@ -687,6 +726,7 @@ internal static class Furnisher
                 if (got == 0) ctx.Report.Warn($"Could not place requested prop '{kind}' in zone '{zone.Request.Id}'.");
             }
         }
+        if (ToldCounts.Writing(zone.Request.Description) && !ctx.Map.Objects.Exists(o => o.Kind == "inscription" && ctx.T(o.Pos).Zone == zone.Index)) CutLetters(ctx, zone);
         foreach (var rule in purpose.Props)
         {
             if (counted.Contains(rule.Kind)) continue;

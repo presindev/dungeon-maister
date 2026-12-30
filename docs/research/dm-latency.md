@@ -917,3 +917,10 @@ hero borrowed a spear by threats, found the hidden grain, swore a false oath ove
 now also notes what is `owed` (what the protagonist did that the world has not answered, with a verbatim quote and what is likely to come of it); it joins the loose ends and is asked for
 from two turns later, before anything that was only shown. Replayed live for ten turns on session Z's save: two deeds noted, both landed. The dice were checked as well: 40 single d20 rolls over
 15 recorded runs average 10.4, 31 successes to 21 failures, so a run of six successes is luck, not a fault.
+
+**Session AB** (wow-001 on a new map, a player who writes in Spanish, 36 turns): coherence 3, variety 3, agency 4, voice 4, fairness 4; two checks, one failed. The DM slipped into English in
+four answers: the campaign was made in English and every prompt said so. `Tongue` now follows the language of the player's last lines.
+
+**Session AC** (wow-003 on a new map, the same player, 36 turns): coherence 3 (minor contradictions only), variety 2, agency 4, voice 4, fairness 4; no English after the player changed to
+Spanish. Findings: the bell-ringer the hero had gone down to find was upstaged by somebody else's greeting and never spoke; stakes kept coming as "either X or Y". Since then the person come
+for is met first (`_cameForAt`), and the forms of the stakes tell one side only (`StakesForms`).

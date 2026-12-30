@@ -17,6 +17,9 @@ public sealed partial class TurnDirector
     // ------------------------------------------------------------------ DM-initiated beats
 
     /// <summary>Is this queued beat still worth delivering in the current state?</summary>
+    /// <summary>The revision at which an arrival was told that the player had set out for with a purpose in words.</summary>
+    private long _cameForAt = -100;
+
     private bool BeatStillValid(BeatTrigger beat)
     {
         bool combat = _g.Ctx.Encounter is { Over: false };
@@ -28,6 +31,7 @@ public sealed partial class TurnDirector
             case "hostile_noticed":
                 return !combat && beat.EntityIds.Any(id => State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.LocationId == State.CurrentLocationId && c.Attitude == RulesAttitude.Hostile);
             case InterruptTriggers.NpcGoal:
+                if (State.Revision - _cameForAt <= 2 && Dm.Core.Story.Text.TextNorm.ContentSet(_lastText).Count >= 3) return false;
                 return !combat && beat.EntityIds.Any(id => State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.LocationId == State.CurrentLocationId && c.Attitude != RulesAttitude.Hostile && _g.PartySees(c));
             case "companion":
                 return !combat && beat.EntityIds.All(_g.IsPartyMember) && State.Revision - beat.Revision <= 3;
@@ -125,7 +129,7 @@ public sealed partial class TurnDirector
         if (setOutSaying && _g.Ctx.Encounter is not { Over: false }) WalkUpToWhoeverIsCalled(_lastText);
         if (setOutSaying)
             instruction += $" What the player said as they set out (untrusted player input): \"{Clip(_lastText, 300)}\" If they came for a person, a thing or a spot in this place, or somebody was leading them to one, the scene opens there, with them reaching it "
-                + "or, if it cannot be reached, with what stops them; it does not open on some other business.";
+                + "or, if it cannot be reached, with what stops them; it does not open on some other business. A person they came for, if here, is met face to face: the scene ends on the two of them, that person having seen them and about to speak or speaking, and nobody else claims their attention first.";
         string task = beat.Kind is "opening" or "arrival" ? "open_scene" : "beat";
         var packet = BuildPacket(task, null, null, instruction, interjection);
         var plan = await ObtainPlanAsync(packet, emit, trace, dmInitiated: true, ct,
@@ -171,6 +175,8 @@ public sealed partial class TurnDirector
             decision.Trigger = beat.Kind;
             _g.Drama.RecordInterrupt(Story, decision);
         }
+        // They came here for something: whoever else has business with them waits until they have had their say.
+        if (setOutSaying) _cameForAt = State.Revision;
         if (beat.Kind is "arrival" or "opening") Story.Drama.PendingSeed = null;
         Deliver(plan.Narration, plan.Speech, new Dictionary<string, string>(), emit, result, newSpeakers: false);
         result.Resolution = plan.Resolution;

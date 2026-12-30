@@ -748,6 +748,33 @@ public static partial class ProcProps
             b.M(cols[(int)(b.R(2) * 3.99f)]).Box(V(0, 2.75f - th * 0.45f, 0.07f), V(tw * 0.3f, tw * 0.3f, 0.006f));
             return;
         }
+        if (a == "inscription")
+        {
+            // A face of living rock dressed flat, a margin round it, and rows of cut letters: strokes, not a readable alphabet.
+            // One cell wide: panels side by side make one wall of writing.
+            float iw = 1.5f, ih = 1.75f, cy = 1.45f;
+            var face = b.M("tint:stone:#b9ad98"); var edge = b.M("stone"); var cut = b.M("tint:stone:#1c1814");
+            edge.Box(V(0, 1.2f, -0.12f), V(iw, 2.5f, 0.64f), 0.03f);   // down to the floor and well into the rock
+            face.Box(V(0, cy, 0.1f), V(iw + 0.002f, ih, 0.24f));
+            const int lines = 7;
+            float pitch = (ih - 0.24f) / lines, high = pitch * 0.58f, z = 0.2225f;
+            for (int r = 0; r < lines; r++)
+            {
+                float y = cy + ih * 0.5f - 0.12f - pitch * (r + 0.5f), x = -iw * 0.5f + 0.07f, stop = iw * 0.5f - 0.13f - 0.08f * b.R(700 + r);
+                for (int k = 0; x < stop; k++)
+                {
+                    int s = r * 40 + k; float wide = b.Range(0.05f, 0.095f, s);
+                    if (k > 0 && b.R(s + 3000) < 0.2f) { x += 0.075f; }   // between words
+                    float m = x + wide * 0.5f;
+                    if (b.R(s + 500) < 0.75f) cut.Box(V(x, y, z), V(0.016f, high, 0.006f));
+                    if (b.R(s + 900) < 0.5f) cut.Box(V(x + wide, y, z), V(0.014f, high, 0.006f));
+                    float bar = b.R(s + 1300);
+                    cut.Box(V(m, y + (bar < 0.4f ? high * 0.46f : bar < 0.75f ? 0f : -high * 0.46f), z), V(wide, 0.014f, 0.006f));
+                    x += wide + 0.042f;
+                }
+            }
+            return;
+        }
         if (a == "trophy")
         {
             w.Box(V(0, 2.0f, 0.03f), V(0.5f, 0.62f, 0.05f), 0.02f);

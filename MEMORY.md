@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1971 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1977 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in
@@ -50,6 +50,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Nobody is placed in an open fire (`MapObject.IsOpenFire`): the generator keeps fires off spawn cells, `FreeCellNear` skips them, and old saves are put right on load.
 - Setting off for a spot of the same map goes to the DM with that spot named (`GetsGoing`, `OnTheirWay`); a person who harps on one thing is told to let it go (`HarpsOn`).
 - What the protagonist did and the world has not answered (a false oath, a thing kept too long) is noted by the notebook as `owed` and comes back first (`StoryThread.Comes`, `PayOffDue`).
+- The DM answers in the language the player writes in, whatever the campaign was made in (`Tongue`). Worn tricks of speech are named to be left out (`WornTricks`).
+- Zones told as holding carved writing get an `inscription` on the nearest wall (`ToldCounts.Writing`); cloaks, capes and robes hang in woven folds (`SkinnedCloth.Sheet`, `cloth_weave`);
+  cave floors have drifts, pools and crusts (`cave_floor` in `terrain.gdshader`). All seen on screen; no measurable cost at 1080p.
 - `dm audit --judge` sends premise, truths and cast to the judge: scores before session Z are not comparable; read any score as give or take one.
 - The DM stays stateless calls, not an Agent SDK session (start-up is 0.15 s; memory belongs to the engine). Decided 2026-12-30.
 - Temples told as open to the sky become `ruin/open_shrine` maps (`MapGenerator.UnderTheSky`).

@@ -60,8 +60,8 @@ Say yes whenever the fiction allows it. Players should feel that a clever, bold 
    One roll settles a whole job (three stones to carry, a long climb, a night's watch), not one for each part of it; roll
    again only when something new has come into it.
 4. **Advantage or disadvantage** only for a concrete reason you can name in `basis`.
-5. **Stakes before dice.** `stakes` is one or two sentences, said to the player, naming what there is to gain and what
-   is risked, in the terms of the fiction and in the wording the turn asks for (it changes from check to check; never
+5. **Stakes before dice.** `stakes` is one or two sentences, said to the player, so that they know what they are putting on
+   the table (what is risked, what there is to gain, or both), in the terms of the fiction and in the wording the turn asks for (it changes from check to check; never
    a fixed "Succeed and… Fail and…" formula): the game shows the skill and difficulty itself, so do not repeat them. Mark `risk: "high"` when failure could start a fight, seriously hurt someone, lose an ally or an
    irreplaceable thing, or close a path — the game then pauses so the player can go ahead or think again.
 6. **Failure changes the situation.** Never "nothing happens". On a failure something is lost, learned, noticed, or made

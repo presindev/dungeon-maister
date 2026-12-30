@@ -181,6 +181,7 @@
     "painting": {"name": "painting", "description": "A painting in a gilded frame.", "verbs": ["examine", "search", "take"], "tags": ["wall_mounted", "valuable"], "place": "on_wall"},
     "tapestry": {"name": "tapestry", "description": "A faded tapestry.", "verbs": ["examine", "search", "pull"], "tags": ["wall_mounted", "cloth", "flammable"], "place": "on_wall"},
     "banner": {"name": "banner", "description": "A banner bearing a faction's colours.", "verbs": ["examine", "take"], "tags": ["wall_mounted", "cloth", "flammable"], "place": "on_wall"},
+    "inscription": {"name": "carved inscription", "description": "Rows of letters cut into a dressed face of stone.", "verbs": ["examine", "read", "touch"], "tags": ["wall_mounted", "stone", "readable"], "place": "on_wall"},
     "trophy_mount": {"name": "mounted trophy", "description": "The mounted head of some beast.", "verbs": ["examine"], "tags": ["wall_mounted"], "place": "on_wall"},
     "rug": {"name": "rug", "description": "A woven rug.", "w": 2, "h": 2, "verbs": ["search", "pull"], "tags": ["floor_cover", "cloth", "flammable"], "place": "center"},
     "fur_rug": {"name": "fur rug", "description": "A thick animal pelt on the floor.", "verbs": ["search"], "tags": ["floor_cover"], "place": "center"},

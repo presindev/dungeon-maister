@@ -114,7 +114,7 @@ public class WorldCatalogTests
         foreach (string k in Cat.ZonePurposes.Keys) Assert.Contains(k, text);
         foreach (string k in Cat.Features.Keys) Assert.Contains(k, text);
         foreach (string k in Cat.ObjectKinds.Keys) Assert.Contains(k, text);
-        Assert.True(text.Length < 16000, $"prompt listing is {text.Length} chars");
+        Assert.True(text.Length < 16200, $"prompt listing is {text.Length} chars");
     }
 
     [Fact]

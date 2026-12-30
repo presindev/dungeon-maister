@@ -25,6 +25,31 @@ public class ToldCountsTests
         else Assert.Equal((count, line), told!.Value);
     }
 
+    [Theory]
+    [InlineData("The lease in plain cut letters, seven small carved stones round it like a border.", true)]
+    [InlineData("One wall is dressed flat and covered in carved lettering.", true)]
+    [InlineData("A long wall with names carved in it.", true)]
+    [InlineData("Seven small carved stones and a wall cut from the rock.", false)]
+    [InlineData("The half-carved shrine, where nobody says a word.", false)]
+    public void Cut_writing_is_read_from_the_description(string text, bool writing) => Assert.Equal(writing, ToldCounts.Writing(text));
+
+    [Fact]
+    public void Writing_the_story_tells_of_is_on_a_wall()
+    {
+        int found = 0;
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var spec = new LocationSpec { Id = "loc_spring", Name = "The spring", Kind = "cave", Size = "medium", Exits = { new ExitSpec { Id = "a", Label = "path", Kind = "road" } } };
+            spec.Zones.Add(new ZoneSpec { Id = "pool", Name = "the pool", Kind = "cavern", Size = "large", Description = "A broad green pool." });
+            spec.Zones.Add(new ZoneSpec { Id = "wall", Name = "the lease wall", Kind = "cavern", Size = "medium", Description = "The lease in plain cut letters." });
+            var (map, _) = WorldTestKit.Gen(spec, seed);
+            var cut = map.Objects.Where(o => o.Kind == "inscription").ToList();
+            Assert.InRange(cut.Count, 0, 3);
+            if (cut.Count > 0) found++;
+        }
+        Assert.True(found >= 15, $"writing on a wall: {found}/20");
+    }
+
     [Fact]
     public void The_stones_of_the_story_stand_on_the_ground_in_a_line()
     {

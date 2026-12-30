@@ -37,6 +37,10 @@ public static class ToldCounts
         return null;
     }
 
+    /// <summary>Does the description put cut or carved writing in this place ("one wall is dressed flat and covered in carved lettering")?</summary>
+    public static bool Writing(string description) => Regex.IsMatch(description ?? "",
+        @"\binscriptions?\b|\b(?:carved|cut|chisell?ed|engraved|incised|graven)\s+(?:[\p{L}'’-]+\s+){0,2}(?:letters?|lettering|words|verses?|text|script|writing|names)\b|\b(?:letters?|lettering|words|verses?|text|names)\s+(?:are\s+|is\s+)?(?:carved|cut|chisell?ed|engraved|incised|graven)\b", Options);
+
     private static bool Boundary(string description, string noun) => Regex.IsMatch(description, $@"\b(?:boundary|border|mile|marker)\s+{noun}\b", Options);
 
     private static int Value(string text)

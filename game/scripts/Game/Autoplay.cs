@@ -416,6 +416,7 @@ public partial class Autoplay : Node
             case "items": foreach (var m in World.View.Party) GD.Print($"[auto]   {m.Sheet.Id} hp {m.Sheet.Hp}/{m.Sheet.MaxHp} xp {m.Sheet.Xp} lvl {m.Sheet.Level} items: {string.Join(", ", m.Sheet.Inventory.Select(i => i.ItemId + "x" + i.Qty))} equipped: main {m.Sheet.Equipped.MainHand} off {m.Sheet.Equipped.OffHand} armor {m.Sheet.Equipped.Armor} shield {m.Sheet.Equipped.Shield}"); break;
             case "fps_reset": _frames = 0; _sum = 0; _worst = 0; _thinkFrames = 0; _thinkSum = 0; _thinkWorst = 0; break;
             case "fps":
+                GD.Print($"[auto] 3D resolution x{GetViewport().Scaling3DScale:0.00} of {GetViewport().GetVisibleRect().Size} / window {DisplayServer.WindowGetSize()} ({GetViewport().Scaling3DMode})");
                 GD.Print($"[auto] frames: {_frames} avg {(_frames > 0 ? _sum / _frames * 1000 : 0):0.0} ms worst {_worst * 1000:0.0} ms; while the DM was thinking: {_thinkFrames} frames avg {(_thinkFrames > 0 ? _thinkSum / _thinkFrames * 1000 : 0):0.0} ms worst {_thinkWorst * 1000:0.0} ms");
                 _frames = 0; _sum = 0; _worst = 0;   // each reading covers the time since the one before
                 break;
@@ -434,6 +435,7 @@ public partial class Autoplay : Node
                 break;
             }
             case "vsync": DisplayServer.WindowSetVsyncMode(parts[1] == "off" ? DisplayServer.VSyncMode.Disabled : DisplayServer.VSyncMode.Enabled); break;   // off: true costs (with vsync the chip idles and slows down)
+            case "supersample": Render.QualityPreset.PretendScale(GetViewport(), float.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture)); break;   // the weight of a bigger screen
             case "off": Off(parts[1]); break;   // what does this effect cost? "fps", "off ssil", "wait 4", "fps"
             default: GD.Print("[auto] unknown step: " + parts[0]); break;
         }

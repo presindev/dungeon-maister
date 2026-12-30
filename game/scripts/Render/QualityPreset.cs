@@ -95,12 +95,28 @@ public sealed class QualityPreset
         "low" => Low, "medium" or "med" => Medium, _ => High,
     };
 
+    private static Viewport.Scaling3DModeEnum _mode = Viewport.Scaling3DModeEnum.Bilinear;
+    private static float _scale = 1f;
+
+    /// <summary>The preset's resolution times what <see cref="AdaptiveResolution"/> allows right now.</summary>
+    internal static void ApplyScale(Viewport vp)
+    {
+        float scale = Mathf.Max(_scale * AdaptiveResolution.Factor, 0.4f);
+        var mode = _mode == Viewport.Scaling3DModeEnum.Bilinear && _scale > 0.7f && scale < 0.99f * Mathf.Min(_scale, 1f)
+            ? OS.GetName() == "macOS" ? Viewport.Scaling3DModeEnum.MetalfxSpatial : Viewport.Scaling3DModeEnum.Fsr : _mode;
+        if (vp.Scaling3DMode != mode) vp.Scaling3DMode = mode;
+        if (!Mathf.IsEqualApprox(vp.Scaling3DScale, scale)) vp.Scaling3DScale = scale;
+    }
+
+    /// <summary>For measuring: pretends the screen has more pixels (1.9 on a 1080p screen weighs what a Retina one does).</summary>
+    internal static void PretendScale(Viewport vp, float scale) { _scale = scale; ApplyScale(vp); }
+
     /// <summary>Applies the viewport/server-level settings. Call again after changing presets at runtime.</summary>
     public void ApplyTo(Viewport vp)
     {
         vp.UseDebanding = true;
-        vp.Scaling3DMode = ScalingMode;
-        vp.Scaling3DScale = Scale;
+        (_mode, _scale) = (ScalingMode, Scale);
+        ApplyScale(vp);
         vp.Msaa3D = Msaa;
         vp.ScreenSpaceAA = ScreenSpaceAA;
         vp.UseTaa = Taa;

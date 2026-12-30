@@ -282,6 +282,13 @@ public sealed partial class LevelBuilder
         {
             cx += (Hash.F(os ^ 0x61) - 0.5f) * 2 * art.Jitter; cz += (Hash.F(os ^ 0x62) - 0.5f) * 2 * art.Jitter;
         }
+        if (o.Kind is "bedroll" or "rug" or "blanket" && !WaterLike(o.Pos.X, o.Pos.Y))
+        {
+            // Longer than its cell or square on the water's edge, which the drawing rounds off: a step up the bank keeps it dry.
+            var ashore = Vector2.Zero;
+            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if ((dx | dy) != 0 && WaterLike(o.Pos.X + dx, o.Pos.Y + dy)) ashore -= new Vector2(dx, dy).Normalized();
+            if (ashore.LengthSquared() > 0.05f) { ashore = ashore.Normalized() * 0.5f; cx += ashore.X; cz += ashore.Y; }
+        }
         var holder = new Node3D { Name = $"{o.Kind}_{o.Id}" };
         holder.SetMeta("object_id", o.Id);
         holder.SetMeta("object_kind", o.Kind);

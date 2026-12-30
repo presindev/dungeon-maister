@@ -124,6 +124,7 @@ public partial class GameApp : Node
             UiServices.Portrait = key => _portraits.GetValueOrDefault(key);
             ActorVfxBridge.Install();
             Settings.ApplyGlobal(this);
+            if (OS.GetEnvironment("DM_FIXED_RES") != "1") AddChild(new Render.AdaptiveResolution { Name = "AdaptiveResolution" });
             Settings.Changed += () => { Settings.ApplyGlobal(this); World?.ApplySettings(); };
             GD.Print($"[game] root {RepoRoot}; saves {SavePath}; model {(Scripted != null ? "scripted" : "router")}");
         }

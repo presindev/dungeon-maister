@@ -30,6 +30,7 @@ uniform float sharpness = 6.0;
 uniform vec2 cam_dir = vec2(0.0, -1.0);
 uniform float cut_amount = 0.0;
 uniform float cut_height = 0.9;
+uniform vec4 cut_focus = vec4(0.0); // xyz, radius: walls are lowered only round this point; radius 0 = everywhere
 
 uniform float caustics = 0.0;
 uniform vec3 caustic_color : source_color = vec3(0.55, 0.85, 1.0);
@@ -45,8 +46,8 @@ void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wpos = p;
 	if (cut_amount > 0.001) {
-		float w = dm_cut_weight(CUSTOM0, cam_dir) * cut_amount;
-		float lowered = min(VERTEX.y, cut_height + VERTEX.y * 0.04);
+		float w = (cut_focus.w > 0.01 ? dm_cut_near(p, cam_dir, cut_focus) : dm_cut_weight(CUSTOM0, cam_dir)) * cut_amount;
+		float lowered = min(VERTEX.y, cut_height + (cut_focus.w > 0.01 ? cut_focus.y - 0.35 : 0.0) + VERTEX.y * 0.04);
 		VERTEX.y = mix(VERTEX.y, lowered, w);
 	}
 	vec3 n = normalize(MODEL_NORMAL_MATRIX * NORMAL);

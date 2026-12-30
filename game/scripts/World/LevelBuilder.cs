@@ -116,7 +116,8 @@ public sealed partial class LevelBuilder
             m.SetShaderParameter("caustics", _view.HasWater && _q.Caustics ? _view.CausticStrength : 0f);
             m.SetShaderParameter("caustic_color", MaterialLibrary.ParseColor(_theme.Water.CausticColor, new Color(0.6f, 0.85f, 1f)));
         }
-        _view.Cutaway = _theme.Family != "outdoor";
+        _view.CutRadius = _theme.Family == "outdoor" && _theme.Terrain.WallAs == "ruin" ? 7f : 0f;
+        _view.Cutaway = _theme.Family != "outdoor" || _view.CutRadius > 0;
     }
 
     private void ClassifyCells()
@@ -626,7 +627,7 @@ public sealed partial class LevelBuilder
             }
         if (!any) return;
         var mesh = new ArrayMesh();
-        var mat = SurfaceMaterial(art, cut: !outdoor);
+        var mat = SurfaceMaterial(art, cut: !outdoor || _theme.Terrain.WallAs == "ruin");
         side.Commit(mesh, mat);
         top.Commit(mesh, mat);
         AddMesh("Walls", mesh);

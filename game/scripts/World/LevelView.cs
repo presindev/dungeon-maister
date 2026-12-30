@@ -38,6 +38,8 @@ public partial class LevelView : Node3D
     internal readonly List<ShaderMaterial> CutMaterials = new();
     internal readonly List<ShaderMaterial> WaterAwareMaterials = new();
     internal readonly List<CutProp> CutProps = new();
+    /// <summary>The tall posts at the ways out, by their foot: ghosted while one stands in front of the party, who arrive right behind it.</summary>
+    internal readonly List<(MeshInstance3D Mesh, Vector3 Foot)> Signposts = new();
     internal readonly List<LevelLight> Lights = new();
     internal readonly Dictionary<int, BuildingView> Buildings = new();
     internal readonly Dictionary<string, Node3D> ObjectNodes = new();
@@ -47,6 +49,8 @@ public partial class LevelView : Node3D
     /// <summary>Walls between the camera and the floor are lowered when true (default for indoor levels).</summary>
     public bool Cutaway { get; set; } = true;
     public float CutHeight { get; set; } = 0.9f;
+    /// <summary>Metres round <see cref="Focus"/> within which walls are lowered; 0 lowers every wall that faces away. Ruins out of doors keep the rest of their walls.</summary>
+    public float CutRadius { get; set; }
     /// <summary>The point lights nearest to this position get the shadow budget. Defaults to the camera's ground target.</summary>
     public Vector3? Focus { get; set; }
     public IReadOnlyList<LevelLight> LevelLights => Lights;
@@ -355,6 +359,7 @@ public partial class LevelView : Node3D
         {
             m.SetShaderParameter("cam_dir", _camDir);
             m.SetShaderParameter("cut_height", CutHeight);
+            m.SetShaderParameter("cut_focus", CutRadius > 0 && Focus is { } at ? new Vector4(at.X, at.Y, at.Z, CutRadius) : Vector4.Zero);
         }
         UpdateOcclusion(cam);
         UpdateCutProps();
@@ -387,6 +392,15 @@ public partial class LevelView : Node3D
     }
     private bool _occWasOn;
 
+    /// <summary>The same as dm_cut_near in common.gdshaderinc.</summary>
+    private float CutNear(Vector3 wp)
+    {
+        if (CutRadius <= 0 || Focus is not { } f) return 1f;
+        var d = new Vector2(wp.X - f.X, wp.Z - f.Z);
+        float toward = -d.Dot(_camDir), aside = Mathf.Abs(d.X * _camDir.Y - d.Y * _camDir.X), r = CutRadius;
+        return Mathf.SmoothStep(-0.2f, 0.9f, toward) * (1 - Mathf.SmoothStep(r, r + 2.5f, toward)) * (1 - Mathf.SmoothStep(r * 0.55f, r * 0.55f + 2.5f, aside));
+    }
+
     internal static float CutWeight(Vector4 sides, Vector2 cam)
     {
         float w = Mathf.Max(-cam.Y, 0) * sides.X + Mathf.Max(cam.X, 0) * sides.Y + Mathf.Max(cam.Y, 0) * sides.Z + Mathf.Max(-cam.X, 0) * sides.W;
@@ -395,9 +409,21 @@ public partial class LevelView : Node3D
 
     private void UpdateCutProps()
     {
+        foreach (var (mesh, foot) in Signposts)
+        {
+            if (!IsInstanceValid(mesh)) continue;
+            float hide = 0f;
+            if (Focus is { } f)
+            {
+                var d = new Vector2(foot.X - f.X, foot.Z - f.Z);
+                float toward = -d.Dot(_camDir), aside = Mathf.Abs(d.X * _camDir.Y - d.Y * _camDir.X);
+                if (toward > 0.1f && toward < 3.5f) hide = 1f - Mathf.SmoothStep(0.7f, 1.2f, aside);
+            }
+            mesh.Transparency = Mathf.MoveToward(mesh.Transparency, hide * 0.8f, (float)GetProcessDeltaTime() * 4f);
+        }
         foreach (var p in CutProps)
         {
-            float w = CutWeight(p.Sides, _camDir) * _cutBlend * p.CutScale;
+            float w = (CutRadius > 0 ? CutNear(p.Node.GlobalPosition) : CutWeight(p.Sides, _camDir)) * _cutBlend * p.CutScale;
             if (p.Fade)
             {
                 if (p.Geo == null)

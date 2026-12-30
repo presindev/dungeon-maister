@@ -155,6 +155,24 @@ public static class Fx
         return p;
     }
 
+    /// <summary>Warm water in hard frost: pale wisps that stand up off the surface, lean with the air and thin out at head height.</summary>
+    public static GpuParticles3D WaterSteam(Vector3 extents, float thickness, QualityPreset q, float phase = 0f)
+    {
+        var c = new Color(0.93f, 0.95f, 0.98f);
+        float a = 0.5f * thickness;
+        var pm = new ParticleProcessMaterial
+        {
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box, EmissionBoxExtents = extents,
+            Direction = Vector3.Up, Spread = 18f, InitialVelocityMin = 0.18f, InitialVelocityMax = 0.4f, Gravity = new Vector3(0.05f, 0.01f, 0.02f),
+            ScaleMin = 0.7f, ScaleMax = 1.4f, ScaleCurve = ScaleCurve((0f, 0.45f), (1f, 1.7f)),
+            ColorRamp = Ramp((0f, new Color(c, 0f)), (0.2f, new Color(c, a)), (0.55f, new Color(c, a * 0.6f)), (1f, new Color(c, 0f))),
+            AngleMin = -180f, AngleMax = 180f, AngularVelocityMin = -9f, AngularVelocityMax = 9f,
+        };
+        var p = Particles("WaterSteam", 12, 6f, pm, SpriteMaterial(ProcTextures.Sprite("smoke_07"), false, 1f, 1.2f), new Vector2(4.6f, 4.6f), q, phase);
+        p.VisibilityAabb = new Aabb(-extents - Vector3.One * 4, extents * 2 + Vector3.One * 8);
+        return p;
+    }
+
     /// <summary>Hearth smoke from a chimney: a thin plume that rises, leans with the air and is gone a few metres up.</summary>
     public static GpuParticles3D ChimneySmoke(QualityPreset q, float phase = 0f)
     {

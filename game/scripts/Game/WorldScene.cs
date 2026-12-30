@@ -82,7 +82,8 @@ public partial class WorldScene : Node3D
         var state = Host.Session.State;
         ThemeKit.DefaultSeason = state.Meta.Season.Length > 0 ? state.Meta.Season
             : state.Locations.Values.Any(l => l.Ambience.Weather == "snow") ? "winter"   // it snows somewhere: people dress for it everywhere
-            : ThemeKit.SeasonFromText(new[] { state.Meta.Title, View.Description }.Concat(state.Locations.Values.Select(l => l.Description)).ToArray());
+            : ThemeKit.SeasonFromText(new[] { state.Meta.Title, View.Description, state.Story.Bible.Premise.Hook, state.Story.Bible.Opening.Situation }.Concat(state.Locations.Values.Select(l => l.Description)).ToArray());
+        ThemeKit.WarmWater = ThemeKit.WarmWaterFromText(state.Story.Bible.Truths.Where(t => t.Visibility == "public").Select(t => t.Text).Append(state.Story.Bible.Premise.Hook).ToArray());
         WireHud();
         App.PortraitsChanged += OnPortraits;
         ApplySettings();

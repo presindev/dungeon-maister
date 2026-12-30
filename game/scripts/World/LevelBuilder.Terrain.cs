@@ -711,6 +711,9 @@ public sealed partial class LevelBuilder
                     }
                 float amount = Mathf.Max(water / (float)n * (0.35f + fog * 1.2f), obscured / (float)n * 1.3f);
                 if (warm > 0) amount = Mathf.Max(amount, 0.35f + 0.65f * warm / n);
+                // Water that never freezes smokes in the frost.
+                bool smokes = _theme.Steams && _map.Ambience.Outdoors && water > 0;
+                if (smokes) { amount = Mathf.Max(amount, 0.35f + 0.65f * water / n); warm = Math.Max(warm, 1); }
                 if (amount < 0.12f) continue;
                 var fogColor = warm > 0 ? steam : coldFog;
                 var centre = new Vector3((bx + B * 0.5f) * S, 0, (by + B * 0.5f) * S);
@@ -718,14 +721,20 @@ public sealed partial class LevelBuilder
                 float top = obscured > 0 ? (_map.Ambience.Outdoors ? 2.2f : 3.2f) : 1.5f;
                 if (_q.FogVolumes && _q.VolumetricFog)
                 {
-                    var fm = new FogMaterial { Density = (_map.Ambience.Outdoors ? 0.014f : 0.06f) * amount * _theme.Env.FogDensity, Albedo = fogColor, EdgeFade = 0.6f, HeightFalloff = 0.0f };
+                    var fm = new FogMaterial { Density = (smokes ? 0.03f : _map.Ambience.Outdoors ? 0.014f : 0.06f) * amount * _theme.Env.FogDensity, Albedo = fogColor, EdgeFade = 0.6f, HeightFalloff = 0.0f };
                     root.AddChild(new FogVolume
                     {
                         Shape = RenderingServer.FogVolumeShape.Ellipsoid, Size = new Vector3(B * S * 1.7f, top * 2f, B * S * 1.7f),
                         Position = new Vector3(centre.X, Mathf.Max(gy, _view.WaterLevel) + top * 0.35f, centre.Z), Material = fm,
                     });
                 }
-                if (amount > 0.3f && ((bx / B + by / B) % 2 == 0 || obscured > 0 || warm > 0))
+                if (smokes)
+                {
+                    var breath = Fx.WaterSteam(new Vector3(B * S * 0.5f, 0.05f, B * S * 0.5f), Mathf.Clamp(water / (float)n + 0.3f, 0, 1), _q, R(bx, by, 991) * 10f);
+                    breath.Position = new Vector3(centre.X, _view.WaterLevel + 0.25f, centre.Z);
+                    root.AddChild(breath);
+                }
+                else if (amount > 0.3f && ((bx / B + by / B) % 2 == 0 || obscured > 0 || warm > 0))
                 {
                     var mist = Fx.Mist(new Vector3(B * S * 0.5f, 0.25f, B * S * 0.5f), new Color(fogColor, 0.05f + 0.07f * Mathf.Clamp(amount, 0, 1)), _q, 5, R(bx, by, 991) * 10f);
                     mist.Position = new Vector3(centre.X, Mathf.Max(gy, _view.WaterLevel) + 0.9f, centre.Z);

@@ -59,7 +59,8 @@ public sealed partial class LevelBuilder
         wood.Commit(mesh, MaterialLibrary.Prop("wood_dark"));
         iron.Commit(mesh, MaterialLibrary.Prop("iron_dark"));
         glow.Commit(mesh, MaterialLibrary.Prop("glow:#ffb054:3"));
-        AddMesh("Posts", mesh, parent: root);
+        var posts = AddMesh("Posts", mesh, parent: root);
+        _view.Signposts.Add((posts, root.Transform * new Vector3(-half, 0, 0)));
     }
 
     private void LockedGate(MapExit e, Node3D root, float half, Func<float, float> ground)

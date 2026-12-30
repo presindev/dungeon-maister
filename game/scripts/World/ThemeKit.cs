@@ -225,6 +225,15 @@ public sealed class ThemeKit
     /// </summary>
     public static string DefaultSeason { get; set; } = "";
 
+    /// <summary>The adventure's water never freezes (a warm spring, say): in winter it runs open and steams. Set once per campaign, like <see cref="DefaultSeason"/>.</summary>
+    public static bool WarmWater { get; set; }
+    /// <summary>This winter variant was built with open, steaming water.</summary>
+    [JsonIgnore] public bool Steams { get; private set; }
+
+    /// <summary>Whether what everybody knows about the place says that its water does not freeze. Presentation only.</summary>
+    public static bool WarmWaterFromText(params string?[] texts) => texts.Any(t => t != null && System.Text.RegularExpressions.Regex.IsMatch(t,
+        @"\b(river|race|stream|water|canal|lake|spring|leat|r[ií]o|agua|arroyo|lago|manantial)\b[^.]*\b(never|not|doesn't|nunca|jam[aá]s|no se) (freez|froz|ice|hiel|congel)|\bnever-freezing\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+
     private static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, PropertyNameCaseInsensitive = true,
@@ -266,7 +275,8 @@ public sealed class ThemeKit
     public static ThemeKit Load(string id, string? season, string look = "")
     {
         season ??= "";
-        string key = id + "@" + season + "@" + look;
+        bool open = season == "winter" && WarmWater;
+        string key = id + "@" + season + "@" + look + (open ? "@open" : "");
         if (Cache.TryGetValue(key, out var t)) return t;
         var opts = new JsonNodeOptions { PropertyNameCaseInsensitive = true };
         var doc = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
@@ -279,11 +289,14 @@ public sealed class ThemeKit
         }
         var seasons = node["seasons"] as JsonObject;
         node.Remove("seasons");
+        if (open) (seasons?["winter"] as JsonObject)?.Remove("water");
         var patchObjects = season != "" ? seasons?[season]?["objects"] as JsonObject : null;
         if (season != "" && seasons?[season] is JsonObject patch) Merge(node, patch);
         t = node.Deserialize<ThemeKit>(Json)!;
         t.Id = id;
         t.Season = season;
+        t.Steams = open;
+        if (open) (t.Water.Shallow, t.Water.Deep, t.Water.Caustics, t.Water.Clarity, t.Water.Murk) = ("#1f3a3f", "#081519", 0f, 0.7f, 0.75f);   // open water under a winter sky is dark
         if (season == "winter")   // plants no theme speaks of: dry and brown, not summer green
         {
             _winterObjects ??= JsonSerializer.Deserialize<Dictionary<string, ObjectArt>>(ReadText(ThemeDir + "_objects.winter.json"), Json)!;

@@ -142,7 +142,13 @@ public partial class Autoplay : Node
                 await Until(() => _app.World is { } w && w.Level != null, 60, "world");
                 break;
             }
-            case "load": await _app.LoadCampaign(rest); break;
+            case "load":
+            {
+                var open = _app.LoadCampaign(rest);
+                await Until(() => open.IsCompleted || _app.World is { StakesPending: true }, 240, "load");   // a save may open on a roll that waits for the player
+                if (open.IsCompleted) await open;
+                break;
+            }
             case "continue":
             {
                 var vm = Adapters.Title(_app.Packs, _app.Store, _app.Settings.Vm.Model);

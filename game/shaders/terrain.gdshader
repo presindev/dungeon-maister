@@ -41,6 +41,7 @@ uniform float cliff_start = 0.8;
 uniform vec2 cam_dir = vec2(0.0, -1.0);
 uniform float cut_amount = 0.0;
 uniform float cut_height = 0.9;
+uniform vec4 cut_focus = vec4(0.0);
 
 uniform float caustics = 0.0;
 uniform vec3 caustic_color : source_color = vec3(0.55, 0.85, 1.0);
@@ -71,7 +72,7 @@ void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wpos = p;
 	if (cut_amount > 0.001) {
-		float w = dm_cut_weight(CUSTOM0, cam_dir) * cut_amount;
+		float w = (cut_focus.w > 0.01 ? 0.0 : dm_cut_weight(CUSTOM0, cam_dir)) * cut_amount; // out of doors only masonry makes way, never the ground
 		float lowered = min(VERTEX.y, cut_height + VERTEX.y * 0.07);
 		VERTEX.y = mix(VERTEX.y, lowered, w);
 	}

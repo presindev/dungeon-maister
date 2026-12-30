@@ -359,8 +359,9 @@ public sealed partial class LevelBuilder
         _objectRoot.AddChild(holder);
         _view.ObjectNodes[o.Id] = holder;
 
-        if (cutSides != Vector4.Zero && _theme.Family != "outdoor")
-            _view.CutProps.Add(new LevelView.CutProp { Node = holder, Sides = cutSides, BaseY = holder.Position.Y, Fade = cutFade, CutScale = cutScale });
+        bool ruin = _theme.Family == "outdoor" && _theme.Terrain.WallAs == "ruin";   // its walls make way round the party: what hangs on them goes too
+        if (cutSides != Vector4.Zero && (ruin || _theme.Family != "outdoor"))
+            _view.CutProps.Add(new LevelView.CutProp { Node = holder, Sides = cutSides, BaseY = holder.Position.Y, Fade = cutFade || ruin, Hide = ruin, CutScale = cutScale });
 
         if (IsLit(o)) AddLight(o, art, holder, fires, os);
         if (art.Mount == "door" && o.Flag("open"))

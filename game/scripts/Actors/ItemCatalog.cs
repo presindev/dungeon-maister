@@ -47,6 +47,7 @@ public static class ItemCatalog
             new ItemDef("scythe", Leg + "Scythe.glb", ItemKind.Weapon, 1.8f, 0.4f, TwoHanded: true, MetalBoost: true),
             new ItemDef("staff", Kw + "staff_A.gltf", ItemKind.Staff, 1.7f, 0.66f),
             new ItemDef("staff_b", Kw + "staff_B.gltf", ItemKind.Staff, 1.7f, 0.66f),
+            new ItemDef("crook", "", ItemKind.Staff, 1.75f, 0.6f),
             new ItemDef("wand", Kw + "wand_A.gltf", ItemKind.Staff, 0.4f, 0.15f),
             new ItemDef("bow", Leg + "Bow_Wooden.glb", ItemKind.Weapon, 1.3f, 0.5f, Ranged: true),
             new ItemDef("shield_heater", Leg + "Shield_Heater.glb", ItemKind.Shield, 0.66f, 0.5f, MetalBoost: true),
@@ -90,6 +91,34 @@ public static class ItemCatalog
         return acc;
     }
 
+    /// <summary>A druid's staff: a grown thing, bent at the head, with a sprig still alive in the hook. Built, not modelled.</summary>
+    static Node3D Crook()
+    {
+        var root = new Node3D { Name = "Item_crook" };
+        var bark = CharMaterials.Flat(new Color(0.25f, 0.16f, 0.085f), 0.88f);
+        var green = CharMaterials.Flat(new Color(0.26f, 0.4f, 0.12f), 0.75f);
+        void Tube(Vector3 a, Vector3 b, float r0, float r1)
+        {
+            var y = (b - a).Normalized(); var x = y.Cross(Vector3.Back).Normalized();
+            root.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { BottomRadius = r0, TopRadius = r1, Height = a.DistanceTo(b) * 1.1f, RadialSegments = 8, Rings = 1 }, MaterialOverride = bark, Transform = new Transform3D(new Basis(x, y, x.Cross(y)), (a + b) * 0.5f) });
+        }
+        var at = new Vector3(0, -1.02f, 0);
+        for (int i = 1; i <= 9; i++)
+        {
+            var next = new Vector3(0.016f * Mathf.Sin(i * 1.9f), -1.02f + i * 0.175f, 0.014f * Mathf.Cos(i * 2.6f));
+            Tube(at, next, 0.017f + i * 0.0008f, 0.018f + i * 0.0008f); at = next;
+        }
+        for (int i = 1; i <= 8; i++)
+        {
+            float a = i / 8f * 4.4f;
+            var next = new Vector3(0.105f - 0.105f * Mathf.Cos(a) * (1f - i * 0.03f), 0.555f + 0.115f * Mathf.Sin(a), 0);
+            Tube(at, next, 0.025f - i * 0.0014f, 0.024f - i * 0.0014f); at = next;
+        }
+        for (int i = 0; i < 7; i++)
+            root.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 7, Rings = 4 }, MaterialOverride = green, Position = new Vector3(0.1f + 0.045f * Mathf.Cos(i * 2.2f), 0.5f + 0.03f * i - 0.05f, 0.03f * Mathf.Sin(i * 1.7f)), Rotation = new Vector3(i, i * 1.3f, i * 2.1f), Scale = new Vector3(0.028f, 0.062f, 0.01f) });
+        return root;
+    }
+
     /// <summary>
     /// Instantiates an item normalised to "grip space": origin at the grip point, +Y along the blade/shaft (away
     /// from the pommel), X the wide axis, Z the thin axis (shield face). Returns null for unknown ids.
@@ -98,6 +127,7 @@ public static class ItemCatalog
     {
         var def = Find(id);
         if (def == null) return null;
+        if (id == "crook") return Crook();
         var scene = GD.Load<PackedScene>(def.Path);
         if (scene == null) return null;
         var model = scene.Instantiate<Node3D>();

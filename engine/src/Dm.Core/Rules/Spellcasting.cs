@@ -64,6 +64,7 @@ public static class Spellcasting
         if (!Stats.CastableSpells(c).Contains(spellId)) { why = $"{c.Name} does not have {spell.Name} prepared."; return false; }
         if (!Stats.CanAct(ctx.Rules, c)) { why = $"{c.Name} cannot act."; return false; }
         if (Stats.ArmorWithoutTraining(ctx.Rules, c)) { why = "Cannot cast spells in armor without training."; return false; }
+        if (c.Form is not null) { why = $"{c.Name} cannot cast spells in the shape of a {c.Form.Name.ToLowerInvariant()}."; return false; }
         if (Rage.Active(c)) { why = $"{c.Name} cannot cast spells while raging."; return false; }
         if (spell.AfterHit is not null && AfterHitTarget(ctx, c, spell) is null) { why = $"{spell.Name} is cast right after a hit{(spell.AfterHit == "melee" ? " with a melee weapon or an unarmed strike" : " with a weapon")}."; return false; }
         if (reaction != (spell.CastingTime == "reaction")) { why = reaction ? $"{spell.Name} is not a reaction spell." : $"{spell.Name} is cast as a reaction."; return false; }
@@ -310,11 +311,20 @@ public static class Spellcasting
         if (timeLeft is int left && c.Effects.Find(e => e.Key == spell.Id) is { } moved) moved.RoundsLeft = left;
 
         // A summon that can attack immediately does so against the first chosen creature within 5 feet of it.
-        if (spell.Effects.Any(e => e.Type == EffectType.Summon) && req.TargetIds.Count > 0)
+        if (spell.Effects.Any(e => e.Type == EffectType.Summon))
         {
             var summon = c.Effects.FirstOrDefault(e => e.Summon is not null && e.Key == spell.Id + ":summon");
-            var target = ctx.Find(req.TargetIds[0]);
+            var target = req.TargetIds.Count > 0 ? ctx.Find(req.TargetIds[0]) : summon is null || ctx.Encounter is not { Over: false } ? null
+                : Combat.Sides.EnemiesOf(ctx, c).Where(f => !f.Dead && f.Hp > 0 && f.Pos.DistanceFeet(summon.Summon!.Pos) <= 5)
+                    .OrderBy(f => f.Pos.DistanceFeet(summon.Summon!.Pos)).ThenBy(f => f.Id, StringComparer.Ordinal).FirstOrDefault();
             if (summon is not null && target is not null) Summons.Attack(ctx, c, summon, target);
+        }
+        if (spell.Handler == "goodberry")
+        {
+            var berries = new ActiveEffect { Key = spell.Id, Label = spell.Name, SourceId = c.Id };
+            Lifecycle.SetDuration(ctx, berries, DurationSpec.Hours(24), c.Id, c.Id);
+            Lifecycle.Add(ctx, c, berries);
+            c.AddItem("goodberry", 10);
         }
         return problems;
     }
@@ -357,6 +367,7 @@ public static class Summons
     public static GridPos? SpotNear(RulesContext ctx, ActiveEffect summon, Creature target)
     {
         var s = summon.Summon!;
+        if (s.Spec.AreaFt > 0) return s.Pos.DistanceFeet(target.Pos) <= s.Spec.MoveFt ? target.Pos : null;   // it comes down on their head
         if (s.Pos.DistanceFeet(target.Pos) <= 5) return s.Pos;
         GridPos? best = null;
         int bestDist = int.MaxValue;
@@ -375,7 +386,7 @@ public static class Summons
     public static bool Attack(RulesContext ctx, Creature owner, ActiveEffect summon, Creature target)
     {
         var s = summon.Summon!;
-        if (s.Spec.Attack is null || s.Pos.DistanceFeet(target.Pos) > 5) return false;
+        if (s.Spec.Attack is null || s.Pos.DistanceFeet(target.Pos) > Math.Max(5, s.Spec.AreaFt)) return false;
         var ability = Stats.SpellAbility(ctx.Rules, owner);
         string key = summon.Key.EndsWith(":summon", StringComparison.Ordinal) ? summon.Key[..^7] : summon.Key;
         var ectx = new EffectContext
@@ -384,9 +395,17 @@ public static class Summons
             AttackBonus = Stats.SpellAttackBonus(ctx.Rules, owner), AbilityMod = owner.Mod(ability),
             SlotLevel = s.SlotLevel, BaseLevel = s.BaseLevel, IsSpell = true, OriginPos = s.Pos, Point = s.Pos,
         };
-        EffectExecutor.ApplyOne(ctx, ectx, s.Spec.Attack, target);
+        ctx.Emit(new GameEvent(RuleEvents.SummonChanged, $"{s.Spec.Name} strikes.", owner.Id, target.Id)
+            .With("summon", s.Spec.Id).With("name", s.Spec.Name).With("pos", s.Pos).With("state", "strikes"));
+        foreach (var t in s.Spec.AreaFt == 0 ? new List<Creature> { target } : Struck(ctx, owner, s, s.Pos))
+            EffectExecutor.ApplyOne(ctx, ectx, s.Spec.Attack, t);
         return true;
     }
+
+    /// <summary>Everybody a wide summon would strike standing there: friend and foe, unless the caster chooses.</summary>
+    public static List<Creature> Struck(RulesContext ctx, Creature owner, SummonState s, GridPos at) =>
+        Combat.Sides.Participants(ctx).Where(t => !t.Dead && Combat.Sides.InFight(ctx, t) && t.Pos.DistanceFeet(at) <= s.Spec.AreaFt && (!s.Spec.Spares || Combat.Sides.AreEnemies(ctx, owner, t)))
+            .OrderBy(t => t.Id, StringComparer.Ordinal).ToList();
 
     public static void Move(RulesContext ctx, Creature owner, ActiveEffect summon, GridPos to)
     {

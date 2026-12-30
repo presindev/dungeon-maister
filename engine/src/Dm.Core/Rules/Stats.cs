@@ -206,6 +206,9 @@ public static class Stats
         foreach (var m in Modifiers(rules, c))
             if (m.Mod.Stat == ModStat.Ac && Matches(c, m.Mod, info))
                 parts.Add(new ModEntry(m.Label, ValueOf(c, m.Mod)));
+        foreach (var m in Modifiers(rules, c))
+            if (m.Mod.Stat == ModStat.AcMin && Matches(c, m.Mod, info) && ValueOf(c, m.Mod) - parts.Sum(p => p.Value) is > 0 and var lift)
+                parts.Add(new ModEntry(m.Label, lift));
         return (parts.Sum(p => p.Value), parts);
     }
 

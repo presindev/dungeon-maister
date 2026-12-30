@@ -140,6 +140,10 @@ public sealed class SummonSpec
     public int MoveFt { get; set; } = 20;
     /// <summary>"bonus" or "action": the cost of repeating the attack on later turns.</summary>
     public string Cost { get; set; } = "bonus";
+    /// <summary>Strikes everybody within this many feet of where it stands instead of one creature (Moonbeam, Call Lightning).</summary>
+    public int AreaFt { get; set; }
+    /// <summary>With an area: the caster's friends are spared (Conjure Animals).</summary>
+    public bool Spares { get; set; }
     /// <summary>The (attack-gated) effect it delivers to a creature within 5 feet of it.</summary>
     public Effect? Attack { get; set; }
 }
@@ -151,6 +155,8 @@ public enum ModStat
     Ac,
     /// <summary>Replaces the unarmored base AC with Value + Dex modifier (Mage Armor: 13).</summary>
     AcBase,
+    /// <summary>The Armor Class is at least Value (Barkskin: 17).</summary>
+    AcMin,
     /// <summary>The bearer's attack rolls: Value, Dice and/or Adv.</summary>
     Attack,
     /// <summary>Attack rolls made AGAINST the bearer: Value, Dice and/or Adv (advantage = attackers have advantage).</summary>
@@ -249,6 +255,8 @@ public sealed class Effect
     public bool Bursts { get; set; }
     /// <summary>When two of the damage dice match, the attack leaps to another enemy within this many feet, at most once per slot level (Chromatic Orb).</summary>
     public int? LeapFt { get; set; }
+    /// <summary>Hit or miss, the attack then bursts over everybody within 5 feet of the target, the target included (Ice Knife).</summary>
+    public List<Effect>? Burst { get; set; }
     /// <summary>The source regains half the damage dealt (Vampiric Touch).</summary>
     public bool Drain { get; set; }
     /// <summary>Add the source's spellcasting (or supplied) ability modifier.</summary>

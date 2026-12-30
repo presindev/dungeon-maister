@@ -206,6 +206,9 @@ public sealed class Creature
     public List<MonsterAction> BonusActions { get; set; } = new();
     public List<MonsterAction> Reactions { get; set; } = new();
 
+    /// <summary>The beast whose body the creature wears (Wild Shape), with what it gave up for it; null in its own shape.</summary>
+    public ShapedForm? Form { get; set; }
+
     public DeathSaves DeathSaves { get; set; } = new();
     /// <summary>At 0 HP but not making death saves.</summary>
     public bool Stable { get; set; }

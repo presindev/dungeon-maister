@@ -65,6 +65,8 @@ public static class RuleEvents
     public const string SpellCast = "spell.cast";
     /// <summary>A feature or monster ability was used. actor, target?. Data: feature, action?, name, cost, resource?, resource_left?, cells[{x,y}]?</summary>
     public const string FeatureUsed = "feature.used";
+    /// <summary>A creature took a beast's shape or its own again. actor. Data: form (stat block id), name, state ("taken"|"left"), reason?</summary>
+    public const string ShapeChanged = "shape.changed";
     /// <summary>An item was used. actor, target?. Data: item, name, consumed, left</summary>
     public const string ItemUsed = "item.used";
     /// <summary>A resource changed. actor. Data: resource, current, max, delta</summary>
@@ -81,7 +83,7 @@ public static class RuleEvents
     public const string HiddenChanged = "hidden.changed";
     /// <summary>A recharge roll at the start of a monster's turn. actor. Data: ability, roll, recharged</summary>
     public const string RechargeRolled = "recharge.rolled";
-    /// <summary>A summon (Spiritual Weapon) appeared, moved or ended. actor = owner. Data: summon, name, pos{x,y}?, state ("created"|"moved"|"ended")</summary>
+    /// <summary>A summon (Spiritual Weapon) appeared, moved or ended. actor = owner. Data: summon, name, pos{x,y}?, state ("created"|"moved"|"strikes"|"ended")</summary>
     public const string SummonChanged = "summon.changed";
     /// <summary>A creature left the fight. actor. Data: how ("fled"|"surrendered")</summary>
     public const string CreatureLeftCombat = "creature.left_combat";

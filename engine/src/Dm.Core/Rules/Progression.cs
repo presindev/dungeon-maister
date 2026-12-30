@@ -75,6 +75,7 @@ public static class Progression
         if (choices.Feat is not null && (!rules.Features.TryGetValue(choices.Feat, out var feat) || feat.Kind != "feat")) problems.Add($"Unknown feat '{choices.Feat}'.");
         if (problems.Count > 0) return problems;
 
+        WildShape.GiveBack(c);   // one grows in one's own body
         int hpBonusBefore = Stats.FeatureHpBonus(rules, c);
         int conBefore = c.Mod(Ability.Con);
         int maxBefore = c.MaxHp;

@@ -319,7 +319,8 @@ public partial class WorldScene
         var action = _legal[index];
         targetId ??= action.TargetIds.OrderBy(t => Actors.TryGetValue(t, out var a) && Actors.TryGetValue(_legalActor ?? "", out var me) ? a.GlobalPosition.DistanceTo(me.GlobalPosition) : 99f).FirstOrDefault();
         if (targetingOnly) { await ChooseAction("a" + index); if (targetId != null) { _hoverActor = targetId; ShowTargetPreview(targetId); } return true; }
-        await Execute(action, action.TargetIds.Count > 0 ? targetId : null, null);
+        GridPos? point = action.NeedsPoint && View.Creatures.Where(c => c.Attitude == "hostile").Select(c => (GridPos?)c.Pos).FirstOrDefault() is { } foe ? foe : null;
+        await Execute(action, action.TargetIds.Count > 0 ? targetId : null, point);
         return true;
     }
 }

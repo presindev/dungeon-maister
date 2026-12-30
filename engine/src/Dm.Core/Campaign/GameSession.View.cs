@@ -82,6 +82,9 @@ public sealed partial class GameSession
         foreach (var c in PresentOthers())
             if (PartySees(c)) view.Creatures.Add(PublicCreature(c));
         view.Folk.AddRange(FolkHere().Select(PublicFolk));
+        foreach (var owner in view.Party.Select(p => p.Sheet.Id).Concat(view.Creatures.Select(c => c.Id)))
+            foreach (var called in Summons.Of(State.Creatures[owner]))
+                view.Summons.Add(new SummonView { OwnerId = owner, Kind = called.Summon!.Spec.Id, Name = called.Summon.Spec.Name, Pos = called.Summon.Pos });
         if (Ctx.Encounter is { Over: false } enc) view.Combat = BuildCombatView(enc);
         return view;
     }

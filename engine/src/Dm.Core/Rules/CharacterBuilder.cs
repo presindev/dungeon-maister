@@ -255,7 +255,7 @@ public static class CharacterBuilder
                     if (_c.ItemCount("longsword") == 0) _c.Inventory.Add(new ItemStack { ItemId = "longsword", Qty = 1 });
                     break;
                 case "scholar": ChooseExpertise(f, 1, new[] { "arcana", "history", "investigation", "medicine", "nature", "religion" }); break;
-                case "thaumaturge": ExtraCantrip(); break;
+                case "thaumaturge" or "magician": ExtraCantrip(); break;
             }
         }
 
@@ -494,7 +494,7 @@ public static class CharacterBuilder
             foreach (var s in (_c.FeatureChoices.GetValueOrDefault("magic_initiate.cantrips") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) free.Add(s);
             if (_c.FeatureChoices.TryGetValue("thaumaturge.cantrip", out var t)) free.Add(t);
             foreach (var id in _c.Features)
-                if ((id == "pact_of_the_tome" || _rules.Features.TryGetValue(id, out var trait) && trait.Kind == "species_trait") && _rules.Features[id].Grants is { } g) free.UnionWith(g.Cantrips);
+                if ((id == "pact_of_the_tome" || id.StartsWith("land_", StringComparison.Ordinal) && _rules.Features.ContainsKey(id) || _rules.Features.TryGetValue(id, out var trait) && trait.Kind == "species_trait") && _rules.Features[id].Grants is { } g) free.UnionWith(g.Cantrips);
             if (_c.SpeciesId is not null && _c.LineageId is not null && _rules.Species.TryGetValue(_c.SpeciesId, out var sp))
                 foreach (var s in sp.Lineages.Find(l => l.Id == _c.LineageId)?.Cantrips ?? new()) free.Add(s);
             return _c.Cantrips.Count(free.Contains);

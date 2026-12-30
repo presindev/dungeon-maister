@@ -105,6 +105,7 @@ public sealed partial class GameSession
     {
         if (!IsPartyMember(creatureId)) return "Only party members can be equipped.";
         var c = State.Creatures[creatureId];
+        if (c.Form is { } worn) return Lang == "es" ? $"{c.Name} no tiene manos ahora mismo." : $"{c.Name} has no hands in the shape of a {worn.Name.ToLowerInvariant()}.";
         if (Ctx.Encounter is { Over: false })
         {
             if (!c.PlayerControlled) return $"{c.Name} is not yours to command.";

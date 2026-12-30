@@ -49,6 +49,8 @@ public sealed class SceneView
     public List<CreatureView> Creatures { get; set; } = new();
     /// <summary>Nameless people in view: figures without a sheet.</summary>
     public List<FolkView> Folk { get; set; } = new();
+    /// <summary>What spells have called and still stands here.</summary>
+    public List<SummonView> Summons { get; set; } = new();
     public List<PartyMemberView> Party { get; set; } = new();
     public string PlayerId { get; set; } = "";
     public CombatView? Combat { get; set; }
@@ -148,6 +150,16 @@ public sealed class InitiativeEntry
     public string Side { get; set; } = "";
     public bool Surprised { get; set; }
     public bool Out { get; set; }
+}
+
+/// <summary>Something a spell has called and that stays (Spiritual Weapon, Moonbeam, a spirit pack).</summary>
+public sealed class SummonView
+{
+    public string OwnerId { get; set; } = "";
+    /// <summary>The summon's id in the rulepack ("moonbeam").</summary>
+    public string Kind { get; set; } = "";
+    public string Name { get; set; } = "";
+    public GridPos Pos { get; set; }
 }
 
 public sealed class CombatView

@@ -537,6 +537,10 @@ public static partial class CombatEngine
         if (MartialArts.Problem(ctx, actor, fa) is { } mp) return mp;
         if (fa.Handler == "magical_cunning" && ctx.Encounter is { Over: false }) return "The rite takes a minute.";
         if (fa.Handler == "magical_cunning" && PactPool(actor) is not { } pact) return "No Pact Magic slot has been spent.";
+        if (fa.Handler == WildShape.Key && WildShape.Problem(ctx.Rules, actor, fa.Id[6..]) is { } unfit) return unfit;
+        if (fa.Handler == "leave_shape" && actor.Form is null) return $"{actor.Name} is in their own shape.";
+        if (fa.Handler == "slot_to_shape" && (actor.ResourceLeft(WildShape.Key) > 0 || Spellcasting.LowestSlot(actor, 1) == 0)) return "It takes a spell slot, and no use of Wild Shape left.";
+        if (fa.Handler == "shape_to_slot" && (actor.ResourceLeft(WildShape.Key) <= 0 || !actor.Resources.TryGetValue(Creature.SlotKey(1), out var first) || first.Current >= first.Max)) return "It takes a use of Wild Shape and a spent level 1 slot.";
         if (fa.Handler == "points_to_slot" && SlotToMake(actor) is null) return "No spent spell slot can be made anew with the Sorcery Points left.";
         return null;
     }
@@ -559,7 +563,7 @@ public static partial class CombatEngine
     /// <summary>What a creature's features can do when nobody is fighting: heal, cure, sense.</summary>
     public static IEnumerable<(FeatureDef Feature, FeatureAction Action)> RestfulFeatures(RulesContext ctx, Creature actor) =>
         actor.Features.Where(ctx.Rules.Features.ContainsKey).Select(f => ctx.Rules.Features[f]).SelectMany(f => f.Actions.Select(a => (f, a)))
-            .Where(x => x.a.Handler is "lay_on_hands" or "magical_cunning" or "second_wind" or "divine_spark" or "preserve_life" or "divine_sense" or "bardic_inspiration" or "font_of_inspiration" or "slot_to_points" or "points_to_slot" || x.a.Id == "lay_on_hands_cure");
+            .Where(x => x.a.Handler is "lay_on_hands" or "wild_shape" or "leave_shape" or "slot_to_shape" or "shape_to_slot" or "magical_cunning" or "second_wind" or "divine_spark" or "preserve_life" or "divine_sense" or "bardic_inspiration" or "font_of_inspiration" or "slot_to_points" or "points_to_slot" || x.a.Id == "lay_on_hands_cure");
 
     /// <summary>Uses a feature outside combat. The party is taken to gather round, so reach does not matter. Returns the reason if it cannot be used.</summary>
     public static string? UseOutsideCombat(RulesContext ctx, Creature actor, string actionId, string? targetId = null, string? option = null)
@@ -724,6 +728,31 @@ public static partial class CombatEngine
                 int slot = SlotToMake(actor)!.Value;
                 Resources.Spend(ctx, actor, Metamagic.Points, Metamagic.SlotCost(slot, actor.Level)!.Value);
                 Resources.Restore(ctx, actor, Creature.SlotKey(slot), 1);
+                return null;
+            }
+            case WildShape.Key:
+                WildShape.Take(ctx, actor, fa.Id[6..]);
+                return null;
+            case "leave_shape":
+                WildShape.Leave(ctx, actor, "own_will");
+                return null;
+            case "slot_to_shape":
+                Resources.Spend(ctx, actor, Creature.SlotKey(Spellcasting.LowestSlot(actor, 1)), 1);
+                Resources.Restore(ctx, actor, WildShape.Key, 1);
+                return null;
+            case "shape_to_slot":
+                Resources.Spend(ctx, actor, WildShape.Key, 1);
+                Resources.Restore(ctx, actor, Creature.SlotKey(1), 1);
+                return null;
+            case "lands_aid":
+            {
+                // Flowers and thorns in a 10-foot-radius Sphere: enemies save, and whoever of ours needs it most is healed (SRD 5.2.1 p.44).
+                string dice = $"{(actor.Level >= 14 ? 4 : actor.Level >= 10 ? 3 : 2)}d6";
+                var inside = Sides.Participants(ctx).Where(c => !c.Dead && Sides.InFight(ctx, c) && c.Pos.DistanceFeet(targets[0].Pos) <= 10).OrderBy(c => c.Id, StringComparer.Ordinal).ToList();
+                var friend = inside.Where(c => !Sides.AreEnemies(ctx, actor, c) && c.Hp < Stats.MaxHp(rules, c)).OrderBy(c => (double)c.Hp / Stats.MaxHp(rules, c)).FirstOrDefault();
+                var thorns = new Effect { Type = EffectType.Damage, Dice = dice, DamageType = "necrotic", Save = new SaveSpec { Ability = Ability.Con, OnSuccess = SaveSuccess.Half } };
+                foreach (var foe in inside.Where(c => c.Hp > 0 && Sides.AreEnemies(ctx, actor, c))) EffectExecutor.ApplyOne(ctx, ectx, thorns, foe);
+                if (friend is not null) EffectExecutor.ApplyOne(ctx, ectx, new Effect { Type = EffectType.Heal, Dice = dice }, friend);
                 return null;
             }
             case "magical_cunning":

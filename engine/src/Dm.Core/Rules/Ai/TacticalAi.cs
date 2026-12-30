@@ -151,6 +151,14 @@ public static class TacticalAi
                     }
                 }
                 AddFeatureActions(ctx, me, foes, options, turn, wantBonus: false);
+                // A beam or a storm already in the sky costs the action to bring down again.
+                foreach (var s in Summons.Of(me).Where(s => s.Summon!.Spec.Cost == "action"))
+                    foreach (var t in foes.Where(f => f.Hp > 0 && Summons.SpotNear(ctx, s, f) is not null))
+                    {
+                        var under = Summons.Struck(ctx, me, s.Summon!, t.Pos);
+                        int against = under.Count(c => Sides.AreEnemies(ctx, me, c));
+                        options.Add(new Option(9.0 * against - 12 * (under.Count - against), new CombatCommand { Type = CommandType.SummonAttack, ActorId = actorId, TargetId = t.Id, ActionId = s.Summon!.Spec.Id }));
+                    }
             }
             if (me.Actions.All(a => a.Kind != MonsterActionKind.Attack && a.Kind != MonsterActionKind.Multiattack))
                 AddWeaponAttacks(ctx, me, foes, flood, options, knockOut, lightExtra: false);
@@ -386,6 +394,7 @@ public static class TacticalAi
     private static void AddWeaponAttacks(RulesContext ctx, Creature me, List<Creature> foes, Pathfinder.Field flood, List<Option> options, bool knockOut, bool lightExtra)
     {
         var rules = ctx.Rules;
+        if (me.Form is not null) return;
         var turn = ctx.Encounter!.Turn;
         // The Attack action is worth all its blows when weighed against a spell.
         int swings = !lightExtra && turn.AttacksLeft == 0 ? Stats.AttacksPerAction(ctx.Rules, me) : 1;
@@ -485,7 +494,7 @@ public static class TacticalAi
             options.Add(new Option(inRange.Take(n).Sum(Need) - sp.Level * 0.5, CombatCommand.Cast(me.Id, id, inRange.Take(n).Select(a => a.Id))));
         }
         // Potions: a Bonus Action; for oneself when Bloodied, or poured into a dying ally within reach.
-        if (bonusOnly)
+        if (bonusOnly && me.Form is null)
             foreach (var st in me.Inventory.OrderBy(s => s.ItemId, StringComparer.Ordinal))
             {
                 if (!rules.Gear.TryGetValue(st.ItemId, out var g) || g.Use is not { Cost: "bonus" } use || !use.Effects.Any(e => e.Type == EffectType.Heal)) continue;
@@ -632,6 +641,14 @@ public static class TacticalAi
                     return new CombatCommand { Type = CommandType.UseFeature, ActorId = me.Id, FeatureId = breath, ActionId = "breath_weapon", TargetId = f.Id };
             }
         }
+        // A druid keeps the shape for when the magic has run out, or is already at work and the enemy is close.
+        if (!turn.BonusUsed && me.HasFeature(WildShape.Key) && me.Form is null && me.ResourceLeft(WildShape.Key) > 0 && nearest <= 30
+            && (Spellcasting.LowestSlot(me, 1) == 0 || me.Concentration is not null && nearest <= 10 && !Summons.Of(me).Any(s => s.Summon!.Spec.Cost == "action"))
+            && WildShape.Fighting(ctx, me, Sides.AlliesOf(ctx, me).Any(a => a.Id != me.Id && !a.IsDown)) is { } shape)
+            return Use(WildShape.Key, shape.Id);
+        if (!turn.BonusUsed && me.Form is null && me.Cantrips.Contains("shillelagh") && nearest <= Stats.Speed(rules, me) && !me.Effects.Exists(e => e.Key == "shillelagh")
+            && me.Equipped.MainHand is "quarterstaff" or "club" && Spellcasting.CanCastNow(ctx, me, "shillelagh", out _))
+            return CombatCommand.Cast(me.Id, "shillelagh");
         bool strong = me.Equipped.MainHand is { } hand && rules.Weapons.TryGetValue(hand, out var w) && !w.Ranged && !(w.Has("finesse") && me.Mod(Ability.Dex) > me.Mod(Ability.Str));
         // Recklessness is for a barbarian who can take the blows: healthy, and not surrounded.
         if (strong && me.HasFeature("reckless_attack") && !turn.AttackRolled && !me.Effects.Exists(e => e.Key == "reckless_attack") && nearest <= 5
@@ -718,6 +735,17 @@ public static class TacticalAi
                         if (near is null || fa.Handler == "flurry" && (fa.Id != "flurry_of_blows" || near.Hp < 6 && foes.Count < 2)) break;
                         cmd.TargetId = near.Id;
                         options.Add(new Option(fa.Handler == "flurry" ? 7 : 5, cmd));
+                        break;
+                    }
+                    case "lands_aid":
+                    {
+                        // in a fight the shapes matter more: only for a cluster, or when somebody hurt stands among them
+                        var best = foes.Where(t => t.Hp > 0 && me.Pos.DistanceFeet(t.Pos) <= fa.RangeFt && ctx.Field.HasLineOfSight(me.Pos, t.Pos))
+                            .Select(t => (t, n: foes.Count(o => o.Hp > 0 && o.Pos.DistanceFeet(t.Pos) <= 10), hurt: Sides.AlliesOf(ctx, me).Append(me).Any(a => !a.Dead && a.Hp * 2 <= Stats.MaxHp(rules, a) && a.Pos.DistanceFeet(t.Pos) <= 10)))
+                            .OrderByDescending(x => x.n * 5 + (x.hurt ? 8 : 0)).ThenBy(x => x.t.Id, StringComparer.Ordinal).FirstOrDefault();
+                        if (best.t is null || best.n < 2 && !best.hurt) break;
+                        cmd.TargetId = best.t.Id;
+                        options.Add(new Option(best.n * 5 + (best.hurt ? 8 : 0), cmd));
                         break;
                     }
                     case "adrenaline_rush":

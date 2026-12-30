@@ -187,6 +187,7 @@ public static partial class Adapters
     {
         var list = new List<AttackVm>();
         var ids = new List<string>();
+        if (c.Form is not null) goto natural;   // a beast has teeth, not the bag it dropped its hands with
         if (c.Equipped.MainHand is { } mh) ids.Add(mh);
         if (c.Equipped.OffHand is { } oh && !ids.Contains(oh)) ids.Add(oh);
         foreach (var s in c.Inventory)
@@ -205,13 +206,14 @@ public static partial class Adapters
             list.Add(new AttackVm(id, w.Name, w.Ranged ? "ranged" : "weapon", toHit, damage, w.DamageType, RangeText(w), PropertyWords(w),
                 mastery ? Title(w.Mastery) : "", mastery ? MasteryText(rules, w.Mastery) : "", "action", w.Description, Cite(w)));
         }
+        natural:
         foreach (var a in c.Actions.Where(a => a.Kind == MonsterActionKind.Attack && a.Attack is not null))
         {
             var first = a.Damage.FirstOrDefault();
             list.Add(new AttackVm(a.Id, a.Name, "weapon", a.Attack!.Bonus ?? 0, first?.Dice ?? "", first?.Type ?? "",
                 a.Attack.RangeFt > 0 ? $"{a.Attack.RangeFt} {L("ft", "pies")}" : $"{a.Attack.ReachFt} {L("ft", "pies")}", Array.Empty<string>(), RulesText: a.Description));
         }
-        if (c.ClassId is not null)
+        if (c.ClassId is not null && c.Form is null)
         {
             // Unarmed Strike, as Attacks.BuildProfile resolves it: Strength + proficiency to hit, 1 + Strength damage; a Monk's art does better.
             bool art = MartialArts.Active(rules, c);

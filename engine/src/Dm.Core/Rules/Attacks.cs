@@ -80,10 +80,14 @@ public static class Attacks
     /// <summary>Finesse uses the better of Strength and Dexterity; ranged weapons use Dexterity; other melee (and thrown melee) weapons use Strength.</summary>
     public static Ability WeaponAbility(Creature c, WeaponDef w)
     {
+        if (Shillelagh(c, w) && c.Mod(c.SpellcastingAbility ?? Ability.Wis) > c.Mod(Ability.Str)) return c.SpellcastingAbility ?? Ability.Wis;
         if (c.HasFeature("pact_of_the_blade") && !w.Ranged && c.Mod(Ability.Cha) > Math.Max(c.Mod(Ability.Str), w.Has("finesse") ? c.Mod(Ability.Dex) : -5)) return Ability.Cha;
         if (w.Has("finesse") || c.HasFeature(MartialArts.Key) && c.Equipped.Armor is null && c.Equipped.Shield is null && MartialArts.IsMonkWeapon(w)) return c.Mod(Ability.Dex) > c.Mod(Ability.Str) ? Ability.Dex : Ability.Str;
         return w.Ranged ? Ability.Dex : Ability.Str;
     }
+
+    /// <summary>The spell is on the club or staff this creature fights with.</summary>
+    public static bool Shillelagh(Creature c, WeaponDef w) => w.Id is "club" or "quarterstaff" && c.Effects.Exists(e => e.Key == "shillelagh");
 
     public static bool CanTwoHand(Creature c, WeaponDef w) =>
         w.Has("versatile") && c.Equipped.Shield is null && (c.Equipped.OffHand is null || c.Equipped.OffHand == w.Id && c.Equipped.MainHand != w.Id);
@@ -109,6 +113,7 @@ public static class Attacks
                 string dice = p.Melee && p.TwoHanded && w.VersatileDamage is not null ? w.VersatileDamage : w.Damage;
                 var d = DiceExpr.Parse(dice);
                 if (MartialArts.IsMonkWeapon(w) && MartialArts.Active(rules, attacker) && MartialArts.Die(rules, attacker) is var fist && fist.Average > d.Average) d = fist;
+                if (p.Melee && Shillelagh(attacker, w)) d = attacker.Level >= 17 ? new DiceExpr(2, 6, 0) : new DiceExpr(1, attacker.Level >= 11 ? 12 : attacker.Level >= 5 ? 10 : 8, 0);
                 int mod = req.NoAbilityDamage && p.AbilityMod > 0 ? 0 : p.AbilityMod;
                 p.Damage.Add((d.AddModifier(mod), w.DamageType, true));
                 p.Mastery = Stats.HasMastery(attacker, w);
@@ -492,6 +497,7 @@ public static class Attacks
             // Potent Cantrip (Evoker 3): half the cantrip's damage on a miss.
             if (req.Source == AttackSource.Effect && req.EffectCtx!.IsCantrip && attacker.HasFeature("potent_cantrip") && req.Effect!.Type == EffectType.Damage && !result.AutoFail)
                 EffectExecutor.ApplyBody(ctx, req.EffectCtx, StripGate(req.Effect), target, saved: false, crit: false, half: true);
+            Burst(ctx, req, target);
             return;
         }
 
@@ -514,6 +520,7 @@ public static class Attacks
             if (req.EffectCtx!.Key == "eldritch_blast" && attacker.HasFeature("repelling_blast") && !target.Dead && target.Size <= Size.Large)
                 EffectExecutor.ForcedMove(ctx, target, attacker.Pos, 10, toward: false);
             if (req.Effect!.LeapFt is not null) EffectExecutor.Leap(ctx, req.EffectCtx!, req.Effect, target);
+            Burst(ctx, req, target);
             return;
         }
 
@@ -663,11 +670,20 @@ public static class Attacks
         }
     }
 
+    /// <summary>Ice Knife: the shard flies apart where it struck, or where it would have.</summary>
+    private static void Burst(RulesContext ctx, AttackRequest req, Creature target)
+    {
+        if (req.Effect?.Burst is not { Count: > 0 } burst) return;
+        var near = Sides.Participants(ctx).Append(target).DistinctBy(c => c.Id).Where(c => !c.Dead && (c.Id == target.Id || Sides.InFight(ctx, c) && c.Pos.DistanceFeet(target.Pos) <= 5));
+        EffectExecutor.Apply(ctx, req.EffectCtx!, burst, near.OrderBy(c => c.Id, StringComparer.Ordinal).ToList());
+    }
+
     private static Effect StripGate(Effect e)
     {
         var copy = e.Clone();
         copy.Attack = null;
         copy.OnHit = null;
+        copy.Burst = null;
         return copy;
     }
 

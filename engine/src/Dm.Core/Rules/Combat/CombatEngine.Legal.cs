@@ -76,7 +76,7 @@ public static partial class CombatEngine
                 }
             }
         }
-        if (attackOpen || LightExtraAvailable(ctx, me, turn))
+        if (me.Form is null && (attackOpen || LightExtraAvailable(ctx, me, turn)))
         {
             foreach (var st in me.Inventory)
             {
@@ -129,7 +129,7 @@ public static partial class CombatEngine
         // ---- items
         foreach (var st in me.Inventory)
         {
-            if (!rules.Gear.TryGetValue(st.ItemId, out var g) || g.Use is not { } use) continue;
+            if (me.Form is not null || !rules.Gear.TryGetValue(st.ItemId, out var g) || g.Use is not { } use) continue;
             if (use.Effects.Count == 0 && use.Handler != "healers_kit") continue;
             bool fast = use.Cost == "action" && me.HasFeature("fast_hands") && bonus;
             bool ok = use.Cost switch { "action" => action, "bonus" => bonus, _ => true };

@@ -2201,5 +2201,227 @@
     "wis"
    ]
   }
+ },
+ {
+  "id": "druid",
+  "name": "Druid",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 41,
+   "section": "Druid"
+  },
+  "description": "A nature priest of primal power, who can take the shape of beasts.",
+  "hit_die": 8,
+  "primary_abilities": [
+   "wis"
+  ],
+  "save_proficiencies": [
+   "int",
+   "wis"
+  ],
+  "skill_choices": {
+   "count": 2,
+   "from": [
+    "animal_handling",
+    "arcana",
+    "insight",
+    "medicine",
+    "nature",
+    "perception",
+    "religion",
+    "survival"
+   ]
+  },
+  "weapon_training": [
+   "simple"
+  ],
+  "armor_training": [
+   "light",
+   "shield"
+  ],
+  "tool_proficiencies": [
+   "herbalism_kit"
+  ],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "leather_armor",
+      "qty": 1
+     },
+     {
+      "item": "shield",
+      "qty": 1
+     },
+     {
+      "item": "quarterstaff",
+      "qty": 1
+     },
+     {
+      "item": "sickle",
+      "qty": 1
+     },
+     {
+      "item": "druidic_focus",
+      "qty": 1
+     },
+     {
+      "item": "explorers_pack",
+      "qty": 1
+     },
+     {
+      "item": "herbalism_kit",
+      "qty": 1
+     }
+    ],
+    "gp": 9
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 50
+   }
+  ],
+  "spellcasting": {
+   "ability": "wis",
+   "cantrips_known": [
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "prepared": [
+    4,
+    5,
+    6,
+    7,
+    9
+   ],
+   "slots": [
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     4,
+     3,
+     2
+    ]
+   ]
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "spellcasting_druid",
+     "druidic",
+     "primal_order"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "wild_shape"
+    ]
+   },
+   {
+    "level": 3,
+    "features": []
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "wild_resurgence"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "land",
+    "name": "Circle of the Land",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 45,
+     "section": "Circle of the Land"
+    },
+    "description": "Celebrate connection to the natural world.",
+    "features": {
+     "3": [
+      "circle_of_the_land_spells",
+      "lands_aid"
+     ],
+     "5": [
+      "greater_land_spells"
+     ]
+    },
+    "always_prepared": {}
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 8,
+    "dex": 12,
+    "con": 14,
+    "int": 13,
+    "wis": 15,
+    "cha": 10
+   },
+   "background": "sage",
+   "skills": [
+    "nature",
+    "perception",
+    "survival",
+    "insight"
+   ],
+   "equipment_package": "a",
+   "cantrips": [
+    "shillelagh",
+    "produce_flame",
+    "guidance"
+   ],
+   "prepared_spells": [
+    "entangle",
+    "healing_word",
+    "faerie_fire",
+    "goodberry"
+   ],
+   "feature_choices": {
+    "primal_order": "magician"
+   },
+   "asi_order": [
+    "wis"
+   ],
+   "spell_priority": [
+    "cure_wounds",
+    "thunderwave",
+    "ice_knife",
+    "moonbeam",
+    "flaming_sphere",
+    "pass_without_trace",
+    "barkskin",
+    "call_lightning",
+    "conjure_animals",
+    "dispel_magic"
+   ]
+  }
  }
 ]

@@ -189,6 +189,7 @@ public static class Health
         c.Stable = false;
         c.DiedAtWorldMinutes = ctx.WorldMinutes;
         Concentration.End(ctx, c, "dead");
+        WildShape.Leave(ctx, c, "dead");
         c.Effects.Clear();
         ctx.Emit(new GameEvent(RuleEvents.CreatureDied, $"{c.Name} dies.", killerId, c.Id).With("reason", reason));
         Lifecycle.CheckGrapples(ctx);

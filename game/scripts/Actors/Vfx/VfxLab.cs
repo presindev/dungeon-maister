@@ -108,6 +108,8 @@ public partial class VfxLab : Node3D
         if (id == "shield") return p with { Origin = b, Target = a, Follow = (Node3D)_caster.GetParent() };
         if (id == "melee_slash") return p with { Origin = b + new Vector3(-1.6f, 0, 0) };
         if (id is "hold_person" or "sleep" or "undead_dissolve" or "debuff") return p with { Follow = (Node3D)_target.GetParent() };
+        if (id is "shapeshift" or "flaming_sphere" or "moonbeam" or "storm_cloud" or "spirit_pack") return p with { Target = new Vector3(0, 0, 0.5f), Origin = a };
+        if (id is "lightning_strike" or "vines") return p;
         if (id == "spiritual_weapon") return p with { Target = new Vector3(0.5f, 0, 0.5f) };
         if (id == "fireball") return p with { Origin = new Vector3(-7, 0, 0), Target = new Vector3(3, 0, 0) };
         if (id == "misty_step") return p with { Target = new Vector3(2, 0, 1.5f) };

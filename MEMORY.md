@@ -1,6 +1,6 @@
 # Dungeon mAIster — current state
 
-**Updated:** 2026-12-29. History before this date: `docs/archive/2026-09/` and git.
+**Updated:** 2026-12-30. History before this date: `docs/archive/2026-09/` and git.
 
 ## Direction
 
@@ -12,7 +12,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 1615 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 1843 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk 4-5.5 s, first text 1.5-2.7 s; checks ~14 s or more (target 12 s missed).
@@ -86,8 +86,9 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   charcoal clamps and salt pans (`ProcProps.Trades.cs`). A workshop named "the corn mill" becomes a mill (`MapGenerator`).
 - Seasons: the oracle draws one (player's wish and the drawn places first), `AdventureBible.Season` -> `CampaignMeta.Season` -> the DM's table line
   and the client (`ThemeKit.DefaultSeason`): orange autumn, flowery spring, snowy winter. Older saves guess from text. Forged live once (autumn).
-- Eleven classes, levels 1–5 (Druid missing): monk (`MartialArts.cs`, `MonkTests`; deviation 51), sorcerer (`Metamagic.cs`, `SorcererTests`), warlock (`WarlockTests`; pact slots, invocations in groups), barbarian, ranger and paladin (`MartialClassTests`), bard (`BardTests`; deviations 42–45) with some 35 new spells,
+- All twelve classes, levels 1–5: druid (`WildShape.cs`, `Creature.Form`, `DruidTests`; deviation 52), monk (`MartialArts.cs`, `MonkTests`; deviation 51), sorcerer (`Metamagic.cs`, `SorcererTests`), warlock (`WarlockTests`; pact slots, invocations in groups), barbarian, ranger and paladin (`MartialClassTests`), bard (`BardTests`; deviations 42–45) with some 35 new spells,
   many of them for the story (illusions, charms, Knock, Detect Thoughts). Each class has its own outfit (`Archetypes.PlayerClasses`; render: ActorLab `DM_LAB=classes`).
+- What a spell calls stands in the world (`SceneView.Summons`, `WorldScene.Magic.cs`, `VfxEffects.Nature.cs`); a change of shape swaps the body, the portrait and the sheet. Autoplay: `level <n> [spells]` raises the hero; `DM_SCRIPT_FOES` only takes stat blocks the adventure allows (wow-001: `tough`).
 - Magic between fights (`GameSession.Magic.cs`): the sheet's spell and feature rows unfold into buttons; story spells go to the composer. The DM
   casts through the `cast_spell` / `use_feature` effects; the prompt says which named spells are castable, and a spell told but not paid is sent back.
 - A tree whose foot is close to the camera is cut whole (`occ_tree` in `occlude.gdshaderinc`), so branches no longer crowd the picture.

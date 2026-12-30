@@ -173,7 +173,7 @@ public struct LookRng
 /// <summary>Deterministic look generators per archetype.</summary>
 public static class Archetypes
 {
-    public static readonly string[] PlayerClasses = { "fighter", "rogue", "wizard", "cleric", "bard", "ranger", "paladin", "barbarian", "sorcerer", "warlock", "monk" };
+    public static readonly string[] PlayerClasses = { "fighter", "rogue", "wizard", "cleric", "bard", "ranger", "paladin", "barbarian", "sorcerer", "warlock", "monk", "druid" };
     public static readonly string[] Townsfolk = { "commoner", "villager", "guard", "noble", "merchant", "innkeeper", "priest" };
     public static readonly string[] Hostiles = { "bandit", "cultist", "zombie", "goblin", "kobold", "hobgoblin", "bugbear", "gnoll", "orc", "ogre", "ogre_zombie", "ghoul", "shadow", "animated_armor", "skeleton", "skeleton_minion", "skeleton_archer", "skeleton_mage" };
     public static IEnumerable<string> All => PlayerClasses.Concat(Townsfolk).Concat(Hostiles);
@@ -551,6 +551,20 @@ public static class Archetypes
                     MainHand = "spear", OffHand = "", AddOns = "cape,amulet,spark", TwoHanded = false, TorsoWidth = 0.97f, Beard = l.Body == BodyType.Male && r.Chance(0.3f),
                     Hair = l.Body == BodyType.Male ? r.Pick("Long", "SimpleParted") : r.Pick("Long", "Buns"),
                     HairColor = r.Chance(0.5f) ? r.Pick(C("b8431a"), C("e6e2d8"), C("d8a040")) : l.HairColor,
+                };
+            }
+            case "druid":
+            {
+                // the wood has a say in what they wear: moss and bark colours, antlers on the brow, a mantle of leaves, a crooked staff
+                var l = Human(ref r, archetype);
+                var cloth = r.Pick(C("3f5a2a"), C("5a4a26"), C("4a3a2c"), C("2f5548"));
+                return l with
+                {
+                    Torso = l.Body == BodyType.Male ? "Peasant" : "Ranger", Arms = "", Legs = "Ranger", Feet = "Ranger", Bracers = true, Belts = true,
+                    Cloth = cloth, Cloth2 = r.Pick(C("5c4a26"), C("5a2a18"), C("3c4a2a")), Leather = C("4a3220"), Metal = C("8a7a52"),
+                    MainHand = "crook", OffHand = "", AddOns = "antlers,leaf_mantle", TwoHanded = false, TorsoWidth = 0.99f, Beard = l.Body == BodyType.Male && r.Chance(0.65f),
+                    Hair = l.Body == BodyType.Male ? r.Pick("Long", "Long", "SimpleParted") : "Long",
+                    HairColor = r.Chance(0.3f) ? r.Pick(C("8a8a80"), C("7a4a1e")) : l.HairColor,
                 };
             }
             case "warlock":

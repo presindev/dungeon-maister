@@ -21,10 +21,10 @@ public static class ActorLooks
 
     public static string ForClass(string? classId) => (classId ?? "").ToLowerInvariant() switch
     {
-        "bard" or "ranger" or "paladin" or "barbarian" or "sorcerer" or "warlock" or "monk" => classId!.ToLowerInvariant(),
+        "bard" or "ranger" or "paladin" or "barbarian" or "sorcerer" or "warlock" or "monk" or "druid" => classId!.ToLowerInvariant(),
         "rogue" => "rogue",
         "wizard" => "wizard",
-        "cleric" or "druid" => "cleric",
+        "cleric" => "cleric",
         _ => "fighter",
     };
 
@@ -45,8 +45,14 @@ public static class ActorLooks
         return kind;
     }
 
+    /// <summary>What a party member looks like when no spell has changed their body.</summary>
+    public static string ForOwnBody(PartyMemberView m) => ForHero(m.Sheet.ClassId, m.Sheet.SpeciesId, m.Sheet.LineageId) + Traits(m.Body);
+
+    public static string ForBeast(string template) => ForText(template, "beast", "", "", false);
+
     public static string ForParty(PartyMemberView m)
     {
+        if (m.Sheet.Form is { } beast) return ForText(beast.TemplateId, "beast", "", "", false);
         if (!string.IsNullOrEmpty(m.Sheet.ClassId)) return ForHero(m.Sheet.ClassId, m.Sheet.SpeciesId, m.Sheet.LineageId) + Traits(m.Body);
         return ForText(m.Sheet.TemplateId, m.Sheet.CreatureType, m.Sheet.Name, "", false);
     }

@@ -165,7 +165,8 @@
   "musical_instrument": "Instrumento musical",
   "navigators_tools": "Herramientas de navegante",
   "poisoners_kit": "Útiles de envenenador",
-  "thieves_tools": "Herramientas de ladrón"
+  "thieves_tools": "Herramientas de ladrón",
+  "goodberry": "Buena baya"
  },
  "spells": {
   "acid_splash": "Salpicadura de ácido",
@@ -284,7 +285,26 @@
   "ray_of_enfeeblement": "Rayo debilitador",
   "protection_from_evil_and_good": "Protección contra el mal y el bien",
   "vampiric_touch": "Toque vampírico",
-  "remove_curse": "Levantar maldición"
+  "remove_curse": "Levantar maldición",
+  "produce_flame": "Crear llama",
+  "shillelagh": "Garrote",
+  "druidcraft": "Saber druídico",
+  "entangle": "Enmarañar",
+  "ice_knife": "Cuchillo de hielo",
+  "goodberry": "Buenas bayas",
+  "barkskin": "Piel robliza",
+  "flaming_sphere": "Esfera de llamas",
+  "moonbeam": "Rayo de luna",
+  "pass_without_trace": "Pasar sin rastro",
+  "protection_from_poison": "Protección contra veneno",
+  "call_lightning": "Llamar al relámpago",
+  "conjure_animals": "Conjurar animales",
+  "sleet_storm": "Tormenta de aguanieve",
+  "plant_growth": "Crecimiento vegetal",
+  "speak_with_plants": "Hablar con las plantas",
+  "create_or_destroy_water": "Crear o destruir agua",
+  "detect_poison_and_disease": "Detectar venenos y enfermedades",
+  "purify_food_and_drink": "Purificar comida y bebida"
  },
  "features": {
   "darkvision_60": "Visión en la oscuridad (18 m)",
@@ -445,7 +465,25 @@
   "flurry_push": "Ráfaga: empujar",
   "flurry_addle": "Ráfaga: aturullar",
   "patient_defense": "Defensa paciente",
-  "step_of_the_wind": "Paso del viento"
+  "step_of_the_wind": "Paso del viento",
+  "spellcasting_druid": "Lanzamiento de conjuros",
+  "druidic": "Druídico",
+  "primal_order": "Orden primigenia",
+  "magician": "Mago",
+  "warden": "Guardián",
+  "wild_shape": "Forma salvaje",
+  "circle_of_the_land_spells": "Conjuros del Círculo de la Tierra",
+  "greater_land_spells": "Conjuros del Círculo de la Tierra",
+  "lands_aid": "Ayuda de la tierra",
+  "wild_resurgence": "Resurgir salvaje",
+  "land_temperate": "Tierra templada",
+  "land_arid": "Tierra árida",
+  "land_polar": "Tierra polar",
+  "land_tropical": "Tierra tropical",
+  "land_temperate_5": "Tierra templada",
+  "land_arid_5": "Tierra árida",
+  "land_polar_5": "Tierra polar",
+  "land_tropical_5": "Tierra tropical"
  },
  "monsters": {
   "rat": "Rata",
@@ -552,7 +590,8 @@
   "bard": "Bardo",
   "sorcerer": "Hechicero",
   "warlock": "Brujo",
-  "monk": "Monje"
+  "monk": "Monje",
+  "druid": "Druida"
  },
  "species": {
   "human": "Humano",

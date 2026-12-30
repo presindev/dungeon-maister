@@ -9,6 +9,7 @@ using Dm.Core.Common;
 using Dm.Core.Rules;
 using Dm.Core.Rules.Combat;
 using Dm.Core.Rules.Data;
+using Dm.Core.Rules.Effects;
 using DmGame.UI;
 using DmGame.UI.Models;
 
@@ -151,7 +152,16 @@ public static partial class Adapters
         };
     }
 
-    static string SpellIcon(SpellDef sp) => Icons.Has(sp.School) ? sp.School : "spell";
+    /// <summary>What a spell does says more on a small button than its school: its damage, its healing, the state it leaves; then the school.</summary>
+    static string SpellIcon(SpellDef sp)
+    {
+        if (Icons.Has(sp.Id)) return sp.Id;
+        var all = sp.Effects.Concat(sp.Effects.Where(e => e.Summon?.Attack is not null).Select(e => e.Summon!.Attack!)).ToList();
+        if (all.FirstOrDefault(e => e.Type == EffectType.Damage && e.DamageType is { } t && Icons.Has(t)) is { } hurt) return hurt.DamageType!;
+        if (all.Any(e => e.Type is EffectType.Heal or EffectType.Revive or EffectType.RemoveCondition)) return "healing";
+        if (all.FirstOrDefault(e => e.Type == EffectType.Condition && e.Condition is { } k && Icons.Has(k)) is { } state) return state.Condition!;
+        return Icons.Has(sp.School) ? sp.School : "spell";
+    }
 
     static string DurationText(SpellDef sp)
     {
@@ -229,6 +239,7 @@ public static partial class Adapters
                 subtitle = Join(L("Feature", "Rasgo"), CostWord(a.Cost), range);
                 rulesText = fa is { Description.Length: > 0 } ? fa.Description : f.Description;
                 if (fa?.Resource is { } res && me is not null && me.Resources.TryGetValue(res, out var pool)) { usesLeft = pool.Current; usesMax = pool.Max; }
+                icon = fa is not null && Icons.Has(fa.Id) ? fa.Id : Icons.Has(f.Id) ? f.Id : icon;
                 if (fa?.Handler == "metamagic" && me is not null)
                 {
                     if (me.Resources.TryGetValue(Metamagic.Points, out var points)) { usesLeft = points.Current; usesMax = points.Max; }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace DmGame.Actors;
@@ -91,6 +92,28 @@ public static class AddOns
                     void Seg(Vector3 p, Vector3 q, float r0, float r1) =>
                         Prim(head(), new CylinderMesh { BottomRadius = r0, TopRadius = r1, Height = p.DistanceTo(q) * 1.08f, RadialSegments = 8, Rings = 1 }, horn, (p + q) * 0.5f, q - p, Vector3.One, "Horn");
                     Seg(a, b, 0.024f, 0.02f); Seg(b, c, 0.02f, 0.014f); Seg(c, d, 0.014f, 0.002f);
+                }
+                break;
+            }
+            case "antlers":
+            {
+                // a circlet of twigs with a stag's antlers
+                var bone = CharMaterials.Flat(new Color(0.42f, 0.31f, 0.2f), 0.75f);
+                var twig = CharMaterials.Flat(new Color(0.2f, 0.13f, 0.07f), 0.9f);
+                void Seg(Vector3 p, Vector3 q, float r0, float r1, Material m) =>
+                    Prim(head(), new CylinderMesh { BottomRadius = r0, TopRadius = r1, Height = p.DistanceTo(q) * 1.08f, RadialSegments = 7, Rings = 1 }, m, (p + q) * 0.5f, q - p, Vector3.One, "Antler");
+                for (int i = 0; i < 14; i++)
+                {
+                    float a0 = i * MathF.Tau / 14f, a1 = (i + 1) * MathF.Tau / 14f;
+                    Seg(new Vector3(MathF.Sin(a0) * 0.098f, 0.165f + 0.008f * MathF.Sin(i * 2.3f), 0.012f + MathF.Cos(a0) * 0.118f), new Vector3(MathF.Sin(a1) * 0.098f, 0.165f + 0.008f * MathF.Sin(i * 2.3f + 2.3f), 0.012f + MathF.Cos(a1) * 0.118f), 0.011f, 0.011f, twig);
+                }
+                foreach (int s in new[] { -1, 1 })
+                {
+                    Vector3 a = new(s * 0.07f, 0.17f, 0.075f), b = new(s * 0.115f, 0.245f, 0.055f), c = new(s * 0.165f, 0.315f, 0.015f), d = new(s * 0.15f, 0.4f, -0.02f);
+                    Seg(a, b, 0.016f, 0.014f, bone); Seg(b, c, 0.014f, 0.011f, bone); Seg(c, d, 0.011f, 0.003f, bone);
+                    Seg(b, new Vector3(s * 0.11f, 0.305f, 0.11f), 0.01f, 0.003f, bone);
+                    Seg(c, new Vector3(s * 0.225f, 0.365f, 0.04f), 0.01f, 0.003f, bone);
+                    Seg((c + d) * 0.5f, new Vector3(s * 0.1f, 0.405f, 0.015f), 0.007f, 0.002f, bone);
                 }
                 break;
             }
@@ -240,6 +263,25 @@ public static class AddOns
                     float a = Mathf.Tau * i / n, front = 0.5f + 0.5f * Mathf.Cos(a);
                     var p = new Vector3(Mathf.Sin(a) * 0.115f, 0.175f - 0.15f * front * front, Mathf.Lerp(-0.075f, 0.178f, Mathf.Sqrt(front)));
                     Prim(chest, new SphereMesh { Radius = 0.0135f, Height = 0.027f, RadialSegments = 8, Rings = 4 }, wood, p, Vector3.Up, Vector3.One, "Bead");
+                }
+                break;
+            }
+            case "leaf_mantle":
+            {
+                // overlapping leaves over the shoulders, three rows, no two alike
+                var chest = Attach(sk, "spine_03", "ChestAddOns");
+                var greens = new[] { new Color(0.16f, 0.27f, 0.08f), new Color(0.24f, 0.34f, 0.1f), new Color(0.36f, 0.33f, 0.1f), new Color(0.38f, 0.2f, 0.07f) }.Select(c => (Material)CharMaterials.Flat(c, 0.8f)).ToArray();
+                for (int row = 0; row < 3; row++)
+                {
+                    int n = 20 + row * 3;
+                    float w = 0.215f - row * 0.045f, y = 0.125f + row * 0.035f;
+                    for (int i = 0; i < n; i++)
+                    {
+                        float a = Mathf.Tau * (i + row * 0.5f) / n, sx = Mathf.Sin(a), cz = Mathf.Cos(a);
+                        var p = new Vector3(sx * w, y - 0.03f * Mathf.Abs(cz) + 0.006f * Mathf.Sin(i * 5.1f), 0.03f + cz * (0.145f - row * 0.018f));
+                        var down = new Vector3(sx * 0.75f, -1f, cz * 0.55f);
+                        Prim(chest, new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 7, Rings = 4 }, greens[(i * 7 + row * 3) % 4], p, down, new Vector3(0.052f, 0.115f, 0.016f), "Leaf");
+                    }
                 }
                 break;
             }

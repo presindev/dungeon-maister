@@ -273,6 +273,7 @@ public sealed partial class TurnDirector
             var conds = Stats.ConditionIds(rules, m);
             if (m.Dead) sb.Append(" · DEAD"); else if (m.Hp <= 0) sb.Append(" · DOWN (dying)"); else if (m.KnockedOut) sb.Append(" · KNOCKED OUT (unconscious, not dying; wakes within the hour or when healed)");
             if (conds.Count > 0) sb.Append($" · {string.Join(", ", conds)}");
+            if (m.Form is { } beast) sb.Append($" · NOW IN THE SHAPE OF A {beast.Name.ToUpperInvariant()} (own mind and memory, a beast's body: people see an animal; cannot speak, hold things or cast)");
             if (m.HeroicInspiration) sb.Append(" · has Heroic Inspiration");
             var magic = m.Effects.Where(e => e.Label.Length > 0 && e.Condition is null && rules.Spells.ContainsKey(e.Key)).Select(e => e.Label + (e.RoundsLeft is int left ? $" ({Math.Max(1, left / 10)} min left)" : "")).Distinct().ToList();
             if (magic.Count > 0) sb.Append($" · under: {string.Join(", ", magic)}");

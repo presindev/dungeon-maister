@@ -186,17 +186,23 @@ public partial class GameApp : Node
     public Texture2D? Portrait(string key) => _portraits.GetValueOrDefault(key);
 
     /// <summary>Renders a portrait once per key; <see cref="PortraitsChanged"/> fires when it is ready.</summary>
+    readonly Dictionary<string, string> _portraitKind = new();
+
+    /// <summary>Paints a face once; again when the same person has another body or another look.</summary>
     public async void RequestPortrait(string key, string kind, ulong seed, PortraitMood mood = PortraitMood.Neutral)
     {
-        if (_portraits.ContainsKey(key) || !_portraitsPending.Add(key)) return;
+        if (_portraitKind.GetValueOrDefault(key) == kind && (_portraits.ContainsKey(key) || _portraitsPending.Contains(key))) return;
+        _portraitKind[key] = kind;
+        _portraitsPending.Add(key);
         try
         {
             var tex = await PortraitStudio.Get(this).RenderKind(kind, seed, 256, mood);
+            if (_portraitKind.GetValueOrDefault(key) != kind) return;   // changed again meanwhile
             _portraits[key] = tex;
             PortraitsChanged?.Invoke();
         }
         catch (Exception e) { GD.Print($"[game] portrait {key} ({kind}) failed: {e.Message}"); }
-        finally { _portraitsPending.Remove(key); }
+        finally { if (_portraitKind.GetValueOrDefault(key) == kind) _portraitsPending.Remove(key); }
     }
 
     public bool PortraitsBusy => _portraitsPending.Count > 0;

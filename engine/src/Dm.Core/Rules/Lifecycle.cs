@@ -62,6 +62,7 @@ public static class Lifecycle
             {
                 Concentration.End(ctx, target, "incapacitated");
                 RemoveByKey(ctx, target, Rage.Key, "incapacitated");
+                WildShape.Leave(ctx, target, "incapacitated");
             }
             CheckGrapples(ctx);
         }
@@ -116,6 +117,8 @@ public static class Lifecycle
             if (e.Modifiers.Any(m => m.Stat == ModStat.MaxHp))
                 bearer.Hp = Math.Min(bearer.Hp, Stats.MaxHp(ctx.Rules, bearer));
         }
+        if (e.Key == WildShape.Key) WildShape.Restored(ctx, bearer, reason);
+        if (e.Key == "goodberry" && bearer.ItemCount("goodberry") is > 0 and var berries) bearer.RemoveItem("goodberry", berries);
         if (e.Key == "hidden")
             ctx.Emit(new GameEvent(RuleEvents.HiddenChanged, $"{bearer.Name} is no longer hidden.", bearer.Id).With("hidden", false).With("reason", reason));
         // When the last effect a concentration sustains is gone (expired, saved against, dispelled), the concentration ends with it.

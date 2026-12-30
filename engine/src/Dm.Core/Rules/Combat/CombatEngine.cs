@@ -287,6 +287,7 @@ public static partial class CombatEngine
             case CommandType.Flee: return DoFlee(ctx, enc, actor);
         }
         if (!canAct) return $"{actor.Name} cannot take actions.";
+        if (WildShape.Barred(actor, cmd) is { } barred) return barred;
         return cmd.Type switch
         {
             CommandType.Attack => DoAttack(ctx, enc, actor, cmd),

@@ -149,6 +149,15 @@ public sealed partial class GameSession
                     power.Mode = "self"; power.Targets.Add(On(c, null));
                     if (CombatEngine.FeatureProblem(Ctx, c, a) is { } empty) power.Problem = es ? "No hay ninguna inspiración que recuperar, o no quedan espacios de conjuro." : empty;
                     break;
+                case "leave_shape":
+                    if (c.Form is null) continue;
+                    power.Mode = "self"; power.Targets.Add(On(c, null));
+                    break;
+                case var shape when shape.StartsWith("shape_", StringComparison.Ordinal) && a.Handler == WildShape.Key:
+                    if (WildShape.Problem(rules, c, shape[6..]) is not null) continue;
+                    power.Mode = "self"; power.Targets.Add(On(c, null));
+                    break;
+                case "slot_to_shape": case "shape_to_slot":
                 case "slot_to_points": case "points_to_slot": case "magical_cunning":
                     power.Mode = "self"; power.Targets.Add(On(c, null));
                     if (CombatEngine.FeatureProblem(Ctx, c, a) is { } not) power.Problem = es ? "No hay nada gastado que recuperar así, o no alcanza para ello." : not;
@@ -177,7 +186,7 @@ public sealed partial class GameSession
         var spell = Packs.Rules.Spells[spellId];
         if (spell.CastingTime is "minute" or "ten_minutes") Lifecycle.AdvanceTime(Ctx, spell.CastingTime == "minute" ? 1 : 10);
         // Detect Magic and its kind change no number, but they last: the sheet and the DM can see that they are up.
-        if (spell.Effects.Count == 0 && spell.Duration.Unit is DurationUnit.Minutes or DurationUnit.Hours)
+        if (spell.Effects.Count == 0 && spell.Handler is null && spell.Duration.Unit is DurationUnit.Minutes or DurationUnit.Hours)
         {
             var lasting = new ActiveEffect
             {
@@ -245,6 +254,12 @@ public sealed partial class GameSession
                 sb.Append(knower is null ? $"(engine: nobody in the party can cast {s.Name}; the attempt does nothing magical)\n" : $"(engine: {s.Name} cannot be cast now: {why})\n");
             }
         }
+        foreach (var m in State.Party)
+            if (WildShape.Named(text, m) is { } shape && CombatEngine.RestfulFeatures(Ctx, m).FirstOrDefault(x => x.Action.Id == shape).Action is { } change)
+            {
+                string? not = CombatEngine.FeatureProblem(Ctx, m, change) ?? (change.Resource is { } pool && m.ResourceLeft(pool) < 1 ? "no use of Wild Shape is left" : null);
+                sb.Append(not is null ? $"(engine: {m.Name} [{m.Id}] can do this now: {change.Name}; if they do, use the use_feature effect with feature_id {change.Id})\n" : $"(engine: {m.Name} cannot change that way now: {not})\n");
+            }
         foreach (var m in State.Party)
             foreach (var (_, a) in CombatEngine.RestfulFeatures(Ctx, m))
                 if (text.Contains(a.Name, StringComparison.OrdinalIgnoreCase))

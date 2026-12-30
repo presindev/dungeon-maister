@@ -2802,7 +2802,10 @@
   "description": "When a fight begins you can regain all your Focus Points and heal your Martial Arts die plus your level. Once per Long Rest; used by itself when half your points or Hit Points are gone.",
   "resource": {
    "id": "uncanny_metabolism",
-   "max_by_level": [0, 1],
+   "max_by_level": [
+    0,
+    1
+   ],
    "recharge": "long_rest"
   }
  },
@@ -2881,6 +2884,438 @@
     "handler": "flurry",
     "resource": "focus",
     "range_ft": 5
+   }
+  ]
+ },
+ {
+  "id": "spellcasting_druid",
+  "name": "Spellcasting",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 42,
+   "section": "Druid"
+  },
+  "kind": "class_feature",
+  "description": "You cast Druid spells using Wisdom, with a druidic focus."
+ },
+ {
+  "id": "druidic",
+  "name": "Druidic",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 42,
+   "section": "Druid"
+  },
+  "kind": "class_feature",
+  "description": "You know the secret language of druids, and you always have Speak with Animals prepared.",
+  "grants": {
+   "languages": [
+    "Druidic"
+   ],
+   "spells": [
+    "speak_with_animals"
+   ]
+  }
+ },
+ {
+  "id": "primal_order",
+  "name": "Primal Order",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 42,
+   "section": "Druid"
+  },
+  "kind": "class_feature",
+  "description": "Choose Magician (one extra cantrip and your Wisdom modifier, minimum +1, on Intelligence (Arcana or Nature) checks) or Warden (Martial weapons and Medium armor training).",
+  "options": [
+   "magician",
+   "warden"
+  ]
+ },
+ {
+  "id": "magician",
+  "name": "Magician",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 42,
+   "section": "Druid"
+  },
+  "kind": "class_feature",
+  "description": "You know one extra Druid cantrip, and you add your Wisdom modifier (minimum +1) to Intelligence (Arcana or Nature) checks.",
+  "modifiers": [
+   {
+    "stat": "check",
+    "value_from": "wis_mod_min1",
+    "abilities": [
+     "int"
+    ],
+    "skills": [
+     "arcana",
+     "nature"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "warden",
+  "name": "Warden",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 42,
+   "section": "Druid"
+  },
+  "kind": "class_feature",
+  "description": "Trained for battle: proficiency with Martial weapons and training with Medium armor.",
+  "grants": {
+   "weapon_training": [
+    "martial"
+   ],
+   "armor_training": [
+    "medium"
+   ]
+  }
+ },
+ {
+  "id": "wild_shape",
+  "name": "Wild Shape",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 42,
+   "section": "Druid"
+  },
+  "kind": "class_feature",
+  "description": "Bonus Action: take the shape of a beast you know (wolf, giant wolf spider, boar, rat; from level 4 also black bear and crocodile) for half your level in hours. You have the beast's body and attacks and keep your own Hit Points, mind and proficiencies, and gain Temporary Hit Points equal to your level. You cannot cast spells, but your concentration holds. It ends when you wish (Bonus Action) or are Incapacitated.",
+  "resource": {
+   "id": "wild_shape",
+   "max_by_level": [
+    0,
+    2,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4
+   ],
+   "recharge": "long_rest",
+   "short_rest_regain": 1
+  },
+  "actions": [
+   {
+    "id": "shape_wolf",
+    "name": "Wild Shape: Wolf",
+    "description": "Take the shape of a wolf.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "wild_shape",
+    "resource": "wild_shape"
+   },
+   {
+    "id": "shape_giant_wolf_spider",
+    "name": "Wild Shape: Giant Wolf Spider",
+    "description": "Take the shape of a giant wolf spider.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "wild_shape",
+    "resource": "wild_shape"
+   },
+   {
+    "id": "shape_boar",
+    "name": "Wild Shape: Boar",
+    "description": "Take the shape of a boar.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "wild_shape",
+    "resource": "wild_shape"
+   },
+   {
+    "id": "shape_rat",
+    "name": "Wild Shape: Rat",
+    "description": "Take the shape of a rat.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "wild_shape",
+    "resource": "wild_shape"
+   },
+   {
+    "id": "shape_black_bear",
+    "name": "Wild Shape: Black Bear",
+    "description": "Take the shape of a black bear.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "wild_shape",
+    "resource": "wild_shape"
+   },
+   {
+    "id": "shape_crocodile",
+    "name": "Wild Shape: Crocodile",
+    "description": "Take the shape of a crocodile.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "wild_shape",
+    "resource": "wild_shape"
+   },
+   {
+    "id": "leave_shape",
+    "name": "Return to Your Own Shape",
+    "description": "Leave the beast's shape.",
+    "cost": "bonus",
+    "target": "self",
+    "handler": "leave_shape"
+   }
+  ]
+ },
+ {
+  "id": "circle_of_the_land_spells",
+  "name": "Circle of the Land Spells",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 45,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "The land you are bound to gives you spells that are always prepared.",
+  "options": [
+   "land_temperate",
+   "land_arid",
+   "land_polar",
+   "land_tropical"
+  ]
+ },
+ {
+  "id": "greater_land_spells",
+  "name": "Circle of the Land Spells",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 45,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "The land you are bound to gives you a greater spell, always prepared.",
+  "options": [
+   "land_temperate_5",
+   "land_arid_5",
+   "land_polar_5",
+   "land_tropical_5"
+  ]
+ },
+ {
+  "id": "land_temperate",
+  "name": "Temperate Land",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 45,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "Misty Step, Sleep, Shocking Grasp: always yours.",
+  "grants": {
+   "cantrips": [
+    "shocking_grasp"
+   ],
+   "spells": [
+    "misty_step",
+    "sleep"
+   ]
+  }
+ },
+ {
+  "id": "land_temperate_5",
+  "name": "Temperate Land",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 45,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "Lightning Bolt is always prepared.",
+  "requires": "land_temperate",
+  "grants": {
+   "spells": [
+    "lightning_bolt"
+   ]
+  }
+ },
+ {
+  "id": "land_arid",
+  "name": "Arid Land",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 45,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "Blur, Burning Hands, Fire Bolt: always yours.",
+  "grants": {
+   "cantrips": [
+    "fire_bolt"
+   ],
+   "spells": [
+    "blur",
+    "burning_hands"
+   ]
+  }
+ },
+ {
+  "id": "land_arid_5",
+  "name": "Arid Land",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 45,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "Fireball is always prepared.",
+  "requires": "land_arid",
+  "grants": {
+   "spells": [
+    "fireball"
+   ]
+  }
+ },
+ {
+  "id": "land_polar",
+  "name": "Polar Land",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 45,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "Fog Cloud, Hold Person, Ray of Frost: always yours.",
+  "grants": {
+   "cantrips": [
+    "ray_of_frost"
+   ],
+   "spells": [
+    "fog_cloud",
+    "hold_person"
+   ]
+  }
+ },
+ {
+  "id": "land_polar_5",
+  "name": "Polar Land",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 45,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "Sleet Storm is always prepared.",
+  "requires": "land_polar",
+  "grants": {
+   "spells": [
+    "sleet_storm"
+   ]
+  }
+ },
+ {
+  "id": "land_tropical",
+  "name": "Tropical Land",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 45,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "Ray of Sickness, Web, Acid Splash: always yours.",
+  "grants": {
+   "cantrips": [
+    "acid_splash"
+   ],
+   "spells": [
+    "ray_of_sickness",
+    "web"
+   ]
+  }
+ },
+ {
+  "id": "land_tropical_5",
+  "name": "Tropical Land",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 45,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "Stinking Cloud is always prepared.",
+  "requires": "land_tropical",
+  "grants": {
+   "spells": [
+    "stinking_cloud"
+   ]
+  }
+ },
+ {
+  "id": "lands_aid",
+  "name": "Land's Aid",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 46,
+   "section": "Circle of the Land"
+  },
+  "kind": "class_feature",
+  "description": "Magic action, one use of Wild Shape: flowers and thorns spring up in a 10-foot-radius Sphere within 60 feet. Enemies there make a Constitution save, taking 2d6 Necrotic damage or half as much; one friend there regains 2d6 Hit Points.",
+  "actions": [
+   {
+    "id": "lands_aid",
+    "name": "Land's Aid",
+    "description": "Around the creature you choose, thorns drain your enemies and flowers heal the friend who needs it most.",
+    "cost": "magic",
+    "target": "creature",
+    "handler": "lands_aid",
+    "resource": "wild_shape",
+    "range_ft": 60
+   }
+  ]
+ },
+ {
+  "id": "wild_resurgence",
+  "name": "Wild Resurgence",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 43,
+   "section": "Druid"
+  },
+  "kind": "class_feature",
+  "description": "With no uses of Wild Shape left, you can expend a spell slot to regain one. Once per Long Rest you can expend a use of Wild Shape to regain a level 1 spell slot.",
+  "resource": {
+   "id": "wild_resurgence",
+   "max_by_level": [
+    1
+   ],
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "slot_to_shape",
+    "name": "Wild Resurgence: Shape",
+    "description": "Expend your lowest spell slot to regain one use of Wild Shape.",
+    "cost": "free",
+    "target": "self",
+    "handler": "slot_to_shape"
+   },
+   {
+    "id": "shape_to_slot",
+    "name": "Wild Resurgence: Slot",
+    "description": "Expend a use of Wild Shape to regain a level 1 spell slot.",
+    "cost": "free",
+    "target": "self",
+    "handler": "shape_to_slot",
+    "resource": "wild_resurgence"
    }
   ]
  }

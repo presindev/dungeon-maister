@@ -137,6 +137,7 @@ public partial class WorldScene : Node3D
     {
         ulong t0 = Time.GetTicksMsec();
         foreach (var (id, a) in Actors) { Hud.World.RemoveNameplate(id); a.QueueFree(); }
+        ClearSummons();
         Actors.Clear(); _actorConditions.Clear(); _actorKind.Clear();
         Hud.World.ClearNameplates(); Hud.World.ClearSpeech(); Hud.World.HidePrompt(); Hud.World.HideCreatureTip(); Hud.World.CloseRadial();
         Grid.ClearAll();
@@ -353,6 +354,7 @@ public partial class WorldScene : Node3D
         }
         UpdateFog(v);
         SyncActors(v, snap || travelled || relit);
+        SyncSummons(v);
         RefreshHud();
         if (relit)
         {
@@ -521,7 +523,7 @@ public partial class WorldScene : Node3D
         {
             bool isNew = !Actors.ContainsKey(w.Id);
             var a = EnsureActor(w.Id, w.Name, w.Kind, w.Pos, w.Attitude);
-            if (!isNew && w.Member is not null && _actorKind[w.Id] != w.Kind && !a.IsMoving && !a.IsDead && !w.InCombat)
+            if (!isNew && w.Member is not null && _actorKind[w.Id] != w.Kind && !a.IsMoving && !a.IsDead && (!w.InCombat || CreatureFactory.Has(w.Kind) || CreatureFactory.Has(_actorKind[w.Id])))
             {
                 // somebody just joined: the same person, now dressed and armed for the road
                 _actorKind[w.Id] = w.Kind;

@@ -28,7 +28,7 @@ D&D **System Reference Document 5.2.1** (the 2024 rules), the slice needed for c
 | `feats.json` | `FeatureDef` | 8 | Origin feats and Fighting Style feats. |
 | `species.json` | `SpeciesDef` | 9 | Human, Elf (three lineages), Dwarf, Halfling, Orc, Dragonborn (ten ancestries), Gnome (two lineages), Goliath (six giants), Tiefling (three legacies). |
 | `backgrounds.json` | `BackgroundDef` | 4 | Acolyte, Criminal, Sage, Soldier. |
-| `classes.json` | `ClassDef` | 11 | Monk (Warrior of the Open Hand), Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), Barbarian (Berserker), Ranger (Hunter), Paladin (Devotion), Bard (Lore), Sorcerer (Draconic), Warlock (Fiend), levels 1–5. |
+| `classes.json` | `ClassDef` | 12 | Monk (Warrior of the Open Hand), Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), Barbarian (Berserker), Ranger (Hunter), Paladin (Devotion), Bard (Lore), Sorcerer (Draconic), Warlock (Fiend), Druid (Land), levels 1–5. |
 | `tables.json` | `RuleTables` | 1 | XP thresholds, proficiency bonus, CR→XP, DC ladder, encounter budgets, travel pace. |
 | `rules_patches.json` | `RulesPatchFile` | 1 | Versioned errata applied on top of the pinned text. |
 
@@ -1214,3 +1214,9 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
     takes away every Reaction, not only Opportunity Attacks. Step of the Wind does not change jumping. Stunning Strike is chosen
     after the hit. Uncanny Metabolism is used by itself when half the Focus Points or Hit Points are gone. A deflected blow
     can only be thrown back at the attacker, and that is chosen together with the reaction. Slow Fall is automatic.
+52. **Druid**: Wild Shape offers a fixed list (wolf, boar, rat, giant wolf spider; black bear and crocodile from level 4) instead of
+    known forms chosen and swapped after a rest; equipment always merges with the body. The land of the Circle is chosen once,
+    not after each Long Rest. Wild Companion is missing, and so are the spells Find Familiar, Resistance, Heat Metal, Spike
+    Growth, Flame Blade and Wind Wall. Produce Flame is one action that throws the flame. Moonbeam, Call Lightning, Conjure
+    Animals and Flaming Sphere are summons that strike when cast and when the caster has them strike again, not when somebody
+    walks into them. Entangle and Sleet Storm take hold once and leave no difficult ground. Shillelagh keeps the weapon's own damage type.

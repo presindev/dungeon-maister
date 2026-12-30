@@ -177,8 +177,43 @@ public sealed class EventPlayer(WorldScene world)
                         if (name.Length > 0) Note(e.ActorId, name);
                         Sfx(e);
                         if (Str(e.Data, "action") == "breath_weapon" && Actor(e.ActorId) is { } dragon) { await Breathe(dragon, e, events, i); break; }
+                        if (Str(e.Data, "action") == "lands_aid" && Actor(e.TargetId ?? e.ActorId) is { } amid)
+                            VfxLibrary.Play(amid.GetParent(), "vines", new VfxParams { Origin = amid.GlobalPosition, Target = amid.GlobalPosition, Color = new Color(1f, 0.8f, 0.35f), Scale = 1.5f });
                         if (e.Type == RuleEvents.ItemUsed && Actor(e.ActorId) is { } drinker) _ = drinker.PlayAction(ActionKind.Drink);
                         await Wait(0.45f);
+                        break;
+                    }
+                    case RuleEvents.ShapeChanged:
+                    {
+                        string form = Str(e.Data, "form");
+                        string kind = Str(e.Data, "state") == "taken" ? ActorLooks.ForBeast(form)
+                            : (after.Party.Find(p => p.Sheet.Id == e.ActorId) ?? world.View.Party.Find(p => p.Sheet.Id == e.ActorId)) is { } self ? ActorLooks.ForOwnBody(self) : "";
+                        Sfx(e);
+                        var hook = OnHitMoment; OnHitMoment = null;
+                        if (kind.Length > 0 && e.ActorId is { } who) await world.ChangeShape(who, kind);
+                        if (hook != null) await ShotAfter(hook, 0.12f);
+                        await Wait(0.6f);
+                        break;
+                    }
+                    case RuleEvents.SummonChanged:
+                    {
+                        string kind = Str(e.Data, "summon"), owner = e.ActorId ?? "";
+                        if (Str(e.Data, "state") == "ended") { world.EndSummon(owner, kind); Sfx(e); break; }
+                        if (Pos(e.Data["pos"]) is not { } at) break;
+                        Sfx(e, world.Level?.CellToWorld(at));
+                        switch (Str(e.Data, "state"))
+                        {
+                            case "created": world.Summon(owner, kind, at); await Wait(0.5f); break;
+                            case "moved": if (world.Level is { } l) world.Rig.FocusOn(l.CellToWorld(at), 0.35f); await world.MoveSummon(owner, kind, at); break;
+                            case "strikes":
+                            {
+                                var hook = OnHitMoment; OnHitMoment = null;
+                                world.SummonStrikes(owner, kind, at, Actor(e.TargetId));
+                                if (hook != null) await ShotAfter(hook, 0.12f);
+                                await Wait(0.3f);
+                                break;
+                            }
+                        }
                         break;
                     }
                     case RuleEvents.ReactionTaken:

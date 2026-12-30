@@ -5161,5 +5161,867 @@
     },
     "effects": [],
     "handler": null
+  },
+  {
+    "id": "produce_flame",
+    "name": "Produce Flame",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 156,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "conjuration",
+    "classes": [
+      "druid"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": false,
+    "description": "A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again. Until the spell ends, you can take a Magic action to hurl fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire damage.",
+    "higher_levels": "The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d8",
+        "damage_type": "fire",
+        "attack": {
+          "kind": "ranged_spell",
+          "range_ft": 60
+        },
+        "scaling": {
+          "cantrip": true
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "shillelagh",
+    "name": "Shillelagh",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 162,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "classes": [
+      "druid"
+    ],
+    "casting_time": "bonus",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "mistletoe",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "A Club or Quarterstaff you are holding is imbued with nature’s power. For the duration, you can use your spellcasting ability instead of Strength for the attack and damage rolls of melee attacks using that weapon, and the weapon’s damage die becomes a d8. If the attack deals damage, it can be Force damage or the weapon’s normal damage type (your choice). The spell ends early if you cast it again or if you let go of the weapon.",
+    "higher_levels": "The damage die changes when you reach levels 5 (d10), 11 (d12), and 17 (2d6).",
+    "role": "utility",
+    "targeting": {
+      "kind": "self"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "label": "Shillelagh",
+        "modifiers": [
+          {
+            "stat": "attack",
+            "value": 0
+          }
+        ],
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "entangle",
+    "name": "Entangle",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 128,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "classes": [
+      "druid",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 90,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "Grasping plants sprout from the ground in a 20-foot square within range. For the duration, these plants turn the ground in the area into Difficult Terrain. They disappear when the spell ends. Each creature (other than you) in the area when you cast the spell must succeed on a Strength saving throw or have the Restrained condition until the spell ends. A Restrained creature can take an action to make a Strength (Athletics) check against your spell save DC. On a success, it frees itself from the grasping plants and is no longer Restrained by them.",
+    "role": "control",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "cube",
+        "size_ft": 20,
+        "origin": "point"
+      }
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "restrained",
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "save": {
+          "ability": "str"
+        },
+        "escape_by_save_dc": true
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "ice_knife",
+    "name": "Ice Knife",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 141,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "classes": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "S,M",
+    "material": "a drop of water or a piece of ice",
+    "range_ft": 60,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You create a shard of ice and fling it at one creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Piercing damage. Hit or miss, the shard then explodes. The target and each creature within 5 feet of it must succeed on a Dexterity saving throw or take 2d6 Cold damage.",
+    "higher_levels": "The Cold damage increases by 1d6 for each spell slot level above 1.",
+    "role": "damage",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "enemy"
+    },
+    "effects": [
+      {
+        "type": "damage",
+        "dice": "1d10",
+        "damage_type": "piercing",
+        "attack": {
+          "kind": "ranged_spell",
+          "range_ft": 60
+        },
+        "burst": [
+          {
+            "type": "damage",
+            "dice": "2d6",
+            "damage_type": "cold",
+            "save": {
+              "ability": "dex"
+            },
+            "scaling": {
+              "dice_per_slot_level": "1d6"
+            }
+          }
+        ]
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "goodberry",
+    "name": "Goodberry",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 137,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "classes": [
+      "druid",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a sprig of mistletoe",
+    "range_ft": 0,
+    "duration": {
+      "unit": "hours",
+      "amount": 24
+    },
+    "concentration": false,
+    "description": "Ten berries appear in your hand and are infused with magic for the duration. A creature can take a Bonus Action to eat one berry. Eating a berry restores 1 Hit Point, and the berry provides enough nourishment to sustain a creature for one day. Uneaten berries disappear when the spell ends.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": "goodberry"
+  },
+  {
+    "id": "barkskin",
+    "name": "Barkskin",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 112,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "classes": [
+      "druid",
+      "ranger"
+    ],
+    "casting_time": "bonus",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a handful of bark",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "You touch a willing creature. Until the spell ends, the target’s skin assumes a bark-like appearance, and the target has an Armor Class of 17 if its AC is lower than that.",
+    "role": "buff",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "ac_min",
+            "value": 17
+          }
+        ],
+        "duration": {
+          "unit": "hours",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "flaming_sphere",
+    "name": "Flaming Sphere",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 132,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "conjuration",
+    "classes": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a ball of wax",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You create a 5-foot-diameter sphere of fire in an unoccupied space on the ground within range. It lasts for the duration. Any creature that ends its turn within 5 feet of the sphere makes a Dexterity saving throw, taking 2d6 Fire damage on a failed save or half as much damage on a successful one. As a Bonus Action, you can move the sphere up to 30 feet, rolling it along the ground. If you move the sphere into a creature’s space, that creature makes the save against the sphere, and the sphere stops moving for the turn. When you move the sphere, you can direct it over barriers up to 5 feet tall and jump it across pits up to 10 feet wide. Flammable objects that aren’t being worn or carried start burning if touched by the sphere, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.",
+    "higher_levels": "The damage increases by 1d6 for each spell slot level above 2.",
+    "role": "damage",
+    "targeting": {
+      "kind": "point"
+    },
+    "effects": [
+      {
+        "type": "summon",
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "summon": {
+          "id": "flaming_sphere",
+          "name": "Flaming Sphere",
+          "move_ft": 30,
+          "cost": "bonus",
+          "attack": {
+            "type": "damage",
+            "dice": "2d6",
+            "damage_type": "fire",
+            "save": {
+              "ability": "dex",
+              "on_success": "half"
+            },
+            "scaling": {
+              "dice_per_slot_level": "1d6"
+            }
+          }
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "moonbeam",
+    "name": "Moonbeam",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 150,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "evocation",
+    "classes": [
+      "druid"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a moonseed leaf",
+    "range_ft": 120,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "A silvery beam of pale light shines down in a 5-foot-radius, 40-foot-high Cylinder centered on a point within range. Until the spell ends, Dim Light fills the Cylinder, and you can take a Magic action on later turns to move the Cylinder up to 60 feet. When the Cylinder appears, each creature in it makes a Constitution saving throw. On a failed save, a creature takes 2d10 Radiant damage, and if the creature is shape-shifted (as a result of the Polymorph spell, for example), it reverts to its true form and can’t shape-shift until it leaves the Cylinder. On a successful save, a creature takes half as much damage only. A creature also makes this save when the spell’s area moves into its space and when it enters the spell’s area or ends its turn there. A creature makes this save only once per turn.",
+    "higher_levels": "The damage increases by 1d10 for each spell slot level above 2.",
+    "role": "damage",
+    "targeting": {
+      "kind": "point"
+    },
+    "effects": [
+      {
+        "type": "summon",
+        "duration": {
+          "unit": "minutes",
+          "amount": 1
+        },
+        "summon": {
+          "id": "moonbeam",
+          "name": "Moonbeam",
+          "move_ft": 60,
+          "cost": "action",
+          "attack": {
+            "type": "damage",
+            "dice": "2d10",
+            "damage_type": "radiant",
+            "save": {
+              "ability": "con",
+              "on_success": "half"
+            },
+            "scaling": {
+              "dice_per_slot_level": "1d10"
+            }
+          },
+          "area_ft": 5
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "pass_without_trace",
+    "name": "Pass without Trace",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 151,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "classes": [
+      "druid",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "ashes from burned mistletoe",
+    "range_ft": 30,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "You radiate a concealing aura in a 30-foot Emanation for the duration. While in the aura, you and each creature you choose have a +10 bonus to Dexterity (Stealth) checks and leave no tracks.",
+    "role": "utility",
+    "targeting": {
+      "kind": "creature",
+      "count": 12,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "check",
+            "value": 10,
+            "skills": [
+              "stealth"
+            ]
+          }
+        ],
+        "duration": {
+          "unit": "hours",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "protection_from_poison",
+    "name": "Protection from Poison",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 157,
+      "section": "Spell Descriptions"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "classes": [
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 5,
+    "touch": true,
+    "duration": {
+      "unit": "hours",
+      "amount": 1
+    },
+    "concentration": false,
+    "description": "You touch a creature and end the Poisoned condition on it. For the duration, the target has Advantage on saving throws to avoid or end the Poisoned condition, and it has Resistance to Poison damage.",
+    "role": "utility",
+    "targeting": {
+      "kind": "creature",
+      "count": 1,
+      "filter": "ally"
+    },
+    "effects": [
+      {
+        "type": "remove_condition",
+        "condition": "poisoned"
+      },
+      {
+        "type": "modify",
+        "modifiers": [
+          {
+            "stat": "save",
+            "adv": "advantage",
+            "condition": "poisoned"
+          },
+          {
+            "stat": "resistance",
+            "damage_type": "poison"
+          }
+        ],
+        "duration": {
+          "unit": "hours",
+          "amount": 1
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "call_lightning",
+    "name": "Call Lightning",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 114,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "conjuration",
+    "classes": [
+      "druid"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 120,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "A storm cloud appears at a point within range that you can see above yourself. It takes the shape of a Cylinder that is 10 feet tall with a 60-foot radius. When you cast the spell, choose a point you can see under the cloud. A lightning bolt shoots from the cloud to that point. Each creature within 5 feet of that point makes a Dexterity saving throw, taking 3d10 Lightning damage on a failed save or half as much damage on a successful one. Until the spell ends, you can take a Magic action to call down lightning in that way again, targeting the same point or a different one. If you’re outdoors in a storm when you cast this spell, the spell gives you control over that storm instead of creating a new one. Under such conditions, the spell’s damage increases by 1d10.",
+    "higher_levels": "The damage increases by 1d10 for each spell slot level above 3.",
+    "role": "damage",
+    "targeting": {
+      "kind": "point"
+    },
+    "effects": [
+      {
+        "type": "summon",
+        "duration": {
+          "unit": "minutes",
+          "amount": 10
+        },
+        "summon": {
+          "id": "call_lightning",
+          "name": "Storm Cloud",
+          "move_ft": 120,
+          "cost": "action",
+          "attack": {
+            "type": "damage",
+            "dice": "3d10",
+            "damage_type": "lightning",
+            "save": {
+              "ability": "dex",
+              "on_success": "half"
+            },
+            "scaling": {
+              "dice_per_slot_level": "1d10"
+            }
+          },
+          "area_ft": 5
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "conjure_animals",
+    "name": "Conjure Animals",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 117,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "conjuration",
+    "classes": [
+      "druid",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 60,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "You conjure nature spirits that appear as a Large pack of spectral, intangible animals in an unoccupied space you can see within range. The pack lasts for the duration, and you choose the spirits’ animal form, such as wolves, serpents, or birds. You have Advantage on Strength saving throws while you’re within 5 feet of the pack, and when you move on your turn, you can also move the pack up to 30 feet to an unoccupied space you can see. Whenever the pack moves within 10 feet of a creature you can see and whenever a creature you can see enters a space within 10 feet of the pack or ends its turn there, you can force that creature to make a Dexterity saving throw. On a failed save, the creature takes 3d10 Slashing damage. A creature makes this save only once per turn.",
+    "higher_levels": "The damage increases by 1d10 for each spell slot level above 3.",
+    "role": "damage",
+    "targeting": {
+      "kind": "point"
+    },
+    "effects": [
+      {
+        "type": "summon",
+        "duration": {
+          "unit": "minutes",
+          "amount": 10
+        },
+        "summon": {
+          "id": "conjure_animals",
+          "name": "Spirit Pack",
+          "move_ft": 30,
+          "cost": "bonus",
+          "attack": {
+            "type": "damage",
+            "dice": "3d10",
+            "damage_type": "slashing",
+            "save": {
+              "ability": "dex"
+            },
+            "scaling": {
+              "dice_per_slot_level": "1d10"
+            }
+          },
+          "area_ft": 10,
+          "spares": true
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "sleet_storm",
+    "name": "Sleet Storm",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 163,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "conjuration",
+    "classes": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a miniature umbrella",
+    "range_ft": 150,
+    "duration": {
+      "unit": "minutes",
+      "amount": 1
+    },
+    "concentration": true,
+    "description": "Until the spell ends, sleet falls in a 40-foot-tall, 20-foot-radius Cylinder centered on a point you choose within range. The area is Heavily Obscured, and exposed flames in the area are doused. Ground in the Cylinder is Difficult Terrain. When a creature enters the Cylinder for the first time on a turn or starts its turn there, it must succeed on a Dexterity saving throw or have the Prone condition and lose Concentration.",
+    "role": "control",
+    "targeting": {
+      "kind": "area",
+      "area": {
+        "shape": "sphere",
+        "size_ft": 20,
+        "origin": "point"
+      }
+    },
+    "effects": [
+      {
+        "type": "condition",
+        "condition": "prone",
+        "save": {
+          "ability": "dex"
+        }
+      }
+    ],
+    "handler": null
+  },
+  {
+    "id": "druidcraft",
+    "name": "Druidcraft",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 126,
+      "section": "Spell Descriptions"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "classes": [
+      "druid"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 30,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "Whispering to the spirits of nature, you create one of the following effects within range. Weather Sensor. You create a Tiny, harmless sensory effect that predicts what the weather will be at your location for the next 24 hours. The effect might manifest as a golden orb for clear skies, a cloud for rain, falling snowflakes for snow, and so on. This effect persists for 1 round. Bloom. You instantly make a flower blossom, a seed pod open, or a leaf bud bloom. Sensory Effect. You create a harmless sensory effect, such as falling leaves, spectral dancing fairies, a gentle breeze, the sound of an animal, or the faint odor of skunk. The effect must fit in a 5-foot Cube. Fire Play. You light or snuff out a candle, a torch, or a campfire.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "create_or_destroy_water",
+    "name": "Create or Destroy Water",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 121,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "transmutation",
+    "classes": [
+      "cleric",
+      "druid"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S,M",
+    "material": "a mix of water and sand",
+    "range_ft": 30,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You do one of the following: Create Water. You create up to 10 gallons of clean water within range in an open container. Alternatively, the water falls as rain in a 30-foot Cube within range, extinguishing exposed flames there. Destroy Water. You destroy up to 10 gallons of water in an open container within range. Alternatively, you destroy fog in a 30-foot Cube within range.",
+    "higher_levels": "You create or destroy 10 additional gallons of water, or the size of the Cube increases by 5 feet, for each spell slot level above 1.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "detect_poison_and_disease",
+    "name": "Detect Poison and Disease",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 123,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "divination",
+    "classes": [
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": true,
+    "components": "V,S,M",
+    "material": "a yew leaf",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": true,
+    "description": "For the duration, you sense the location of poisons, poisonous or venomous creatures, and magical contagions within 30 feet of yourself. You sense the kind of poison, creature, or contagion in each case. The spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "purify_food_and_drink",
+    "name": "Purify Food and Drink",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 157,
+      "section": "Spell Descriptions"
+    },
+    "level": 1,
+    "school": "transmutation",
+    "classes": [
+      "cleric",
+      "druid",
+      "paladin"
+    ],
+    "casting_time": "action",
+    "ritual": true,
+    "components": "V,S",
+    "range_ft": 10,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "You remove poison and rot from nonmagical food and drink in a 5-foot-radius Sphere centered on a point within range.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "plant_growth",
+    "name": "Plant Growth",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 153,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "transmutation",
+    "classes": [
+      "bard",
+      "druid",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 150,
+    "duration": {
+      "unit": "instant"
+    },
+    "concentration": false,
+    "description": "This spell channels vitality into plants. The casting time you use determines whether the spell has the Overgrowth or the Enrichment effect below. Overgrowth. Choose a point within range. All normal plants in a 100-foot-radius Sphere centered on that point become thick and overgrown. A creature moving through that area must spend 4 feet of movement for every 1 foot it moves. You can exclude one or more areas of any size within the spell’s area from being affected. Enrichment. All plants in a half-mile radius centered on a point within range become enriched for 365 days. The plants yield twice the normal amount of food when harvested. They can benefit from only one Plant Growth per year.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
+  },
+  {
+    "id": "speak_with_plants",
+    "name": "Speak with Plants",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 164,
+      "section": "Spell Descriptions"
+    },
+    "level": 3,
+    "school": "transmutation",
+    "classes": [
+      "bard",
+      "druid",
+      "ranger"
+    ],
+    "casting_time": "action",
+    "ritual": false,
+    "components": "V,S",
+    "range_ft": 0,
+    "duration": {
+      "unit": "minutes",
+      "amount": 10
+    },
+    "concentration": false,
+    "description": "You imbue plants in an immobile 30-foot Emanation with limited sentience and animation, giving them the ability to communicate with you and follow your simple commands. You can question plants about events in the spell’s area within the past day, gaining information about creatures that have passed, weather, and other circumstances. You can also turn Difficult Terrain caused by plant growth (such as thickets and undergrowth) into ordinary terrain that lasts for the duration. Or you can turn ordinary terrain where plants are present into Difficult Terrain that lasts for the duration. The spell doesn’t enable plants to uproot themselves and move about, but they can move their branches, tendrils, and stalks for you. If a Plant creature is in the area, you can communicate with it as if you shared a common language.",
+    "role": "utility",
+    "targeting": {
+      "kind": "none"
+    },
+    "effects": [],
+    "handler": null
   }
 ]

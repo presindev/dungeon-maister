@@ -382,6 +382,26 @@ public partial class Autoplay : Node
             case "pass": await Idle(); await World.DoWait(int.Parse(parts[1])); break;
             case "power": await Idle(); await World.UsePower(parts.Length > 4 ? parts[4] : World.View.PlayerId, parts[1] == "spell", parts[2], parts.Length > 3 && parts[3] != "-" ? parts[3] == "me" ? World.View.PlayerId : parts[3] : "", false); break;
             case "rest": await Idle(); await World.DoRest(parts.Length > 1 && parts[1] == "long"); break;
+            case "level":        // level <n> [spell,spell...]: the hero grows to that level with the class defaults (scratch saves only)
+            {
+                await Idle();
+                int goal = int.Parse(parts[1]);
+                var known = parts.Length > 2 ? parts[2].Split(',') : Array.Empty<string>();
+                await World.Host.Run(s =>
+                {
+                    var hero = s.State.Player;
+                    for (int guard = 0; hero.Level < goal && guard < 10; guard++)
+                    {
+                        while (s.Packs.Rules.LevelForXp(hero.Xp) <= hero.Level) hero.Xp += 100;
+                        var r = s.LevelUp(hero.Id);
+                        if (!r.Ok) { GD.Print($"[auto] level up refused: {r.Error}"); break; }
+                    }
+                    foreach (string id in known) if (s.Packs.Rules.Spells.ContainsKey(id) && !hero.PreparedSpells.Contains(id)) hero.PreparedSpells.Add(id);
+                    return true;
+                });
+                await World.ApplyView(World.Host.ViewNow());
+                break;
+            }
             case "restore_first": await World.ScriptRestoreFirst(); break;
             case "items": foreach (var m in World.View.Party) GD.Print($"[auto]   {m.Sheet.Id} hp {m.Sheet.Hp}/{m.Sheet.MaxHp} xp {m.Sheet.Xp} lvl {m.Sheet.Level} items: {string.Join(", ", m.Sheet.Inventory.Select(i => i.ItemId + "x" + i.Qty))} equipped: main {m.Sheet.Equipped.MainHand} off {m.Sheet.Equipped.OffHand} armor {m.Sheet.Equipped.Armor} shield {m.Sheet.Equipped.Shield}"); break;
             case "fps_reset": _frames = 0; _sum = 0; _worst = 0; _thinkFrames = 0; _thinkSum = 0; _thinkWorst = 0; break;

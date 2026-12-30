@@ -1904,5 +1904,29 @@
     "cost_gp": 25,
     "description": "Ability: Dexterity. Utilize: Pick a lock (DC 15), or disarm a trap (DC 15).",
     "tool_ability": "dex"
+  },
+  {
+    "id": "goodberry",
+    "name": "Goodberry",
+    "source": {
+      "doc": "SRD 5.2.1",
+      "page": 137,
+      "section": "Spell Descriptions"
+    },
+    "kind": "potion",
+    "weight": 0,
+    "cost_gp": 0,
+    "description": "A berry full of a druid's magic. As a Bonus Action a creature can eat it to regain 1 Hit Point; it also feeds them for a day. It withers 24 hours after the spell.",
+    "use": {
+      "cost": "bonus",
+      "target": "creature",
+      "consumed": true,
+      "effects": [
+        {
+          "type": "heal",
+          "amount": 1
+        }
+      ]
+    }
   }
 ]

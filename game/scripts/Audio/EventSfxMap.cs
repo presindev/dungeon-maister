@@ -235,7 +235,11 @@ public static class EventSfxMap
                 {
                     case "created": p.Add("spell.force.cast", CueAt.Point).Add("spell.radiant.release", CueAt.Point, 0.4f); break;
                     case "ended": p.Add("spell.fizzle", CueAt.Point); break;
+                    case "strikes": p.Add("spell.force.impact", CueAt.Point); break;
                 }
+                break;
+            case RuleEvents.ShapeChanged:
+                p.Add("item.equip.cloth", CueAt.Actor).Add("spell.healing.release", CueAt.Actor, 0.3f);
                 break;
 
             case RuleEvents.HitDiceSpent:

@@ -229,6 +229,11 @@ public static partial class Adapters
                 subtitle = Join(L("Feature", "Rasgo"), CostWord(a.Cost), range);
                 rulesText = fa is { Description.Length: > 0 } ? fa.Description : f.Description;
                 if (fa?.Resource is { } res && me is not null && me.Resources.TryGetValue(res, out var pool)) { usesLeft = pool.Current; usesMax = pool.Max; }
+                if (fa?.Handler == "metamagic" && me is not null)
+                {
+                    if (me.Resources.TryGetValue(Metamagic.Points, out var points)) { usesLeft = points.Current; usesMax = points.Max; }
+                    if (session.State.Encounter?.Turn.Metamagic == fa.Id) { label = "★ " + label; subtitle = L("Ready for your next spell", "Listo para tu próximo conjuro"); }
+                }
                 citation = Cite(f.Source);
                 break;
             }
@@ -415,6 +420,7 @@ public static partial class Adapters
         string decider = CName(session, r.DeciderId), attacker = CName(session, r.AttackerId);
         string victim = session.State.Encounter?.Pending is { } p0 ? CName(session, p0.Attack.TargetId) : decider;   // Cutting Words: a friend may be the one attacked
         string trigger = attacker.Length > 0 ? L($"{attacker} attacks {victim}.", $"{attacker} ataca a {victim}.") : L($"{decider} can react.", $"{decider} puede reaccionar.");
+        if (session.State.Encounter?.Pending is { Landed: true }) trigger = L($"{attacker} has hurt {decider}.", $"{attacker} ha herido a {decider}.");
         string rollText = "", effect = sp?.Description ?? f?.Description ?? "", cost = "Your reaction";
         var pending = session.State.Encounter?.Pending;
         if (pending is not null && pending.DeciderId == r.DeciderId && pending.Attack.Rolled is { } rolled)

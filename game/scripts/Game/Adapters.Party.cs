@@ -474,7 +474,7 @@ public static partial class Adapters
             gained.Add(GainedFeature(f, $"{cls.Name} {to}"));
             if (f.Options.Count > 0)
             {
-                var opts = f.Options.Where(rules.Features.ContainsKey).Select(o => FeatureOption(rules.Features[o])).ToList();
+                var opts = f.Options.Where(o => rules.Features.TryGetValue(o, out var od) && !c.Features.Contains(o) && (od.Requires is null || c.Features.Contains(od.Requires))).Select(o => FeatureOption(rules.Features[o])).ToList();
                 if (opts.Count > 0) groups.Add(new LevelUpGroupVm(GFeaturePrefix + fid, "feature", f.Name, f.Description, opts));
             }
             else if (f.Grants?.FeatChoice is { } cat)

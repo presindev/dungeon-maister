@@ -528,7 +528,16 @@ public static partial class CombatEngine
             if (!actor.Resources.TryGetValue(Metamagic.Points, out var pool) || pool.Current >= pool.Max) return "No Sorcery Points have been spent.";
             if (Spellcasting.LowestSlot(actor, 1) == 0) return "No spell slot is left.";
         }
+        if (fa.Handler == "magical_cunning" && ctx.Encounter is { Over: false }) return "The rite takes a minute.";
+        if (fa.Handler == "magical_cunning" && PactPool(actor) is not { } pact) return "No Pact Magic slot has been spent.";
         if (fa.Handler == "points_to_slot" && SlotToMake(actor) is null) return "No spent spell slot can be made anew with the Sorcery Points left.";
+        return null;
+    }
+
+    /// <summary>The Warlock's one pool of slots, when some are spent.</summary>
+    private static string? PactPool(Creature c)
+    {
+        for (int l = 5; l >= 1; l--) if (c.Resources.TryGetValue(Creature.SlotKey(l), out var p) && p.Max > 0 && p.Current < p.Max) return Creature.SlotKey(l);
         return null;
     }
 
@@ -543,7 +552,7 @@ public static partial class CombatEngine
     /// <summary>What a creature's features can do when nobody is fighting: heal, cure, sense.</summary>
     public static IEnumerable<(FeatureDef Feature, FeatureAction Action)> RestfulFeatures(RulesContext ctx, Creature actor) =>
         actor.Features.Where(ctx.Rules.Features.ContainsKey).Select(f => ctx.Rules.Features[f]).SelectMany(f => f.Actions.Select(a => (f, a)))
-            .Where(x => x.a.Handler is "lay_on_hands" or "second_wind" or "divine_spark" or "preserve_life" or "divine_sense" or "bardic_inspiration" or "font_of_inspiration" or "slot_to_points" or "points_to_slot" || x.a.Id == "lay_on_hands_cure");
+            .Where(x => x.a.Handler is "lay_on_hands" or "magical_cunning" or "second_wind" or "divine_spark" or "preserve_life" or "divine_sense" or "bardic_inspiration" or "font_of_inspiration" or "slot_to_points" or "points_to_slot" || x.a.Id == "lay_on_hands_cure");
 
     /// <summary>Uses a feature outside combat. The party is taken to gather round, so reach does not matter. Returns the reason if it cannot be used.</summary>
     public static string? UseOutsideCombat(RulesContext ctx, Creature actor, string actionId, string? targetId = null, string? option = null)
@@ -677,6 +686,13 @@ public static partial class CombatEngine
                 int slot = SlotToMake(actor)!.Value;
                 Resources.Spend(ctx, actor, Metamagic.Points, Metamagic.SlotCost(slot, actor.Level)!.Value);
                 Resources.Restore(ctx, actor, Creature.SlotKey(slot), 1);
+                return null;
+            }
+            case "magical_cunning":
+            {
+                string pool = PactPool(actor)!;
+                Resources.Restore(ctx, actor, pool, (actor.Resources[pool].Max + 1) / 2);
+                Lifecycle.AdvanceTime(ctx, 1);
                 return null;
             }
             case "font_of_inspiration":

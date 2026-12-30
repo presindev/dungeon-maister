@@ -10,6 +10,8 @@ public sealed record DamagePacket(int Amount, string Type);
 
 public sealed class DamageOptions
 {
+    /// <summary>Damage added to the first damage an effect deals (a mark on the target: Hex, Hunter's Mark).</summary>
+    public List<DamagePacket>? Extra { get; set; }
     public string? SourceId { get; set; }
     public string? Key { get; set; }
     public bool Crit { get; set; }
@@ -150,6 +152,11 @@ public static class Health
                     Lifecycle.Remove(ctx, target, e, "saved");
 
         if (deathReason is not null || res.Downed || knockedOut) Spellcasting.QuarryFell(ctx, target.Id);
+        // Dark One's Blessing (Fiend Patron 3): an enemy falls to the Warlock, or to anyone within 10 feet of them.
+        if (!wasAtZero && (deathReason is not null || res.Downed || knockedOut))
+            foreach (var w in ctx.Creatures.Values.Where(w => w.Hp > 0 && !w.Dead && w.Id != target.Id && w.HasFeature("dark_ones_blessing")).OrderBy(w => w.Id, StringComparer.Ordinal).ToList())
+                if (Combat.Sides.AreEnemies(ctx, w, target) && (w.Id == opts.SourceId || w.Pos.DistanceFeet(target.Pos) <= 10))
+                    GrantTempHp(ctx, w, Math.Max(1, w.Mod(Ability.Cha) + w.Level), "dark_ones_blessing");
         if (deathReason is not null) Kill(ctx, target, deathReason, opts.SourceId);
         else if (res.Downed)
         {

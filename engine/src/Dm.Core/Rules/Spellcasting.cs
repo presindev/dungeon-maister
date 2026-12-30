@@ -43,8 +43,11 @@ public sealed class CastPlan
 /// <summary>Casting spells (SRD 5.2.1 pp.104–106): slots, targeting, range and line of sight, concentration, upcasting.</summary>
 public static class Spellcasting
 {
-    public static int MaxTargets(SpellDef spell, int slotLevel) =>
-        spell.Targeting.Count + spell.Targeting.CountPerSlotLevel * Math.Max(0, slotLevel - spell.Level);
+    public static int MaxTargets(SpellDef spell, int slotLevel, int casterLevel = 1) =>
+        spell.Targeting.Count + (spell.Targeting.CountPerTier ? EffectExecutor.CantripTier(casterLevel) - 1 : 0) + spell.Targeting.CountPerSlotLevel * Math.Max(0, slotLevel - spell.Level);
+
+    /// <summary>Eldritch Spear: 30 feet more for each Warlock level.</summary>
+    public static int BlastRange(Creature c, int feet) => c.HasFeature("eldritch_spear") ? feet + 30 * c.Level : feet;
 
     public static int LowestSlot(Creature c, int minLevel)
     {
@@ -95,12 +98,12 @@ public static class Spellcasting
         return ctx.Find(id) is { Dead: false } t && Combat.Sides.InFight(ctx, t) ? t : null;
     }
 
-    /// <summary>A marked creature has dropped: whoever marked it may move Hunter's Mark to a new one without spending a slot.</summary>
+    /// <summary>A marked creature has dropped: whoever marked it may move Hunter's Mark or Hex to a new one without spending a slot.</summary>
     internal static void QuarryFell(RulesContext ctx, string id)
     {
         foreach (var c in ctx.Creatures.Values)
             foreach (var e in c.Effects)
-                if (e.Key == "hunters_mark" && e.Modifiers.Exists(m => m.OtherId == id)) e.Movable = true;
+                if (e.Key is "hunters_mark" or "hex" && e.Modifiers.Exists(m => m.OtherId == id)) e.Movable = true;
     }
 
     /// <summary>Validates a cast without changing anything. Returns problems (empty = legal) and the resolved plan.</summary>
@@ -143,6 +146,7 @@ public static class Spellcasting
 
         var tg = spell.Targeting;
         int range = spell.Touch ? 5 : spell.RangeFt;
+        if (spell.Id == "eldritch_blast") range = BlastRange(c, range);
         // Spare the Dying's Cantrip Upgrade doubles its range at levels 5, 11 and 17 (SRD 5.2.1 p.163).
         if (spell.Handler == "spare_the_dying") range *= c.Level >= 17 ? 8 : c.Level >= 11 ? 4 : c.Level >= 5 ? 2 : 1;
         switch (tg.Kind)
@@ -168,7 +172,7 @@ public static class Spellcasting
             }
             case "creature":
             {
-                int max = MaxTargets(spell, plan.SlotLevel) + (req.Metamagic == Metamagic.Twinned ? 1 : 0);
+                int max = MaxTargets(spell, plan.SlotLevel, c.Level) + (req.Metamagic == Metamagic.Twinned ? 1 : 0);
                 if (req.TargetIds.Count == 0) { p.Add("Choose a target."); break; }
                 if (req.TargetIds.Count > max) p.Add($"{spell.Name} can target at most {max} creature(s) at this level.");
                 if (!tg.AllowRepeat && req.TargetIds.Distinct().Count() != req.TargetIds.Count) p.Add("Each target must be different.");
@@ -238,7 +242,7 @@ public static class Spellcasting
             SourceId = c.Id, Key = spell.Id, Label = spell.Name,
             SaveDc = Stats.SpellSaveDc(ctx.Rules, c), AttackBonus = Stats.SpellAttackBonus(ctx.Rules, c), AbilityMod = c.Mod(ability),
             SlotLevel = slotLevel, BaseLevel = spell.Level, IsSpell = true, IsCantrip = spell.Level == 0,
-            OriginPos = origin ?? c.Pos, Point = req?.Point, SkillChoice = req?.Skill, RangeFt = spell.Touch ? 5 : spell.RangeFt,
+            OriginPos = origin ?? c.Pos, Point = req?.Point, SkillChoice = req?.Skill, RangeFt = spell.Touch ? 5 : spell.Id == "eldritch_blast" ? BlastRange(c, spell.RangeFt) : spell.RangeFt,
         };
         if (req?.Metamagic == Metamagic.Empowered) ectx.Empowered = Math.Max(1, c.Mod(Ability.Cha));
         // Disciple of Life (Life Domain 3): +2 + slot level to healing from spells cast with a slot.
@@ -328,18 +332,19 @@ public static class Spellcasting
     }
 
     /// <summary>Casts a self-targeted reaction spell (Shield) without further validation; the caller has checked <see cref="CanCastNow"/>.</summary>
-    public static void CastReaction(RulesContext ctx, Creature c, string spellId)
+    public static void CastReaction(RulesContext ctx, Creature c, string spellId, Creature? at = null)
     {
+        at ??= c;
         var spell = ctx.Rules.Spell(spellId);
         var plan = new CastPlan { Spell = spell };
         if (FreeUse(c, spellId) is { } free) { plan.FreeResource = free; plan.SlotLevel = spell.Level; }
         else { plan.SlotLevel = LowestSlot(c, spell.Level); plan.UsesSlot = true; }
         Pay(ctx, c, plan, false);
-        ctx.Emit(new GameEvent(RuleEvents.SpellCast, $"{c.Name} casts {spell.Name}.", c.Id)
-            .With("spell", spell.Id).With("name", spell.Name).With("slot_level", plan.SlotLevel).With("targets", new[] { c.Id })
+        ctx.Emit(new GameEvent(RuleEvents.SpellCast, $"{c.Name} casts {spell.Name}.", c.Id, at.Id == c.Id ? null : at.Id)
+            .With("spell", spell.Id).With("name", spell.Name).With("slot_level", plan.SlotLevel).With("targets", new[] { at.Id })
             .With("components", spell.Components).With("concentration", false).With("free_cast", !plan.UsesSlot));
         var ectx = BuildContext(ctx, c, spell, plan.SlotLevel, null, c.Pos);
-        EffectExecutor.Apply(ctx, ectx, spell.Effects, new[] { c });
+        EffectExecutor.Apply(ctx, ectx, spell.Effects, new[] { at });
     }
 }
 

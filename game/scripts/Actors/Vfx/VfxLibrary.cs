@@ -69,6 +69,9 @@ public static partial class VfxLibrary
         ["sleep"] = new(_ => 0.5f, Sleep),
         ["hold_person"] = new(_ => 0.3f, HoldPerson, Persistent: true),
         ["spiritual_weapon"] = new(_ => 0.35f, SpiritualWeapon, Persistent: true),
+        ["eldritch_blast"] = new(_ => 0.14f, EldritchBlast),
+        ["lightning"] = new(_ => 0.06f, Lightning),
+        ["hellish_rebuke"] = new(_ => 0.2f, HellishRebuke),
         ["buff"] = new(_ => 0.3f, Buff),
         ["debuff"] = new(_ => 0.3f, Debuff),
         ["undead_dissolve"] = new(_ => 0.2f, UndeadDissolve),
@@ -100,7 +103,10 @@ public static partial class VfxLibrary
         ["guidance"] = "buff", ["resistance"] = "buff", ["aid"] = "buff", ["heroism"] = "buff",
         ["bane"] = "debuff", ["vicious_mockery"] = "debuff", ["dissonant_whispers"] = "debuff", ["command"] = "debuff",
         ["hideous_laughter"] = "debuff", ["charm_person"] = "sleep", ["suggestion"] = "sleep", ["hypnotic_pattern"] = "sleep", ["starry_wisp"] = "guiding_bolt",
-        ["bardic_inspiration"] = "buff", ["inflict_wounds"] = "debuff", ["chill_touch"] = "debuff", ["ray_of_sickness"] = "debuff",
+        ["bardic_inspiration"] = "buff", ["inflict_wounds"] = "debuff",
+        ["eldritch_blast"] = "eldritch_blast", ["lightning_bolt"] = "lightning", ["shocking_grasp"] = "lightning", ["hellish_rebuke"] = "hellish_rebuke", ["hex"] = "debuff", ["mind_spike"] = "debuff", ["ray_of_enfeeblement"] = "debuff",
+        ["vampiric_touch"] = "debuff", ["protection_from_evil_and_good"] = "shield_of_faith", ["sorcerous_burst"] = "fire_bolt", ["chromatic_orb"] = "guiding_bolt",
+        ["innate_sorcery"] = "buff", ["blur"] = "buff", ["fear"] = "debuff", ["blindness_deafness"] = "debuff", ["chill_touch"] = "debuff", ["ray_of_sickness"] = "debuff",
     };
 
     public static IReadOnlyList<string> EffectIds { get; } = Defs.Keys.ToArray();

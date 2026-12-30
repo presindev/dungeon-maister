@@ -62,7 +62,7 @@ public partial class ActorLab
     {
         ClearStage();
         await Frames(2);
-        var kinds = Archetypes.PlayerClasses;
+        var kinds = OS.GetEnvironment("DM_LAB_KINDS") is { Length: > 0 } only ? only.Split(',') : Archetypes.PlayerClasses;
         for (int i = 0; i < kinds.Length; i++)
             for (int row = 0; row < 2; row++)
                 Spawn(kinds[i] + (row == 0 ? "+m" : "+f"), new Vector3((i - (kinds.Length - 1) / 2f) * 1.35f, 0, -row * 2.6f), 180, (ulong)(11 + i * 7 + row), row == 0 ? kinds[i] : "");

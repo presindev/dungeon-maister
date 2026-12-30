@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using static DmGame.Actors.Vfx.VfxInstance;
 
@@ -177,6 +178,78 @@ public static partial class VfxLibrary
         fx.Lamp(Vector3.Zero, col, 3f, 5f, proj);
         Tail(fx, proj, 1.8f * c.S, 0.15f * c.S, col, 5f);
         StarPop(fx, c.Hand, col, 0.9f * c.S, 0.15f, 6f);
+        fx.Life = impact + 1.7f;
+    }
+
+    /// <summary>One jagged stroke of energy between two points: thin straight pieces with a wandering line, and side forks. It lives a tenth of a second.</summary>
+    private static void Fork(VfxInstance fx, Vector3 from, Vector3 to, float radius, Color col, float at, float life, float wander, int forks = 2)
+    {
+        fx.At(at, () =>
+        {
+            float dist = from.DistanceTo(to);
+            var dir = (to - from).Normalized();
+            var side = dir.Cross(Mathf.Abs(dir.Y) < 0.95f ? Up : Vector3.Right).Normalized();
+            var over = side.Cross(dir).Normalized();
+            int n = Mathf.Clamp((int)(dist / 0.55f), 4, 16);
+            var pieces = new List<MeshInstance3D>();
+            Vector3 Off(float k) => side * ((float)GD.RandRange(-1.0, 1.0) * wander * k) + over * ((float)GD.RandRange(-1.0, 1.0) * wander * k);
+            void Piece(Vector3 a, Vector3 b, float r, float e) =>
+                pieces.Add(Beam(fx, a, b, r, Mat("beam", ("color", col), ("core", col.Lerp(Colors.White, 0.55f)), ("energy", e), ("alpha", 1f), ("scroll", 5f), ("noise_scale", 0.6f), ("sharp", 2.2f), ("fade_start", 0.01f), ("fade_end", 0.01f))));
+            var p = from;
+            for (int i = 1; i <= n; i++)
+            {
+                float u = i / (float)n;
+                var next = i == n ? to : from.Lerp(to, u) + Off(Mathf.Sin(u * Mathf.Pi) * 0.7f + 0.3f);
+                Piece(p, next, radius, 4.5f);
+                if (forks > 0 && i > 1 && i < n && GD.Randf() < forks / (float)n * 2f) Piece(next, next + dir * dist * 0.08f + Off(3.2f), radius * 0.55f, 3f);
+                p = next;
+            }
+            fx.Tween(life, u =>
+            {
+                foreach (var m in pieces) if (GodotObject.IsInstanceValid(m)) { if (u >= 1f) m.QueueFree(); else Set(m, "alpha", 1f - u * u); }
+            });
+        });
+    }
+
+    /// <summary>Eldritch Blast: violet force that leaps from the hand in jagged strokes, with a sick green light where it lands.</summary>
+    private static void EldritchBlast(VfxInstance fx, VfxParams p, Ctx c, float impact)
+    {
+        var col = p.Color ?? new Color(0.58f, 0.2f, 1f);
+        var sick = new Color(0.3f, 0.95f, 0.55f);
+        for (int i = 0; i < 5; i++) Fork(fx, c.Hand, c.Hit, 0.075f * c.S, i % 3 == 1 ? sick : col, i * 0.07f, 0.13f, 0.2f);
+        StarPop(fx, c.Hand, col, 0.9f, 0.3f, 5f);
+        fx.Flash(c.Hand, col, 3f, 4f, 0.4f);
+        fx.At(impact, () =>
+        {
+            StarPop(fx, c.Hit, col, 1.5f * c.S, 0.3f, 6f);
+            StarPop(fx, c.Hit, sick, 1.1f * c.S, 0.4f, 1.6f, VfxTextures.RingSoft);
+            Sparks(fx, c.Hit, col.Lerp(Colors.White, 0.3f), -c.Dir, 70f, 26, 6f, 0.04f, 0.45f, -3f);
+            fx.Flash(c.Hit, col, 6f, 6f, 0.45f);
+        });
+        fx.Life = impact + 1.4f;
+    }
+
+    /// <summary>Lightning: the same stroke in blue-white, straight and hard.</summary>
+    private static void Lightning(VfxInstance fx, VfxParams p, Ctx c, float impact)
+    {
+        var col = p.Color ?? new Color(0.45f, 0.7f, 1f);
+        for (int i = 0; i < 4; i++) Fork(fx, c.Hand, c.Hit, 0.1f * c.S, col, i * 0.06f, 0.14f, 0.26f, 3);
+        StarPop(fx, c.Hand, col, 1.2f, 0.2f, 7f);
+        fx.At(impact, () =>
+        {
+            StarPop(fx, c.Hit, col.Lerp(Colors.White, 0.4f), 1.9f * c.S, 0.25f, 8f);
+            Sparks(fx, c.Hit, col.Lerp(Colors.White, 0.5f), Up, 120f, 34, 7f, 0.04f, 0.5f, -5f);
+            fx.Flash(c.Hit, col, 11f, 9f, 0.4f);
+        });
+        fx.Life = impact + 1.4f;
+    }
+
+    /// <summary>Green fire closes over whoever dared to strike.</summary>
+    private static void HellishRebuke(VfxInstance fx, VfxParams p, Ctx c, float impact)
+    {
+        var col = p.Color ?? new Color(0.4f, 1f, 0.25f);
+        StarPop(fx, c.Hand, col, 0.9f, 0.2f, 6f);
+        fx.At(impact, () => FireImpact(fx, c.Hit, col, c.S * 1.5f, Up));
         fx.Life = impact + 1.7f;
     }
 

@@ -149,7 +149,7 @@ public sealed partial class GameSession
                     power.Mode = "self"; power.Targets.Add(On(c, null));
                     if (CombatEngine.FeatureProblem(Ctx, c, a) is { } empty) power.Problem = es ? "No hay ninguna inspiración que recuperar, o no quedan espacios de conjuro." : empty;
                     break;
-                case "slot_to_points": case "points_to_slot":
+                case "slot_to_points": case "points_to_slot": case "magical_cunning":
                     power.Mode = "self"; power.Targets.Add(On(c, null));
                     if (CombatEngine.FeatureProblem(Ctx, c, a) is { } not) power.Problem = es ? "No hay nada gastado que recuperar así, o no alcanza para ello." : not;
                     break;

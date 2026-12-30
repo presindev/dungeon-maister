@@ -173,7 +173,7 @@ public struct LookRng
 /// <summary>Deterministic look generators per archetype.</summary>
 public static class Archetypes
 {
-    public static readonly string[] PlayerClasses = { "fighter", "rogue", "wizard", "cleric", "bard", "ranger", "paladin", "barbarian" };
+    public static readonly string[] PlayerClasses = { "fighter", "rogue", "wizard", "cleric", "bard", "ranger", "paladin", "barbarian", "sorcerer", "warlock" };
     public static readonly string[] Townsfolk = { "commoner", "villager", "guard", "noble", "merchant", "innkeeper", "priest" };
     public static readonly string[] Hostiles = { "bandit", "cultist", "zombie", "goblin", "kobold", "hobgoblin", "bugbear", "gnoll", "orc", "ogre", "ogre_zombie", "ghoul", "shadow", "animated_armor", "skeleton", "skeleton_minion", "skeleton_archer", "skeleton_mage" };
     public static IEnumerable<string> All => PlayerClasses.Concat(Townsfolk).Concat(Hostiles);
@@ -486,6 +486,32 @@ public static class Archetypes
                     MainHand = r.Pick("staff", "staff_b"), OffHand = "", AddOns = "robe,wizard_hat", TwoHanded = false,
                     Hair = l.Body == BodyType.Male ? r.Pick("Long", "SimpleParted") : "Long", Beard = l.Body == BodyType.Male && r.Chance(0.7f),
                     HairColor = r.Chance(0.4f) ? C("b8b8b0") : l.HairColor, TorsoWidth = 0.96f,
+                };
+            }
+            case "sorcerer":
+            {
+                // magic by birth, not by study: no hat and no book, a coat like embers and a spark that will not leave the hand
+                var l = Human(ref r, archetype);
+                var coat = r.Pick(C("8f2318"), C("a8481a"), C("14566b"), C("6a1f5a"));
+                return l with
+                {
+                    Torso = "Ranger", Arms = "Peasant", Legs = "Ranger", Feet = "Ranger", Bracers = true, Belts = true,
+                    Cloth = coat, Cloth2 = r.Pick(C("e0b04a"), C("e8dcc0")), Leather = C("3a2418"), Metal = C("e0b858"),
+                    MainHand = "spear", OffHand = "", AddOns = "cape,amulet,spark", TwoHanded = false, TorsoWidth = 0.97f, Beard = l.Body == BodyType.Male && r.Chance(0.3f),
+                    Hair = l.Body == BodyType.Male ? r.Pick("Long", "SimpleParted") : r.Pick("Long", "Buns"),
+                    HairColor = r.Chance(0.5f) ? r.Pick(C("b8431a"), C("e6e2d8"), C("d8a040")) : l.HairColor,
+                };
+            }
+            case "warlock":
+            {
+                // somebody who signed something: dark robe, deep hood, and the patron's eye floating at the left hand
+                var l = Human(ref r, archetype);
+                var robe = r.Pick(C("35194f"), C("571521"), C("17403f"));
+                return l with
+                {
+                    Torso = "Ranger", Arms = "Ranger", Legs = "Ranger", Feet = "Ranger", Hood = true, Bracers = true, Belts = true,
+                    Cloth = robe, Cloth2 = r.Pick(C("5a2a7a"), C("2f6b4a"), C("7a1f2a")), Leather = C("241a16"), Metal = C("8a8f9a"),
+                    MainHand = "dagger", OffHand = "", AddOns = "robe,amulet,eldritch_orb", TwoHanded = false, TorsoWidth = 0.95f, Beard = l.Body == BodyType.Male && r.Chance(0.4f),
                 };
             }
             case "cleric":

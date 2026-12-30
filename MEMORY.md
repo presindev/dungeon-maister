@@ -86,7 +86,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
   charcoal clamps and salt pans (`ProcProps.Trades.cs`). A workshop named "the corn mill" becomes a mill (`MapGenerator`).
 - Seasons: the oracle draws one (player's wish and the drawn places first), `AdventureBible.Season` -> `CampaignMeta.Season` -> the DM's table line
   and the client (`ThemeKit.DefaultSeason`): orange autumn, flowery spring, snowy winter. Older saves guess from text. Forged live once (autumn).
-- Nine classes, levels 1–5: sorcerer (`Metamagic.cs`, `SorcererTests`), barbarian, ranger and paladin (`MartialClassTests`), bard (`BardTests`; deviations 42–45) with some 35 new spells,
+- Ten classes, levels 1–5 (Druid and Monk missing): sorcerer (`Metamagic.cs`, `SorcererTests`), warlock (`WarlockTests`; pact slots, invocations in groups), barbarian, ranger and paladin (`MartialClassTests`), bard (`BardTests`; deviations 42–45) with some 35 new spells,
   many of them for the story (illusions, charms, Knock, Detect Thoughts). Each class has its own outfit (`Archetypes.PlayerClasses`; render: ActorLab `DM_LAB=classes`).
 - Magic between fights (`GameSession.Magic.cs`): the sheet's spell and feature rows unfold into buttons; story spells go to the composer. The DM
   casts through the `cast_spell` / `use_feature` effects; the prompt says which named spells are castable, and a spell told but not paid is sent back.

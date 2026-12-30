@@ -213,6 +213,8 @@ public sealed class Modifier
     public int? Uses { get; set; }
     /// <summary>Only for rolls against/by this creature id (Attack: the target; Attacked: the attacker). "$target" in data = the creature the effect was aimed at.</summary>
     public string? OtherId { get; set; }
+    /// <summary>Only for rolls against/by creatures of these types (Protection from Evil and Good).</summary>
+    public List<string>? OtherTypes { get; set; }
     public string? Label { get; set; }
 
     public Modifier Clone() => Json.Clone(this);
@@ -247,6 +249,8 @@ public sealed class Effect
     public bool Bursts { get; set; }
     /// <summary>When two of the damage dice match, the attack leaps to another enemy within this many feet, at most once per slot level (Chromatic Orb).</summary>
     public int? LeapFt { get; set; }
+    /// <summary>The source regains half the damage dealt (Vampiric Touch).</summary>
+    public bool Drain { get; set; }
     /// <summary>Add the source's spellcasting (or supplied) ability modifier.</summary>
     public bool AddAbilityMod { get; set; }
     public ScalingSpec? Scaling { get; set; }

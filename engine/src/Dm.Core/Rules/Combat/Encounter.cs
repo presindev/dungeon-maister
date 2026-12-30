@@ -106,6 +106,8 @@ public sealed class PendingReaction
     public string DeciderId { get; set; } = "";
     /// <summary>"shield", "uncanny_dodge".</summary>
     public List<string> Options { get; set; } = new();
+    /// <summary>The attack has already landed: the reaction answers it (Hellish Rebuke).</summary>
+    public bool Landed { get; set; }
     /// <summary>The attack that hit, already rolled, waiting to be finished.</summary>
     public AttackRequest Attack { get; set; } = new();
 }

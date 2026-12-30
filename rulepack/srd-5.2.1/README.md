@@ -22,13 +22,13 @@ D&D **System Reference Document 5.2.1** (the 2024 rules), the slice needed for c
 | `weapons.json` | `WeaponDef` | 38 | Every SRD weapon: damage, properties, range, mastery. |
 | `armor.json` | `ArmorDef` | 13 | Every SRD armor and the Shield. |
 | `gear.json` | `GearDef` | 111 | Adventuring gear, ammunition, tools, packs, Potion of Healing. |
-| `spells.json` | `SpellDef` | 109 | Seed spells, levels 0–3, for Cleric, Wizard, Bard, Sorcerer, Ranger and Paladin. |
+| `spells.json` | `SpellDef` | 117 | Seed spells, levels 0–3, for Cleric, Wizard, Bard, Sorcerer, Warlock, Ranger and Paladin. |
 | `monsters.json` | `MonsterDef` | 55 | Stat blocks, CR 0–4. |
-| `features.json` | `FeatureDef` | 89 | Species traits and class features, levels 1–5. |
+| `features.json` | `FeatureDef` | 114 | Species traits and class features, levels 1–5. |
 | `feats.json` | `FeatureDef` | 8 | Origin feats and Fighting Style feats. |
 | `species.json` | `SpeciesDef` | 5 | Human, Elf (three lineages), Dwarf, Halfling, Orc. |
 | `backgrounds.json` | `BackgroundDef` | 4 | Acolyte, Criminal, Sage, Soldier. |
-| `classes.json` | `ClassDef` | 9 | Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), Barbarian (Berserker), Ranger (Hunter), Paladin (Devotion), Bard (Lore), Sorcerer (Draconic), levels 1–5. |
+| `classes.json` | `ClassDef` | 10 | Fighter (Champion), Rogue (Thief), Cleric (Life), Wizard (Evoker), Barbarian (Berserker), Ranger (Hunter), Paladin (Devotion), Bard (Lore), Sorcerer (Draconic), Warlock (Fiend), levels 1–5. |
 | `tables.json` | `RuleTables` | 1 | XP thresholds, proficiency bonus, CR→XP, DC ladder, encounter budgets, travel pace. |
 | `rules_patches.json` | `RulesPatchFile` | 1 | Versioned errata applied on top of the pinned text. |
 
@@ -280,6 +280,7 @@ what the Dungeon Master model may use for improvised rulings, and `EffectExecuto
 | `damage_types` | string[]? | Types the caster may choose from: the engine takes the first the target neither resists nor ignores, a weakness first. `damage_type` stays as the default shown. | `["fire", "cold"]` |
 | `bursts` | bool | Dice showing their highest number are rolled again and added, up to the ability modifier (Sorcerous Burst). | `true` |
 | `leap_ft` | int? | Matching damage dice send the attack on to another enemy within this distance (Chromatic Orb). | `30` |
+| `drain` | bool | The source regains half the damage dealt (Vampiric Touch). | `true` |
 | `add_ability_mod` | bool | Add the source's spellcasting (or supplied) ability modifier. | `true` |
 | `scaling` | ScalingSpec? | How the amount grows with slot or character level. | `{"cantrip": true}` |
 | `condition` | string? | Condition id. | `"frightened"` |
@@ -1041,10 +1042,10 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
 
 ### Scope limits
 
-1. **Levels 1–5 only**, nine classes with one subclass each (Fighter/Champion, Rogue/Thief, Cleric/Life Domain,
-   Wizard/Evoker, Barbarian/Berserker, Ranger/Hunter, Paladin/Devotion, Bard/Lore, Sorcerer/Draconic), five species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
+1. **Levels 1–5 only**, ten classes with one subclass each (Fighter/Champion, Rogue/Thief, Cleric/Life Domain,
+   Wizard/Evoker, Barbarian/Berserker, Ranger/Hunter, Paladin/Devotion, Bard/Lore, Sorcerer/Draconic, Warlock/Fiend), five species, four backgrounds, eight feats. No multiclassing. Other classes appear only as
    spell-list names.
-2. **Seed spell list**: 109 spells of levels 0–3. Consequences: a level-5 Cleric can prepare 9 spells but the
+2. **Seed spell list**: 117 spells of levels 0–3. Consequences: a level-5 Cleric can prepare 9 spells but the
    seed list (beyond the always-prepared Life Domain spells) offers fewer, so the builder prepares what exists;
    High Elf and Drow lineage spells that are not in the list (for example Faerie Fire is present, Darkness is
    not) are skipped; monster spells not in the list are recorded in `spellcasting.omitted` and cannot be cast.
@@ -1192,3 +1193,12 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
     Web and Stinking Cloud act once, when cast; the ground is not changed afterwards. Blindness/Deafness always blinds.
     **Fear** drives its victims 30 feet away at once, and they save at the end of each turn, in sight or not. Feather Fall,
     Ice Knife, Mirror Image, Haste, Slow, Counterspell, Vampiric Touch, Blink, Flame Blade, Flaming Sphere and True Strike are missing.
+48. **Warlock**: invocations come in groups (one at level 1, two at level 2, two at level 5) instead of one free list; an
+    option already known gives way to another. Fourteen of them exist; Eldritch Smite, Gaze of Two Minds, Lessons of the First
+    Ones, One with Shadows and the Pact of the Chain are missing. Agonizing, Repelling and Spear always mean Eldritch Blast.
+    The Pact of the Blade gives a longsword and works with any melee weapon in hand, without the choice of damage type. The
+    Book of Shadows always holds Guidance, Light, Spare the Dying, Identify and Detect Magic.
+49. **Spells of the Warlock's list**: Hellish Rebuke answers attacks that hurt, not damage from saves or hazards. Hex weakens
+    Wisdom checks and always lasts an hour. Mind Spike does not track its target. Vampiric Touch is one touch. Ray of
+    Enfeeblement does nothing on a successful save. Protection from Evil and Good gives the Disadvantage only. Counterspell, Magic
+    Circle and Mirror Image are missing.

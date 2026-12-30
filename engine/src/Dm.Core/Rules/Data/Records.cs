@@ -295,6 +295,8 @@ public sealed class FeatureDef : Record
     public Dictionary<string, List<int>> Scale { get; set; } = new();
     /// <summary>Named options when the feature requires a choice (Divine Order: protector/thaumaturge); each option is a feature id gained.</summary>
     public List<string> Options { get; set; } = new();
+    /// <summary>As an option: only for those who already have this feature (Thirsting Blade: Pact of the Blade).</summary>
+    public string? Requires { get; set; }
 
     public int ScaleAt(string key, int level, int fallback = 0)
     {
@@ -357,6 +359,8 @@ public sealed class SpellcastingProgression
     public List<int> Prepared { get; set; } = new();
     /// <summary>Spell slots by class level: Slots[level-1][spellLevel-1].</summary>
     public List<List<int>> Slots { get; set; } = new();
+    /// <summary>Pact Magic: all slots are of one level and return on a Short Rest (Warlock).</summary>
+    public bool Pact { get; set; }
     /// <summary>True for Wizards: prepared spells come from a spellbook.</summary>
     public bool Spellbook { get; set; }
     /// <summary>Spells in the starting spellbook / added per level.</summary>
@@ -433,6 +437,8 @@ public sealed class SpellTargeting
     public int Count { get; set; } = 1;
     /// <summary>Extra targets per slot level above the spell's level.</summary>
     public int CountPerSlotLevel { get; set; }
+    /// <summary>A cantrip that makes one more attack at levels 5, 11 and 17 (Eldritch Blast).</summary>
+    public bool CountPerTier { get; set; }
     /// <summary>The same creature may be chosen more than once (Magic Missile, Scorching Ray).</summary>
     public bool AllowRepeat { get; set; }
     /// <summary>"any", "ally" (willing creatures incl. self), "enemy", "other" (not self), "dead".</summary>

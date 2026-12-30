@@ -217,7 +217,11 @@ public static class CharacterBuilder
 
             if (f.Options.Count > 0)
             {
-                string pick = Choice(featureId) ?? f.Options[0];
+                bool Open(string id) => !_c.Features.Contains(id) && (!_rules.Features.TryGetValue(id, out var o) || o.Requires is null || _c.Features.Contains(o.Requires));
+                string? wanted = Choice(featureId);
+                // Something already known, or out of reach, gives way to the first option that is open.
+                if (wanted is null || f.Options.Contains(wanted) && !Open(wanted)) wanted = f.Options.Find(Open) ?? f.Options[0];
+                string pick = wanted;
                 if (!f.Options.Contains(pick)) _problems.Add($"'{pick}' is not an option of {f.Name}.");
                 else { Record(featureId, pick); Gain(pick); }
             }
@@ -246,6 +250,9 @@ public static class CharacterBuilder
             switch (featureId)
             {
                 case "magic_initiate": MagicInitiate(); break;
+                case "pact_of_the_blade":
+                    if (_c.ItemCount("longsword") == 0) _c.Inventory.Add(new ItemStack { ItemId = "longsword", Qty = 1 });
+                    break;
                 case "scholar": ChooseExpertise(f, 1, new[] { "arcana", "history", "investigation", "medicine", "nature", "religion" }); break;
                 case "thaumaturge": ExtraCantrip(); break;
             }
@@ -470,8 +477,8 @@ public static class CharacterBuilder
             for (int i = 0; i < slots.Count; i++)
             {
                 string key = Creature.SlotKey(i + 1);
-                if (!_c.Resources.TryGetValue(key, out var r)) _c.Resources[key] = new ResourcePool { Current = slots[i], Max = slots[i], Recharge = "long_rest" };
-                else { r.Current += Math.Max(0, slots[i] - r.Max); r.Max = slots[i]; }
+                if (!_c.Resources.TryGetValue(key, out var r)) _c.Resources[key] = new ResourcePool { Current = slots[i], Max = slots[i], Recharge = sc.Pact ? "short_rest" : "long_rest" };
+                else { r.Current = Math.Min(slots[i], r.Current + Math.Max(0, slots[i] - r.Max)); r.Max = slots[i]; }
             }
             _ = extra;
         }
@@ -485,6 +492,7 @@ public static class CharacterBuilder
             var free = new HashSet<string>();
             foreach (var s in (_c.FeatureChoices.GetValueOrDefault("magic_initiate.cantrips") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)) free.Add(s);
             if (_c.FeatureChoices.TryGetValue("thaumaturge.cantrip", out var t)) free.Add(t);
+            if (_c.HasFeature("pact_of_the_tome")) free.UnionWith(_rules.Features["pact_of_the_tome"].Grants!.Cantrips);
             if (_c.SpeciesId is not null && _c.LineageId is not null && _rules.Species.TryGetValue(_c.SpeciesId, out var sp))
                 foreach (var s in sp.Lineages.Find(l => l.Id == _c.LineageId)?.Cantrips ?? new()) free.Add(s);
             return _c.Cantrips.Count(free.Contains);

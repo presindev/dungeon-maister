@@ -161,7 +161,7 @@ public static partial class CombatEngine
                     la.TargetIds = new List<string> { struck.Id };
                     break;
                 case "creature":
-                    la.MaxTargets = Spellcasting.MaxTargets(sp, la.SlotLevels.Count > 0 ? la.SlotLevels[0] : sp.Level) + (meta == Metamagic.Twinned ? 1 : 0);
+                    la.MaxTargets = Spellcasting.MaxTargets(sp, la.SlotLevels.Count > 0 ? la.SlotLevels[0] : sp.Level, me.Level) + (meta == Metamagic.Twinned ? 1 : 0);
                     IEnumerable<Creature> pool = tg.Filter switch
                     {
                         "enemy" => foes,

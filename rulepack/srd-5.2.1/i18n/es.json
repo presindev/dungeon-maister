@@ -276,7 +276,15 @@
   "gaseous_form": "Forma gaseosa",
   "water_breathing": "Respirar bajo el agua",
   "water_walk": "Caminar sobre las aguas",
-  "protection_from_energy": "Protección contra energía"
+  "protection_from_energy": "Protección contra energía",
+  "eldritch_blast": "Descarga sobrenatural",
+  "hellish_rebuke": "Reprensión infernal",
+  "hex": "Maleficio",
+  "mind_spike": "Púa mental",
+  "ray_of_enfeeblement": "Rayo debilitador",
+  "protection_from_evil_and_good": "Protección contra el mal y el bien",
+  "vampiric_touch": "Toque vampírico",
+  "remove_curse": "Levantar maldición"
  },
  "features": {
   "darkvision_60": "Visión en la oscuridad (18 m)",
@@ -379,7 +387,32 @@
   "draconic_resilience": "Resistencia dracónica",
   "draconic_spells": "Conjuros dracónicos",
   "slot_to_points": "Espacio a puntos",
-  "points_to_slot": "Puntos a espacio"
+  "points_to_slot": "Puntos a espacio",
+  "pact_magic": "Magia de pacto",
+  "eldritch_invocation": "Invocación sobrenatural",
+  "eldritch_invocation_blast": "Invocación: la descarga",
+  "eldritch_invocation_gift": "Invocación: el don",
+  "eldritch_invocation_secret": "Invocación: el secreto",
+  "eldritch_invocation_deep": "Invocación: el oficio",
+  "armor_of_shadows": "Armadura de sombras",
+  "eldritch_mind": "Mente sobrenatural",
+  "pact_of_the_blade": "Pacto del filo",
+  "pact_of_the_tome": "Pacto del tomo",
+  "agonizing_blast": "Descarga agónica",
+  "repelling_blast": "Descarga repulsora",
+  "eldritch_spear": "Lanza sobrenatural",
+  "fiendish_vigor": "Vigor infernal",
+  "devils_sight": "Vista del diablo",
+  "mask_of_many_faces": "Máscara de muchas caras",
+  "misty_visions": "Visiones brumosas",
+  "otherworldly_leap": "Salto de otro mundo",
+  "ascendant_step": "Paso ascendente",
+  "master_of_myriad_forms": "Señor de las mil formas",
+  "gift_of_the_depths": "Don de las profundidades",
+  "thirsting_blade": "Filo sediento",
+  "magical_cunning": "Astucia mágica",
+  "dark_ones_blessing": "Bendición del Oscuro",
+  "fiend_spells": "Conjuros infernales"
  },
  "monsters": {
   "rat": "Rata",
@@ -484,7 +517,8 @@
   "ranger": "Explorador",
   "paladin": "Paladín",
   "bard": "Bardo",
-  "sorcerer": "Hechicero"
+  "sorcerer": "Hechicero",
+  "warlock": "Brujo"
  },
  "species": {
   "human": "Humano",

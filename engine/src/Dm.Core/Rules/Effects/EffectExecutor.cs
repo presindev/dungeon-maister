@@ -66,7 +66,7 @@ public static partial class EffectExecutor
                 ApplyOne(ctx, ectx, e, target);
     }
 
-    private static int CantripTier(int level) => level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1;
+    internal static int CantripTier(int level) => level >= 17 ? 4 : level >= 11 ? 3 : level >= 5 ? 2 : 1;
 
     /// <summary>Rolls the dice of a damage/heal/temp-HP effect including upcast and cantrip scaling; a critical hit doubles the dice.</summary>
     public static int RollAmount(RulesContext ctx, EffectContext ectx, Effect e, bool crit = false)
@@ -91,6 +91,9 @@ public static partial class EffectExecutor
             if (crit) d = d.Critical();
             total += Roll(d);
         }
+        if (ectx.Key == "eldritch_blast" && e.Type == EffectType.Damage && source is not null && source.HasFeature("agonizing_blast")) total += Math.Max(0, source.Mod(Ability.Cha));
+        if (ectx.Key == "false_life" && e.Dice is not null && source is not null && source.HasFeature("fiendish_vigor") && up == 0)
+        { var full = DiceExpr.Parse(e.Dice); return (e.Amount ?? 0) + full.Count * full.Sides + full.Modifier; }
         if (ectx.Empowered > 0 && e.Type == EffectType.Damage && e.Dice is not null)
         {
             // Empowered Spell: the lowest dice go back in the hand, those below the middle only; the new rolls stand.
@@ -229,10 +232,13 @@ public static partial class EffectExecutor
                 }
                 if (half) packets = packets.Select(p => p with { Amount = p.Amount / 2 }).ToList();
                 dopts ??= new DamageOptions();
+                if (dopts.Extra is { Count: > 0 } extra) packets = packets.Concat(extra).ToList();
                 dopts.SourceId = ectx.SourceId; dopts.Key = ectx.Key; dopts.Crit = crit;
                 // Magic Missile is blocked by the Shield spell (SRD 5.2.1 p.161).
                 if (ectx.Key == "magic_missile" && recipient.Effects.Any(x => x.Key == "shield")) return null;
-                return Health.ApplyDamage(ctx, recipient, packets, dopts);
+                var done = Health.ApplyDamage(ctx, recipient, packets, dopts);
+                if (e.Drain && source is { Dead: false } && done.Total > 1) Health.Heal(ctx, source, done.Total / 2, source.Id, ectx.Key);
+                return done;
             }
             case EffectType.Heal:
                 if (saved) return null;

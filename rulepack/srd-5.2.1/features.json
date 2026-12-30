@@ -1856,5 +1856,395 @@
   },
   "kind": "class_feature",
   "description": "The gift of a dragon: Alter Self, Chromatic Orb and Command are always prepared, and from level 5 Fear and Fly."
+ },
+ {
+  "id": "pact_magic",
+  "name": "Pact Magic",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 71,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You cast Warlock spells using Charisma. Your few spell slots are all of the highest level you can cast, and they return on a Short Rest."
+ },
+ {
+  "id": "eldritch_invocation",
+  "name": "Eldritch Invocation",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 70,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "A fragment of forbidden knowledge. Choose your first invocation.",
+  "options": [
+   "armor_of_shadows",
+   "eldritch_mind",
+   "pact_of_the_blade",
+   "pact_of_the_tome"
+  ]
+ },
+ {
+  "id": "eldritch_invocation_blast",
+  "name": "Eldritch Invocation: the blast",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 70,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "Choose how your Eldritch Blast is shaped.",
+  "options": [
+   "agonizing_blast",
+   "repelling_blast",
+   "eldritch_spear"
+  ]
+ },
+ {
+  "id": "eldritch_invocation_gift",
+  "name": "Eldritch Invocation: the gift",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 70,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "Choose a lesser gift from your patron.",
+  "options": [
+   "fiendish_vigor",
+   "devils_sight",
+   "mask_of_many_faces",
+   "misty_visions",
+   "otherworldly_leap"
+  ]
+ },
+ {
+  "id": "eldritch_invocation_secret",
+  "name": "Eldritch Invocation: the secret",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 70,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "Choose a deeper secret.",
+  "options": [
+   "ascendant_step",
+   "master_of_myriad_forms",
+   "gift_of_the_depths"
+  ]
+ },
+ {
+  "id": "eldritch_invocation_deep",
+  "name": "Eldritch Invocation: the craft",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 70,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "Choose one more way to fight. Thirsting Blade needs the Pact of the Blade.",
+  "options": [
+   "thirsting_blade",
+   "agonizing_blast",
+   "repelling_blast",
+   "eldritch_spear"
+  ]
+ },
+ {
+  "id": "armor_of_shadows",
+  "name": "Armor of Shadows",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 72,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You can cast Mage Armor without a spell slot.",
+  "grants": {
+   "free_spells": {
+    "mage_armor": ""
+   }
+  }
+ },
+ {
+  "id": "eldritch_mind",
+  "name": "Eldritch Mind",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 72,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You have Advantage on Constitution saves to maintain Concentration."
+ },
+ {
+  "id": "pact_of_the_blade",
+  "name": "Pact of the Blade",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 73,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You conjure a longsword and are proficient with any melee weapon in your hand, attacking with Charisma if it is better."
+ },
+ {
+  "id": "pact_of_the_tome",
+  "name": "Pact of the Tome",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 73,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "Your Book of Shadows holds the cantrips Guidance, Light and Spare the Dying, and the rituals Identify and Detect Magic.",
+  "grants": {
+   "cantrips": [
+    "guidance",
+    "light",
+    "spare_the_dying"
+   ],
+   "spells": [
+    "identify",
+    "detect_magic"
+   ]
+  }
+ },
+ {
+  "id": "agonizing_blast",
+  "name": "Agonizing Blast",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 72,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "Add your Charisma modifier to the damage of each beam of Eldritch Blast."
+ },
+ {
+  "id": "repelling_blast",
+  "name": "Repelling Blast",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 74,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "A Large or smaller creature hit by your Eldritch Blast is pushed 10 feet away."
+ },
+ {
+  "id": "eldritch_spear",
+  "name": "Eldritch Spear",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 72,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "The range of your Eldritch Blast grows by 30 feet for each Warlock level."
+ },
+ {
+  "id": "fiendish_vigor",
+  "name": "Fiendish Vigor",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 73,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You can cast False Life without a spell slot, and always gain the most it can give.",
+  "grants": {
+   "free_spells": {
+    "false_life": ""
+   }
+  }
+ },
+ {
+  "id": "devils_sight",
+  "name": "Devil's Sight",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 72,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You see normally in Dim Light and Darkness within 120 feet.",
+  "modifiers": [
+   {
+    "stat": "darkvision",
+    "value": 120
+   }
+  ]
+ },
+ {
+  "id": "mask_of_many_faces",
+  "name": "Mask of Many Faces",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 73,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You can cast Disguise Self without a spell slot.",
+  "grants": {
+   "free_spells": {
+    "disguise_self": ""
+   }
+  }
+ },
+ {
+  "id": "misty_visions",
+  "name": "Misty Visions",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 73,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You can cast Silent Image without a spell slot.",
+  "grants": {
+   "free_spells": {
+    "silent_image": ""
+   }
+  }
+ },
+ {
+  "id": "otherworldly_leap",
+  "name": "Otherworldly Leap",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 73,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You can cast Jump without a spell slot.",
+  "grants": {
+   "free_spells": {
+    "jump": ""
+   }
+  }
+ },
+ {
+  "id": "ascendant_step",
+  "name": "Ascendant Step",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 72,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You can cast Levitate without a spell slot.",
+  "grants": {
+   "free_spells": {
+    "levitate": ""
+   }
+  }
+ },
+ {
+  "id": "master_of_myriad_forms",
+  "name": "Master of Myriad Forms",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 73,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You can cast Alter Self without a spell slot.",
+  "grants": {
+   "free_spells": {
+    "alter_self": ""
+   }
+  }
+ },
+ {
+  "id": "gift_of_the_depths",
+  "name": "Gift of the Depths",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 73,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You breathe underwater, and once per Long Rest you can cast Water Breathing without a spell slot.",
+  "grants": {
+   "free_spells": {
+    "water_breathing": "gift_of_the_depths"
+   }
+  },
+  "resource": {
+   "id": "gift_of_the_depths",
+   "max_by_level": [
+    1
+   ],
+   "recharge": "long_rest"
+  }
+ },
+ {
+  "id": "thirsting_blade",
+  "name": "Thirsting Blade",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 74,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "You attack twice instead of once when you take the Attack action.",
+  "requires": "pact_of_the_blade",
+  "grants": {
+   "attacks_per_action": 2
+  }
+ },
+ {
+  "id": "magical_cunning",
+  "name": "Magical Cunning",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 71,
+   "section": "Warlock"
+  },
+  "kind": "class_feature",
+  "description": "Once per Long Rest, a rite of one minute returns half of your Pact Magic slots, rounded up.",
+  "resource": {
+   "id": "magical_cunning",
+   "max_by_level": [
+    1
+   ],
+   "recharge": "long_rest"
+  },
+  "actions": [
+   {
+    "id": "magical_cunning",
+    "name": "Magical Cunning",
+    "description": "A rite of one minute: regain half of your Pact Magic slots.",
+    "cost": "action",
+    "resource": "magical_cunning",
+    "target": "self",
+    "handler": "magical_cunning"
+   }
+  ]
+ },
+ {
+  "id": "dark_ones_blessing",
+  "name": "Dark One's Blessing",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 75,
+   "section": "Fiend Patron"
+  },
+  "kind": "class_feature",
+  "description": "When an enemy drops to 0 Hit Points by your hand, or within 10 feet of you, you gain Temporary Hit Points equal to your Charisma modifier plus your Warlock level."
+ },
+ {
+  "id": "fiend_spells",
+  "name": "Fiend Spells",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 75,
+   "section": "Fiend Patron"
+  },
+  "kind": "class_feature",
+  "description": "Burning Hands, Command, Scorching Ray and Suggestion are always prepared, and from level 5 Fireball and Stinking Cloud."
  }
 ]

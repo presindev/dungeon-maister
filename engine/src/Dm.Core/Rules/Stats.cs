@@ -23,6 +23,8 @@ public sealed class RollInfo
     public string? VsCondition { get; set; }
     /// <summary>The other creature in the roll (attack target, or attacker for "attacked" modifiers).</summary>
     public string? OtherId { get; set; }
+    /// <summary>That creature itself, where the roll has it at hand.</summary>
+    public Creature? Other { get; set; }
 }
 
 /// <summary>A modifier together with where it comes from.</summary>
@@ -117,6 +119,7 @@ public static class Stats
         if (m.Skills is { Count: > 0 } && !m.Skills.Contains("$skill") && (info.Skill is null || !m.Skills.Contains(info.Skill))) return false;
         if (m.Condition is not null && m.Stat == ModStat.Save && info.VsCondition != m.Condition) return false;
         if (m.OtherId is not null && m.OtherId != info.OtherId) return false;
+        if (m.OtherTypes is { Count: > 0 } kinds && (info.Other is not { } other || !kinds.Any(other.IsType))) return false;
         if (!string.IsNullOrEmpty(m.When))
         {
             foreach (var raw in m.When.Split(','))
@@ -352,7 +355,7 @@ public static class Stats
 
     public static bool TrainedWith(Creature c, WeaponDef w)
     {
-        if (c.WeaponTraining.Contains(w.Category) || c.WeaponTraining.Contains(w.Id)) return true;
+        if (c.WeaponTraining.Contains(w.Category) || c.WeaponTraining.Contains(w.Id) || !w.Ranged && c.HasFeature("pact_of_the_blade")) return true;
         return w.Category == "martial" && c.WeaponTraining.Contains("martial_finesse_or_light") && (w.Has("finesse") || w.Has("light"));
     }
 

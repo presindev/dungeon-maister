@@ -1834,5 +1834,219 @@
     "metamagic_second": "empowered_spell"
    }
   }
+ },
+ {
+  "id": "warlock",
+  "name": "Warlock",
+  "source": {
+   "doc": "SRD 5.2.1",
+   "page": 70,
+   "section": "Warlock"
+  },
+  "description": "Power borrowed from something that will ask for it back.",
+  "hit_die": 8,
+  "primary_abilities": [
+   "cha"
+  ],
+  "save_proficiencies": [
+   "wis",
+   "cha"
+  ],
+  "skill_choices": {
+   "count": 2,
+   "from": [
+    "arcana",
+    "deception",
+    "history",
+    "intimidation",
+    "investigation",
+    "nature",
+    "religion"
+   ]
+  },
+  "weapon_training": [
+   "simple"
+  ],
+  "armor_training": [
+   "light"
+  ],
+  "tool_proficiencies": [],
+  "equipment_packages": [
+   {
+    "id": "a",
+    "items": [
+     {
+      "item": "leather_armor",
+      "qty": 1
+     },
+     {
+      "item": "sickle",
+      "qty": 1
+     },
+     {
+      "item": "dagger",
+      "qty": 2
+     },
+     {
+      "item": "scholars_pack",
+      "qty": 1
+     }
+    ],
+    "gp": 15
+   },
+   {
+    "id": "b",
+    "items": [],
+    "gp": 100
+   }
+  ],
+  "spellcasting": {
+   "ability": "cha",
+   "pact": true,
+   "cantrips_known": [
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "prepared": [
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "slots": [
+    [
+     1
+    ],
+    [
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     0,
+     2
+    ]
+   ]
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "eldritch_invocation",
+     "pact_magic"
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "magical_cunning",
+     "eldritch_invocation_blast",
+     "eldritch_invocation_gift"
+    ]
+   },
+   {
+    "level": 3,
+    "features": []
+   },
+   {
+    "level": 4,
+    "features": [
+     "ability_score_improvement"
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "eldritch_invocation_secret",
+     "eldritch_invocation_deep"
+    ]
+   }
+  ],
+  "subclass_level": 3,
+  "subclasses": [
+   {
+    "id": "fiend",
+    "name": "Fiend Patron",
+    "source": {
+     "doc": "SRD 5.2.1",
+     "page": 75,
+     "section": "Fiend Patron"
+    },
+    "description": "Make a deal with the Lower Planes.",
+    "features": {
+     "3": [
+      "dark_ones_blessing",
+      "fiend_spells"
+     ]
+    },
+    "always_prepared": {
+     "3": [
+      "burning_hands",
+      "command",
+      "scorching_ray",
+      "suggestion"
+     ],
+     "5": [
+      "fireball",
+      "stinking_cloud"
+     ]
+    }
+   }
+  ],
+  "defaults": {
+   "abilities": {
+    "str": 8,
+    "dex": 14,
+    "con": 13,
+    "int": 12,
+    "wis": 10,
+    "cha": 15
+   },
+   "background": "sage",
+   "skills": [
+    "intimidation",
+    "deception"
+   ],
+   "equipment_package": "a",
+   "cantrips": [
+    "eldritch_blast",
+    "prestidigitation",
+    "minor_illusion"
+   ],
+   "prepared_spells": [
+    "hex",
+    "hellish_rebuke"
+   ],
+   "asi_order": [
+    "cha"
+   ],
+   "spell_priority": [
+    "charm_person",
+    "misty_step",
+    "hold_person",
+    "invisibility",
+    "fear",
+    "hypnotic_pattern",
+    "fly"
+   ],
+   "feature_choices": {
+    "eldritch_invocation": "pact_of_the_tome",
+    "eldritch_invocation_blast": "agonizing_blast",
+    "eldritch_invocation_gift": "devils_sight",
+    "eldritch_invocation_secret": "ascendant_step",
+    "eldritch_invocation_deep": "repelling_blast"
+   }
+  }
  }
 ]

@@ -21,9 +21,9 @@ public static class ActorLooks
 
     public static string ForClass(string? classId) => (classId ?? "").ToLowerInvariant() switch
     {
-        "bard" or "ranger" or "paladin" or "barbarian" => classId!.ToLowerInvariant(),
+        "bard" or "ranger" or "paladin" or "barbarian" or "sorcerer" or "warlock" => classId!.ToLowerInvariant(),
         "rogue" or "monk" => "rogue",
-        "wizard" or "sorcerer" or "warlock" => "wizard",
+        "wizard" => "wizard",
         "cleric" or "druid" => "cleric",
         _ => "fighter",
     };

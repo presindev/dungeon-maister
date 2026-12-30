@@ -78,6 +78,7 @@ public static class Attacks
     /// <summary>Finesse uses the better of Strength and Dexterity; ranged weapons use Dexterity; other melee (and thrown melee) weapons use Strength.</summary>
     public static Ability WeaponAbility(Creature c, WeaponDef w)
     {
+        if (c.HasFeature("pact_of_the_blade") && !w.Ranged && c.Mod(Ability.Cha) > Math.Max(c.Mod(Ability.Str), w.Has("finesse") ? c.Mod(Ability.Dex) : -5)) return Ability.Cha;
         if (w.Has("finesse")) return c.Mod(Ability.Dex) > c.Mod(Ability.Str) ? Ability.Dex : Ability.Str;
         return w.Ranged ? Ability.Dex : Ability.Str;
     }
@@ -215,7 +216,7 @@ public static class Attacks
 
         bool attackerSees = Sight.WhyCannotSee(ctx, attacker, target) is null;
         string? unseenWhy = Sight.WhyCannotSee(ctx, target, attacker);
-        var targetInfo = new RollInfo { Melee = p.Melee, Ranged = !p.Melee, Weapon = p.Weapon, Spell = p.Spell, Unarmed = p.Unarmed, OtherId = attacker.Id };
+        var targetInfo = new RollInfo { Melee = p.Melee, Ranged = !p.Melee, Weapon = p.Weapon, Spell = p.Spell, Unarmed = p.Unarmed, OtherId = attacker.Id, Other = attacker };
         t.Collect(rules, target, ModStat.Attacked, targetInfo, sm =>
         {
             // Dodge only works against attackers the dodger can see.
@@ -361,12 +362,45 @@ public static class Attacks
         if (enc?.Pending is not { } pending) return false;
         if (choice is not null && !pending.Options.Contains(choice)) return false;
         enc.Pending = null;
-        Finish(ctx, pending.Attack, choice, auto: false, ctx.Find(pending.DeciderId));
+        if (pending.Landed) { if (choice is not null) Answer(ctx, ctx.Get(pending.Attack.AttackerId), ctx.Get(pending.DeciderId), choice, auto: false); }
+        else Finish(ctx, pending.Attack, choice, auto: false, ctx.Find(pending.DeciderId));
         RunQueue(ctx);
         return true;
     }
 
     private static void Finish(RulesContext ctx, AttackRequest req, string? reaction, bool auto, Creature? reactor = null)
+    {
+        var target = ctx.Get(req.TargetId);
+        int before = target.Hp + target.TempHp;
+        Land(ctx, req, reaction, auto, reactor);
+        if (target.Hp > 0 && target.Hp + target.TempHp < before) Rebuke(ctx, req, ctx.Get(req.AttackerId), target);
+    }
+
+    /// <summary>Hellish Rebuke: whoever was just hurt by an attack may answer it with fire.</summary>
+    private static void Rebuke(RulesContext ctx, AttackRequest req, Creature attacker, Creature target)
+    {
+        const string spell = "hellish_rebuke";
+        if (ctx.Encounter is not { Over: false } enc || enc.Pending is not null || attacker.Dead || attacker.Hp <= 0) return;
+        if (enc.Find(target.Id) is not { ReactionUsed: false } || !Stats.CastableSpells(target).Contains(spell) || !Sides.AreEnemies(ctx, attacker, target)) return;
+        if (target.Pos.DistanceFeet(attacker.Pos) > 60 || !Sight.CanSee(ctx, target, attacker) || !Spellcasting.CanCastNow(ctx, target, spell, out _, reaction: true)) return;
+        if (target.PlayerControlled && !enc.Settings.AutoReactions)
+        {
+            enc.Pending = new PendingReaction { DeciderId = target.Id, Options = new List<string> { spell }, Attack = req, Landed = true };
+            ctx.Emit(new GameEvent(RuleEvents.ReactionOffered, $"{target.Name} may answer {attacker.Name}.", target.Id, attacker.Id)
+                .With("options", enc.Pending.Options).With("attacker", attacker.Id).With("attack_total", req.Rolled!.Total));
+            return;
+        }
+        Answer(ctx, attacker, target, spell, auto: true);
+    }
+
+    private static void Answer(RulesContext ctx, Creature attacker, Creature target, string spell, bool auto)
+    {
+        if (ctx.Encounter?.Find(target.Id) is { } cb) cb.ReactionUsed = true;
+        ctx.Emit(new GameEvent(RuleEvents.ReactionTaken, $"{target.Name} reacts: {spell.Replace('_', ' ')}.", target.Id, attacker.Id).With("reaction", spell).With("auto", auto));
+        Spellcasting.CastReaction(ctx, target, spell, attacker);
+    }
+
+    private static void Land(RulesContext ctx, AttackRequest req, string? reaction, bool auto, Creature? reactor)
     {
         var rules = ctx.Rules;
         var attacker = ctx.Get(req.AttackerId);
@@ -445,9 +479,18 @@ public static class Attacks
         if (req.Source == AttackSource.Effect)
         {
             var dopts = new DamageOptions { Halve = halve };
+            // Hex and Hunter's Mark count for every hit with an attack roll, spells included.
+            foreach (var sm in Stats.Modifiers(rules, attacker))
+                if (sm.Mod.Stat == ModStat.Damage && sm.Mod.OtherId == target.Id && sm.Mod.Dice is not null && string.IsNullOrEmpty(sm.Mod.When) && sm.Mod.DamageType is { } markType)
+                {
+                    var d = DiceExpr.Parse(sm.Mod.Dice);
+                    (dopts.Extra ??= new()).Add(new DamagePacket((req.Crit ? d.Critical() : d).Roll(ctx.Rng).Total, markType));
+                }
             var res = EffectExecutor.ApplyBody(ctx, req.EffectCtx!, StripGate(req.Effect!), target, saved: false, crit: req.Crit, dopts);
             dealt = res is { Total: > 0 };
             foreach (var r in req.Effect!.OnHit ?? new()) EffectExecutor.ApplyOne(ctx, req.EffectCtx!, r, target);
+            if (req.EffectCtx!.Key == "eldritch_blast" && attacker.HasFeature("repelling_blast") && !target.Dead && target.Size <= Size.Large)
+                EffectExecutor.ForcedMove(ctx, target, attacker.Pos, 10, toward: false);
             if (req.Effect!.LeapFt is not null) EffectExecutor.Leap(ctx, req.EffectCtx!, req.Effect, target);
             return;
         }
@@ -488,6 +531,12 @@ public static class Attacks
             if (sm.Mod.Stat != ModStat.Damage || !Stats.Matches(attacker, sm.Mod, info)) continue;
             int v = Stats.ValueOf(attacker, sm.Mod);
             if (sm.Mod.Dice is not null) { var d = DiceExpr.Parse(sm.Mod.Dice); v += (req.Crit ? d.Critical() : d).Roll(ctx.Rng).Total; }
+            if (sm.Mod.Penalty)
+            {
+                // Ray of Enfeeblement: the loss eats into the damage rolled so far.
+                for (int i = 0; i < packets.Count && v > 0; i++) { int cut = Math.Min(v, packets[i].Amount); packets[i] = packets[i] with { Amount = packets[i].Amount - cut }; v -= cut; }
+                continue;
+            }
             if (v != 0) packets.Add(new DamagePacket(Math.Max(0, v), sm.Mod.DamageType ?? mainType));
         }
         if (p.Action?.BonusDamageIfAdvantage is { } bonus && req.HadAdvantage)

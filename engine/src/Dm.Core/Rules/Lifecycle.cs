@@ -274,7 +274,7 @@ public static class Concentration
     public static void CheckOnDamage(RulesContext ctx, Creature c, int damage)
     {
         if (c.Concentration is null || damage <= 0 || c.Dead) return;
-        var save = Checks.SavingThrow(ctx, c, Ability.Con, SaveDc(damage), new RollOptions { Label = "Constitution save to maintain Concentration", Key = "concentration" });
+        var save = Checks.SavingThrow(ctx, c, Ability.Con, SaveDc(damage), new RollOptions { Label = "Constitution save to maintain Concentration", Advantage = c.HasFeature("eldritch_mind"), Reason = c.HasFeature("eldritch_mind") ? "Eldritch Mind" : null, Key = "concentration" });
         if (!save.Success) End(ctx, c, "damage");
     }
 }

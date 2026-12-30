@@ -532,7 +532,7 @@ public static class TacticalAi
             {
                 case "damage" or "control" when tg.Kind == "creature":
                 {
-                    int max = Spellcasting.MaxTargets(sp, Math.Max(slot, sp.Level));
+                    int max = Spellcasting.MaxTargets(sp, Math.Max(slot, sp.Level), me.Level);
                     var inRange = foes.Where(f => me.Pos.DistanceFeet(f.Pos) <= range && ctx.Field.HasLineOfSight(me.Pos, f.Pos))
                         .Select(f => (f, v: Per(f))).Where(x => x.v > 0).OrderByDescending(x => DamageValue(x.f, x.v)).ThenBy(x => x.f.Id, StringComparer.Ordinal).ToList();
                     if (inRange.Count == 0) break;
@@ -593,7 +593,7 @@ public static class TacticalAi
                     if (sp.Id == "mage_armor") pool = pool.Where(a => a.Equipped.Armor is null && a.FixedAc is null && a.Id == me.Id).ToList();
                     if (sp.Id == "false_life") pool = pool.Where(a => a.TempHp == 0).ToList();
                     if (pool.Count == 0) break;
-                    int max = tg.Kind == "self" ? 1 : Spellcasting.MaxTargets(sp, Math.Max(slot, sp.Level));
+                    int max = tg.Kind == "self" ? 1 : Spellcasting.MaxTargets(sp, Math.Max(slot, sp.Level), me.Level);
                     var take = pool.OrderByDescending(a => a.Kind == CreatureKind.Pc ? 1 : 0).ThenBy(a => a.Id, StringComparer.Ordinal).Take(max).ToList();
                     double score = 3.5 * take.Count + (sp.Concentration ? 1 : 0) + (take.Count >= 2 ? 3 : 0);
                     options.Add(new Option(score - cost, CombatCommand.Cast(me.Id, id, tg.Kind == "self" ? null : take.Select(a => a.Id))));
@@ -620,12 +620,13 @@ public static class TacticalAi
             return Use("reckless_attack", "reckless_attack");
         if (strong && me.HasFeature("sacred_weapon") && me.ResourceLeft("channel_divinity") > 0 && !me.Effects.Exists(e => e.Key == "sacred_weapon") && nearest <= 5 && foes.Sum(f => f.Hp) >= 15)
             return Use("sacred_weapon", "sacred_weapon");
-        if (!turn.BonusUsed && Stats.CastableSpells(me).Contains("hunters_mark") && Spellcasting.CanCastNow(ctx, me, "hunters_mark", out _)
-            && (me.Concentration is null || me.Effects.Exists(e => e.Key == "hunters_mark" && e.Movable)))
+        foreach (string mark in new[] { "hunters_mark", "hex" })
         {
-            var quarry = foes.Where(f => f.Pos.DistanceFeet(me.Pos) <= 90 && ctx.Field.HasLineOfSight(me.Pos, f.Pos) && (Spellcasting.FreeUse(me, "hunters_mark") is not null || f.Hp >= 10))
+            if (turn.BonusUsed || !Stats.CastableSpells(me).Contains(mark) || !Spellcasting.CanCastNow(ctx, me, mark, out _)
+                || me.Concentration is not null && !me.Effects.Exists(e => e.Key == mark && e.Movable)) continue;
+            var quarry = foes.Where(f => f.Pos.DistanceFeet(me.Pos) <= 90 && ctx.Field.HasLineOfSight(me.Pos, f.Pos) && (Spellcasting.FreeUse(me, mark) is not null || f.Hp >= 10))
                 .OrderBy(f => f.Pos.DistanceFeet(me.Pos)).ThenByDescending(f => f.Hp).ThenBy(f => f.Id, StringComparer.Ordinal).FirstOrDefault();
-            if (quarry is not null) return CombatCommand.Cast(me.Id, "hunters_mark", new[] { quarry.Id });
+            if (quarry is not null) return CombatCommand.Cast(me.Id, mark, new[] { quarry.Id });
         }
         return null;
     }

@@ -83,6 +83,20 @@ public static class AddOns
             }
             case "claws":
                 break; // sold by HandSize; kept as a recognised id
+            case "spark": case "eldritch_orb":
+            {
+                // a small light that keeps the left hand company
+                bool orb = id == "eldritch_orb";
+                var col = orb ? look.Cloth2.Lerp(new Color(0.6f, 0.3f, 1f), 0.45f) : new Color(1f, 0.55f, 0.18f);
+                var glow = new StandardMaterial3D { AlbedoColor = col.Darkened(0.5f), Roughness = 0.2f, EmissionEnabled = true, Emission = col, EmissionEnergyMultiplier = orb ? 3f : 4f };
+                var hand = Attach(sk, "hand_l", "HandLight");
+                var at = orb ? new Vector3(0, 0.03f, 0.21f) : new Vector3(0, 0.12f, 0.09f);
+                Prim(hand, new SphereMesh { Radius = orb ? 0.05f : 0.026f, Height = orb ? 0.1f : 0.052f, RadialSegments = 16, Rings = 8 }, glow, at, Vector3.Up, Vector3.One, "Core");
+                if (orb)
+                    Prim(hand, new TorusMesh { InnerRadius = 0.062f, OuterRadius = 0.07f, Rings = 24, RingSegments = 6 }, metal, at, new Vector3(0.4f, 1f, 0.3f), Vector3.One, "Ring");
+                hand.AddChild(new OmniLight3D { Name = "HandLamp", Position = at, LightColor = col, LightEnergy = 0.55f, OmniRange = 1.6f, ShadowEnabled = false });
+                break;
+            }
             case "wizard_hat":
                 head().AddChild(Headgear.WizardHat(cloth, metal));
                 break;

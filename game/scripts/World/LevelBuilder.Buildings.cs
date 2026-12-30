@@ -123,7 +123,7 @@ public sealed partial class LevelBuilder
             if (!Inside(c.X, c.Y)) continue;
             int z = T(c.X, c.Y).Zone;
             if (bv.Zone < 0) bv.Zone = z;
-            _view.Buildings.TryAdd(z, bv);
+            if (z >= 0) _view.Buildings.TryAdd(z, bv);
         }
 
         // ---- floors
@@ -442,6 +442,7 @@ public sealed partial class LevelBuilder
                     var smoke = Fx.Mist(new Vector3(0.35f, 1.4f, 0.35f), new Color(0.6f, 0.6f, 0.62f), _q, 6, Hash.F(bs ^ 33) * 10f);
                     smoke.Position = ch.Position + Vector3.Up * 5.2f;
                     roofRoot.AddChild(smoke);
+                    bv.Smoke = smoke;
                 }
             }
         }

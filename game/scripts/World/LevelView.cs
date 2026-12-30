@@ -90,6 +90,7 @@ public partial class LevelView : Node3D
         public ShaderMaterial? InnerWall;
         public float Open;          // 0 closed … 1 roof hidden
         public bool TargetOpen;
+        public GpuParticles3D? Smoke;   // from the chimney: gone with the roof
         public OmniLight3D? Lamp;   // what lights the room once the roof is off
         public float Ghost;         // 0 solid … 1 see-through because somebody stands behind it
         public bool Applied, FacadeDirty;
@@ -311,7 +312,15 @@ public partial class LevelView : Node3D
         if (cell is { } c && Map.InBounds(c))
         {
             var t = Map.Tiles[Map.Index(c)];
-            if ((t.Flags & TileFlags.Roofed) != 0) zone = t.Zone;
+            if ((t.Flags & TileFlags.Roofed) != 0 && t.Zone >= 0) zone = t.Zone;
+            else
+                // on the threshold: the room behind the door is open to view
+                foreach (var d in new[] { new GridPos(0, -1), new GridPos(1, 0), new GridPos(0, 1), new GridPos(-1, 0) })
+                {
+                    var n = c + d;
+                    if (!Map.InBounds(n) || (Map.Tiles[Map.Index(n)].Flags & TileFlags.Roofed) == 0) continue;
+                    if (Buildings.TryGetValue(Map.Tiles[Map.Index(n)].Zone, out var b) && b.Cells.HasPoint(new Vector2I(c.X, c.Y))) { zone = b.Zone; break; }
+                }
         }
         foreach (var b in Buildings.Values) b.TargetOpen = b.Zone == zone;
     }
@@ -445,6 +454,7 @@ public partial class LevelView : Node3D
                 g.CastShadow = b.Open > 0.5f ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On;
             }
             b.InnerWall?.SetShaderParameter("cut_amount", b.Open);
+            if (b.Smoke is { } smoke) smoke.Visible = b.Open < 0.2f && b.Ghost < 0.2f;
             LightRoom(b);
         }
         var open = Buildings.Values.FirstOrDefault(b => b.Open > 0.4f);
@@ -475,7 +485,7 @@ public partial class LevelView : Node3D
             b.Lamp = new OmniLight3D
             {
                 Name = "RoomLamp", LightColor = new Color(1f, 0.76f, 0.5f), OmniRange = Mathf.Max(w, h) * 0.8f, OmniAttenuation = 0.7f, LightSpecular = 0.04f, LightSize = 0.3f,
-                ShadowEnabled = true, ShadowBias = 0.06f, ShadowNormalBias = 1.2f, ShadowBlur = 2f, LightVolumetricFogEnergy = 0.3f,
+                ShadowEnabled = true, OmniShadowMode = OmniLight3D.ShadowMode.DualParaboloid, ShadowBias = 0.06f, ShadowNormalBias = 1.2f, ShadowBlur = 2f, LightVolumetricFogEnergy = 0.3f,
                 Position = new Vector3((b.Cells.Position.X + b.Cells.Size.X * 0.5f) * Cell, 3f, (b.Cells.Position.Y + b.Cells.Size.Y * 0.5f) * Cell),
             };
             AddChild(b.Lamp);

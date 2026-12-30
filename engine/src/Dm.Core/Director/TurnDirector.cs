@@ -335,6 +335,11 @@ public sealed partial class TurnDirector
         if (far.Count > 0)
             sb.Append("\nAlso in this place, out of sight from here (it exists; locals know it, and the party finds it by going there): ")
               .AppendJoin("; ", far.Select(o => $"{o.Id} = {o.Name}, {o.Pos.DistanceFeet(State.Leader.Pos)} ft {Direction(State.Leader.Pos, o.Pos)}"));
+        // A rope that somebody tied across the green is there on the way back too, whoever has it in view.
+        var put = map.Objects.Where(o => o.Id.StartsWith("dm_", StringComparison.Ordinal) && !o.Flag("hidden")).TakeLast(6).ToList();
+        if (put.Count > 0)
+            sb.Append("\nPut here since the story began (it stands as it was left; whoever comes this way meets it, passes it or goes round it, and when somebody takes it away or breaks it, record that with set_object_state): ")
+              .AppendJoin("; ", put.Select(o => $"{o.Id} = {o.Name}{(o.Flag("broken") ? " (broken)" : "")}, {o.Pos.DistanceFeet(State.Leader.Pos)} ft {Direction(State.Leader.Pos, o.Pos)}{(o.Cells().Any(visible.Contains) ? "" : ", not in view")}{(o.Description.Length > 0 ? " — " + Clip(o.Description, 160) : "")}"));
         if (_g.FerryNote() is { } ferry) sb.Append("\nFerry: ").Append(ferry);
         var inView = visible.Select(p => (int)map.TileOrVoid(p).Zone).ToHashSet();
         sb.Append("\nZone ids: ").AppendJoin(", ", map.Zones.Select((z, i) => $"{z.Id} ({z.Name}{(inView.Contains(i) ? "" : ", not in view")})"));

@@ -574,6 +574,27 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task What_play_has_put_in_a_place_is_known_there_even_out_of_view()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        const string head = "Put here since the story began";
+        Assert.DoesNotContain(head, s.PreviewPrompt("Good morning."));
+        var plan = PlanObject("Somebody has tied a rope from post to post.", "auto_success");
+        ((JsonArray)plan["effects"]!).Add(Effect("add_object", ("object_kind", "crate"), ("name", "roped line"), ("description", "A rope at waist height, a spear at each end.")));
+        h.Model.Enqueue(plan.ToJsonString());
+        Assert.True(Result(await h.Text("I look at the green.")).Ok);
+        var rope = s.State.Map.Objects.Single(o => o.Id.StartsWith("dm_", StringComparison.Ordinal));
+        var far = Enumerable.Range(0, s.State.Map.Width * s.State.Map.Height).Select(i => new Dm.Core.Common.GridPos(i % s.State.Map.Width, i / s.State.Map.Width))
+            .Where(s.State.Map.IsWalkable).MaxBy(c => c.DistanceTo(s.State.Leader.Pos));
+        rope.Pos = far;
+        string prompt = s.PreviewPrompt("Good morning.");
+        Assert.Contains(head, prompt);
+        Assert.Contains($"{rope.Id} = roped line", prompt);
+        Assert.Contains("a spear at each end", prompt);
+    }
+
+    [Fact]
     public async Task Who_refused_today_is_remembered_until_tomorrow()
     {
         using var h = await StartAsync();

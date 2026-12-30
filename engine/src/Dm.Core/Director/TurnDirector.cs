@@ -386,8 +386,17 @@ public sealed partial class TurnDirector
     private static readonly System.Text.RegularExpressions.Regex AnswerFrame = new(@"\b(answers?|answering|repl(y|ies)|speaks|says|talks|contesta|responde|habla|dice)\b",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    /// <summary>How many of the last three short tellings only said how somebody answers.</summary>
-    private int FramedReplies() => Story.Transcript.Items.Where(u => u.Kind == "dm").TakeLast(3).Count(u => u.Text.Length <= 240 && AnswerFrame.IsMatch(u.Text));
+    /// <summary>
+    /// How many of the last three tellings were only the business of whoever speaks next: they say how somebody answers, or
+    /// open with that somebody's name ("Barta wipes her forearms down her apron." — and then Barta speaks).
+    /// </summary>
+    private int FramedReplies()
+    {
+        var items = Story.Transcript.Items;
+        return Enumerable.Range(0, items.Count).Where(i => items[i].Kind == "dm").TakeLast(3).Count(i =>
+            items[i].Text.Length <= 240 && (AnswerFrame.IsMatch(items[i].Text)
+                || i + 1 < items.Count && items[i + 1].Kind == "npc" && items[i + 1].Speaker.Split(' ')[0] is { Length: > 2 } name && items[i].Text.StartsWith(name, StringComparison.OrdinalIgnoreCase)));
+    }
 
     /// <summary>
     /// A line that works on somebody (an offer, a threat, pressure, a lie) drifts into plain talk unless the question is put:
@@ -507,7 +516,7 @@ public sealed partial class TurnDirector
             sb.Append("=== IF YOU WRITE A LEAD-IN ===\nThis time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
               .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer.\n");
         if (!combat && playerText is not null && FramedReplies() >= 2)
-            sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each framed by what the speaker was doing meanwhile (\"she goes on ladling while she answers\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and not how the answer is given.\n");
+            sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
         if (tail is { Length: > 0 }) sb.Append(tail.Trim()).Append('\n');
 
         packet.User = sb.ToString();

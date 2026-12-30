@@ -432,6 +432,12 @@ public class VarietyTests
         Assert.DoesNotContain("let the spoken words stand alone", s.PreviewPrompt("And you?"));
         Told("Dollock answers without looking up from his scales.");
         Assert.Contains("let the spoken words stand alone", s.PreviewPrompt("And you?"));
+        Told("A cart goes by."); Told("The bell rings twice."); Told("Snow begins to fall.");
+        Assert.DoesNotContain("let the spoken words stand alone", s.PreviewPrompt("And you?"));
+        void Says(string who, string text) => s.State.Story.Transcript.Add("npc", "npc:x", who, text, 1, s.State.Story.Scene.SceneId, 0);
+        Told("Barta wipes her forearms down her apron."); Says("Barta Tallyman", "My lad with the handcart, sprat.");
+        Told("Barta scrapes the bottom of the pot."); Says("Barta Tallyman", "Not another word out of him.");
+        Assert.Contains("let the spoken words stand alone", s.PreviewPrompt("And you?"));
         Told("A cart goes by."); Told("The bell rings twice.");
         Assert.DoesNotContain("let the spoken words stand alone", s.PreviewPrompt("And you?"));
     }

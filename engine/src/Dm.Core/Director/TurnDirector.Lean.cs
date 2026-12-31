@@ -211,7 +211,7 @@ public sealed partial class TurnDirector
         PlanProblems problems;
         lock (_stateLock)
             problems = PlanValidator.Validate(_g, probe, packet.SuppliedIds, combat: false, dmInitiated: answer.Route != "talk",
-                ordinaryWord: OrdinaryWords(new[] { packet.User }, answer.Speech.Select(l => l.Text ?? "").Append(answer.Narration)));
+                ordinaryWord: OrdinaryWords(new[] { packet.User, packet.Shown }, answer.Speech.Select(l => l.Text ?? "").Append(answer.Narration)));
         if (_g.Options.CheckFigures) PlanValidator.FigureProblems(probe, FiguresOnRecord(packet), problems, FigureLedger());
         if (answer.Route != "talk" && (answer.Narration.Length == 0 || answer.Narration.Length > 700)) problems.Add("LEADIN_SHAPE", "The lead-in must be one or two sentences.");
         answer.Problems.AddRange(problems.Messages);
@@ -477,7 +477,7 @@ public sealed partial class TurnDirector
         if (!_g.Options.LogTurns) return;
         try
         {
-            var validation = new { outcome, route = answer.Route, ok = answer.Ok, problems = answer.Problems, stages = trace.Stages.ToList() };
+            var validation = new { outcome, route = answer.Route, ok = answer.Ok, problems = answer.Problems, tools = packet.ToolCalls.ToList(), stages = trace.Stages.ToList() };
             _g.Store.LogTurn(State.Meta.CampaignId, State.Meta.BranchId, State.Revision, packet.Task, Json.Serialize(packet.Manifest), packet.User, answer.Raw, Json.Serialize(validation, true));
         }
         catch (Exception) { /* the log is for debugging */ }

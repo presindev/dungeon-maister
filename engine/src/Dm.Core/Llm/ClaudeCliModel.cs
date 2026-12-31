@@ -76,6 +76,12 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
         };
         if (request.Seat is null) args.Add("--no-session-persistence");    // nothing written to ~/.claude/projects
         else if (request.Seat.ResumeId is { } resume) { args.Add("--resume"); args.Add(resume); args.Add("--fork-session"); }
+        if (request.Seat?.ToolsUrl is { } url)
+        {
+            // The only tools there are: ours, which read the record. Files, commands and the web stay off (--tools "").
+            args.Add("--mcp-config"); args.Add("{\"mcpServers\":{\"table\":{\"type\":\"http\",\"url\":\"" + url + "\"}}}");
+            args.Add("--allowedTools"); args.Add("mcp__table");
+        }
         if (!string.IsNullOrEmpty(effort)) { args.Add("--effort"); args.Add(effort); }
         if (UsesNativeSchema(request)) { args.Add("--json-schema"); args.Add(request.JsonSchema!); }
         return args;
@@ -297,7 +303,7 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
         }
 
         var response = BuildResponse(request, model, state, process, clock.Elapsed);
-        return response with { TimeToFirstToken = firstToken, SessionId = request.Seat is null ? null : state.SessionId };
+        return response with { TimeToFirstToken = firstToken, SessionId = request.Seat is null ? null : state.SessionId, PromptTokens = state.PromptTokens };
     }
 
     // ---------------------------------------------------------------- result interpretation (pure, unit-tested)
@@ -455,6 +461,7 @@ public sealed class ClaudeStreamState(bool nativeSchema)
     /// <summary>The full model id from the init event, e.g. claude-sonnet-5-6.</summary>
     public string? Model { get; private set; }
     public string? SessionId { get; private set; }
+    public int PromptTokens { get; private set; }
     /// <summary>Non-null when the init event says the CLI is authenticating with an API key.</summary>
     public string? PaidKeySource { get; private set; }
     public bool RateLimitRejected { get; private set; }
@@ -499,6 +506,8 @@ public sealed class ClaudeStreamState(bool nativeSchema)
                     return null;
 
                 case "stream_event" when o.TryGetProperty("event", out var ev) && ev.ValueKind == JsonValueKind.Object:
+                    if (ev.TryGetProperty("type", out var step) && step.GetString() == "message_start" && ev.TryGetProperty("message", out var begun) && ClaudeCliModel.ReadUsage(begun) is { } u)
+                        PromptTokens = u.InputTokens + u.CacheReadTokens + u.CacheCreationTokens;
                     if (!ev.TryGetProperty("type", out var et) || et.GetString() != "content_block_delta") return null;
                     if (!ev.TryGetProperty("delta", out var delta) || delta.ValueKind != JsonValueKind.Object || !delta.TryGetProperty("type", out var dt)) return null;
                     return dt.GetString() switch

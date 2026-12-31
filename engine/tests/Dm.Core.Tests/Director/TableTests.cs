@@ -88,6 +88,51 @@ public class TableTests
     }
 
     [Fact]
+    public async Task The_DM_looks_things_up_and_only_the_notes_of_a_used_answer_are_kept()
+    {
+        using var h = await Harness.StartAsync(configure: x => { x.Options.Table = true; x.Options.TableTools = true; });
+        using var http = new HttpClient();
+        async Task<string> Use(string url, string tool, string arg, string value)
+        {
+            string body = System.Text.Json.JsonSerializer.Serialize(new { jsonrpc = "2.0", id = 1, method = "tools/call", @params = new { name = tool, arguments = new Dictionary<string, string> { [arg] = value } } });
+            return await (await http.PostAsync(url, new StringContent(body))).Content.ReadAsStringAsync();
+        }
+        int n = 0;
+        string found = "", unknown = "";
+        h.Model.Handler = r =>
+        {
+            n++;
+            string url = r.Seat!.ToolsUrl!;
+            if (n == 1) Use(url, "write_note", "note", "A note of a refused answer.").Wait();
+            if (n == 2)
+            {
+                found = Use(url, "search_story", "query", "ledger gangway").Result;
+                unknown = Use(url, "look_up", "name", "zeppelin").Result;
+                Use(url, "write_note", "note", "She counts lies as well as crates.").Wait();
+            }
+            return new ModelResponse { Text = n == 1 ? Harness.Plan("Lord Vantrissimo Quell of Harrowgast nods to you.") : Harness.Plan("The rain goes on."), SessionId = "s" + n, Usage = new ModelUsage { InputTokens = 1000 } };
+        };
+        await h.Text("I look at the rain.");
+        Assert.Contains("woman with a ledger", found);
+        Assert.Contains("Nothing on record is called", unknown);
+        Assert.DoesNotContain("A note of a refused answer.", h.Session.State.Table.Notes);
+        Assert.Contains("She counts lies as well as crates.", h.Session.State.Table.Notes);
+        Assert.Contains("She counts lies", h.Model.Requests.Count > 0 ? string.Join(' ', h.Reopen().State.Table.Notes) : "");
+    }
+
+    [Fact]
+    public void The_tool_server_speaks_the_protocol()
+    {
+        using var server = new ToolServer([new ToolSpec("look_up", "d", "name", "n")], (key, tool, arg) => $"{key}/{tool}/{arg}");
+        Assert.Contains("\"tools\"", server.Reply("k", """{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"""));
+        Assert.Null(server.Reply("k", """{"jsonrpc":"2.0","method":"notifications/initialized"}"""));
+        Assert.Contains("inputSchema", server.Reply("k", """{"jsonrpc":"2.0","id":1,"method":"tools/list"}"""));
+        Assert.Contains("k/look_up/Ana", server.Reply("k", """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"look_up","arguments":{"name":"Ana"}}}"""));
+        Assert.Contains("-32601", server.Reply("k", """{"jsonrpc":"2.0","id":3,"method":"resources/list"}"""));
+        Assert.StartsWith("http://127.0.0.1:", server.Url("k"));
+    }
+
+    [Fact]
     public void Off_by_default_and_the_command_line_says_which_conversation()
     {
         var plain = new ModelRequest { User = "u" };

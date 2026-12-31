@@ -24,6 +24,8 @@ public sealed class TableMemory
     public int Closed { get; set; }
     /// <summary>What the last closed conversation left for this one. DM-only and never authoritative.</summary>
     public string Handoff { get; set; } = "";
+    /// <summary>What the DM has chosen to write down. It outlives the conversation; private and never authoritative.</summary>
+    public List<string> Notes { get; set; } = new();
 }
 
 public sealed partial class TurnDirector
@@ -64,7 +66,7 @@ public sealed partial class TurnDirector
     /// </summary>
     public static (string User, TableMemory After) Since(TableMemory seen, string packet)
     {
-        var after = new TableMemory { Known = new(seen.Known), LastTold = seen.LastTold, SceneId = seen.SceneId, FirstTokens = seen.FirstTokens, Closed = seen.Closed, Handoff = seen.Handoff };
+        var after = new TableMemory { Known = new(seen.Known), LastTold = seen.LastTold, SceneId = seen.SceneId, FirstTokens = seen.FirstTokens, Closed = seen.Closed, Handoff = seen.Handoff, Notes = new(seen.Notes) };
         bool going = seen.SessionId is not null;
         var sb = new StringBuilder();
         var titles = new HashSet<string>();
@@ -128,13 +130,13 @@ public sealed partial class TurnDirector
         if (!_g.Options.Table) return request;
         TableMemory seen;
         lock (_stateLock) seen = State.Table;
-        string whole = (seen.Handoff.Length > 0 ? seen.Handoff.TrimEnd() + "\n\n" : "") + $"{Format} for `{packet.Task}` ===" + ClaudeCliModel.PromptSchemaInstruction(request.JsonSchema ?? "{}") + "\n\n" + request.User;
+        string whole = (seen.Handoff.Length > 0 ? seen.Handoff.TrimEnd() + "\n\n" : "") + (_g.Options.TableTools ? ToolsNote(seen) : "") + $"{Format} for `{packet.Task}` ===" + ClaudeCliModel.PromptSchemaInstruction(request.JsonSchema ?? "{}") + "\n\n" + request.User;
         var (user, after) = Since(seen, whole);
         if (seen.SessionId is null) after.SceneId = Story.Scene.SceneId;
         packet.Seat = after;
-        packet.SeatIfRenewed = seen.SessionId is null ? after : Since(new TableMemory { SceneId = Story.Scene.SceneId, Closed = seen.Closed, Handoff = seen.Handoff }, whole).After;
+        packet.SeatIfRenewed = seen.SessionId is null ? after : Since(new TableMemory { SceneId = Story.Scene.SceneId, Closed = seen.Closed, Handoff = seen.Handoff, Notes = seen.Notes }, whole).After;
         string system = string.Join("\n\n", StablePrefix().Prepend(SystemLine));
-        return request with { Seat = new TableSeat(seen.SessionId, system, user, whole) };
+        return request with { Seat = new TableSeat(seen.SessionId, system, user, whole, _g.Options.TableTools ? ToolsFor(packet) : null) };
     }
 
     /// <summary>A rejected answer is shown with its problems, from the same fork: once put right, it was never said.</summary>
@@ -148,10 +150,12 @@ public sealed partial class TurnDirector
     {
         if (packet.Seat is not { } seat) return;
         if (response.SessionId is null || !response.Ok) { packet.Seat = null; return; }
-        int tokens = response.Usage.InputTokens + response.Usage.CacheReadTokens + response.Usage.CacheCreationTokens;
+        int tokens = response.PromptTokens > 0 ? response.PromptTokens : response.Usage.InputTokens + response.Usage.CacheReadTokens + response.Usage.CacheCreationTokens;
         if (response.SeatRenewed && packet.SeatIfRenewed is { } anew) packet.Seat = seat = anew;   // it knows this packet and nothing before it
         if (seat.FirstTokens == 0) seat.FirstTokens = tokens;
         (seat.SessionId, seat.LastTokens) = (response.SessionId, tokens);
+        lock (packet.NotesWritten) { seat.Notes.AddRange(packet.NotesWritten); packet.NotesWritten.Clear(); }
+        if (seat.Notes.Count > 24) seat.Notes.RemoveRange(0, seat.Notes.Count - 24);
     }
 
     /// <summary>The answer stands: the conversation goes on from it.</summary>
@@ -196,7 +200,7 @@ public sealed partial class TurnDirector
         if (_closing is not { IsCompleted: true } done) return;
         _closing = null;
         if (!done.IsCompletedSuccessfully || done.Result is not { } json || State.Table.Closed != _closingAt.Closed || State.Revision < _closingAt.Revision) return;
-        if (ReadHandoff(json, Story.Register.Contains) is { Length: > 0 } page) State.Table = new TableMemory { Closed = State.Table.Closed + 1, Handoff = page };
+        if (ReadHandoff(json, Story.Register.Contains) is { Length: > 0 } page) State.Table = new TableMemory { Closed = State.Table.Closed + 1, Handoff = page, Notes = State.Table.Notes };
     }
 
     internal static string ReadHandoff(string json, Func<string, bool> exists)

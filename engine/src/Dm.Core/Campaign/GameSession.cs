@@ -28,7 +28,9 @@ public sealed class SessionOptions
     /// <summary>Every few turns the DM rereads the story in the background and notes what only the telling established, and what absent people did.</summary>
     public bool Notebook { get; set; } = true;
     /// <summary>The DM keeps one conversation, continued from turn to turn and closed with a handoff, instead of a call that knows only its packet.</summary>
-    public bool Table { get; set; } = Environment.GetEnvironmentVariable("DM_TABLE") == "1";
+    public bool Table { get; set; } = Environment.GetEnvironmentVariable("DM_TABLE") is "1" or "agent";
+    /// <summary>In that conversation the DM may look things up in the engine's record and keep notes, by tools, before it answers.</summary>
+    public bool TableTools { get; set; } = Environment.GetEnvironmentVariable("DM_TABLE") == "agent";
     /// <summary>Tokens that conversation may add to its first prompt before it is closed.</summary>
     public int CloseAfter { get; set; } = 60_000;
     /// <summary>How many are enough once the scene it began in is over.</summary>
@@ -128,6 +130,7 @@ public sealed partial class GameSession : IDisposable
 
     public void Dispose()
     {
+        Director.CloseTools();
         if (_ownsStore) Store.Dispose();
     }
 

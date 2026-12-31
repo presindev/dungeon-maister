@@ -97,7 +97,8 @@ public sealed record ModelRequest
 /// <param name="System">The same system prompt for every call of the conversation, whatever its task, so that the cache holds.</param>
 /// <param name="User">What this call adds. The answer format is in it.</param>
 /// <param name="FreshUser">The whole packet, for starting anew when <paramref name="ResumeId"/> can no longer be opened.</param>
-public sealed record TableSeat(string? ResumeId, string System, string User, string FreshUser);
+/// <param name="ToolsUrl">Where this call finds the engine's read-only tools (MCP over loopback HTTP); null: it has none.</param>
+public sealed record TableSeat(string? ResumeId, string System, string User, string FreshUser, string? ToolsUrl = null);
 
 public sealed record ModelUsage
 {
@@ -137,6 +138,8 @@ public sealed record ModelResponse
 
     /// <summary>The conversation this answer ends, when the request had a <see cref="ModelRequest.Seat"/>.</summary>
     public string? SessionId { get; init; }
+    /// <summary>What the last step of the answer was shown, in tokens. <see cref="Usage"/> adds up every step of an answer that used tools.</summary>
+    public int PromptTokens { get; init; }
     /// <summary>The conversation asked for was gone and a new one was begun from the whole packet.</summary>
     public bool SeatRenewed { get; init; }
 

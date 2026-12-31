@@ -36,6 +36,10 @@ public sealed class TurnPacket
     public TableMemory? Seat { get; set; }
     /// <summary>The same if the conversation had to be begun anew.</summary>
     public TableMemory? SeatIfRenewed { get; set; }
+    /// <summary>What the DM wrote down and what it was shown by its tools while it made up this answer.</summary>
+    public List<string> NotesWritten { get; } = new();
+    public System.Collections.Concurrent.ConcurrentQueue<string> ToolCalls { get; } = new();
+    public string Shown { get; set; } = "";
 }
 
 /// <summary>
@@ -739,7 +743,7 @@ public sealed partial class TurnDirector
             sb.Append("=== IF SOMEBODY IS STARTLED ===\nPeople here have already been told stopping short, freezing or dropping what they hold. The next one takes it another way, their own: pretends to have seen nothing, turns angry, asks a favour, does sums, looks for a third person.\n");
         // Measured (docs/research/dm-latency.md, section 12): the same rulings and answers, a fifth sooner.
         if (playerText is not null && task is "dm_turn" or "talk")
-            sb.Append("=== NOW ===\nIt is ").Append(WorldTime.Format(State.WorldMinutes)).Append(": meals, greetings, light and what people call \"tonight\" go by that hour.\nThe table is waiting. Start writing the JSON straight away, `").Append(task == "talk" ? "route" : "resolution").Append("` first, without weighing it up beforehand.\n");
+            sb.Append("=== NOW ===\nIt is ").Append(WorldTime.Format(State.WorldMinutes)).Append(": meals, greetings, light and what people call \"tonight\" go by that hour.\nThe table is waiting. Start writing the JSON straight away, `").Append(task == "talk" ? "route" : "resolution").Append("` first, without weighing it up beforehand").Append(_g.Options.TableTools ? "; but if the answer turns on something told earlier that you do not have before you, look it up first.\n" : ".\n");
         if (tail is { Length: > 0 }) sb.Append(tail.Trim()).Append('\n');
 
         packet.User = sb.ToString();

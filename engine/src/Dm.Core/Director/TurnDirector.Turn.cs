@@ -463,7 +463,7 @@ public sealed partial class TurnDirector
                     if (extraCheck is null) HoldClocks(plan);
                     if (leadIn is { Length: > 0 }) plan.LeadIn = leadIn;
                     PlanValidator.MintAndSubstitute(_g, plan, minted);
-                    var ordinary = OrdinaryWords(new[] { packet.User },
+                    var ordinary = OrdinaryWords(new[] { packet.User, packet.Shown },
                         plan.Branches().SelectMany(b => b.Branch.Speech.Select(l => l.Text ?? "").Append(b.Branch.Narration).Append(b.Branch.Consequence))
                             .Concat(plan.Speech.Select(l => l.Text ?? "")).Append(plan.Narration).Append(plan.LeadIn).Append(plan.Check?.Stakes ?? "").Append(plan.Question ?? ""));
                     problems = PlanValidator.Validate(_g, plan, packet.SuppliedIds, packet.Combat, dmInitiated, ordinaryWord: ordinary, playerText: packet.PlayerText);
@@ -483,6 +483,7 @@ public sealed partial class TurnDirector
             emit(TurnUpdate.Of(TurnUpdateKind.Thinking));
             started = trace.Clock.ElapsedMilliseconds;
             trace.Repairs++;
+            lock (packet.NotesWritten) packet.NotesWritten.Clear();   // written for an answer that was never given
             response = await _g.Model.CompleteAsync(Again(request, StructuredRepair.RepairSuffix(response.Text, record.Problems)), ct).ConfigureAwait(false);
             AddStage(trace, "repair", response, started, -1);
             if (response.FromFallback && !trace.Degraded) { trace.Degraded = true; emit(TurnUpdate.Of(TurnUpdateKind.Degraded)); }
@@ -958,6 +959,7 @@ public sealed partial class TurnDirector
                 rejections = trace.Rejections.Distinct().ToList(),
                 usage = new { input = trace.Usage.InputTokens, output = trace.Usage.OutputTokens, cache_read = trace.Usage.CacheReadTokens, cache_write = trace.Usage.CacheCreationTokens },
                 attempts = trace.Attempts.Select(a => new { ms = a.Ms, model = a.Model, problems = a.Problems }).ToList(),
+                tools = packet.ToolCalls.ToList(),
             };
             string response = plan is not null ? Json.Serialize(plan, true) : trace.Attempts.LastOrDefault()?.Raw ?? "";
             _g.Store.LogTurn(State.Meta.CampaignId, State.Meta.BranchId, State.Revision, packet.Task, Json.Serialize(packet.Manifest), packet.User, response, Json.Serialize(validation, true));

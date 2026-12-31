@@ -26,6 +26,13 @@ public sealed class TableMemory
     public string Handoff { get; set; } = "";
     /// <summary>What the DM has chosen to write down. It outlives the conversation; private and never authoritative.</summary>
     public List<string> Notes { get; set; } = new();
+    /// <summary>What the DM got ready between turns, and the turn it was last asked to. Private, and only as good as it is fresh.</summary>
+    public string Prepared { get; set; } = "";
+    public int PreparedTurn { get; set; }
+    public string PreparedScene { get; set; } = "";
+
+    /// <summary>What outlives a conversation.</summary>
+    public TableMemory Begin(int closed, string handoff) => new() { Closed = closed, Handoff = handoff, Notes = new(Notes), Prepared = Prepared, PreparedTurn = PreparedTurn, PreparedScene = PreparedScene };
 }
 
 public sealed partial class TurnDirector
@@ -66,7 +73,8 @@ public sealed partial class TurnDirector
     /// </summary>
     public static (string User, TableMemory After) Since(TableMemory seen, string packet)
     {
-        var after = new TableMemory { Known = new(seen.Known), LastTold = seen.LastTold, SceneId = seen.SceneId, FirstTokens = seen.FirstTokens, Closed = seen.Closed, Handoff = seen.Handoff, Notes = new(seen.Notes) };
+        var after = seen.Begin(seen.Closed, seen.Handoff);
+        (after.Known, after.LastTold, after.SceneId, after.FirstTokens) = (new(seen.Known), seen.LastTold, seen.SceneId, seen.FirstTokens);
         bool going = seen.SessionId is not null;
         var sb = new StringBuilder();
         var titles = new HashSet<string>();
@@ -134,7 +142,8 @@ public sealed partial class TurnDirector
         var (user, after) = Since(seen, whole);
         if (seen.SessionId is null) after.SceneId = Story.Scene.SceneId;
         packet.Seat = after;
-        packet.SeatIfRenewed = seen.SessionId is null ? after : Since(new TableMemory { SceneId = Story.Scene.SceneId, Closed = seen.Closed, Handoff = seen.Handoff, Notes = seen.Notes }, whole).After;
+        packet.SeatIfRenewed = seen.SessionId is null ? after : Since(seen.Begin(seen.Closed, seen.Handoff), whole).After;
+        packet.SeatIfRenewed.SceneId = packet.SeatIfRenewed.SceneId is { Length: > 0 } at ? at : Story.Scene.SceneId;
         string system = string.Join("\n\n", StablePrefix().Prepend(SystemLine));
         return request with { Seat = new TableSeat(seen.SessionId, system, user, whole, _g.Options.TableTools ? ToolsFor(packet) : null) };
     }
@@ -200,7 +209,7 @@ public sealed partial class TurnDirector
         if (_closing is not { IsCompleted: true } done) return;
         _closing = null;
         if (!done.IsCompletedSuccessfully || done.Result is not { } json || State.Table.Closed != _closingAt.Closed || State.Revision < _closingAt.Revision) return;
-        if (ReadHandoff(json, Story.Register.Contains) is { Length: > 0 } page) State.Table = new TableMemory { Closed = State.Table.Closed + 1, Handoff = page, Notes = State.Table.Notes };
+        if (ReadHandoff(json, Story.Register.Contains) is { Length: > 0 } page) State.Table = State.Table.Begin(State.Table.Closed + 1, page);
     }
 
     internal static string ReadHandoff(string json, Func<string, bool> exists)

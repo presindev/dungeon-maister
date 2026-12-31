@@ -133,6 +133,57 @@ public class TableTests
     }
 
     [Fact]
+    public async Task Between_turns_the_DM_prepares_and_its_next_answer_sees_it_but_never_continues_from_it()
+    {
+        using var h = await Harness.StartAsync(configure: x => { x.Options.Table = true; x.Options.TableTools = true; });
+        var seen = new List<ModelRequest>();
+        h.Model.Handler = r =>
+        {
+            int n; lock (seen) { seen.Add(r); n = seen.Count; }
+            string text = r.Role == "dm_prepare" ? """{"true_now":["The ledger is under her arm."],"bring_back":[],"worn_out":["hissing lamps"],"ready":["The ferry leaves early."],"guarded":[]}""" : Harness.Plan("The rain goes on.");
+            return new ModelResponse { Text = text, SessionId = (r.Role == "dm_prepare" ? "p" : "s") + n, Usage = new ModelUsage { InputTokens = 1000 } };
+        };
+        await h.Text("I look at the rain.");
+        await h.Session.ReadingPauseAsync(TimeSpan.FromSeconds(5));
+        await h.Text("I wait.");
+        var next = seen.Last(r => r.Role != "dm_prepare");
+        Assert.Single(seen, r => r.Role == "dm_prepare");             // not again after every turn
+        Assert.StartsWith("s", next.Seat!.ResumeId);
+        Assert.Contains("The ferry leaves early.", next.Seat!.User);
+        Assert.Contains("Worn out; do not show again", next.Seat!.User);
+        Assert.DoesNotContain(h.Session.State.Journal, j => j.Text.Contains("ferry leaves early"));   // the player never sees it
+    }
+
+    [Fact]
+    public async Task A_secret_is_not_given_for_the_asking_until_clues_point_to_it()
+    {
+        using var h = await Harness.StartAsync();
+        var story = h.Session.State.Story;
+        var secret = story.Bible.Secrets.First(s => s.Importance >= 2 && story.Bible.Clues.Count(c => c.Reveals == s.Id) >= 2);
+        var plan = new TurnPlan { Resolution = "none", Narration = "She tells you.", Proposals = { new() { Kind = Dm.Core.Story.Memory.ProposalKinds.RevealSecret, SecretId = secret.Id, Quote = "She tells you." } } };
+        List<string> Codes() { var found = new PlanProblems(); PlanValidator.SecretProblems(h.Session, plan, found); return found.Codes.ToList(); }
+        Assert.Contains("SECRET_UNEARNED", Codes());
+        story.Trackers.Secret(secret.Id)!.CluesPlanted.AddRange(story.Bible.Clues.Where(c => c.Reveals == secret.Id).Take(2).Select(_ => new Dm.Core.Story.Memory.PlantedClue()));
+        Assert.DoesNotContain("SECRET_UNEARNED", Codes());
+    }
+
+    [Fact]
+    public void Only_old_files_of_the_tables_own_folder_are_swept()
+    {
+        string root = Directory.CreateTempSubdirectory("dm-sweep-").FullName, ours = Path.Combine(root, "x-dungeon-maister-table-cwd"), other = Path.Combine(root, "somebody-else");
+        foreach (string dir in new[] { ours, other })
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "old.jsonl"), ""); File.SetLastWriteTimeUtc(Path.Combine(dir, "old.jsonl"), DateTime.UtcNow.AddDays(-9));
+            File.WriteAllText(Path.Combine(dir, "new.jsonl"), "");
+        }
+        Assert.Equal(1, ClaudeCliModel.SweepConversations(ours, DateTime.UtcNow.AddDays(-3)));
+        Assert.Equal(0, ClaudeCliModel.SweepConversations(other, DateTime.UtcNow.AddDays(-3)));
+        Assert.True(File.Exists(Path.Combine(ours, "new.jsonl")) && File.Exists(Path.Combine(other, "old.jsonl")));
+        Directory.Delete(root, true);
+    }
+
+    [Fact]
     public void Off_by_default_and_the_command_line_says_which_conversation()
     {
         var plain = new ModelRequest { User = "u" };

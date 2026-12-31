@@ -211,7 +211,31 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
     {
         string dir = Path.Combine(Path.GetTempPath(), "dungeon-maister-table", "cwd");
         Directory.CreateDirectory(dir);
+        if (Interlocked.Exchange(ref _swept, 1) == 0) _ = Task.Run(() => SweepConversations(ConversationFolder(dir), DateTime.UtcNow - KeepConversations));
         return dir;
+    }
+
+    /// <summary>An older save opens all the same: the DM then begins anew from the record.</summary>
+    private static readonly TimeSpan KeepConversations = TimeSpan.FromDays(3);
+    private static int _swept;
+
+    /// <summary>Where the CLI keeps the conversations held in one directory: a folder named after it.</summary>
+    internal static string ConversationFolder(string dir)
+    {
+        string home = Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") is { Length: > 0 } set ? set : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude");
+        string real = OperatingSystem.IsMacOS() && dir.StartsWith("/var/", StringComparison.Ordinal) ? "/private" + dir : dir;
+        return Path.Combine(home, "projects", Regex.Replace(real, "[^A-Za-z0-9]", "-"));
+    }
+
+    /// <summary>Every call leaves a file of about half a megabyte. Only files of the table's own folder are ever touched.</summary>
+    public static int SweepConversations(string folder, DateTime before)
+    {
+        if (!folder.EndsWith("-dungeon-maister-table-cwd", StringComparison.Ordinal) || !Directory.Exists(folder)) return 0;
+        int gone = 0;
+        foreach (string file in Directory.EnumerateFiles(folder, "*.jsonl"))
+            try { if (File.GetLastWriteTimeUtc(file) < before) { File.Delete(file); gone++; } }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+        return gone;
     }
 
     private async Task<ModelResponse> RunOnceAsync(ModelRequest request, Action<string>? onDelta, CancellationToken ct)

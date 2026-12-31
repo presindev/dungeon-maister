@@ -469,6 +469,7 @@ public sealed partial class TurnDirector
                     problems = PlanValidator.Validate(_g, plan, packet.SuppliedIds, packet.Combat, dmInitiated, ordinaryWord: ordinary, playerText: packet.PlayerText);
                     if (_g.Options.CheckFigures && !packet.Combat) PlanValidator.FigureProblems(plan, FiguresOnRecord(packet), problems, FigureLedger());
                     if (!packet.Combat) TravelProblems(plan, packet.PlayerText, problems);
+                    if (!packet.Combat) PlanValidator.SecretProblems(_g, plan, problems);
                     if (packet.Combat) CombatCostProblems(plan, problems);
                     extraCheck?.Invoke(plan, problems);
                 }
@@ -546,7 +547,7 @@ public sealed partial class TurnDirector
         State.TurnCount++;
         if (!combat && _g.Options.Cast && playerText is not null) BriefWhoeverIsTalking();
         if (!combat && _g.Options.Notebook && playerText is not null) Reread();
-        if (!combat) CloseIfDue();
+        if (!combat) { CloseIfDue(); PrepareIfDue(); }
         Commit(result, sha, emit, trace, packet, plan, result.Outcome ?? plan.Resolution);
     }
 

@@ -178,6 +178,7 @@ public static class Sim
                     tee.WriteLine($"\n*Harness: saved and reopened after turn {turn}; the DM's context is {note}.*\n");
                     findings.Add($"reload after turn {turn}: context {note}");
                 }
+                await session.ReadingPauseAsync(TimeSpan.FromSeconds(40));
                 turn++;
             }
         }

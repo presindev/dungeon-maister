@@ -69,6 +69,10 @@
     "dm_closing": [
       { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 90 }
     ],
+    // The DM gets ready between turns, with its tools, while the player reads (dm/tasks/prepare.md).
+    "dm_prepare": [
+      { "provider": "claude", "model": "sonnet", "effort": "medium", "timeout_s": 150 }
+    ],
     "npc_brief": [
       { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 60 }
     ],

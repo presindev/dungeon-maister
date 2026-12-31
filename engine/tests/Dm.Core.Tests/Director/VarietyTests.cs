@@ -1286,6 +1286,7 @@ public class VarietyTests
         using var h = await StartAsync();
         var s = h.Session;
         string secret = s.State.Story.Bible.Secrets[0].Id;
+        for (int i = 0; i < 2; i++) s.State.Story.Trackers.Secret(secret)!.CluesPlanted.Add(new Dm.Core.Story.Memory.PlantedClue());   // earned: two clues point to it
         var plan = PlanObject("She says it straight out: it was her hand.", "auto_success", actor: Hero);
         ((JsonArray)plan["proposals"]!).Add(new JsonObject { ["kind"] = "reveal_secret", ["secret_id"] = secret, ["quote"] = "it was her hand" });
         h.Model.Enqueue(plan.ToJsonString());

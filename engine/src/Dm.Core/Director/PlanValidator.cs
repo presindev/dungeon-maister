@@ -1,3 +1,4 @@
+using Dm.Core.Story.Drama;
 using System.Text.RegularExpressions;
 using Dm.Core.Campaign;
 using Dm.Core.Rules;
@@ -408,6 +409,30 @@ public static class PlanValidator
         SubProposals(plan.Proposals);
         if (plan.Check is { } c) c.Stakes = Sub(c.Stakes);
         foreach (var (_, b) in plan.Branches()) SubBranch(b);
+    }
+
+    /// <summary>
+    /// A secret of the adventure told without a roll while the party holds too little that points to it. Being asked is no reason to tell:
+    /// said in the charter it did not hold, so it is held here. What the dice bring out stands in a branch and is not looked at.
+    /// </summary>
+    public static string? UnearnedSecret(GameSession g, TurnPlan plan)
+    {
+        var story = g.State.Story;
+        foreach (string id in plan.Proposals.Where(p => p.Kind == ProposalKinds.RevealSecret && p.SecretId is not null).Select(p => p.SecretId!))
+        {
+            if (story.Trackers.Secret(id) is not { Revealed: false, Importance: >= 2 } secret) continue;
+            int clues = story.Bible.Clues.Count(c => c.Reveals == id);
+            if (clues > 0 && secret.CluesPlanted.Count < Math.Min(clues, DramaManager.CluesForReveal)) return id;
+        }
+        return null;
+    }
+
+    /// <summary>Asked of the ruling only: when the outcome of a roll is told, the dice have already earned it.</summary>
+    public static void SecretProblems(GameSession g, TurnPlan plan, PlanProblems problems)
+    {
+        if (UnearnedSecret(g, plan) is { } free)
+            problems.Add("SECRET_UNEARNED", $"[{free}] is given away for the asking: the party has not found enough that points to it, and no roll was made for it. Whoever knows it does not say it: they lie, name a price, "
+                + "turn the talk, or say it is none of the protagonist's business. Take reveal_secret and those words out. If the player pressed them hard or showed proof, make it a check with the secret in on_success; if something here would give a hint of it, let it be seen, with plant_clue.");
     }
 
     public static PlanProblems Validate(GameSession g, TurnPlan plan, IReadOnlySet<string> suppliedIds, bool combat, bool dmInitiated, string? speakerOnly = null, Func<string, bool>? ordinaryWord = null, string? playerText = null)

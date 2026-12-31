@@ -720,6 +720,7 @@ public sealed partial class GameSession
         Director.TakeInBriefs();
         Director.TakeInNotebook();
         Director.TakeInHandoff();
+        Director.TakeInPreparation();
         List<Task<(string SceneId, long From, long To, string Text)>> done;
         lock (_summaries)
         {
@@ -781,6 +782,9 @@ public sealed partial class GameSession
     }
 
     /// <summary>Waits for background summaries (tests, and before closing the game).</summary>
+    /// <summary>For a simulated player, who reads and types in no time: waits, as a person reading would make the game wait, for what the DM is getting ready.</summary>
+    public Task ReadingPauseAsync(TimeSpan most) => Director.PreparedAsync(most);
+
     public async Task FlushBackgroundAsync()
     {
         Task[] pending;

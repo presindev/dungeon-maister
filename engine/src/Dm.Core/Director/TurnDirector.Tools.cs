@@ -17,7 +17,7 @@ namespace Dm.Core.Director;
 /// </summary>
 public sealed partial class TurnDirector
 {
-    private const int MaxLookups = 4;
+    private const int MaxLookups = 4, MaxPreparing = 14;
     private readonly Dictionary<string, TurnPacket> _atTheTools = new();
     private ToolServer? _tools;
 
@@ -33,7 +33,8 @@ public sealed partial class TurnDirector
         # Your tools
         You can look things up before you answer: `look_up`, `search_story`, `check_rule`, `write_note`. What you have been shown is right, and when it holds the answer you need no tool: the player is waiting. When it does not, look before you speak, two side by side if need be: where a thing is or who has it, what somebody said, saw or promised earlier, whether somebody already answered this. Never say that a thing did not happen, was not said or is not known without having looked. Before you bring on a new trouble, search whether its like has been played already. Never for a lead-in. Say nothing before or between them; then answer with the JSON object alone.
 
-        """ + (seen.Notes.Count > 0 ? "# Your notebook (private)\n- " + string.Join("\n- ", seen.Notes) + "\n\n" : "");
+        """ + (seen.Notes.Count > 0 ? "# Your notebook (private)\n- " + string.Join("\n- ", seen.Notes) + "\n\n" : "")
+        + (seen.Prepared.Length > 0 ? seen.Prepared.TrimEnd() + "\n\n" : "");
 
     internal void CloseTools() { _tools?.Dispose(); _tools = null; }
 
@@ -56,7 +57,7 @@ public sealed partial class TurnDirector
         lock (_atTheTools) packet = _atTheTools.GetValueOrDefault(key);
         if (packet is null) return "This turn is over.";
         packet.ToolCalls.Enqueue($"{tool}: {Clip(argument, 120)}");
-        if (packet.ToolCalls.Count > MaxLookups) return "Enough looked up: the player is waiting. Answer now with what you have.";
+        if (packet.ToolCalls.Count > (packet.Task == "prepare" ? MaxPreparing : MaxLookups)) return "Enough looked up: the player is waiting. Answer now with what you have.";
         if (argument.Trim().Length == 0) return "Say what to look for.";
         lock (_stateLock)
         {

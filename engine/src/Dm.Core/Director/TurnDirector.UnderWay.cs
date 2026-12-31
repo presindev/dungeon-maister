@@ -1,3 +1,4 @@
+using Dm.Core.Story;
 using Dm.Core.Story.Drama;
 using Dm.Core.Story.Memory;
 
@@ -18,6 +19,11 @@ public sealed partial class TurnDirector
     private UnderWay? UnderWayHere() => State.CurrentLocationId is { Length: > 0 } at ? Story.Drama.UnderWay.GetValueOrDefault(at) : null;
 
     private bool UnderWayIsDue() => UnderWayHere() is { } u && Story.Drama.Turn - u.MovedTurn >= UnderWayRests;
+
+    /// <summary>What earlier trouble did here, for as long as nobody has put it right.</summary>
+    private string AftermathNote() => State.CurrentLocationId is { Length: > 0 } at && Story.Drama.Aftermath.GetValueOrDefault(at) is { Count: > 0 } left
+        ? "# What trouble has done here (over, but it stands: what was lost, broken or carried off is still so until somebody puts it right, and whoever it hurts has not forgotten)\n"
+            + string.Concat(left.Select(l => $"- {l}\n")) : "";
 
     private string UnderWayNote(bool lean, bool beat)
     {
@@ -52,11 +58,21 @@ public sealed partial class TurnDirector
         if (plan.Effects.Any(e => e.Type == "travel_to") || State.Ended is not null) return;
         var old = Story.Drama.UnderWay.GetValueOrDefault(at);
         if (plan.Resolution is "check" or "ask_player" && old is not null) return;
-        if (text.Length < 8) { Story.Drama.UnderWay.Remove(at); return; }
+        if (text.Length < 8)
+        {
+            if (old is not null)
+            {
+                if (!Story.Drama.Aftermath.TryGetValue(at, out var left)) Story.Drama.Aftermath[at] = left = new List<string>();
+                left.Add($"{WorldTime.Format(State.WorldMinutes)}: {Clip(old.First, 220)} Then: {Clip(old.Text == old.First ? "" : old.Text + " ", 220)}{Clip(plan.Narration, 320)}".Trim());
+                if (left.Count > 3) left.RemoveAt(0);
+            }
+            Story.Drama.UnderWay.Remove(at);
+            return;
+        }
         text = Clip(text, 400);
         if (old is null)
         {
-            Story.Drama.UnderWay[at] = new UnderWay { Text = text, Turn = Story.Drama.Turn, MovedTurn = Story.Drama.Turn, WorldMinutes = State.WorldMinutes };
+            Story.Drama.UnderWay[at] = new UnderWay { Text = text, First = text, Turn = Story.Drama.Turn, MovedTurn = Story.Drama.Turn, WorldMinutes = State.WorldMinutes };
             return;
         }
         if (Dm.Core.Story.Text.TextNorm.Fold(old.Text) == Dm.Core.Story.Text.TextNorm.Fold(text)) return;

@@ -745,6 +745,10 @@ public class VarietyTests
         Assert.Equal("under_way", Assert.Single(s.State.PendingBeats, b => b.Kind == "stir").Detail);
         await Tell("I free the gate with a crowbar.", "");
         Assert.Empty(s.State.Story.Drama.UnderWay);
+        // Over, not undone.
+        string after = s.PreviewPrompt("What does the heron eat?");
+        Assert.Contains("# What trouble has done here", after);
+        Assert.Contains(water, after);
         Assert.DoesNotContain(head, s.PreviewPrompt("What does the heron eat?"));
     }
 
@@ -759,6 +763,14 @@ public class VarietyTests
         const string again = "Mara offers a copy of the drawing for the hour the night crews were rung off.";
         Refuse($"Mara asks {npc.Name} for the hour the night crews were rung off.");
         Assert.Null(PlanValidator.ThirdAsking(s, Ask(again)));
+        var easier = Ask(again);
+        easier.Check!.Dc = 10;
+        PlanValidator.HoldTheDifficulty(s, easier);
+        Assert.Equal(15, easier.Check.Dc);
+        var other = Ask("Mara asks for a boat across the lake.");
+        other.Check!.Dc = 10;
+        PlanValidator.HoldTheDifficulty(s, other);
+        Assert.Equal(10, other.Check.Dc);
         Refuse($"Mara asks {npc.Name} whether the night crews come off at a set hour.");
         Assert.Equal(npc.Id, PlanValidator.ThirdAsking(s, Ask(again))?.Id);
         Assert.Null(PlanValidator.ThirdAsking(s, Ask("Mara asks for a boat across the lake.")));

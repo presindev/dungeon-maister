@@ -454,6 +454,7 @@ public sealed partial class TurnDirector
                 lock (_stateLock)
                 {
                     PlanValidator.Normalise(plan);
+                    if (!packet.Combat) PlanValidator.HoldTheDifficulty(_g, plan);
                     if (!packet.Combat) PlanValidator.FolkIntoPlan(_g, plan, packet.PlayerText);
                     LedgerToProposals(plan);
                     if (extraCheck is null) HoldClocks(plan);

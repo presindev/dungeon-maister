@@ -147,6 +147,8 @@ public sealed class Interjection
 public sealed class UnderWay
 {
     public string Text { get; set; } = "";
+    /// <summary>How it was when it began.</summary>
+    public string First { get; set; } = "";
     public int Turn { get; set; }
     /// <summary>The turn on which it last moved on.</summary>
     public int MovedTurn { get; set; }
@@ -158,6 +160,8 @@ public sealed class DramaState
 {
     /// <summary>Trouble in motion, by place.</summary>
     public Dictionary<string, UnderWay> UnderWay { get; set; } = new();
+    /// <summary>Trouble that is over, by place: how it began and how it was told to end. What it broke stays broken.</summary>
+    public Dictionary<string, List<string>> Aftermath { get; set; } = new();
     /// <summary>0..100.</summary>
     public int Tension { get; set; } = 20;
     public TensionPhase Phase { get; set; } = TensionPhase.BuildUp;

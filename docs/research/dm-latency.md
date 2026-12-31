@@ -1005,3 +1005,7 @@ Also: cards say she or he (Togka, a woman on record, was a man all session), and
 **Session AU** (wow-001 in Spanish, third time): 3 / 2 / 4 / 3 / 4. A portent shown is gone from the note on the next turn. For the second time in three sessions an event gave a key letter to somebody who does not
 have it: whoever wrote it had not been told where the real one is. An event now gets the list of evidence the adventure keeps elsewhere, and leaves it there. Handing the question back ("¿Cobrar, Barta? Ni un
 cobre"), counted twelve times, is dropped when anybody has done it in the last six lines (`EchoedQuestion`).
+
+**Session AV** (wow-003, the negotiator, third time): 3 / 3 / 4 / 4 / 3. A mystery that builds: a tracing with an empty box, a ledge exactly a hand narrower, a surveyor who burns her first draft, a niece who shouts it
+to the whole pit; no evidence out of its place, no secret given away. Faults, now fixed in the engine: the second asking was easier than the one that failed (`HoldTheDifficulty`), an actor denied that a dead man had
+kin (such a question goes to the DM), and trouble that is over now leaves a note of what it did (`DramaState.Aftermath`), so that a ramp hauled away in session AU stays away.

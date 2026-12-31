@@ -152,12 +152,30 @@ public static class PlanValidator
     public static Dm.Core.Rules.Creature? ThirdAsking(GameSession g, TurnPlan plan)
     {
         if (plan.Resolution != "check" || plan.Check is not { } c || !SocialSkills.Contains(c.Skill)) return null;
+        var asked = plan.Interpretation.Acts.SelectMany(a => a.TargetIds).ToHashSet(StringComparer.Ordinal);
+        return RefusedBefore(g, plan).SelectMany(r => Refusers(g, r))
+            .Where(x => asked.Contains(x.Id)).GroupBy(x => x.Id).FirstOrDefault(x => x.Count() >= 2)?.First();
+    }
+
+    /// <summary>
+    /// What was refused does not get easier for being asked again: the same thing of the same person by the same skill, on the day
+    /// it was refused, is at least as hard as it was.
+    /// </summary>
+    public static void HoldTheDifficulty(GameSession g, TurnPlan plan)
+    {
+        if (plan.Resolution != "check" || plan.Check is not { } c || !SocialSkills.Contains(c.Skill)) return;
+        var asked = plan.Interpretation.Acts.SelectMany(a => a.TargetIds).ToHashSet(StringComparer.Ordinal);
+        int before = RefusedBefore(g, plan).Where(r => r.Skill == c.Skill && r.TargetIds.Any(asked.Contains)).Select(r => r.Dc).DefaultIfEmpty(0).Max();
+        if (before > c.Dc) c.Dc = before;
+    }
+
+    /// <summary>Today's refusals that were about what this plan is about.</summary>
+    private static List<RulingRecord> RefusedBefore(GameSession g, TurnPlan plan)
+    {
         var names = TextNorm.ContentSet(string.Join(' ', g.State.Creatures.Values.Where(x => x.LocationId == g.State.CurrentLocationId).Select(x => x.Name)) + " ask asks tell told answer offers offer trade");
         HashSet<string> About(string text) => TextNorm.ContentSet(text).Where(w => !names.Contains(w)).ToHashSet(StringComparer.Ordinal);
         var now = About(plan.Interpretation.Summary);
-        var asked = plan.Interpretation.Acts.SelectMany(a => a.TargetIds).ToHashSet(StringComparer.Ordinal);
-        return g.State.Rulings.Where(r => RefusedToday(g, r) && About(r.Intent).Count(now.Contains) >= 2).SelectMany(r => Refusers(g, r))
-            .Where(x => asked.Contains(x.Id)).GroupBy(x => x.Id).FirstOrDefault(x => x.Count() >= 2)?.First();
+        return g.State.Rulings.Where(r => RefusedToday(g, r) && About(r.Intent).Count(now.Contains) >= 2).ToList();
     }
 
     /// <summary>Whether a question comes with something said to move the other: a full sentence that is not itself a question.</summary>

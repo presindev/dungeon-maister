@@ -1034,3 +1034,8 @@ The unasked long rest was the scenario's own command, not the DM's.
 
 **Session BB** (wow-003, scenario `brawl`): 4 / 3 / 4 / 4 / 4, the best so far, every fault but none major. No fight: asked whether to bring the blade down on the reeve, the player withdrew, apologised, carried a hive level across the
 garden and was thanked for it; the river folk later refused a bed over a lie. So the new telling of last blows and grazes is still unseen live. Left open: a hive that is in somebody's arms without having been fetched (AZ too).
+
+**Session BC** (wow-002, scenario `brawl`, dwarf fighter): 3 / 3 / 4 / 4 / 4. Sergeant and guard killed, the hero beaten down by the judge and kept roped for trial; the pet names stop for good after the first death. Seen live for the first
+time: the killing blow told first in the aftermath, and every graze logged as one. Faults: the colour lines of the fight (small model) took the mill wheel three times and set the holm in "the square", because they were given the whole
+village: they now get the spot, what is in sight beside the fighters and not used yet, and a different angle each time. A secret given away was an omen written that way in the adventure: the forge is now told that an omen is a sign, never
+the secret. Open: "three charges" of which two are named; the ropes pulling tight three times.

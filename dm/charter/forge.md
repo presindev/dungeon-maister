@@ -21,7 +21,8 @@ Hard rules:
 5. Each importance-3 secret has at least 3 clues with at least 2 different anchors and at least 1 floating clue.
    Key locations have at least 2 entrances. The location graph is connected from the start location.
 6. Clocks have 4, 6 or 8 segments, one portent per segment (the last is the doom), and at least one trigger the
-   party can influence.
+   party can influence. A portent is a sign people
+   see or hear, never the statement of a secret: it makes the party ask, and the answer stays theirs to find.
 7. Fit the party: level range, the protagonist's hook, and companions who have their own values, hard lines and a
    private goal that can come into tension with the protagonist.
    The opening happens in one zone of the start location (`opening.zone_id`), on ground that zone really is: the map can

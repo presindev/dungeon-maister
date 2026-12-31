@@ -120,6 +120,36 @@ public static class CharacterFactory
         return mesh;
     }
 
+    static readonly Dictionary<string, ArrayMesh> PressedHairs = new();
+
+    /// <summary>Copy of a hair mesh flattened under a fur cap: whatever would stand out of the cap is drawn in beneath it.</summary>
+    static ArrayMesh PressedHair(Mesh src, string key)
+    {
+        if (PressedHairs.TryGetValue(key, out var cached)) return cached;
+        // the fur of the cap in MonsterParts ("fur_cap"), a little smaller; heights are those of the rest pose
+        Vector3 centre = new(0, 1.5998f + 0.175f, -0.0294f), radii = new(0.1f, 0.055f, 0.11f);
+        float brim = centre.Y - 0.045f;
+        var mesh = new ArrayMesh();
+        for (int s = 0; s < src.GetSurfaceCount(); s++)
+        {
+            var arrays = src.SurfaceGetArrays(s);
+            var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+            int per = arrays[(int)Mesh.ArrayType.Bones].AsInt32Array().Length / Math.Max(1, verts.Length);
+            for (int v = 0; v < verts.Length; v++)
+            {
+                float under = Mathf.SmoothStep(brim - 0.02f, brim + 0.02f, verts[v].Y);
+                if (under <= 0) continue;
+                var d = (verts[v] - centre) / radii;
+                if (d.Length() > 1f) verts[v] = verts[v].Lerp(centre + d.Normalized() * radii, under);
+            }
+            arrays[(int)Mesh.ArrayType.Vertex] = verts;
+            for (int c = (int)Mesh.ArrayType.Custom0; c <= (int)Mesh.ArrayType.Custom3; c++) arrays[c] = default;
+            mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays, null, null, per == 8 ? Mesh.ArrayFormat.FlagUse8BoneWeights : 0);
+            mesh.SurfaceSetMaterial(s, src.SurfaceGetMaterial(s));
+        }
+        return PressedHairs[key] = mesh;
+    }
+
     static ShaderMaterial OutfitMaterial(Material? src, string outfit, ActorLook look, bool armored)
     {
         string key = $"{outfit}|{look.Cloth.ToHtml()}|{look.Cloth2.ToHtml()}|{look.Leather.ToHtml()}|{look.Metal.ToHtml()}|{armored}|{look.Grime:0.00}";
@@ -272,7 +302,10 @@ public static class CharacterFactory
         if (!ghost && !hollow && !sculptHead && !bones)
         {
             if (look.Hair != "" && !headCovered)
-                Adopt(sk, $"{Kit}body/Hair_{look.Hair}.gltf", src => HairMaterial(src, look.HairColor));
+            {
+                var hair = Adopt(sk, $"{Kit}body/Hair_{look.Hair}.gltf", src => HairMaterial(src, look.HairColor));
+                if (hair != null && (look.HasAddOn("fur_cap") || look.HasAddOn("fur_hat"))) hair.Mesh = PressedHair(hair.Mesh, look.Hair);
+            }
             if (look.Beard)
                 Adopt(sk, $"{Kit}body/Hair_Beard.gltf", src => HairMaterial(src, look.HairColor));
         }

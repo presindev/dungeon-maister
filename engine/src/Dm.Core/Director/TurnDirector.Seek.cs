@@ -149,6 +149,7 @@ public sealed partial class TurnDirector
     private void MarkStill(bool changed, TurnPlan plan)
     {
         Story.Drama.StillTurns = changed ? 0 : Story.Drama.StillTurns + 1;
+        if (QueueMoveIfDue(plan)) return;
         bool still = Story.Drama.StillTurns >= StillAfter, quiet = Story.Drama.Turn - Story.Drama.LastEventTurn >= QuietAfter;
         bool moves = UnderWayIsDue();
         if (!still && !quiet && !moves || plan.Resolution == "ask_player" || State.PendingBeats.Any(b => b.Kind != "companion")) return;

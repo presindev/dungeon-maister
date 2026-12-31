@@ -36,7 +36,7 @@ public static class Program
                               a model plays a persona against the real DM (personas: evals/sim/personas.json)
                     dm audit  <campaign> [--judge] [--out FILE.md] [--db FILE]   coherence audit of a played campaign
                     dm replay <campaign> --export DIR [--turns 4,6] | --dir DIR [--db FILE]   ask again for logged rulings, to weigh a change of wording
-                    dm forge  [--seed S] [--premise TEXT] [--lang en|es] [--out FILE] [--replay DRAFT.json]   generate an adventure bible only
+                    dm forge  [--seed S] [--premise TEXT] [--form ID] [--lang en|es] [--out FILE] [--replay DRAFT.json]   generate an adventure bible only
                     Saves live in var/adventures.sqlite unless --db is given. The DM model is configured in dm/models.json.
                     """);
                 return 0;
@@ -104,7 +104,7 @@ public static class Program
         var req = new ForgeRequest
         {
             CampaignSeed = Arg(args, "--seed", Guid.NewGuid().ToString("N")[..8]),
-            PlayerPremise = Arg(args, "--premise", ""),
+            PlayerPremise = Arg(args, "--premise", ""), Form = Arg(args, "--form", ""),
             Language = Arg(args, "--lang", "en"),
             PartyLines = { Arg(args, "--party", "A level 1 human fighter, a former caravan guard looking for honest work") },
         };
@@ -119,6 +119,7 @@ public static class Program
             var drawn = packs.Tables.Draw(Rng.FromSeed(req.CampaignSeed, RngStreams.Oracle), history);
             drawn.LocationSet.DrawLooks(packs.Catalog, Rng.FromSeed(req.CampaignSeed + ":looks", RngStreams.Oracle));
             drawn.DrawSeason(Rng.FromSeed(req.CampaignSeed + ":season", RngStreams.Oracle), req.PlayerPremise);
+            drawn.Form = packs.Tables.DrawForm(Rng.FromSeed(req.CampaignSeed + ":form", RngStreams.Oracle), history, req.Form);
             Console.WriteLine(drawn.RenderForPrompt());
             return 0;
         }

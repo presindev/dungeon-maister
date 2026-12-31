@@ -21,6 +21,8 @@ public sealed class ForgeRequest
     public int LevelMax { get; set; } = 3;
     /// <summary>One line per party member the player already made ("Juno, halfling rogue, a debt-runner who left the guild").</summary>
     public List<string> PartyLines { get; set; } = new();
+    /// <summary>Id of a row of <c>forms.json</c> to use instead of drawing one; empty: the dice.</summary>
+    public string Form { get; set; } = "";
     public int MaxRepairs { get; set; } = 2;
     /// <summary>
     /// Experiment, off: also build the adventure on the mechanisms of two library stories. Blind readers recognised the
@@ -123,6 +125,7 @@ public sealed class AdventureForge
         var hand = _packs.Tables.Draw(Rng.FromSeed(request.CampaignSeed, RngStreams.Oracle), history);
         hand.LocationSet.DrawLooks(_packs.Catalog, Rng.FromSeed(request.CampaignSeed + ":looks", RngStreams.Oracle));
         hand.DrawSeason(Rng.FromSeed(request.CampaignSeed + ":season", RngStreams.Oracle), request.PlayerPremise);
+        hand.Form = _packs.Tables.DrawForm(Rng.FromSeed(request.CampaignSeed + ":form", RngStreams.Oracle), history, request.Form);
         // Its own stream position: drawn last, so the rest of the hand is the same with and without the library.
         if (request.BuildOnStories && _packs.Stories.Draw(Rng.FromSeed(request.CampaignSeed + ":story", RngStreams.Oracle), history) is var (conflict, secret))
             (hand.Story, hand.SecretStory) = (conflict, secret);
@@ -261,6 +264,7 @@ public sealed class AdventureForge
         result.Report = named;
         result.Bible = naming.Bible;
         naming.Bible.Season = hand.Season;
+        naming.Bible.Form = hand.Form;
         result.Ok = named.Ok;
         if (!named.Ok) result.Error = string.Join("; ", named.Errors.Select(p => $"[{p.Code}] {p.Path}: {p.Message}"));
         result.Elapsed = DateTime.UtcNow - started;

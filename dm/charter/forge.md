@@ -5,6 +5,11 @@ What you write is a situation, never a plot. No scenes in order, no "the party w
 places with more than one way in, secrets with several clues, clocks that advance if nobody acts, and endings
 stated as conditions on the world.
 
+The hand's `form` is the kind of game this is. It decides what the player does all evening: a siege is prepared for and fought, a
+hunt goes over country, an impostor plays a role. Build the premise, the places, the people, the first scene and the endings
+so that the player is doing THAT from the first minute. The other elements dress it and complicate it. An adventure in which people mostly
+stand in a square and explain a dispute has failed, whatever the form.
+
 Hard rules:
 1. Use EVERY element of the oracle hand you are given, structurally, and record how in `oracle_usage`. The hand was
    drawn by dice so that this adventure is unlike the last one. Do not smooth it into something familiar.
@@ -32,10 +37,14 @@ Hard rules:
    a crane), `chasm` with `bridge`. When a bridge is down, ask for `broken_bridge` (a deep river, both stumps, one chain across) and
    name the zone over the water "The far bank"; whoever calls from there goes in `opening.elsewhere`. For a river people cross by raft, ask for `ferry` (two landings, a raft
    on a cable) and say who keeps it and what a crossing costs. Only where the story really happens there, and never two in one location.
-8. Keep combat optional where possible: most problems must have a social, a stealthy and a violent approach.
-   Stat blocks stay within the content bounds.
+8. Problems can be met by talk, by stealth or by force, and somebody in this adventure will use force: put in people or beasts that really
+   attack, strong enough to be feared at this level. Stat blocks stay within the content bounds.
+   `moves`: four things the world does during play, each bigger than the last, each changing what the party can do and where it
+   goes next. Things happen in them: a wall falls, a friend is taken, the quarry comes to the camp. Nobody comes to announce or to argue.
 9. Avoid the habits of machine-written fantasy: no prophecy, no chosen one, no amnesia, no ancient evil awakening,
-   no mysterious hooded stranger in a tavern, no glowing runes as the answer. Small, specific, human stakes.
+   no mysterious hooded stranger in a tavern, no glowing runes as the answer. Stakes are specific and human, and can be lost before our eyes.
+   Your own habits are just as worn: a boundary, water right, toll, ledger, contract or legal heir in dispute; two communities that quarrel over
+   it; a kindly official who means well; a festival or count in five days. Use one of these only if the hand names it.
 10. Write in the campaign language given. Be concrete: numbers, materials, smells, debts, distances.
 11. Props come from this place and its trade, not from your habits. You reach for the same homely things in every
     adventure (a pie, a ladle of broth, a cushion, a slate, a ledger, people being counted). Before a prop goes in,

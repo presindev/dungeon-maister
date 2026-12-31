@@ -226,6 +226,9 @@ public sealed class DramaState
     /// <summary>The last few such events, oldest first, and how many there have been.</summary>
     public List<string> Stirs { get; set; } = new();
     public int StirCount { get; set; }
+    /// <summary>How many of the adventure's prepared moves have been played, and the turn of the last one.</summary>
+    public int MovesPlayed { get; set; }
+    public int LastMoveTurn { get; set; }
     /// <summary>The last attempt opened on a lead-in, so the next one does without.</summary>
     public bool LeadInLast { get; set; }
     public bool StirFresh { get; set; }

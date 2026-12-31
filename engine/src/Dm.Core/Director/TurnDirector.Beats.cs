@@ -81,6 +81,8 @@ public sealed partial class TurnDirector
                 return "Something unplanned intrudes (see the director's note: random event). Make it concrete in this scene from what is already established.";
             case "stir":
                 return StirInstruction(beat);
+            case "move":
+                return MoveInstruction();
             case InterruptTriggers.IdleNudge:
                 return "The scene has gone quiet. Let the world move: someone present acts on their own goal, or a detail in the scene draws attention. Do not tell the player what to do.";
             case "combat_end":
@@ -191,9 +193,10 @@ public sealed partial class TurnDirector
         {
             var errand = beat.Kind == "stir" ? DueErrand() : null;
             Story.Drama.LastStir = Clip(string.Join(" ", new[] { plan.Narration }.Concat(plan.Speech.Select(l => $"{Story.Register.NameOf(l.SpeakerId)}: {l.Text}"))).Trim(), 500);
-            if (beat.Kind == "stir")
+            if (beat.Kind == "move") MovePlayed();
+            if (beat.Kind is "stir" or "move")
             {
-                Story.Drama.StirCount++;
+                if (beat.Kind == "stir") Story.Drama.StirCount++;
                 if (errand is not null) Story.Drama.Errands.Remove(errand);
                 Story.Drama.Stirs.Add(Clip(Story.Drama.LastStir, 180));
                 if (Story.Drama.Stirs.Count > 5) Story.Drama.Stirs.RemoveAt(0);

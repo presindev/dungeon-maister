@@ -127,6 +127,24 @@ public static class BibleValidator
         // ---- premise, truths, endings ---------------------------------------------------------------
         if (string.IsNullOrWhiteSpace(bible.Premise.Hook) || string.IsNullOrWhiteSpace(bible.Premise.CentralQuestion) || string.IsNullOrWhiteSpace(bible.Premise.Stakes))
             Err("PREMISE_INCOMPLETE", "premise", "Write the hook, the central question and the stakes.");
+        if (options.Hand?.Form is not null && bible.Moves.Count != 4) Err("MOVES_COUNT", "moves", $"Write exactly four moves; there are {bible.Moves.Count}.");
+        for (int i = 0; i < bible.Moves.Count; i++)
+        {
+            var m = bible.Moves[i];
+            string mp = $"moves[{i}]";
+            if (string.IsNullOrWhiteSpace(m.Happens) || string.IsNullOrWhiteSpace(m.Opens)) Err("MOVE_EMPTY", mp, "A move says what happens and what it opens.");
+            Ref(m.LeadsTo, mp + ".leads_to", "leads_to", Ids.Location);
+            foreach (string id in m.Who) Ref(id, mp + ".who", "who", Ids.Npc);
+            foreach (string id in m.StatBlocks)
+                if (!bible.ContentBounds.StatBlocks.Contains(id)) Err("MOVE_STAT_BLOCK", mp, $"Stat block '{id}' is not in content_bounds.stat_blocks. Add it there or use one that is.");
+        }
+        if (options.Hand?.Form is not null && bible.Moves.Count == 4)
+        {
+            if (bible.Moves.Select(m => m.Kind).Distinct().Count() < 4) Err("MOVES_ALIKE", "moves", "The four moves are of four different kinds.");
+            if (bible.Moves.Count(m => m.Kind == "reversal") != 1) Err("MOVES_REVERSAL", "moves", "Exactly one move is the reversal.");
+            if (!bible.Moves.Any(m => m.Kind is "attack" or "chase" or "disaster")) Err("MOVES_TAME", "moves", "At least one move is an attack, a chase or a disaster.");
+            if (bible.Moves.Select(m => m.LeadsTo).Distinct().Count() < Math.Min(3, bible.Locations.Count)) Err("MOVES_ONE_PLACE", "moves", "The moves draw the party towards at least three different locations.");
+        }
         if (bible.Truths.Count < options.MinTruths) Err("TRUTHS_FEW", "truths", $"Write at least {options.MinTruths} truths; there are {bible.Truths.Count}.");
         for (int i = 0; i < bible.Truths.Count; i++)
         {

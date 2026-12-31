@@ -15,6 +15,7 @@ public static class BibleBrief
         var b = s.Bible;
 
         var head = new StringBuilder();
+        if (dmOnly && b.Form is { } form) head.Append("kind of game: ").Append(form.Name).Append(" — the player is here to ").Append(form.Text).Append(". How to run it: ").Append(form.Play).Append('\n');
         head.Append("premise: ").Append(b.Premise.Hook).Append('\n');
         head.Append("central question: ").Append(b.Premise.CentralQuestion).Append('\n');
         head.Append("stakes: ").Append(b.Premise.Stakes).Append('\n');

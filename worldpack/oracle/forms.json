@@ -1,0 +1,134 @@
+{
+ "table": "forms",
+ "description": "What kind of game an adventure is: what the player does in it, turn after turn. Shapes of play in our own words, not plots: seen_in credits a public-domain work that has the same shape and is never sent to a model. Research-provisional.",
+ "rows": [
+  {
+   "id": "heist",
+   "name": "Heist",
+   "text": "get something out of a guarded place whose owner must not know until it is gone",
+   "needs": "A guarded place with a routine that can be watched, three weak points of different kinds (a person, a way in, an hour), a rival or insider with their own plan, and a guard strong enough that open force fails. The opening gives the target and the first look at it.",
+   "play": "The player scouts, plans and goes in. Answer scouting with facts that can be used: who, when, which door. Inside, count what has been noticed: suspicion, search, alarm. A failed roll costs time or cover, it does not end the job.",
+   "seen_in": "The Argonauts and the fleece (myth)"
+  },
+  {
+   "id": "siege",
+   "name": "Siege",
+   "text": "hold a place that cannot be left against people who are coming to take it",
+   "needs": "One place to hold with three weak spots, a small number of defenders with names and quarrels, an enemy with a leader, a reason and an hour, and too little time to mend everything. Somebody inside would rather open the gate. The enemy comes in at least two waves with different means.",
+   "play": "Preparation is play: every barricade, pact and drill the player makes counts when the enemy comes, and is seen to count. Keep saying how long is left. The attack comes as fights and as choices about whom to help.",
+   "seen_in": "Aeschylus, Seven Against Thebes (467 BC)"
+  },
+  {
+   "id": "hunt",
+   "name": "Hunt",
+   "text": "track something dangerous through wild country and end it, before it does the same to you",
+   "needs": "A quarry with habits, a lair and a reason for what it does, signs in at least three places, something that hurts it and something that drives it, and another hunter with a different aim. It strikes once while the party is on its trail.",
+   "play": "Give tracks, kills, habits, always one step nearer. The quarry is clever and moves too: it doubles back, takes bait, comes at night. What the player learned of it decides how the last fight goes.",
+   "seen_in": "Melville, Moby-Dick (1851)"
+  },
+  {
+   "id": "run",
+   "name": "Hot cargo",
+   "text": "bring a person or a load across bad country to where it is needed, with others after it",
+   "needs": "A person or load that is trouble in itself, a route with at least three legs of different ground, pursuers who learn, a choice of two ways at two points, and a reason to doubt the one who waits at the end.",
+   "play": "Keep moving: no leg lasts longer than a few exchanges. Every stop has a price and a temptation. The pursuit is seen getting nearer. The cargo speaks, sickens, leaks or wants something.",
+   "seen_in": "Verne, Michael Strogoff (1876)"
+  },
+  {
+   "id": "escape",
+   "name": "Escape",
+   "text": "get out of a place that holds you, with less than you came with",
+   "needs": "The party begins shut in or cut off, without something they need. A place with rounds, rules and gaps, fellow captives who can be won or who sell others, two ways out that each leave something behind, and a keeper who is no fool.",
+   "play": "Everything found is a possible tool, and so is everybody. Guards keep their rounds. Let plans work halfway and ask for the next step. Once out, the pursuit begins.",
+   "seen_in": "Dumas, The Count of Monte Cristo (1844)"
+  },
+  {
+   "id": "descent",
+   "name": "Descent",
+   "text": "go down into an old and dangerous place for something no one has brought back",
+   "needs": "A layered place under or behind the others: each layer made by other hands, with another danger and a rule that can be learned. A thing at the bottom worth it, somebody already down there, a way that closes behind, and a creature that is better understood than fought.",
+   "play": "Exploration first: rooms, sounds, marks, choices of way. Danger is hinted before it bites. Light, rope, wounds and time run down. A discovery at every stop, a fight at some of them.",
+   "seen_in": "Verne, Journey to the Centre of the Earth (1864)"
+  },
+  {
+   "id": "killer_among_us",
+   "name": "One of these",
+   "text": "find out which of the few people here did it, while nobody can leave",
+   "needs": "A closed place, a death, five or six people who could have done it, each hiding something true and shabby, physical traces that rule people out, and somebody who will act again. The guilty one lies in a way that can be caught.",
+   "play": "Let every talk and search rule somebody in or out. The guilty one acts: moves a trace, points at another, strikes again. An open accusation is always possible and is answered at once.",
+   "seen_in": "Collins, The Moonstone (1868)"
+  },
+  {
+   "id": "race",
+   "name": "Race",
+   "text": "reach the prize before rivals who are as good as you are",
+   "needs": "A prize with a known place or a puzzle that gives it, two rival crews with names, manners and different strengths, two routes, one a gamble, and a reason why one rival would make a good partner. The prize is not as simple as they were told.",
+   "play": "Say after every leg who is ahead. Rivals cheat, get into trouble and offer deals. Speed always costs something the player can see.",
+   "seen_in": "Stevenson, Treasure Island (1883)"
+  },
+  {
+   "id": "impostor",
+   "name": "Impostor",
+   "text": "pass for somebody you are not, among people who knew them",
+   "needs": "A role the party is pushed into, a house or court full of people who expect something of it, one who knows, one who suspects, one who needs it to be true, and a public hour at which the role must be played to the end. What the real one left undone comes due.",
+   "play": "Throw the role's life at them: a debt, a lover, a decision, a scar that should be there. A slip raises suspicion, which shows in how people look and whom they fetch. The mask also gives power: let them use it.",
+   "seen_in": "Hope, The Prisoner of Zenda (1894)"
+  },
+  {
+   "id": "two_camps",
+   "name": "Between two camps",
+   "text": "play two armed sides against each other in a place that belongs to neither",
+   "needs": "Two gangs or houses of equal strength who both want to hire the party, each with a cruel hand and a decent one, people caught in between, stores and secrets worth stealing or selling, and a spark that would set all of it off.",
+   "play": "Whatever the player tells one side, the other hears of it. Both pay, both test, both threaten. Balance tips by deeds: show who is stronger now. It ends in blood unless somebody brings about something better.",
+   "seen_in": "Goldoni, The Servant of Two Masters (1746)"
+  },
+  {
+   "id": "haunting",
+   "name": "House with a guest",
+   "text": "live through nights in a place where something wants to be understood",
+   "needs": "A house or hold that changes with the hours, a presence with a rule, a wish and a wrong behind it, three visitations that grow, one inhabitant who feeds it, objects and rooms that answer it, and a way to end it that costs.",
+   "play": "By day search and ask, by night endure. Begin small and wrong: a sound, a thing moved, a voice with a known name. The rule holds every time and can be used. Never explain; let them test it.",
+   "seen_in": "Henry James, The Turn of the Screw (1898)"
+  },
+  {
+   "id": "contest",
+   "name": "Contest",
+   "text": "win a contest of several trials in front of a crowd, while something else is being decided behind it",
+   "needs": "Three trials of different kinds (body, wits, nerve), rivals worth liking and one who cheats, a crowd with favourites, a prize that means more than it seems, and a plot that uses the crowd as cover.",
+   "play": "Each trial is a scene with its own rules and rolls. Between trials: bets, bribes, sabotage, a rival's trouble. The crowd turns with what it sees.",
+   "seen_in": "Scott, Ivanhoe (1819)"
+  },
+  {
+   "id": "lost_party",
+   "name": "Stranded",
+   "text": "stay alive with strangers in a place nobody comes to, and find a way home",
+   "needs": "A wreck, a pass snowed shut or an island; five survivors with skills, grudges and one lie; needs that can be counted (fire, water, food); a sign that they are not alone; and a way out that takes everybody's work, or leaves somebody behind.",
+   "play": "Every day asks for a choice of what to do with too few hands. Finds change what is possible. The danger outside comes closer while the group pulls apart.",
+   "seen_in": "Verne, The Mysterious Island (1875)"
+  },
+  {
+   "id": "rising",
+   "name": "Rising",
+   "text": "help people without power bring down somebody who has it, and live with how",
+   "needs": "One strong and hated hold on a place: money, soldiers, a thing people need. Four groups who suffer from it and do not trust each other, an informer, a hothead, a symbol, and a day when all are gathered. The ruler answers every blow.",
+   "play": "The player wins people over, strikes and hides. After each blow show the answer: arrests, prices, somebody taken. Allies differ over how far to go. The day comes whether they are ready or not.",
+   "seen_in": "Lope de Vega, Fuenteovejuna (1619)"
+  },
+  {
+   "id": "dark_host",
+   "name": "The host",
+   "text": "be the guest of somebody dangerous and charming who is stronger than you, and find what can undo them",
+   "needs": "One great enemy, met in person in the first scenes and again and again, polite and frightening, with a hold on the whole country, three things that weaken them, hidden in different places, a victim under their hand, servants who doubt, and rules they keep.",
+   "play": "Bring the enemy on stage often: they visit, invite, give, take. They cannot be beaten yet and let it be felt, but always leave the party a way out. Each weakness found changes how the next meeting goes.",
+   "seen_in": "Stoker, Dracula (1897)"
+  },
+  {
+   "id": "parley",
+   "name": "Three bargains",
+   "text": "get something out of beings who do not think as people do, by bargain, riddle and nerve",
+   "needs": "Three powers or old creatures in three places, each with a desire, a rule of courtesy and a price that sounds small, a thing the party needs that is split between them, somebody who paid once and regrets it, and a loophole that can be found.",
+   "play": "Wonder first, danger under it. Words count exactly: hold everybody to what was said. Prices are strange and really taken. Force is possible and dear.",
+   "seen_in": "Goethe, Faust (1808)"
+  }
+ ]
+}

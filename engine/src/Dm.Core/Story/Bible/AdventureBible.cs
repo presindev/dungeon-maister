@@ -37,6 +37,9 @@ public sealed class AdventureBible
     /// <summary>The drawn season; "" in adventures forged before seasons existed.</summary>
     [EngineOwned] public string Season { get; set; } = "";
 
+    /// <summary>The kind of game, copied from the hand; null in adventures forged before forms existed.</summary>
+    [EngineOwned] public Oracle.AdventureForm? Form { get; set; }
+
     public BiblePremise Premise { get; set; } = new();
     [Describe("Two tone words taken from the oracle hand.")]
     public List<string> Tone { get; set; } = new();
@@ -55,6 +58,8 @@ public sealed class AdventureBible
     public List<BibleSecret> Secrets { get; set; } = new();
     public List<BibleClue> Clues { get; set; } = new();
     public List<BibleEnding> Endings { get; set; } = new();
+    [Describe("Exactly four, in rising order: what the WORLD does during play that changes what the game is about for a while. The engine plays them one after another; the party's answer is never written.")]
+    public List<BibleMove> Moves { get; set; } = new();
     public ContentBounds ContentBounds { get; set; } = new();
     [Describe("NPC ids who could join the party, with the values they judge the party by.")]
     public List<CompanionCandidate> Companions { get; set; } = new();
@@ -89,6 +94,24 @@ public sealed class AdventureBible
         for (int i = 0; i < Clues.Count; i++) yield return (Clues[i].Id, $"clues[{i}]");
         for (int i = 0; i < Endings.Count; i++) yield return (Endings[i].Id, $"endings[{i}]");
     }
+}
+
+/// <summary>Something the world does in the course of play, prepared by the forge and set off by the engine (<c>TurnDirector.Moves.cs</c>).</summary>
+public sealed class BibleMove
+{
+    [OneOf("attack", "loss", "chase", "arrival", "discovery", "offer", "disaster", "betrayal", "reversal")]
+    [Describe("All four different; at least one attack, chase or disaster; exactly one reversal, which brings the hand's twist into the open.")]
+    public string Kind { get; set; } = "";
+    [Describe("What somebody or something does, seen as it happens, up to 45 words. A deed that cannot be taken back, in the open; never talk about one, never what the party does.")]
+    public string Happens { get; set; } = "";
+    [Describe("What the party can do from now on that it could not before, and what it has lost: up to 30 words.")]
+    public string Opens { get; set; } = "";
+    [Describe("Id of the location it draws the party towards. At least three different ones over the four moves.")]
+    public string LeadsTo { get; set; } = "";
+    [Describe("Ids of the npcs who do it or bear it; may be empty when it is a beast, weather or a crowd.")]
+    public List<string> Who { get; set; } = new();
+    [Describe("Stat block ids from content_bounds that would fight in it; empty when nobody would.")]
+    public List<string> StatBlocks { get; set; } = new();
 }
 
 public sealed class BiblePremise

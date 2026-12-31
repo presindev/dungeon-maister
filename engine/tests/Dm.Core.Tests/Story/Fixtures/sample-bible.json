@@ -392,6 +392,12 @@
     { "id": "end:proved", "label": "The table is proved wrong in public and the cut is stopped", "predicate": "secret(sec:short_chain).revealed and flag(cut_halted)", "aftermath_seeds": ["The pilot must decide whether to come back to life", "Someone has to pay the diggers"] },
     { "id": "end:settlement", "label": "Keys and rights are shared under new terms", "predicate": "flag(settlement_minuted)", "aftermath_seeds": ["A joint board with a singing quorum", "The old works still leak"] }
   ],
+  "moves": [
+    { "kind": "loss", "happens": "The pilot's strongbox is carried off the quay by two of {npc:chair}'s men before lot six is called, and the crowd is pushed back with staves.", "opens": "The box can be followed or stolen; asking politely is over.", "leads_to": "loc:counting_house", "who": ["npc:chair"], "stat_blocks": ["tough"] },
+    { "kind": "chase", "happens": "{npc:surveyor} throws the short chain into a skiff and makes off along the causeway with the tide coming in behind and rats swarming out of the bank.", "opens": "The chain can be had by whoever catches the skiff before the water does.", "leads_to": "loc:causeway", "who": ["npc:surveyor"], "stat_blocks": ["swarm_of_rats"] },
+    { "kind": "disaster", "happens": "The first dike stake is pulled at night and the sea comes into the lowest pans, with people asleep in the huts there.", "opens": "People can be got out; the flood shows where the table is wrong.", "leads_to": "loc:marsh", "who": [], "stat_blocks": [] },
+    { "kind": "reversal", "happens": "The dead man walks out of the old works with a wet tide book under his arm and bars the gate behind him.", "opens": "He can be hidden, sold or stood in front of the town.", "leads_to": "loc:works", "who": ["npc:pilot"], "stat_blocks": [] }
+  ],
   "content_bounds": {
     "level_min": 1, "level_max": 2,
     "stat_blocks": ["commoner", "noble", "scout", "guard", "tough", "giant_rat", "swarm_of_rats"],

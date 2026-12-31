@@ -29,6 +29,7 @@ public static class OracleTableNames
     public const string NpcVoices = "npc_voices";
     public const string LocationSets = "location_sets";
     public const string Cultures = "cultures";
+    public const string Forms = "forms";
 }
 
 /// <summary>The closed set of random-event focus ids (table <c>event_focus</c>); the drama manager switches on these.</summary>
@@ -93,6 +94,19 @@ public sealed class Culture
     public string Dress { get; set; } = "";
     /// <summary>Location kinds where this culture is most at home (hint only).</summary>
     public List<string> AtHomeIn { get; set; } = new();
+}
+
+/// <summary>What kind of game an adventure is (a heist, a siege, a hunt): what the player does in it, not what happens.</summary>
+public sealed class AdventureForm
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    /// <summary>What the party does, in one line.</summary>
+    public string Text { get; set; } = "";
+    /// <summary>What the adventure must contain for it: for the forge.</summary>
+    public string Needs { get; set; } = "";
+    /// <summary>How it is run at the table: for the DM in play.</summary>
+    public string Play { get; set; } = "";
 }
 
 public sealed class NpcQuirks
@@ -161,9 +175,11 @@ public sealed class OracleTables
     private readonly Dictionary<string, List<OracleRow>> _tables = new(StringComparer.Ordinal);
     private readonly List<LocationSetRow> _locationSets = new();
     private readonly List<Culture> _cultures = new();
+    private readonly List<AdventureForm> _forms = new();
     private readonly List<string> _loadProblems = new();
 
     public IReadOnlyList<Culture> Cultures => _cultures;
+    public IReadOnlyList<AdventureForm> Forms => _forms;
     public IReadOnlyList<LocationSetRow> LocationSets => _locationSets;
     public IReadOnlyCollection<string> TableNames => _tables.Keys;
     /// <summary>Version string of the ban-list the hand should name; set by the host from the name pack (optional).</summary>
@@ -187,7 +203,7 @@ public sealed class OracleTables
         }
         var t = new OracleTables();
         if (!Directory.Exists(dir)) throw new OracleDataException(new[] { $"Oracle directory not found: {dir}" });
-        var names = TableSpecs.Keys.Concat(new[] { OracleTableNames.LocationSets, OracleTableNames.Cultures });
+        var names = TableSpecs.Keys.Concat(new[] { OracleTableNames.LocationSets, OracleTableNames.Cultures, OracleTableNames.Forms });
         foreach (string name in names)
         {
             string path = Path.Combine(dir, name + ".json");
@@ -201,6 +217,8 @@ public sealed class OracleTables
                     foreach (var r in rows) { if (r is not null) t._locationSets.Add(r.Deserialize<LocationSetRow>(Json.Options)!); }
                 else if (name == OracleTableNames.Cultures)
                     foreach (var r in rows) { if (r is not null) t._cultures.Add(r.Deserialize<Culture>(Json.Options)!); }
+                else if (name == OracleTableNames.Forms)
+                    foreach (var r in rows) { if (r is not null) t._forms.Add(r.Deserialize<AdventureForm>(Json.Options)!); }
                 else
                     t._tables[name] = rows.Select(ParseRow).ToList();
             }
@@ -333,7 +351,22 @@ public sealed class OracleTables
             foreach (string k in c.AtHomeIn)
                 if (!validLocationKinds.Contains(k)) problems.Add($"cultures: '{c.Id}' at_home_in uses unknown location kind '{k}'");
         }
+        if (_forms.Count < 12) problems.Add($"forms: has {_forms.Count} rows; must have at least 12");
+        foreach (var f in _forms)
+            if (new[] { f.Id, f.Name, f.Text, f.Needs, f.Play }.Any(string.IsNullOrWhiteSpace)) problems.Add($"forms: '{f.Id}' has an empty field");
+        if (_forms.Select(f => f.Id).Distinct().Count() != _forms.Count) problems.Add("forms: duplicate row id");
         return problems;
+    }
+
+    /// <summary>
+    /// The kind of game, drawn apart from the hand so that older seeds keep theirs. None of the last
+    /// <see cref="OracleHistory.FormExclusion"/> adventures' forms comes again. <paramref name="wanted"/> names one outright.
+    /// </summary>
+    public AdventureForm DrawForm(Rng rng, OracleHistory? history, string wanted = "")
+    {
+        history ??= new OracleHistory();
+        if (wanted.Length > 0) return _forms.FirstOrDefault(f => f.Id == wanted) ?? throw new ArgumentException($"No form '{wanted}'. Known: {string.Join(", ", _forms.Select(f => f.Id))}");
+        return rng.PickWeighted(_forms, f => history.Excludes(OracleTableNames.Forms, f.Id) ? 0 : history.WeightFactor(OracleTableNames.Forms, f.Id));
     }
 
     /// <summary>Raw rows of a plain table (see <see cref="OracleTableNames"/>).</summary>

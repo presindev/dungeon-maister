@@ -89,6 +89,8 @@ public sealed class OracleHand
     public List<OraclePick> Constraints { get; set; } = new();
     public List<SparkPair> SparkWords { get; set; } = new();
     public OraclePick GraphShape { get; set; } = new();
+    /// <summary>What kind of game this is; null in hands drawn before forms existed.</summary>
+    public AdventureForm? Form { get; set; }
     public LocationSetDraw LocationSet { get; set; } = new();
     /// <summary>"spring", "summer", "autumn" or "winter"; "" in hands drawn before seasons existed.</summary>
     public string Season { get; set; } = "";
@@ -131,6 +133,7 @@ public sealed class OracleHand
     {
         var list = new List<(string, string)>();
         foreach (var t in Tones) list.Add(($"tone:{t.Id}", t.Text));
+        if (Form is not null) list.Add(("form", Form.Text));
         list.Add(("theme", Theme.Text));
         list.Add(("antagonist.archetype", Antagonist.Archetype.Text));
         list.Add(("antagonist.motive", Antagonist.Motive.Text));
@@ -169,6 +172,7 @@ public sealed class OracleHand
         Add(Twist); Add(FactionConflict); Add(Macguffin.Kind); Add(Macguffin.Property); Add(OpeningSituation);
         foreach (var c in Constraints) Add(c);
         Add(GraphShape);
+        if (Form is not null) keys.Add($"{OracleTableNames.Forms}/{Form.Id}");
         if (LocationSet.Id.Length > 0) keys.Add($"{OracleTableNames.LocationSets}/{LocationSet.Id}");
         foreach (var h in PartyHooks) Add(h);
         foreach (var c in Cultures) keys.Add($"{OracleTableNames.Cultures}/{c}");
@@ -181,6 +185,9 @@ public sealed class OracleHand
     {
         var sb = new StringBuilder();
         sb.Append("ORACLE HAND ").Append(Id).Append(" — drawn by the engine; use EVERY element, reconcile them, do not swap any out.\n");
+        if (Form is not null)
+            sb.Append("form: ").Append(Form.Name).Append(" — ").Append(Form.Text).Append(". THIS IS WHAT KIND OF GAME IT IS and it comes before every other element: what the player does from the first scene to the last. ")
+              .Append("Everything below is what this ").Append(Form.Name.ToLowerInvariant()).Append(" is made of. It needs: ").Append(Form.Needs).Append('\n');
         sb.Append("tone: ").Append(string.Join(" + ", Tones.Select(t => t.Text))).Append('\n');
         sb.Append("theme: ").Append(Theme.Text).Append('\n');
         sb.Append("antagonist.archetype: ").Append(Antagonist.Archetype.Text).Append('\n');
@@ -242,6 +249,8 @@ public sealed class OracleHistory
 
     /// <summary>The newest campaigns whose opening situation a new hand may not draw again.</summary>
     public int OpeningExclusion { get; set; } = 4;
+    /// <summary>The same for the kind of game.</summary>
+    public int FormExclusion { get; set; } = 6;
 
     /// <summary>
     /// True for a row a new hand must not draw while other rows remain: the opening situation of one of the last
@@ -249,9 +258,9 @@ public sealed class OracleHistory
     /// </summary>
     public bool Excludes(string table, string rowId)
     {
-        if (table != OracleTableNames.OpeningSituations) return false;
+        int last = table == OracleTableNames.OpeningSituations ? OpeningExclusion : table == OracleTableNames.Forms ? FormExclusion : 0;
         string key = $"{table}/{rowId}";
-        for (int age = 0; age < Math.Min(OpeningExclusion, Campaigns.Count); age++)
+        for (int age = 0; age < Math.Min(last, Campaigns.Count); age++)
             if (Campaigns[Campaigns.Count - 1 - age].Rows.Contains(key)) return true;
         return false;
     }

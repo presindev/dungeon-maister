@@ -1,0 +1,62 @@
+using Dm.Core.Common;
+using Dm.Core.Director;
+using Dm.Core.Llm;
+using Dm.Core.Story.Bible;
+using Dm.Core.Story.Oracle;
+using Dm.Core.Tests.Story.Oracle;
+using Xunit;
+
+namespace Dm.Core.Tests.Director;
+
+public class MovesTests
+{
+    [Fact]
+    public void No_kind_of_game_comes_back_within_six_adventures_and_every_kind_comes_up()
+    {
+        var tables = OracleTablesTests.Shared.Value;
+        var history = new OracleHistory();
+        var seen = new List<string>();
+        for (int i = 0; i < 120; i++)
+        {
+            var hand = tables.Draw(Rng.FromSeed("f" + i, RngStreams.Oracle), history);
+            hand.Form = tables.DrawForm(Rng.FromSeed("f" + i + ":form", RngStreams.Oracle), history);
+            Assert.DoesNotContain(hand.Form.Id, seen.TakeLast(6));
+            Assert.Contains("form", hand.Elements().Select(e => e.Key));
+            seen.Add(hand.Form.Id);
+            history.Record(hand);
+        }
+        Assert.Equal(tables.Forms.Count, seen.Distinct().Count());
+        Assert.DoesNotContain("(18", string.Join(" ", tables.Forms.Select(f => f.Needs + f.Play + f.Text)));   // no source reaches a prompt
+    }
+
+    [Fact]
+    public async Task The_world_makes_its_prepared_moves_in_order_and_leaves_time_between_them()
+    {
+        using var h = await Harness.StartAsync();
+        var story = h.Session.State.Story;
+        string elsewhere = story.Bible.Locations.First(l => l.Id != h.Session.State.CurrentLocationId).Id;
+        story.Bible.Form = new AdventureForm { Id = "siege", Name = "Siege", Text = "hold a place", Needs = "a wall", Play = "count the hours" };
+        story.Bible.Moves = new()
+        {
+            new() { Kind = "attack", Happens = "The gate is rammed.", Opens = "The yard is lost.", LeadsTo = elsewhere },
+            new() { Kind = "reversal", Happens = "The captain opens the gate.", Opens = "He can be stopped.", LeadsTo = elsewhere },
+        };
+        var asked = new List<string>();
+        h.Model.Handler = r =>
+        {
+            if (r.User.Contains("The adventure turns now")) lock (asked) asked.Add(r.User);
+            return new ModelResponse { Text = Harness.Plan("Rain falls."), Usage = new ModelUsage() };
+        };
+        async Task Play(int turns) { for (int i = 0; i < turns; i++) { await h.Text("I look at the rain."); await h.Beats(); } }
+        await Play(TurnDirector.FirstMoveTurn - 3);
+        Assert.Empty(asked);
+        await Play(6);
+        Assert.Contains("The gate is rammed.", Assert.Single(asked));
+        Assert.Equal(1, story.Drama.MovesPlayed);
+        await Play(TurnDirector.MoveEvery + 4);
+        Assert.Equal(2, asked.Count);
+        Assert.Contains("The captain opens the gate.", asked[1]);
+        await Play(TurnDirector.MoveEvery + 4);
+        Assert.Equal(2, asked.Count);     // none left
+    }
+}

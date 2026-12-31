@@ -69,7 +69,8 @@ public class ForgeTests
     {
         var model = new ScriptedModel { ValidateSchema = false };
         model.Enqueue(Draft);
-        model.Enqueue("""{"edits":[{"op":"replace","path":"/oracle_usage/12/element","value":"constraint:no_mysterious_stranger"}]}""");
+        // The draft is older than forms and moves: the repair adds both.
+        model.Enqueue("""{"edits":[{"op":"replace","path":"/oracle_usage/12/element","value":"constraint:no_mysterious_stranger"},{"op":"replace","path":"/moves","value":[{"kind":"attack","happens":"The gate goes down.","opens":"The yard can be crossed.","leads_to":"loc:village","who":[],"stat_blocks":[]},{"kind":"loss","happens":"The gate goes down.","opens":"The yard can be crossed.","leads_to":"loc:fulling_mill","who":[],"stat_blocks":[]},{"kind":"offer","happens":"The gate goes down.","opens":"The yard can be crossed.","leads_to":"loc:spring_head","who":[],"stat_blocks":[]},{"kind":"reversal","happens":"The gate goes down.","opens":"The yard can be crossed.","leads_to":"loc:leat_path","who":[],"stat_blocks":[]}]},{"op":"add","path":"/oracle_usage/-","value":{"element":"form","refs":["loc:village"],"note":"held"}}]}""");
         var forge = new AdventureForge(model, PacksOfTheDraft());
         var result = await forge.ForgeAsync(new ForgeRequest { CampaignSeed = "wow-002", PartyLines = { "A level 1 human fighter" } }, new OracleHistory());
         Assert.True(result.Ok, result.Error);
@@ -79,6 +80,8 @@ public class ForgeTests
         var repair = model.Requests[1];
         Assert.Equal("bible_repair", repair.Role);
         Assert.Contains("ORACLE_ELEMENT_UNUSED", repair.User);
+        Assert.Contains("MOVES_COUNT", repair.User);
+        Assert.Equal(result.Hand.Form!.Id, result.Bible!.Form!.Id);
         Assert.Contains("# Your draft", repair.User);
         Assert.Equal(model.Requests[0].StablePrefix, repair.StablePrefix);
         Assert.NotNull(result.Bible);

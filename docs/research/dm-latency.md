@@ -993,3 +993,7 @@ Not solved: Zuraya still gave her secret for a lucky look at a name plate, and u
 turns: the baker burns her broom, the sweep marks melt, the judge goes for the groove, searches the carts, follows the track to the water, accuses the pilgrims, and the baker lets a batch burn to stop him. What
 keeps variety at 3 is tics of speech; the plainest one, opening every line with the same word ("Shh."), is now dropped by the engine (`PetOpening`). Left: food names on every line, "point one, point two", and an
 ultimatum (the rent pie) that nobody took up again.
+
+**Session AS** (wow-001 in Spanish): 3 / 2 / 4 / 3 / 4. Events chain well (a paper boat, a runaway ox, a wet letter carried to the stove, the ramps taken up plank by plank). Faults: fifteen answers that begin with
+"no sé" (what counts as an empty answer now covers more Spanish, and whoever does not know begins with what they do know); an unnamed kitchen girl labelled "the idler" (somebody without a name is now called what the
+DM's own description calls them: "la moza de la bodega"); a letter found where the adventure does not keep it (the DM is told so when an event is due).

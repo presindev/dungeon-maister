@@ -24,6 +24,29 @@ public static class PlainNames
         ["warrior_infantry"] = new[] { "el soldado callado", "el soldado ronco", "el soldado cansado", "el soldado severo", "el soldado inquieto" },
     };
 
+    private static readonly HashSet<string> Cut = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "who", "that", "whose", "with", "in", "from", "at", "by", "on", "and", "or", "but", "come", "sent", "here", "just", "to", "out", "up",
+        "que", "con", "en", "y", "e", "o", "para", "por", "sin", "recién", "enviado", "enviada", "cuyo", "cuya",
+    };
+
+    /// <summary>
+    /// What the Dungeon Master calls somebody in passing, made into what to call them: "Una moza de la bodega, arremangada" is
+    /// "la moza de la bodega". Null when the description does not begin with such a phrase.
+    /// </summary>
+    public static string? FromDescription(string? oneLine, Func<string, bool> taken)
+    {
+        if (string.IsNullOrWhiteSpace(oneLine)) return null;
+        var words = oneLine.Split(new[] { ',', '.', ';', ':', '(' }, 2)[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length < 2) return null;
+        string? article = words[0].ToLowerInvariant() switch { "a" or "an" => "the", "un" => "el", "una" => "la", _ => null };
+        if (article is null) return null;
+        var kept = words.Skip(1).TakeWhile(w => !Cut.Contains(w) && !(article == "the" && w.Length > 5 && w.EndsWith("ing", StringComparison.Ordinal))).ToList();
+        if (kept.Count is 0 or > 5 || kept[^1] is "of" or "de" or "del" or "the" or "la" or "el" or "las" or "los") return null;
+        string name = article + " " + string.Join(' ', kept);
+        return name.Length > 40 || taken(name) ? null : name;
+    }
+
     /// <param name="kind">The stat block's name in the language of the campaign.</param>
     public static string For(string statBlock, string kind, string language, string seed, string id, Func<string, bool> taken)
     {

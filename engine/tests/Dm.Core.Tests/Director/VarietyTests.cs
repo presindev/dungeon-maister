@@ -647,6 +647,23 @@ public class VarietyTests
     }
 
     [Theory]
+    [InlineData("Una moza de la bodega, arremangada, con cubo.", "la moza de la bodega")]
+    [InlineData("A young cutter who reads the news off a slate.", "the young cutter")]
+    [InlineData("An old quarry cutter levering a stone back.", "the old quarry cutter")]
+    [InlineData("Un crío que reparte forraje.", "el crío")]
+    [InlineData("Guardia de los trineos con una bufanda.", null)]
+    [InlineData("A man", null)]   // taken
+    [InlineData("", null)]
+    public void Somebody_unnamed_is_called_what_the_dm_calls_them(string oneLine, string? name) =>
+        Assert.Equal(name, Dm.Core.Campaign.PlainNames.FromDescription(oneLine, n => n == "the man"));
+
+    [Theory]
+    [InlineData("No lo reconozco. No es el sello del censo.", true)]
+    [InlineData("De los que estamos aquí, no me consta nadie.", true)]
+    [InlineData("Lo reconozco: es de Fullerworth.", false)]
+    public void An_empty_answer_is_known_in_Spanish_too(string line, bool empty) => Assert.Equal(empty, TurnDirector.IsEmptyAnswer(line));
+
+    [Theory]
     [InlineData("Shh. Heavy's no puzzle, with a sledge.", "Heavy's no puzzle, with a sledge.")]
     [InlineData("Shh, that's her own breath.", "That's her own breath.")]
     [InlineData("Shh. Go home.", "Shh. Go home.")]              // too little would be left

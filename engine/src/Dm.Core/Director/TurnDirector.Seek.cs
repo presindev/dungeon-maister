@@ -146,7 +146,7 @@ public sealed partial class TurnDirector
     }
 
     private static readonly Regex KnowsNothing = new(
-        @"\b(?:(?:couldn't|could not|can't|cannot) (?:tell you|say)|(?:didn't|did not|never|haven't|not|'ve not) (?:see|saw|seen|hear|heard)\b|saw (?:nobody|no one|no|nothing|not)\b|(?:don't|do not) know|dunno|no idea|no (?:lo )?sé\b|no (?:he visto|vi|oí|sabría)|ni idea)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        @"\b(?:(?:couldn't|could not|can't|cannot) (?:tell you|say)|(?:didn't|did not|never|haven't|not|'ve not) (?:see|saw|seen|hear|heard)\b|saw (?:nobody|no one|no|nothing|not)\b|(?:don't|do not) know|dunno|no idea|no (?:lo |la |te |le )*(?:sé|conozco|reconozco|consta)\b|(?:no|nadie) me consta|no (?:he visto|vi|oí|sabría|me he fijado)|ni idea|(?:don't|do not) recogni[sz]e)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static bool IsEmptyAnswer(string text) => KnowsNothing.IsMatch(text.Replace('\u2019', '\''));
 
@@ -157,7 +157,7 @@ public sealed partial class TurnDirector
         if (last.Count(u => IsEmptyAnswer(u.Text)) < 2) return "";
         return "=== AN ANSWER WORTH THE ASKING ===\nThe last people asked here knew nothing and saw nobody. This time whoever answers gives something that can be used, out of what they really know: "
             + "what struck them as odd, who had a reason, who was not where they should have been, who would know and where to find them, or what they want for telling. "
-            + "It must agree with everything on record and with what they said before; if it touches what they hide, they let slip that there is something they would rather not say. No \"I saw nobody\", no \"couldn't tell you\".\n";
+            + "It must agree with everything on record and with what they said before; if it touches what they hide, they let slip that there is something they would rather not say. They begin with that thing, not with what they do not know: \"I don't know\", \"I saw nobody\" and \"couldn't tell you\" are not said at all this time.\n";
     }
 
     /// <summary>After so many turns without a word or a deed told of them, somebody who travels with the party is due one.</summary>
@@ -194,7 +194,7 @@ public sealed partial class TurnDirector
     private static readonly string[] StirKinds =
     {
         "somebody arrives who has business here, with news or a demand of their own.",
-        "something that has lain out of sight comes to light, and somebody present would rather it had not.",
+        "something that has lain out of sight comes to light, and somebody present would rather it had not (no letter, key or proof that the adventure keeps in another place: that one stays where it is).",
         "the weather, the water, the fire, a beast or the building itself does something nobody ordered.",
         "two people here fall out over something they both have a stake in, and one of them goes too far.",
         "something due on a clock or a calendar comes round: a bell, a tide, a shift, a count, a boat.",

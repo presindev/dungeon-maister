@@ -152,6 +152,16 @@ public sealed class Errand
     public string LocationId { get; set; } = "";
 }
 
+/// <summary>Asked of somebody who was elsewhere: it waits for them.</summary>
+public sealed class SaidToAbsent
+{
+    public string NpcId { get; set; } = "";
+    public string Said { get; set; } = "";
+    public int Turn { get; set; }
+    /// <summary>The turn in which they were first found here (0: not yet).</summary>
+    public int MetTurn { get; set; }
+}
+
 /// <summary>A secret said or shown in front of people who then know it.</summary>
 public sealed class CameOut
 {
@@ -182,6 +192,7 @@ public sealed class DramaState
     public Dictionary<string, List<string>> Aftermath { get; set; } = new();
     /// <summary>People who went off saying whom or what they would come back with, oldest first.</summary>
     public List<Errand> Errands { get; set; } = new();
+    public List<SaidToAbsent> SaidToAbsent { get; set; } = new();
     /// <summary>The last secret that came out in front of others: the words, who heard them, the turn and the place.</summary>
     public CameOut? CameOut { get; set; }
     /// <summary>0..100.</summary>

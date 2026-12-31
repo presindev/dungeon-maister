@@ -1049,3 +1049,7 @@ exercised (one blow ended the fight). The scenario's long rest was refused with 
 slip. The judge: "lays clues without giving secrets away" (the new line on half-slips). Faults: "I draw my blade and strike" was not read as a declared blow (too many words between), so the first turn went unused: read now, with
 "I kick the barrels over and attack"; an accepted bargain (Hobbet by the graves) that nobody claims; the same "nobody saw" from five people, asked by a player who asks it eight times.
 A word given by the protagonist without a day for it is now claimed by whoever holds it, once they are in the scene and five turns have passed.
+
+**Session BF** (wow-002, negotiator, tiefling warlock): 3 / 2 / 4 / 4 / 4, 40 calls, none failed. The new claim on a promise works ("I have not forgotten, even if you have drowned the site"), but was asked for four times: twice at
+most now. The heart of the bargain was asked of a judge who was across the river and never raised when she came: a question put to somebody absent now waits for them, and is held up to the DM when they arrive. Verbal tics: the trimmer
+only knew openings; it now catches the lone "Shh." inside a line and numbered points ("One, … Two, …") used again within three lines. Open: the stone told as standing in the old socket and as still to be set in it.

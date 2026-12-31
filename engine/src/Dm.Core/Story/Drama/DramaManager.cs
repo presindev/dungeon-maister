@@ -632,12 +632,12 @@ public sealed class DramaManager
     }
 
     /// <summary>The protagonist's word, given to somebody present without a day for it, is asked after when it has lain this many turns, and rests as long again.</summary>
-    public const int PromiseClaimedAfterTurns = 5, PromiseRestTurns = 8;
+    public const int PromiseClaimedAfterTurns = 5, PromiseRestTurns = 10, PromiseAskedAtMost = 2;
 
     private static Promise? Claimable(StoryState s) => s.Trackers.OpenPromises()
         .Where(p => (Ids.Is(p.By, Ids.Pc) || p.By == Ids.Party) && Ids.Is(p.To, Ids.Npc) && s.Scene.Present.Contains(p.To) && p.Due.WorldMinutes is null && p.Due.ClockId is null
             && s.Facts.LiveValue(p.To, Predicates.Status) != "dead" && p.SinceTurn > 0 && s.Drama.Turn - p.SinceTurn >= PromiseClaimedAfterTurns
-            && (p.AskedTurn == 0 || s.Drama.Turn - p.AskedTurn >= PromiseRestTurns))
+            && p.AskedTimes < PromiseAskedAtMost && (p.AskedTurn == 0 || s.Drama.Turn - p.AskedTurn >= PromiseRestTurns))
         .OrderBy(p => p.SinceTurn).ThenBy(p => p.Id, StringComparer.Ordinal).FirstOrDefault();
 
     /// <summary>A purpose the party knows of that nobody has mentioned for this long is brought up again.</summary>

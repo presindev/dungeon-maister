@@ -291,6 +291,7 @@ public sealed partial class TurnDirector
             FinishFailed(emit, trace, fallback);
             return;
         }
+        if (!combat) NoteSaidToAbsent(text);
         if (!combat) foreach (var c in CalledButAway(text)) Story.Drama.SaidToBeAway[c.Id] = Story.Scene.SceneId;
         await ResolvePlanAsync(plan, packet, input, text, addressee, sha, emit, trace, ct).ConfigureAwait(false);
     }
@@ -740,7 +741,7 @@ public sealed partial class TurnDirector
         bool acted = plan.Interpretation.Acts.Any(a => a.Kind is "attempt" or "say" or "ask_npc" or "offer");
         if (!acted && playerText is not null) _g.Drama.Observe(Story, DramaSignal.Of(SignalKind.PlayerIdle));
         if (Story.Trackers.Thread(packet.PayOffId) is { } asked) asked.AskedTurn = Story.Drama.Turn;
-        if (Story.Trackers.Promise(packet.PayOffId) is { } claimed) claimed.AskedTurn = Math.Max(1, Story.Drama.Turn);
+        if (Story.Trackers.Promise(packet.PayOffId) is { } claimed) (claimed.AskedTurn, claimed.AskedTimes) = (Math.Max(1, Story.Drama.Turn), claimed.AskedTimes + 1);
         if (packet.ClueDueId is not null) Story.Drama.ClueAskedTurn = Math.Max(1, Story.Drama.Turn);
         _g.Drama.EndTurn(Story);
         if (playerText is not null && ctx.Encounter is not { Over: false })

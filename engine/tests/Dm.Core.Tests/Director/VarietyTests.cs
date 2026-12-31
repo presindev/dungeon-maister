@@ -737,6 +737,16 @@ public class VarietyTests
         Assert.Equal(heard, PetOpening.Trim(line, own, new HashSet<string> { "bram", "oster" }));
     }
 
+    [Theory]
+    [InlineData("Somebody cut that long ago. Shh. And somebody's just cleaned it out.", "Somebody cut that long ago. And somebody's just cleaned it out.")]
+    [InlineData("I'm not walking my daughter to the water. Shh, shh.", "I'm not walking my daughter to the water. Shh, shh.")]
+    [InlineData("And the hole gets cleared in front of everybody. Shh.", "And the hole gets cleared in front of everybody.")]
+    [InlineData("Three points, sir! One, I was at my scales. Two, my lads are oiling their spears.", "Three points, sir! I was at my scales. My lads are oiling their spears.")]
+    [InlineData("One, that is my sergeant and nobody else's.", "That is my sergeant and nobody else's.")]
+    [InlineData("One, nobody thanked her. Two, I've had no supper.", "Nobody thanked her. I've had no supper.")]
+    public void A_tic_inside_the_line_wears_out_as_fast_as_one_at_its_head(string line, string heard)
+        => Assert.Equal(heard, PetOpening.Trim(line, new[] { "Keep it down. Shh. She's asleep.", "One, you drew first. Two, you ran." }, new HashSet<string>()));
+
     [Fact]
     public async Task Trouble_in_motion_stays_until_its_end_is_told()
     {
@@ -1613,9 +1623,35 @@ public class VarietyTests
         Assert.True(Result(await h.Text("I look about.")).Ok);
         Assert.True(word.AskedTurn > 0);
         Assert.NotEqual(word.Id, s.Packs.Drama.BuildNote(story).PayOffId);
+        // Twice is enough: a third time it would be a refrain.
+        (word.AskedTurn, word.AskedTimes) = (0, DramaManager.PromiseAskedAtMost);
+        Assert.NotEqual(word.Id, s.Packs.Drama.BuildNote(story).PayOffId);
         // Nobody claims it who is not here.
-        word.AskedTurn = 0;
+        (word.AskedTurn, word.AskedTimes) = (0, 0);
         story.Scene.Present.Remove(to);
         Assert.NotEqual(word.Id, s.Packs.Drama.BuildNote(story).PayOffId);
+    }
+
+    [Fact]
+    public async Task What_was_asked_of_somebody_away_waits_for_them()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        var absent = story.Bible.Npcs.First(n => n.Status == "alive" && !story.Scene.Present.Contains(n.Id) && s.State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && c.LocationId != s.State.CurrentLocationId);
+        const string Waited = "# Asked of them while they were away";
+        h.Model.Enqueue(Talk("Nobody of that name is about."));
+        await h.Text($"{absent.Name}, would you set the first stone yourself?");
+        Assert.Equal(absent.Id, Assert.Single(story.Drama.SaidToAbsent).NpcId);
+        Assert.DoesNotContain(Waited, s.PreviewPrompt("I wait."));
+        // They come.
+        s.State.Creatures[absent.Id].LocationId = s.State.CurrentLocationId;
+        s.State.Creatures[absent.Id].Pos = s.State.Player.Pos;
+        story.Scene.Present.Add(absent.Id);
+        Assert.Contains("would you set the first stone yourself?", s.PreviewPrompt("Good day."));
+        Assert.Contains(Waited, s.PreviewPrompt("Good day."));
+        for (int k = 0; k < 4 && story.Drama.SaidToAbsent.Count > 0; k++) { h.Model.Enqueue(Talk("The ice ticks as it settles.")); await h.Text("I look about me."); }
+        Assert.Empty(story.Drama.SaidToAbsent);
+        Assert.DoesNotContain(Waited, s.PreviewPrompt("Good day."));
     }
 }

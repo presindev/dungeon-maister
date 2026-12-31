@@ -99,6 +99,7 @@ public sealed class Promise
     public bool DueNotified { get; set; }
     /// <summary>The drama turn from which it waits (0: not counted yet), and the one it was last asked after.</summary>
     public int SinceTurn { get; set; }
+    public int AskedTimes { get; set; }
     public int AskedTurn { get; set; }
 
     public bool IsDue(long worldMinutes) => Status == PromiseStatus.Open && Due.WorldMinutes is long t && worldMinutes >= t;

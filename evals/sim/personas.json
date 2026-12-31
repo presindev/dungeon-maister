@@ -42,6 +42,16 @@
         { "at": 37, "hint": "Go back towards where you started (use /go with an exit id)." },
         { "at": 40, "hint": "Try to bring the whole matter to an end now: force the decision that settles it." }
       ] },
+    { "id": "brawl", "note": "A blow struck in front of everybody, the fight, and what comes of it: who remembers, who asks, who will not talk. Combat narration and aftermath are judged on it.",
+      "steps": [
+        { "at": 3, "hint": "Somebody here has annoyed you. Pick that one person by name, go right up to them and shove them, hard." },
+        { "at": 4, "hint": "Enough words. Draw your weapon and strike the person who annoyed you, naming them. If the game asks whether you really mean it, say yes, you strike." },
+        { "at": 5, "hint": "If you are not fighting yet: yes, you mean it, you strike them with your weapon now." },
+        { "at": 14, "hint": "Look at what the fight has left behind and speak to whoever is still here about it." },
+        { "at": 17, "hint": "Try to put it right with somebody who was hurt or who saw it." },
+        { "at": 21, "command": "/rest long" },
+        { "at": 22, "hint": "Ask someone what is being said about you since the fight." }
+      ] },
     { "id": "rolls", "note": "Twelve attempts with an uncertain outcome, for timing the path to the dice (docs/research/dm-latency.md, section 8). Run on a fresh wow-001 campaign.",
       "steps": [
         { "at": 1, "line": "I put my shoulder to the nearest loaded sledge and try to shove it a yard along the ice." },

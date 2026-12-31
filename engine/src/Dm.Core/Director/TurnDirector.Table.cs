@@ -32,6 +32,17 @@ public sealed partial class TurnDirector
     /// <summary>Help for one kind of call only: missing from another kind's packet, they have not ceased to be true.</summary>
     private static readonly string[] Occasional = ["# Task:", "## ", "# Rule cards", "# Precedents", "# Adventure objects here", "# ENTITY CARDS", "# EARLIER SCENES", Earlier, Exchanges, "==="];
 
+    /// <summary>The task was read many turns ago. These are the slips that send an answer back, said again where they are fresh.</summary>
+    private const string Reminder = """
+        === BEFORE YOU ANSWER ===
+        The task and its answer format hold as you first read them. What most often slips after a long talk:
+        - Only the people listed now under "Who is here" can speak or be seen. Whoever you remember from another place stayed there.
+        - A question is answered and nothing else: no check, no effects, nobody moved.
+        - Whoever refused after a failed roll today still refuses, unless the player has brought something new; then it is a check.
+        - When you decide that nothing is rolled, `narration` or `speech` must hold the answer.
+        - Quotes in proposals are copied word for word from this answer. No new proper name without its proposal.
+        """;
+
     internal static List<(string Title, string Text)> Sections(string packet)
     {
         var list = new List<(string, string)>();
@@ -106,6 +117,7 @@ public sealed partial class TurnDirector
                 + (gone.Count > 0 ? " No longer in force: " + string.Join("; ", gone.Select(g => g.TrimStart('#', ' ').Split(" (")[0])) + "." : "")
                 + " You remember this whole conversation: stay true to it, and do not bring again what it has already shown.\n\n");
         }
+        if (going) sb.Append(Reminder);
         return (sb.ToString().TrimEnd() + "\n", after);
     }
 
@@ -196,7 +208,7 @@ public sealed partial class TurnDirector
         sb.Append(Clip(standing, 600)).Append('\n');
         void Lines(string title, IEnumerable<string> lines)
         {
-            var kept = lines.Select(l => Clip(l.Trim().Replace('\n', ' '), 220)).Where(l => l.Length > 0).Take(10).ToList();
+            var kept = lines.Select(l => Clip(l.Trim().Replace('\n', ' '), 400)).Where(l => l.Length > 0).Take(10).ToList();
             if (kept.Count > 0) sb.Append(title).Append(":\n").AppendJoin('\n', kept.Select(l => "- " + l)).Append('\n');
         }
         Lines("Where things are now", List(root, "things"));

@@ -1095,3 +1095,22 @@ told without a roll or enough clues (`PlanValidator.SecretProblems`, in every mo
 - No secret was listed as given away (two in each agent run before). SECRET_UNEARNED never had to be raised, so the rule cannot take the credit; it may be chance.
 - Dropped threads are the most of any variant (4 and 5, against 2 and 0 the old way). A guess, not tested: what is prepared starts more than the DM finishes.
 - Over eight sessions no variant is clearly better than the old way. Variety is 3 in all six new sessions, 2 and 3 in the old. One run each, and scores vary by about one.
+
+## Kinds of game and prepared moves (2026-12-31)
+
+Measured first, over the eight full judged sessions of this day: some 40 turns each, 1-2 of 5 places, 0-2 finished scenes (target 6-10), 2-4 checks, no fight, and
+two adventures only, both about a disputed boundary. The dice varied the setting and never what the player does. Now `worldpack/oracle/forms.json` (16 kinds of
+game, none twice within six adventures) is drawn first, and the forge writes four `moves` of the world that the engine sets off (`TurnDirector.Moves.cs`).
+
+First two live sessions, 40 turns:
+
+| | Scores | Moves played | Places | Checks | Fights |
+| --- | --- | --- | --- | --- | --- |
+| Siege, `negotiator` | 3/2/4/4/4 | 1 of 4 | 2 | 2 | 1 |
+| The host, `spanish` | 2/3/3/4/3 | 4 of 4 | 2 | 5 | 1 |
+
+- Three moves of the siege never came: they waited for trouble under way to end, and a siege always has some. They now wait three turns at most.
+- A move no longer starts a fight itself: it stops before the first blow, so the player chooses. (The hero did have two turns against the wolf and missed twice;
+  the judge could not see blows struck in combat and called it railroading. It sees them now.)
+- **The simulated player is part of the measurement.** `negotiator` said "I'll go now, but first tell me" for some fifteen turns. Few places and few fights in all
+  sessions so far are partly its doing, not only the game's. New persona `adventurer` acts more than it asks.

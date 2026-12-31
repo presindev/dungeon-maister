@@ -14,12 +14,18 @@ public sealed partial class TurnDirector
 
     private BibleMove? NextMove => Story.Bible.Form is null ? null : Story.Bible.Moves.ElementAtOrDefault(Story.Drama.MovesPlayed);
 
+    /// <summary>Turns a move waits for trouble in motion to end; a siege has some in every scene, and three moves of four never came.</summary>
+    public const int MoveWaits = 3;
+
+    private int MoveDueTurn => Story.Drama.MovesPlayed == 0 ? FirstMoveTurn : Story.Drama.LastMoveTurn + MoveEvery;
+    private bool MoveIsDue => NextMove is not null && Story.Drama.Turn >= MoveDueTurn;
+
     private bool QueueMoveIfDue(TurnPlan plan)
     {
         var d = Story.Drama;
-        if (NextMove is null || d.Turn < (d.MovesPlayed == 0 ? FirstMoveTurn : d.LastMoveTurn + MoveEvery)) return false;
+        if (!MoveIsDue) return false;
         // Not on top of something else: a question to the player, trouble in motion, another beat, a peak reached in play.
-        if (plan.Resolution == "ask_player" || State.Ended is not null || UnderWayHere() is not null || State.PendingBeats.Any(b => b.Kind != "companion") || d.Turn - d.LastEventTurn < 2) return false;
+        if (plan.Resolution == "ask_player" || State.Ended is not null || (UnderWayHere() is not null && d.Turn < MoveDueTurn + MoveWaits) || State.PendingBeats.Any(b => b.Kind != "companion") || d.Turn - d.LastEventTurn < 2) return false;
         State.PendingBeats.Add(new Dm.Core.Campaign.BeatTrigger { Kind = "move", Detail = d.MovesPlayed.ToString(System.Globalization.CultureInfo.InvariantCulture), Revision = State.Revision });
         (d.StillTurns, d.VoicedInRow, d.LastEventTurn) = (0, 0, d.Turn);
         return true;
@@ -41,7 +47,8 @@ public sealed partial class TurnDirector
             + "let the nearest thing happen that does the same work: as big, as final, of the same kind. If it belongs to another place, its first blow is seen, heard or run into from here. "
             + "It is a deed and not news of one or talk about one, and it is not made smaller. "
             + (there ? "" : $"It draws the party towards {place} [{m.LeadsTo}]: let that be plain from what happens (somebody goes there, it is burning there, the way there opens), never as an instruction to go. ")
-            + (m.StatBlocks.Count > 0 ? $"Those who would fight in it: {string.Join(", ", m.StatBlocks)}. Bring them in with effects (spawn_creature, move_creature) and, if they mean harm now, start the fight with start_encounter. " : "")
+            + (m.StatBlocks.Count > 0 ? $"Those who would fight in it: {string.Join(", ", m.StatBlocks)}. Bring them in with effects (spawn_creature, move_creature), as many as the encounter budget allows and the rest busy elsewhere in the scene. Do NOT start the fight in this answer: stop one breath before the first blow at the protagonist, say in `under_way` what comes at them, and let them choose to stand, run, hide, shout or help somebody. " : "")
+            + (UnderWayHere() is { } u ? $"This is already under way here: \"{u.Text}\" What happens now grows out of it or sweeps over it, and `under_way` afterwards says only what is in motion then. " : "")
             + (m.Kind == "reversal" ? "It lets the party see that things were not what they seemed. Show the one fact that turns it round; a secret that becomes known by it is recorded with reveal_secret. " : "")
             + "3-5 sentences and at most two spoken lines. Stop at the moment when the protagonist must choose, and decide nothing for them.";
     }

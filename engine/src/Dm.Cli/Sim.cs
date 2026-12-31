@@ -632,6 +632,8 @@ public static class Sim
                 SessionEvents.Speech => $"{Str(e.Data, "speaker")}: \"{e.Text}\"",
                 SessionEvents.LocationEntered or SessionEvents.ClockTicked or SessionEvents.CompanionJoined or SessionEvents.CompanionLeft or SessionEvents.AdventureEnded
                     or SessionEvents.CoinsTransferred or SessionEvents.ItemTransferred or RuleEvents.CreatureDied or RuleEvents.CombatStarted or RuleEvents.CombatEnded or RuleEvents.RestFinished => $"[engine] {e.Text}",
+                // Without the blows a fight reads as a defeat the player had no say in.
+                RuleEvents.AttackRolled or RuleEvents.CreatureDowned => $"[engine] {e.Text}",
                 "check.rolled" => $"[engine] {e.Text}",
                 _ => null,
             };

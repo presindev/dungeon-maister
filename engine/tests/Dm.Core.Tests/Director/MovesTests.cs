@@ -30,6 +30,32 @@ public class MovesTests
     }
 
     [Fact]
+    public async Task Trouble_that_never_ends_holds_a_move_up_for_three_turns_and_no_longer()
+    {
+        using var h = await Harness.StartAsync();
+        var story = h.Session.State.Story;
+        story.Bible.Form = new AdventureForm { Id = "siege", Name = "Siege", Text = "hold a place", Needs = "a wall", Play = "count the hours" };
+        story.Bible.Moves = new() { new() { Kind = "attack", Happens = "The gate is rammed.", Opens = "The yard is lost.", LeadsTo = story.Bible.Locations[0].Id, StatBlocks = { "wolf" } } };
+        var asked = new List<string>();
+        h.Model.Handler = r =>
+        {
+            if (r.User.Contains("The adventure turns now")) lock (asked) asked.Add(r.User);
+            return new ModelResponse { Text = Harness.Plan("Rain falls."), Usage = new ModelUsage() };
+        };
+        for (int i = 0; i < TurnDirector.FirstMoveTurn + TurnDirector.MoveWaits + 4; i++)
+        {
+            int turn = story.Drama.Turn;
+            story.Drama.UnderWay[h.Session.State.CurrentLocationId] = new() { Text = "The hearths are being smothered.", Turn = turn, MovedTurn = turn, WorldMinutes = h.Session.State.WorldMinutes };
+            await h.Text("I look at the rain.");
+            await h.Beats();
+            if (story.Drama.Turn < TurnDirector.FirstMoveTurn + TurnDirector.MoveWaits) Assert.Empty(asked);
+        }
+        string move = Assert.Single(asked);
+        Assert.Contains("The hearths are being smothered.", move);
+        Assert.Contains("Do NOT start the fight in this answer", move);
+    }
+
+    [Fact]
     public async Task The_world_makes_its_prepared_moves_in_order_and_leaves_time_between_them()
     {
         using var h = await Harness.StartAsync();

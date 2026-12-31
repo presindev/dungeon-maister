@@ -452,7 +452,7 @@ public sealed partial class TurnDirector
         trace.Path = "npc_voice";
         foreach (var (id, aside) in asides) Story.Briefs[id].Asides.Add(aside);
         State.ConversationWith = plan.Speech[^1].SpeakerId;
-        if (++Story.Drama.VoicedInRow >= StirAfter && !State.PendingBeats.Any(b => b.Kind != "companion"))
+        if (++Story.Drama.VoicedInRow >= StirAfter && !MoveIsDue && !State.PendingBeats.Any(b => b.Kind != "companion"))
         {
             State.PendingBeats.Add(new BeatTrigger { Kind = "stir", Detail = Story.Drama.VoicedInRow.ToString(System.Globalization.CultureInfo.InvariantCulture), EntityIds = voices.ToList(), Revision = State.Revision });
             Story.Drama.VoicedInRow = 0;

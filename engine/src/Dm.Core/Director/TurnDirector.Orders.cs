@@ -20,8 +20,7 @@ public sealed partial class TurnDirector
         if (_g.Ctx.Encounter is not { Over: false, Pending: null } enc || _g.ActorToCommand() is not { } actorId || _g.Ctx.Find(actorId) is not { } actor) return false;
         var here = _g.PresentOthers().Where(c => !c.Dead && _g.PartySees(c)).ToList();
         var foes = here.Where(c => c.Attitude == Rules.Attitude.Hostile && !c.IsDown).Select(c => new CombatOrder.Foe(c.Id, c.Name, actor.Pos.DistanceFeet(c.Pos))).ToList();
-        var arms = actor.Inventory.Where(i => Packs.Rules.Weapons.ContainsKey(i.ItemId)).Select(i => Packs.Rules.Weapons[i.ItemId])
-            .Select(w => new CombatOrder.Arm(w.Id, w.Name, w.Ranged, actor.Equipped.MainHand == w.Id)).ToList();
+        var arms = ArmsOf(actor);
         var others = here.Where(c => c.Attitude != Rules.Attitude.Hostile).Select(c => c.Name).Concat(State.Party.Where(p => p.Id != actorId).Select(p => p.Name));
         string? last = CombatOrder.LastNamed(Story.Transcript.Items.Where(u => u.Kind == "player").TakeLast(12).Reverse().Select(u => u.Text), foes);
         if ((CombatOrder.Read(text, foes, arms, others, last) ?? OtherOrder(text, actor, foes, others, last)) is not { } order) return false;
@@ -38,20 +37,7 @@ public sealed partial class TurnDirector
         else if (order.Kind == "spell") refused = CastTyped(order);
         else
         {
-            var target = _g.Ctx.Find(order.TargetId!)!;
-            var weapon = order.WeaponId is null ? null : Packs.Rules.Weapons[order.WeaponId];
-            bool open = enc.Turn.AttacksLeft > 0 || !enc.Turn.ActionUsed;
-            int reach = weapon is null ? 5 : weapon.Ranged ? weapon.Range?.Long ?? 5 : weapon.Has("reach") ? 10 : 5;
-            bool Near() => actor.Pos.DistanceFeet(target.Pos) <= reach && _g.Ctx.Field.HasLineOfSight(actor.Pos, target.Pos);
-            if (open && !Near()) refused = WalkTo(target, reach, true);
-            // The way there may have ended the turn's business: a reaction to answer, a fall, the end of the fight.
-            if (refused is null && _g.Ctx.Encounter is { Over: false, Pending: null } still && still.ActiveId == actorId && !actor.IsDown)
-            {
-                bool thrown = weapon is { Ranged: false } && weapon.Has("thrown") && actor.Pos.DistanceFeet(target.Pos) <= (weapon.Range?.Long ?? 0);
-                if (Near() || thrown || !open)
-                    refused = Do(new CombatCommand { Type = CommandType.Attack, ActorId = actorId, TargetId = target.Id, WeaponId = order.WeaponId, Option = order.WeaponId is null ? order.Option : null, KnockOut = order.KnockOut });
-                else short_ = _g.Lang == "es" ? $"{target.Name} queda fuera de tu alcance este turno." : $"{target.Name} is out of your reach this turn.";
-            }
+            refused = StrikeOrder(actor, order, out short_);
         }
 
         trace.Path = "order";
@@ -65,12 +51,7 @@ public sealed partial class TurnDirector
         Commit(result, sha, emit, trace, null, null, "order");
         return true;
 
-        string? WalkTo(Creature target, int reach, bool sight)
-        {
-            var path = WorldPathfinder.FindPathWithin(_g.Grid, actor.Pos, target.Pos, reach, new PathOptions { Occupied = p => _g.Occupied(p, actorId) }, requireLineOfSight: sight);
-            var walk = path.Found ? path.TrimToBudget(CombatEngine.MovementLeft(_g.Ctx, actor)) : null;
-            return walk is { Cells.Count: > 0 } ? Do(CombatCommand.Move(actorId, walk.Cells)) : null;
-        }
+        string? WalkTo(Creature target, int reach, bool sight) => WalkUpTo(actor, target, reach, sight);
 
         bool MyTurn() => _g.Ctx.Encounter is { Over: false, Pending: null } now && now.ActiveId == actorId && !actor.IsDown;
 
@@ -116,17 +97,66 @@ public sealed partial class TurnDirector
             return Do(CombatCommand.Cast(actorId, sp.Id, targets, point, order.Slot));
         }
 
-        string? Do(CombatCommand command)
-        {
-            var r = CombatEngine.Execute(_g.Ctx, command);
-            if (!r.Ok) return r.Error ?? "That is not possible.";
-            _g.InvalidateGrid();
-            _g.TouchVisibility();
-            _g.UpdatePerception();
-            _g.AdvanceCombat();
-            return null;
-        }
+        string? Do(CombatCommand command) => RunCommand(command);
     }
+
+    private string? RunCommand(CombatCommand command)
+    {
+        var r = CombatEngine.Execute(_g.Ctx, command);
+        if (!r.Ok) return r.Error ?? "That is not possible.";
+        _g.InvalidateGrid();
+        _g.TouchVisibility();
+        _g.UpdatePerception();
+        _g.AdvanceCombat();
+        return null;
+    }
+
+    private string? WalkUpTo(Creature actor, Creature target, int reach, bool sight)
+    {
+        var path = WorldPathfinder.FindPathWithin(_g.Grid, actor.Pos, target.Pos, reach, new PathOptions { Occupied = p => _g.Occupied(p, actor.Id) }, requireLineOfSight: sight);
+        var walk = path.Found ? path.TrimToBudget(CombatEngine.MovementLeft(_g.Ctx, actor)) : null;
+        return walk is { Cells.Count: > 0 } ? RunCommand(CombatCommand.Move(actor.Id, walk.Cells)) : null;
+    }
+
+    /// <summary>Walks up if it must and strikes. Returns why not, if the rules refuse; <paramref name="short_"/> when the target stays out of reach.</summary>
+    private string? StrikeOrder(Creature actor, CombatOrder order, out string? short_)
+    {
+        short_ = null;
+        string actorId = actor.Id;
+        string? refused = null;
+        var enc = _g.Ctx.Encounter!;
+        var target = _g.Ctx.Find(order.TargetId!)!;
+        var weapon = order.WeaponId is null ? null : Packs.Rules.Weapons[order.WeaponId];
+        bool open = enc.Turn.AttacksLeft > 0 || !enc.Turn.ActionUsed;
+        int reach = weapon is null ? 5 : weapon.Ranged ? weapon.Range?.Long ?? 5 : weapon.Has("reach") ? 10 : 5;
+        bool Near() => actor.Pos.DistanceFeet(target.Pos) <= reach && _g.Ctx.Field.HasLineOfSight(actor.Pos, target.Pos);
+        if (open && !Near()) refused = WalkUpTo(actor, target, reach, true);
+        // The way there may have ended the turn's business: a reaction to answer, a fall, the end of the fight.
+        if (refused is null && _g.Ctx.Encounter is { Over: false, Pending: null } still && still.ActiveId == actorId && !actor.IsDown)
+        {
+            bool thrown = weapon is { Ranged: false } && weapon.Has("thrown") && actor.Pos.DistanceFeet(target.Pos) <= (weapon.Range?.Long ?? 0);
+            if (Near() || thrown || !open)
+                refused = RunCommand(new CombatCommand { Type = CommandType.Attack, ActorId = actorId, TargetId = target.Id, WeaponId = order.WeaponId, Option = order.WeaponId is null ? order.Option : null, KnockOut = order.KnockOut });
+            else short_ = _g.Lang == "es" ? $"{target.Name} queda fuera de tu alcance este turno." : $"{target.Name} is out of your reach this turn.";
+        }
+        return refused;
+    }
+
+    /// <summary>
+    /// The player said the blow and meant it, and that began the fight: when nobody was quicker, it is struck now, with the weapon they named,
+    /// instead of leaving them to say it a second time. When somebody was quicker the moment has changed, and the choice is theirs again.
+    /// </summary>
+    private void StrikeAsDeclared(params string?[] saidNewestFirst)
+    {
+        if (_g.Ctx.Encounter is not { Over: false, Pending: null, Round: 1 } enc || enc.ActiveId != State.PlayerId || enc.Turn.ActionUsed || enc.Combatants.FirstOrDefault()?.CreatureId != State.PlayerId
+            || _g.Ctx.Find(State.PlayerId) is not { IsDown: false } actor) return;
+        var foes = _g.PresentOthers().Where(c => !c.Dead && !c.IsDown && c.Attitude == Rules.Attitude.Hostile && _g.PartySees(c) && enc.Find(c.Id) is not null)
+            .Select(c => new CombatOrder.Foe(c.Id, c.Name, actor.Pos.DistanceFeet(c.Pos))).ToList();
+        if (CombatOrder.Declared(saidNewestFirst, foes, ArmsOf(actor)) is { } order) StrikeOrder(actor, order, out _);
+    }
+
+    private List<CombatOrder.Arm> ArmsOf(Creature actor) => actor.Inventory.Where(i => Packs.Rules.Weapons.ContainsKey(i.ItemId)).Select(i => Packs.Rules.Weapons[i.ItemId])
+        .Select(w => new CombatOrder.Arm(w.Id, w.Name, w.Ranged, actor.Equipped.MainHand == w.Id)).ToList();
 
     /// <summary>Spells, potions and moves in the words; the names are read in both languages.</summary>
     private CombatOrder? OtherOrder(string text, Creature actor, List<CombatOrder.Foe> foes, IEnumerable<string> others, string? last)

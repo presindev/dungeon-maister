@@ -702,6 +702,7 @@ public sealed partial class TurnDirector
         if (minutes > 0 && !toArms && ctx.Encounter is not { Over: false } && State.Ended is null) _g.AdvanceTime(minutes, label);
         bool struckFirst = toArms && ctx.Encounter is not { Over: false }
             && (AttackIntent.Declared(playerText) || AttackIntent.Confirmed(playerText) || AttackIntent.Declared(State.Pending.Question?.PlayerText));
+        string? askedAbout = State.Pending.Question?.PlayerText;
         EffectOps.Apply(_g, effects, newIds, actorId, label);
         if (struckFirst && _g.Ctx.Encounter is { Over: false } brawl)
             foreach (var cb in brawl.Combatants.Where(cb => cb.Side == Sides.Enemies && _g.Ctx.Find(cb.CreatureId) is { XpValue: <= 10 })) cb.Bystander = true;
@@ -722,6 +723,7 @@ public sealed partial class TurnDirector
 
         Deliver("", plan.Speech, newIds, emit, result, newSpeakers: true);
         if (branch is not null) Deliver(branch.Narration, branch.Speech, newIds, emit, result);
+        if (struckFirst) StrikeAsDeclared(playerText, askedAbout);
 
         // Companions judge what they witnessed; the strongest feeling becomes a beat for the DM to voice.
         if (plan.Interpretation.ActTags.Count > 0 && plan.Interpretation.Acts.Any(a => a.Kind == "attempt") && plan.Resolution != "impossible")

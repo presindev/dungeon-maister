@@ -22,6 +22,8 @@ public sealed partial record CombatOrder(string Kind, string? TargetId = null, s
     private static readonly Regex Shove = new(@"\b(?:shove|push|empujo)\b", Opt);
     private static readonly Regex Down = new(@"\b(?:down|over|prone|to the (?:ground|floor)|al suelo|tumb\w+|derrib\w+)\b", Opt);
     private static readonly Regex Bare = new(@"\b(?:fists?|punch|kick|headbutt|slap|bare hands?|knuckles|knee|elbow|puños?|puñetazo|patada|pateo|cabezazo|bofetada|abofeteo|manos desnudas|rodilla|codo)\b", Opt);
+    private static readonly Regex WithSteel = new(@"\b(?:attack|strike|stab|slash|chop|hack|cleave|skewer|ataco|apuñalo|corto|acuchillo)\b", Opt);
+    private static readonly Regex Clause = new(@"[.,;:!]|\b(?:and|then|y|luego)\b", Opt);
     private static readonly Regex Spare = new(@"\b(?:knock (?:him|her|them|it) out|without killing|not to kill|non-?lethal|flat of|sin matar\w*|no (?:lo|la) mato|de plano|dejar\w* inconsciente)\b", Opt);
     private static readonly Regex Deadly = new(@"\b(?:kill|to death|mat(?:o|ar|arl[oa])|hasta la muerte)\b", Opt);
     private static readonly Regex Shot = new(@"\b(?:shoot|fire|loose|disparo|arrow|bolt|flecha|virote)\b", Opt);
@@ -35,7 +37,7 @@ public sealed partial record CombatOrder(string Kind, string? TargetId = null, s
     {
         ["espada"] = new[] { "sword", "rapier", "scimitar" }, ["espadon"] = new[] { "greatsword" }, ["mandoble"] = new[] { "greatsword" }, ["estoque"] = new[] { "rapier" }, ["cimitarra"] = new[] { "scimitar" },
         ["hacha"] = new[] { "axe" }, ["arco"] = new[] { "bow" }, ["ballesta"] = new[] { "crossbow" }, ["daga"] = new[] { "dagger" }, ["punal"] = new[] { "dagger" }, ["maza"] = new[] { "mace", "maul" },
-        ["martillo"] = new[] { "hammer", "maul" }, ["lanza"] = new[] { "spear", "lance", "pike" }, ["jabalina"] = new[] { "javelin" }, ["baston"] = new[] { "staff" }, ["mayal"] = new[] { "flail" }, ["honda"] = new[] { "sling" }, ["garrote"] = new[] { "club" },
+        ["martillo"] = new[] { "hammer", "maul" }, ["lanza"] = new[] { "spear", "lance", "pike" }, ["jabalina"] = new[] { "javelin" }, ["baston"] = new[] { "staff" }, ["mayal"] = new[] { "flail" }, ["honda"] = new[] { "sling" }, ["garrote"] = new[] { "club" }, ["knife"] = new[] { "dagger", "knife" }, ["cuchillo"] = new[] { "dagger", "knife" }, ["navaja"] = new[] { "dagger", "knife" },
     };
 
     // What a blow may be dressed in and still be only a blow.
@@ -55,6 +57,33 @@ public sealed partial record CombatOrder(string Kind, string? TargetId = null, s
             if (foes.Select(f => (f.Id, n: Regex.Split(TextNorm.Fold(f.Name), @"[^\p{L}\p{Nd}]+").Count(w => w.Length >= 3 && w != "the" && words.Contains(w)))).Where(x => x.n > 0).OrderByDescending(x => x.n).Select(x => x.Id).FirstOrDefault() is { } id)
                 return id;
         return null;
+    }
+
+    private static bool Called(Arm a, string word)
+    {
+        string name = TextNorm.Fold(a.Name);
+        if (word.Length >= 3 && Regex.Split(name, @"[^\p{L}]+").Any(p => p == word || p.EndsWith(word, StringComparison.Ordinal) && word is "sword" or "axe" or "bow" or "staff" or "hammer")) return true;
+        return SpanishArms.TryGetValue(word, out var kinds) && kinds.Any(name.Contains);
+    }
+
+    /// <summary>
+    /// The blow that began a fight, already understood and confirmed: only whom and with what is read from the words, however much else is in
+    /// them. Newest first: "yes, I mean it" leaves both to what was said before it. Null when it was no blow with a weapon or a fist.
+    /// </summary>
+    public static CombatOrder? Declared(IEnumerable<string?> saidNewestFirst, IReadOnlyList<Foe> foes, IReadOnlyList<Arm> arms)
+    {
+        var said = saidNewestFirst.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t!).ToList();
+        if (foes.Count == 0 || !said.Any(Blow.IsMatch) || said.Any(t => Grapple.IsMatch(t) || Shove.IsMatch(t))) return null;
+        string target = LastNamed(said, foes) ?? foes.OrderBy(f => f.DistanceFeet).ThenBy(f => f.Id, StringComparer.Ordinal).First().Id;
+        foreach (string text in said)
+        {
+            var words = Regex.Split(TextNorm.Fold(text), @"[^\p{L}\p{Nd}']+").Where(w => w.Length > 0).ToHashSet(StringComparer.Ordinal);
+            if (arms.Where(a => words.Any(w => Called(a, w))).OrderByDescending(a => a.InHand).FirstOrDefault() is { } arm) return new CombatOrder("attack", target, arm.Id, KnockOut: Spare.IsMatch(text));
+            // "I kick the barrels over and attack": the kick was for the barrels.
+            bool apart = Clause.Split(text).Any(c => WithSteel.IsMatch(c) && !Bare.IsMatch(c));
+            if (!apart && Bare.IsMatch(text)) return new CombatOrder("attack", target, null, KnockOut: Spare.IsMatch(text) || !Deadly.IsMatch(text), Fists: true);
+        }
+        return new CombatOrder("attack", target, arms.FirstOrDefault(a => a.InHand)?.Id, KnockOut: said.Any(Spare.IsMatch), Fists: !arms.Any(a => a.InHand));
     }
 
     /// <summary>The order in the words, or null when they are no plain order. <paramref name="others"/>: names of people here who are not enemies.</summary>
@@ -82,12 +111,6 @@ public sealed partial record CombatOrder(string Kind, string? TargetId = null, s
             // "I punch her again": whoever the last words were about, unless the nearest is asked for.
             : foes.OrderBy(f => f.Id == lastId && !Nearest.IsMatch(text) ? 0 : 1).ThenBy(f => f.DistanceFeet).ThenBy(f => f.Id, StringComparer.Ordinal).First();
 
-        static bool Called(Arm a, string word)
-        {
-            string name = TextNorm.Fold(a.Name);
-            if (word.Length >= 3 && Regex.Split(name, @"[^\p{L}]+").Any(p => p == word || p.EndsWith(word, StringComparison.Ordinal) && word is "sword" or "axe" or "bow" or "staff" or "hammer")) return true;
-            return SpanishArms.TryGetValue(word, out var kinds) && kinds.Any(name.Contains);
-        }
         var armWords = said.Where(w => arms.Any(a => Called(a, w))).ToHashSet(StringComparer.Ordinal);
 
         // More in it than a blow, a target and a weapon: the DM's.

@@ -83,6 +83,9 @@ might know. A secret becomes known only through `reveal_secret` or `plant_clue`,
 Nobody gives away their own secret unasked, nor in the first friendly talk. Until the player presses on it, holds proof or
 has earned that trust, it shows as something seen (a hand that stops, a thing put out of sight), never as an admission.
 Do not narrate facts marked DM-only as if the party could perceive them.
+A riddling half-slip ("whoever spilled it has been ladling soup ever since") gives a secret away as surely as telling it: a
+keeper who is not pressed talks about something else, and somebody who only suspects does not aim the player at the culprit.
+Between clues the director's note asks for, the mystery keeps quiet.
 
 ## Telling it
 

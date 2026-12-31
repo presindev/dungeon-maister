@@ -1039,3 +1039,8 @@ garden and was thanked for it; the river folk later refused a bed over a lie. So
 time: the killing blow told first in the aftermath, and every graze logged as one. Faults: the colour lines of the fight (small model) took the mill wheel three times and set the holm in "the square", because they were given the whole
 village: they now get the spot, what is in sight beside the fighters and not used yet, and a different angle each time. A secret given away was an omen written that way in the adventure: the forge is now told that an omen is a sign, never
 the secret. Open: "three charges" of which two are named; the ropes pulling tight three times.
+
+**Session BD** (wow-001, scenario `brawl`, goliath barbarian): 3 / 3 / 4 / 4 / 4, 37 calls, none failed. A drover is killed over a blanket and everything answers: the census-taker enters who drew first, her kin stop hauling, the barge
+master bans the hero from bunk, bowl and fire, the captain takes the wages for the family. Faults: the blow was declared with a knife and struck with the greataxe, because beginning the fight left the blow to be said again: a confirmed
+blow is now struck as the fight begins, on the person and with the weapon named, when nobody was quicker. Keepers of a secret let out riddling half-slips nobody had pressed for: the charter forbids it. The colour line was not
+exercised (one blow ended the fight). The scenario's long rest was refused with an enemy in sight, as it should be.

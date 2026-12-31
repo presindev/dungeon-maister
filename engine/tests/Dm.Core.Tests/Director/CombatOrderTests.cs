@@ -213,4 +213,44 @@ public class CombatOrderTests
         Assert.True(rolls > 0);
         Assert.DoesNotContain(h.Model.Requests.Skip(asked), q => q.User.Contains("combat_turn"));
     }
+
+    private static readonly CombatOrder.Arm[] Armed = { new("greataxe", "Greataxe", false, true), new("dagger", "Dagger", false, false) };
+
+    [Theory]
+    [InlineData("Fine, cutter, you asked for it. I strike, knife first, and I'm not stopping for your tears.", null, "npc:cutter", "dagger")]
+    [InlineData("Yes, I really mean it.", "I draw my knife and I stab the old cutter.", "npc:cutter", "dagger")]
+    [InlineData("I strike the rat down where it stands.", null, "mon:rat", "greataxe")]
+    [InlineData("I punch the cutter in the mouth, whatever it costs.", null, "npc:cutter", null)]
+    [InlineData("I attack the cutter with my bare hands.", null, "npc:cutter", null)]
+    [InlineData("I kick the barrels over and attack whatever is hiding there!", null, "mon:rat", "greataxe")]
+    public void The_blow_that_began_the_fight_keeps_its_target_and_its_weapon(string said, string? before, string target, string? weapon)
+    {
+        var o = CombatOrder.Declared(new[] { said, before }, Foes, Armed);
+        Assert.Equal((target, weapon), (o!.TargetId, o.WeaponId));
+    }
+
+    [Fact]
+    public void No_blow_was_declared() => Assert.Null(CombatOrder.Declared(new[] { "Yes, I go through with it.", "I tip the lamp into the hay." }, Foes, Armed));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_confirmed_blow_is_struck_as_the_fight_begins_when_nobody_is_quicker(bool quick)
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var foe = s.State.Creatures.Values.First(c => !c.Dead && c.LocationId == s.State.CurrentLocationId && s.State.Party.All(p => p.Id != c.Id));
+        s.State.Player.Abilities.Dex = quick ? 30 : 1;
+        foe.Abilities.Dex = quick ? 1 : 30;
+        s.State.Player.Hp = s.State.Player.MaxHp = 200;
+        foe.Hp = foe.MaxHp = 200;
+        var plan = PlanObject("You step in with the blade up.", "none");
+        ((System.Text.Json.Nodes.JsonArray)plan["effects"]!).Add(Effect("start_encounter", ("hostile_ids", Ids(foe.Id)), ("tactics", "defensive")));
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text($"I strike {foe.Name} with my greatsword. There is no going back and I know what it means."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Equal(GameMode.Combat, s.Mode);
+        Assert.Equal(quick, r.Events.Any(e => e.Type == "attack.rolled" && e.ActorId == Hero));
+        Assert.Equal(quick, s.View().Combat!.ActionUsed);
+    }
 }

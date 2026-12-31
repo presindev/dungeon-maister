@@ -647,6 +647,38 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task Trouble_in_motion_stays_until_its_end_is_told()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        const string water = "The sluice gate is jammed and water is climbing the bank toward the tents.", head = "# Under way here";
+        async Task Tell(string line, string underWay)
+        {
+            var plan = PlanObject("You look on.", "auto_success");
+            plan["under_way"] = underWay;
+            h.Model.Enqueue(plan.ToJsonString());
+            Assert.True(Result(await h.Text(line)).Ok);
+        }
+        await Tell("I look at the sluice.", water);
+        Assert.Contains(head, s.PreviewPrompt("What does the heron eat?"));
+        Assert.Contains(water, s.PreviewPrompt("What does the heron eat?"));
+        var kept = Assert.Single(s.State.Story.Drama.UnderWay).Value;
+        await Tell("I look at the heron.", water);
+        Assert.Equal(0, kept.Steps);
+        await Tell("I look at the heron again.", "The sluice gate is still jammed and the water is among the tents.");
+        Assert.Equal(1, kept.Steps);
+        // Left alone, it is the next thing that happens, instead of something new.
+        kept.MovedTurn = s.State.Story.Drama.Turn - TurnDirector.UnderWayRests;
+        kept.Steps = TurnDirector.UnderWaySteps;
+        Assert.Contains("this answer shows how it ends", s.PreviewPrompt("What does the heron eat?"));
+        await Tell("I count the feathers.", kept.Text);
+        Assert.Equal("under_way", Assert.Single(s.State.PendingBeats, b => b.Kind == "stir").Detail);
+        await Tell("I free the gate with a crowbar.", "");
+        Assert.Empty(s.State.Story.Drama.UnderWay);
+        Assert.DoesNotContain(head, s.PreviewPrompt("What does the heron eat?"));
+    }
+
+    [Fact]
     public async Task The_same_thing_is_not_rolled_for_a_third_time()
     {
         using var h = await StartAsync();

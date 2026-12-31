@@ -143,8 +143,21 @@ public sealed class Interjection
     public bool Escalates { get; set; }
 }
 
+/// <summary>Trouble in motion in one place: what it is, what comes next, and since when.</summary>
+public sealed class UnderWay
+{
+    public string Text { get; set; } = "";
+    public int Turn { get; set; }
+    /// <summary>The turn on which it last moved on.</summary>
+    public int MovedTurn { get; set; }
+    public int Steps { get; set; }
+    public long WorldMinutes { get; set; }
+}
+
 public sealed class DramaState
 {
+    /// <summary>Trouble in motion, by place.</summary>
+    public Dictionary<string, UnderWay> UnderWay { get; set; } = new();
     /// <summary>0..100.</summary>
     public int Tension { get; set; } = 20;
     public TensionPhase Phase { get; set; } = TensionPhase.BuildUp;

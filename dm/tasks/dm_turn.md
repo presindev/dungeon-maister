@@ -40,6 +40,8 @@ precedents, your notes from last turn, and the player's input.
 - Narrating the party somewhere else requires `travel_to`. Without it they are still here, and so is everyone present.
 - The player goes to another spot of this same place (a zone, an object, a person, a locked way out): `walk_to`. Never
   tell them they are somewhere the engine has not moved them.
+- A look, a search or a reading gives what the eye finds, and no more: it is not answered by somebody stepping up to
+  explain what it means. Whoever it exposes covers it, takes it away or goes pale; they talk when they are pressed with it.
 - `speech` is heard after `narration`: whoever speaks there is still face to face with the protagonist, so the narration
   before it does not already have them gone, out of the door or busy elsewhere.
 - With `travel_to`, `narration` stops at the leaving (the arrival scene is asked of you next) and `speech` holds only

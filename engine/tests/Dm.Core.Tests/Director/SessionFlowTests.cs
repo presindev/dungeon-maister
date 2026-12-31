@@ -627,7 +627,7 @@ public class SessionFlowTests
 
         // Free text on the player's turn becomes an improvised action with a cost.
         var stunt = PlanObject("You hook the brazier with your boot.", "check", actor: Hero);
-        stunt["cost"] = "action";
+        stunt["cost"] = "action"; stunt.Remove("under_way");   // the combat schema has no such field
         stunt["check"] = Check(Hero, "str", "athletics", 5, "low",
             Branch("Coals spill across the ice and the rat squeals.", Effect("damage", ("target_ids", Ids(rat.Id)), ("dice", "1d4"), ("damage_type", "fire"))),
             Branch("The brazier only rocks on its feet."));

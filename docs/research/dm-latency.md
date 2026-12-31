@@ -983,3 +983,8 @@ Also: a found paper must say what can be read on it, and what a person is drawn 
 **Session AP** (wow-003, the negotiator again, with `MISS_GIVES_IT_AWAY` and the companion, arrival and hour notes): 3 / 3 / 4 / 4 / 4 against 3 / 2 / 3 / 4 / 2 for AO. No miss gave away a secret. One run each,
 so a good sign and no more. What is left is one question rolled for three times over the same refusal: now a refusal must open another door (a price, somebody who knows, or the talk ends) and a third roll on the
 same point with the same person on the same day is refused (`THIRD_ASKING`). Also told to the DM: speech is heard after narration, so nobody walks away and then goes on talking.
+
+**Session AQ** (wow-002, the wanderer): 3 / 3 / 4 / 4 / 3. Two of the four contradictions and the two worst dropped threads have one cause: the DM starts something physical (a sluice that breaks, a flood, a jammed
+wheel) and writes what it comes to in its private notes, which the next answer overwrites. Now it is kept: `under_way` in every ruling and event says how the trouble stands, `DramaState.UnderWay` keeps it per place,
+the DM and every character on the spot see it, left alone for three turns it is what happens next (instead of a new event), and after three steps the next one is its end. `MISS_GIVES_IT_AWAY` sent one plan back.
+Not solved: Zuraya still gave her secret for a lucky look at a name plate, and up and down the water were mixed up.

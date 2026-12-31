@@ -89,6 +89,8 @@ public sealed class TurnPlan
     public string DmNotes { get; set; } = "";
     /// <summary>A set-up this answer opened (a few plain words), or empty. Becomes an <c>open_thread</c> of type <c>loose_end</c>.</summary>
     public string LooseEnd { get; set; } = "";
+    /// <summary>Trouble in motion here after this answer; empty when there is none, null when the answer does not say.</summary>
+    public string? UnderWay { get; set; }
     /// <summary>Loose ends this answer paid off or laid to rest. Each becomes a <c>close_thread</c>.</summary>
     public List<string> Settled { get; set; } = new();
 
@@ -141,6 +143,8 @@ public static class TurnPlanSchema
 
     internal const string LooseEndHelp = "Always present. Empty (\"\") unless what you just told shows something unexplained that the player will expect to hear of again " +
         "(someone's unfinished business, an odd object, a sound or event with no cause given, an offer left hanging): then name it in a few plain words. Scenery and colour that ask no question are not loose ends.";
+    internal const string UnderWayHelp = "Always present. Empty (\"\") unless, when this answer ends, something is in motion here that will get worse or come to a head within minutes if nobody acts " +
+        "(water rising, fire, a beast loose, a thing giving way, a weapon raised): then one or two plain sentences, only what anyone here can see: how it stands, and what it comes to next. Not a quarrel, a wish or a deadline later in the day.";
     internal const string SettledHelp = "Ids of loose ends [thr:…] listed in the director's note that this answer pays off or lays to rest in the fiction.";
 
     /// <summary>The lead-in schema: narration only.</summary>
@@ -362,6 +366,7 @@ public static class TurnPlanSchema
         props["time_minutes"] = Int("In-world minutes this takes (0 for talk and quick acts).");
         if (!lazy) props["cited_ids"] = Arr(Str(), "Ids of facts, entities and rule cards you relied on.");
         props["loose_end"] = Str(TurnPlanSchema.LooseEndHelp);
+        if (!combat) props["under_way"] = Str(TurnPlanSchema.UnderWayHelp);
         props["settled"] = Arr(Str(), TurnPlanSchema.SettledHelp);
         props["dm_notes"] = Str("Private plan for next turn, two or three lines. Never shown to the player.");
         // Only what the engine cannot default is required: an absent list is an empty list, absent minutes are 0.
@@ -369,7 +374,7 @@ public static class TurnPlanSchema
             ? new List<string> { "narration", "speech", "interpretation", "resolution" }
             : new List<string> { "narration", "speech", "interpretation", "resolution", "effects", "proposals", "time_minutes", "cited_ids", "dm_notes" };
         if (combat) required.Add("cost");
-        else required.Add("loose_end");
+        else required.AddRange(new[] { "loose_end", "under_way" });
         return Obj(props, required.ToArray());
     }
 }

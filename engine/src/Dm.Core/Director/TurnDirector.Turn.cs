@@ -749,6 +749,7 @@ public sealed partial class TurnDirector
         else if (speaker is not null) State.ConversationWith = speaker;
         if (State.ConversationWith is { } cw && (!State.Creatures.TryGetValue(cw, out var partner) || partner.LocationId != State.CurrentLocationId || partner.Dead)) State.ConversationWith = null;
 
+        KeepUnderWay(plan);
         if (plan.DmNotes.Length > 0) State.DmNotes = plan.DmNotes.Length > 1200 ? plan.DmNotes[..1200] : plan.DmNotes;
 
         // The telling that closed the story is its epilogue: kept with the ending for the closing screen.

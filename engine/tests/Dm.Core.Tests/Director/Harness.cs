@@ -87,7 +87,7 @@ internal sealed class Harness : IDisposable
         {
             ["narration"] = narration, ["speech"] = new JsonArray(),
             ["interpretation"] = new JsonObject { ["summary"] = "test turn", ["acts"] = acts },
-            ["resolution"] = resolution, ["effects"] = new JsonArray(), ["proposals"] = new JsonArray(), ["time_minutes"] = 0, ["cited_ids"] = new JsonArray(), ["dm_notes"] = "", ["loose_end"] = "",
+            ["resolution"] = resolution, ["effects"] = new JsonArray(), ["proposals"] = new JsonArray(), ["time_minutes"] = 0, ["cited_ids"] = new JsonArray(), ["dm_notes"] = "", ["loose_end"] = "", ["under_way"] = "",
         };
     }
 

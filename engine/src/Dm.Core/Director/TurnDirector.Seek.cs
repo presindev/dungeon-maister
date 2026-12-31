@@ -137,10 +137,11 @@ public sealed partial class TurnDirector
     {
         Story.Drama.StillTurns = changed ? 0 : Story.Drama.StillTurns + 1;
         bool still = Story.Drama.StillTurns >= StillAfter, quiet = Story.Drama.Turn - Story.Drama.LastEventTurn >= QuietAfter;
-        if (!still && !quiet || plan.Resolution == "ask_player" || State.PendingBeats.Any(b => b.Kind != "companion")) return;
+        bool moves = UnderWayIsDue();
+        if (!still && !quiet && !moves || plan.Resolution == "ask_player" || State.PendingBeats.Any(b => b.Kind != "companion")) return;
         var here = Story.Scene.Present.Where(id => !_g.IsPartyMember(id) && State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.LocationId == State.CurrentLocationId).ToList();
         if (here.Count == 0) return;
-        State.PendingBeats.Add(new BeatTrigger { Kind = "stir", Detail = still ? Story.Drama.StillTurns.ToString(System.Globalization.CultureInfo.InvariantCulture) : "quiet", EntityIds = here.Take(2).ToList(), Revision = State.Revision });
+        State.PendingBeats.Add(new BeatTrigger { Kind = "stir", Detail = moves ? "under_way" : still ? Story.Drama.StillTurns.ToString(System.Globalization.CultureInfo.InvariantCulture) : "quiet", EntityIds = here.Take(2).ToList(), Revision = State.Revision });
         (Story.Drama.StillTurns, Story.Drama.VoicedInRow, Story.Drama.LastEventTurn) = (0, 0, Story.Drama.Turn);
     }
 
@@ -213,6 +214,7 @@ public sealed partial class TurnDirector
 
     private string StirInstruction(BeatTrigger beat)
     {
+        if (UnderWayHere() is { } motion) return UnderWayBeat(motion);
         var threads = Story.Trackers.Threads.Where(t => t.IsOpen).OrderBy(t => t.LastTouchedTurn).Take(4).Select(t => t.Title).ToList();
         var found = Story.CluesUsed.Select(id => Story.Bible.Clues.FirstOrDefault(c => c.Id == id)).Where(c => c is not null && !(Story.Trackers.Secret(c.Reveals)?.Revealed ?? false)).TakeLast(3).Select(c => Clip(c!.Form, 200)).ToList();
         var away = Story.Offstage.TakeLast(3).Select(o => $"{Story.Register.NameOf(o.NpcId)}: {o.Did}").ToList();

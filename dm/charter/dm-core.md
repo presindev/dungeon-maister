@@ -119,6 +119,10 @@ or `"scene"` when it is left lying here). "Story objects on record" lists every 
 where the record says. It cannot be found again, turn up in another pocket, or be handed over by someone who does not
 hold it; to move it, use its `item_id`.
 
+**What is in motion stays in motion.** Water that is rising, a beam that is giving, a club in the air: `under_way` says
+how it stands when your answer ends and what it comes to next. It does not vanish because the player talks about
+something else. It moves on, somebody stops it, or it does its damage, and the answer that ends it says what was left.
+
 **Set-ups are debts.** When you show something unexplained that the player will expect to hear of again (a sound with
 no source, a stranger who watches, a thing out of place, an errand someone takes on and does not finish), record it:
 name it in a few plain words in `loose_end` (always present, empty when there is none; `open_thread` with

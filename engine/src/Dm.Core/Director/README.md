@@ -155,6 +155,8 @@ by a keyword intent guess, the rulings ledger, the last `dm_notes`, and the play
 - Story objects may lie in a place: `item.transferred` can carry `to` = the location id (text "… lies here."), and
   `give_item` accepts `to_id: "scene"`. `ITEM_DUPLICATE` is now also raised when a new story object reads as one
   already on record (the same thing found twice).
+- Trouble in motion (`TurnPlan.UnderWay`, required `under_way` in every non-combat ruling and event schema) is kept per place in
+  `DramaState.UnderWay` until an answer leaves it empty; see `TurnDirector.UnderWay.cs`.
 - Threads have a sixth type, `loose_end` (`ThreadTypes`, `StoryThread.IsLooseEnd`, `OpenedTurn`, `LastTouchedTurn`,
   `Trackers.OpenLooseEnds()`): set-ups the DM opened and owes a payoff. `DirectorNote.LooseEnds`, `.Texture`,
   `.TextureHint` and the beat `pay_off` are new. A quest log should not list `loose_end` threads: they are the DM's

@@ -662,11 +662,22 @@ public class VarietyTests
     [InlineData("¿Tienes hambre, garbancito? Siéntate.", "¿Tienes hambre? Siéntate.")]
     [InlineData("I grow cabbage, pears and leeks.", "I grow cabbage, pears and leeks.")]
     [InlineData("Turnip.", "Turnip.")]
-    public void A_pet_name_rests_for_two_lines(string line, string heard)
+    public void A_pet_name_rests_for_four_lines(string line, string heard)
     {
         Assert.Equal(heard, PetName.Trim(line, new[] { "Eat, my darling.", "It's hot." }));
-        Assert.Equal(line, PetName.Trim(line, new[] { "Eat, my darling.", "It's hot.", "Mind the step." }));
+        Assert.Equal(line, PetName.Trim(line, new[] { "Eat, my darling.", "It's hot.", "Mind the step.", "Shut the door.", "Sit." }));
     }
+
+    [Theory]
+    [InlineData("You saved every one, you great turnip. Any that's damp gets spread dry.", "You saved every one. Any that's damp gets spread dry.")]
+    [InlineData("I came about the grease on my woodpile, you daft anvil, and now they're putting edges on!", "I came about the grease on my woodpile, and now they're putting edges on!")]
+    [InlineData("Five minutes on these pies, you great floury pudding, and nobody invades anybody!", "Five minutes on these pies, and nobody invades anybody!")]
+    [InlineData("Yes, it's a runner, Crumpet. I swept the rest.", "Yes, it's a runner. I swept the rest.")]
+    [InlineData("If you're wandering the holm, you know where to look.", "If you're wandering the holm, you know where to look.")]
+    [InlineData("When it's cold, you old men should sit by the fire.", "When it's cold, you old men should sit by the fire.")]
+    [InlineData("There's bread, onion, and a heel of cheese.", "There's bread, onion, and a heel of cheese.")]
+    public void A_scolding_nickname_rests_like_any_other(string line, string heard)
+        => Assert.Equal(heard, PetName.Trim(line, new[] { "Look, then, you stubborn dumpling.", "It's hot.", "Mind the step." }));
 
     [Fact]
     public async Task A_portent_told_in_another_language_is_reported_by_its_id()

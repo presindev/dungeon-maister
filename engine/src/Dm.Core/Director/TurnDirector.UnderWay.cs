@@ -20,6 +20,23 @@ public sealed partial class TurnDirector
 
     private bool UnderWayIsDue() => UnderWayHere() is { } u && Story.Drama.Turn - u.MovedTurn >= UnderWayRests;
 
+    /// <summary>For so many turns a secret that has come out is news to those who heard it.</summary>
+    private const int NewsTurns = 3;
+
+    /// <summary>A secret has just come out before others: remembered, so that it is not passed over as if nobody had heard.</summary>
+    private void RememberCameOut(TurnPlan plan, string secretId)
+    {
+        string quote = plan.Proposals.Concat(plan.Branches().SelectMany(b => b.Branch.Proposals)).FirstOrDefault(p => p.Kind == ProposalKinds.RevealSecret && p.SecretId == secretId)?.Quote ?? "";
+        var heard = Hearers(null).Where(id => !_g.IsPartyMember(id)).ToList();
+        if (quote.Length == 0 || heard.Count == 0) return;
+        Story.Drama.CameOut = new CameOut { Text = Clip(quote, 300), HeardBy = heard, Turn = Story.Drama.Turn, LocationId = State.CurrentLocationId };
+    }
+
+    private string CameOutNote() => Story.Drama.CameOut is { } news && news.LocationId == State.CurrentLocationId && Story.Drama.Turn - news.Turn <= NewsTurns
+        && news.HeardBy.Where(id => State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.LocationId == State.CurrentLocationId).Select(Story.Register.NameOf).ToList() is { Count: > 0 } ears
+        ? $"# Just come out, in the hearing of {string.Join(", ", ears)}\n\"{news.Text}\"\nNobody who heard it goes on as if it had not been said. If nobody has yet shown that it matters to them, whoever it touches most does so now, "
+            + "in a word or a deed that suits them, before anything else they have to say; those on the losing side of it will carry it further.\n" : "";
+
     /// <summary>What earlier trouble did here, for as long as nobody has put it right.</summary>
     private string AftermathNote() => State.CurrentLocationId is { Length: > 0 } at && Story.Drama.Aftermath.GetValueOrDefault(at) is { Count: > 0 } left
         ? "# What trouble has done here (over, but it stands: what was lost, broken or carried off is still so until somebody puts it right, and whoever it hurts has not forgotten)\n"

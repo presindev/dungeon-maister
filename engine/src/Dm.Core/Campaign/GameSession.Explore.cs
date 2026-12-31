@@ -164,7 +164,7 @@ public sealed partial class GameSession
                 aheadCreature = f;
             }
             UpdatePerception();
-            string? stop = CheckSurroundings(leader);
+            string? stop = CheckSurroundings(leader, greeted: !told);
             if (stop is not null) { outcome.StopReason = stop; break; }
         }
         // Stopped inside somebody's cell (passing a bystander when the walk ended): step back to the last free one.
@@ -208,7 +208,9 @@ public sealed partial class GameSession
     /// Looks at what the party now perceives. Returns a stop reason when the walk should halt: a hostile came into
     /// view, a trap was spotted or sprung, or someone wants a word.
     /// </summary>
-    private string? CheckSurroundings(Creature leader)
+    /// <param name="greeted">Whether somebody with something to say may stop the walk. Not when the DM has told where it ends: the party
+    /// is taken there, or the picture and the next answer would have them still standing where they set out.</param>
+    private string? CheckSurroundings(Creature leader, bool greeted = true)
     {
         string? stop = null;
         // Traps: a hidden trap within 10 feet may be spotted with passive Perception; stepping on an unspotted one springs it.
@@ -254,7 +256,7 @@ public sealed partial class GameSession
                 State.PendingBeats.Add(new BeatTrigger { Kind = "hostile_noticed", EntityIds = noticers.Select(n => n.Id).ToList(), Revision = State.Revision });
         }
         // Someone who has not met the party this scene and is close enough to speak first.
-        if (stop is null)
+        if (stop is null && greeted)
             foreach (var c in PresentOthers())
             {
                 if (c.Dead || c.Attitude == RulesAttitude.Hostile || State.MetThisScene.Contains(c.Id)) continue;

@@ -143,6 +143,15 @@ public sealed class Interjection
     public bool Escalates { get; set; }
 }
 
+/// <summary>A secret said or shown in front of people who then know it.</summary>
+public sealed class CameOut
+{
+    public string Text { get; set; } = "";
+    public List<string> HeardBy { get; set; } = new();
+    public int Turn { get; set; }
+    public string LocationId { get; set; } = "";
+}
+
 /// <summary>Trouble in motion in one place: what it is, what comes next, and since when.</summary>
 public sealed class UnderWay
 {
@@ -162,6 +171,8 @@ public sealed class DramaState
     public Dictionary<string, UnderWay> UnderWay { get; set; } = new();
     /// <summary>Trouble that is over, by place: how it began and how it was told to end. What it broke stays broken.</summary>
     public Dictionary<string, List<string>> Aftermath { get; set; } = new();
+    /// <summary>The last secret that came out in front of others: the words, who heard them, the turn and the place.</summary>
+    public CameOut? CameOut { get; set; }
     /// <summary>0..100.</summary>
     public int Tension { get; set; } = 20;
     public TensionPhase Phase { get; set; } = TensionPhase.BuildUp;

@@ -667,6 +667,7 @@ public sealed partial class TurnDirector
         if (debts.Length > 0) sb.Append("# Who owes whom, as people have told it (keep to it; somebody who now tells it otherwise is lying or mistaken, and someone present remarks on it)\n").Append(debts).Append('\n');
         string precedents = playerText is null || lean ? "" : Precedents(intents, playerText);
         if (precedents.Length > 0) sb.Append("# Precedents at this table (the same thing asked of the same person again gets the same DC; anything else gets its own)\n").Append(precedents).Append('\n');
+        if (!combat && CameOutNote() is { Length: > 0 } news) sb.Append(news).Append('\n');
         if (!combat && AftermathNote() is { Length: > 0 } after) sb.Append(after).Append('\n');
         if (!combat && UnderWayNote(lean, beatInstruction is not null) is { Length: > 0 } motion) sb.Append(motion).Append('\n');
         if (State.DmNotes.Length > 0) sb.Append("# Your private notes from last turn\n").Append(State.DmNotes.Trim()).Append("\n\n");

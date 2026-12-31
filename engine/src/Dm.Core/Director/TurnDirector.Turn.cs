@@ -686,6 +686,7 @@ public sealed partial class TurnDirector
         foreach (var change in applied.Applied)
         {
             if (change.Kind is ProposalKinds.RevealSecret or ProposalKinds.PlantClue) discovery = true;
+            if (change.Kind == ProposalKinds.RevealSecret) RememberCameOut(plan, change.Id);
             if (change.Kind == ProposalKinds.RevealSecret) _g.Drama.Observe(Story, DramaSignal.Of(SignalKind.SecretRevealed, eventId: ev));
             if (change.Kind == ProposalKinds.CloseThread) _g.Drama.Observe(Story, DramaSignal.Of(SignalKind.ThreadResolved, eventId: ev));
         }

@@ -1017,3 +1017,8 @@ as present and as "not here". Now the plan brings back the one there is (`Return
 **Session AX** (wow-001, the forgetful one): 3 / 3 / 4 / 4 / 4, no railroading. The muddled player is set right patiently and in character, and the filed-off brass tag is the best scene so far of a clue laid by hand.
 The "invented" Mill Wick of the verdict is a real place of the adventure: the judge was never given the places, and now is. `NotAtTheirSide` was shown three times. Dradra told the same news twice, because her brief went
 on listing it under "tells anybody": what somebody has told is now set apart (`AlreadyTold`). Still open: two planks carried off and a split cleat that nobody mentions again (they were never `under_way`, so left no trace).
+
+**Session AY** (wow-002, the violent one): 3 / 3 / 4 / 4 / 4, no railroading. Threats cost something: a kicked door is lodged with the judge, a robbed man finds a witness, and the whole west bank stops feeding the hero. No fight broke
+out: nobody was struck, only threatened. The worst fault was the engine's, and old: a walk the DM had told to its end stopped after one step because somebody next to the protagonist had something to say, so the next answers had
+them still in the lane ("I walk over to my tent" moving 5 ft was the same bug). A told walk now stops only for a trap or an enemy. Second: both hidden hoards came out in public and nobody reacted; a secret that comes out before others
+is now news to them for three turns (`CameOut`).

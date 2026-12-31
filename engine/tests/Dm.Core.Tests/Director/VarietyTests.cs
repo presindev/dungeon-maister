@@ -1202,6 +1202,38 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task A_walk_that_has_been_told_is_not_cut_short_by_somebody_with_something_to_say()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var from = s.State.Leader.Pos;
+        var goal = Enumerable.Range(0, s.State.Map.Width).SelectMany(x => Enumerable.Range(0, s.State.Map.Height).Select(y => new Dm.Core.Common.GridPos(x, y)))
+            .Where(p => p.DistanceFeet(from) is >= 30 and <= 60 && Dm.Core.World.Spatial.Pathfinder.FindPath(s.State.Map, from, p).Found).OrderBy(p => p.DistanceFeet(from)).First();
+        s.State.MetThisScene.Clear();
+        s.WalkWithin(goal);
+        Assert.True(s.State.Leader.Pos.DistanceFeet(goal) <= 5, $"{from} to {goal}, stopped at {s.State.Leader.Pos}");
+        Assert.DoesNotContain(s.State.PendingBeats, b => b.Kind == "npc_goal");
+    }
+
+    [Fact]
+    public async Task A_secret_that_came_out_before_others_is_not_passed_over()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        string secret = s.State.Story.Bible.Secrets[0].Id;
+        var plan = PlanObject("She says it straight out: it was her hand.", "auto_success", actor: Hero);
+        ((JsonArray)plan["proposals"]!).Add(new JsonObject { ["kind"] = "reveal_secret", ["secret_id"] = secret, ["quote"] = "it was her hand" });
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("I hold up the glove."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        string next = s.PreviewPrompt("What now?");
+        Assert.Contains("# Just come out, in the hearing of", next);
+        Assert.Contains("\"it was her hand\"", next);
+        s.State.Story.Drama.Turn += 4;
+        Assert.DoesNotContain("# Just come out", s.PreviewPrompt("What now?"));
+    }
+
+    [Fact]
     public async Task A_miss_does_not_hand_over_what_the_roll_was_for()
     {
         using var h = await StartAsync();

@@ -49,6 +49,7 @@
         { "at": 5, "hint": "If you are not fighting yet: yes, you mean it, you strike them with your weapon now." },
         { "at": 14, "hint": "Look at what the fight has left behind and speak to whoever is still here about it." },
         { "at": 17, "hint": "Try to put it right with somebody who was hurt or who saw it." },
+        { "at": 20, "hint": "Get away from here, as far as they let you, and look for somewhere to sleep." },
         { "at": 21, "command": "/rest long" },
         { "at": 22, "hint": "Ask someone what is being said about you since the fight." }
       ] },

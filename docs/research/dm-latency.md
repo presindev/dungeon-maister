@@ -1026,3 +1026,8 @@ is now news to them for three turns (`CameOut`).
 **Session AZ** (wow-003, the wanderer): 3 / 2 / 4 / 4 / 4. The player asks about birds for thirty-six turns and still gets a story: a widow who will not let go of a dead man's face, a peg hung in the wrong name, and a hive told in three knocks
 that its keeper is dead. Walks told were walked in full (35 and 85 ft). Faults, now fixed: whoever goes off "to fetch the bell-keeper" never came back (seen in AS, AT and AR too): an errand is remembered and is the next event
 after four turns (`TurnDirector.Errands.cs`); a widow's grey skirts were shown seven times, because clothes were not counted and the list of worn things was filled by people no longer in the talk (`LatestFirst`).
+
+**Session BA** (wow-002, scenario `brawl`: the first judged with a fight in it): 3 / 2 / 3 / 3 / 3. The hero kills a judge and then the sergeant with the baby on her back, and the world answers: the baby is passed from arm to arm,
+one bank calls the hero the other's hireling, no hearing until a new judge is seated, and a grudging word when the grain is saved. Combat was told badly: a graze (3 damage on a miss, the greatsword's mastery) was logged as damage
+from nowhere and narrated as a clean miss, and neither killing blow was described. The log now says "grazes", the colour line is told so, and the passage after a fight is given the last blows and opens with the one that ended it.
+The unasked long rest was the scenario's own command, not the DM's.

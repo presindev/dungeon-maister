@@ -143,6 +143,6 @@ public sealed partial class GameSession
 
     /// <summary>The blows of this command as the engine resolved them, last ones first to be kept.</summary>
     private List<string> CombatFacts() => Ctx.Events
-        .Where(e => e.Type is RuleEvents.AttackRolled or RuleEvents.DamageApplied or RuleEvents.CreatureDowned or RuleEvents.CreatureDied)
-        .Select(e => e.Text).TakeLast(8).ToList();
+        .Where(e => e.Type is RuleEvents.AttackRolled or RuleEvents.DamageApplied or RuleEvents.CreatureDowned or RuleEvents.CreatureDied || e.Type == RuleEvents.MasteryApplied && e.Get<string>("mastery") == "graze")
+        .Select(e => e.Type == RuleEvents.MasteryApplied ? "That blow was no clean hit, but it did touch: it grazed and hurt. It did not miss altogether." : e.Text).TakeLast(8).ToList();
 }

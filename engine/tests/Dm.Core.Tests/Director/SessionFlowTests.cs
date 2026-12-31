@@ -697,6 +697,18 @@ public class SessionFlowTests
         var aftermath = Result(await h.Beats());
         Assert.True(aftermath.Ok);
         Assert.False(s.HasPendingBeats);
+        // The passage after the fight has the last blows to tell: nobody else describes the one that ended it.
+        Assert.Contains("The last blows, exactly as they fell", h.Model.Requests[^1].User);
+        Assert.Contains($"{rat.Name} dies.", h.Model.Requests[^1].User);
+        var graze = new[]
+        {
+            new Dm.Core.Common.GameEvent(RuleEvents.AttackRolled, "", Hero, rat.Id) { Seq = 1 }.With("success", false).With("label", "Greatsword"),
+            new Dm.Core.Common.GameEvent(RuleEvents.MasteryApplied, "", Hero, rat.Id) { Seq = 2 }.With("mastery", "graze"),
+            new Dm.Core.Common.GameEvent(RuleEvents.DamageApplied, "", Hero, rat.Id) { Seq = 3 }.With("amount", 3),
+        };
+        string told = Assert.Single(Dm.Core.Director.CombatNarrator.Lines(s, graze));
+        Assert.Contains("grazes", told);
+        Assert.Contains("(Greatsword): 3 damage", told);
 
         // Rest: an hour passes and the game is saved.
         long before = s.State.WorldMinutes;

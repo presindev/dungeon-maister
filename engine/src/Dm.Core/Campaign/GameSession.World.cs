@@ -593,7 +593,7 @@ public sealed partial class GameSession
             }
         }
         State.PendingBeats.RemoveAll(b => b.Kind is "combat_flavour" or "hostile_noticed");
-        State.PendingBeats.Add(new BeatTrigger { Kind = beatKind, Detail = beatDetail, EntityIds = beatIds, Revision = State.Revision });
+        State.PendingBeats.Add(new BeatTrigger { Kind = beatKind, Detail = beatDetail, EntityIds = beatIds, Facts = beatKind == "combat_end" ? CombatFacts() : new(), Revision = State.Revision });
         TouchVisibility();
     }
 

@@ -84,7 +84,9 @@ public sealed partial class TurnDirector
             case InterruptTriggers.IdleNudge:
                 return "The scene has gone quiet. Let the world move: someone present acts on their own goal, or a detail in the scene draws attention. Do not tell the player what to do.";
             case "combat_end":
-                return $"The fight is over ({beat.Detail}). Narrate the aftermath in two or three sentences: what the place looks and sounds like now, what the survivors do. " +
+                return $"The fight is over ({beat.Detail}). "
+                       + (beat.Facts.Count > 0 ? $"The last blows, exactly as they fell: {string.Join(" / ", beat.Facts)} Nobody has told the one that ended it: begin with it, in one plain sentence without numbers (who struck, with what, what it did). Then narrate" : "Narrate")
+                       + " the aftermath in two or three sentences: what the place looks and sounds like now, what the survivors do. " +
                        "No new threats. If the party won, you may grant nothing extra: the engine has already awarded experience.";
             case "defeat":
                 return DefeatInstruction(beat);
@@ -434,7 +436,7 @@ public static class CombatNarrator
         bool Seen(string? id) => id is null || !g.State.Creatures.TryGetValue(id, out var c) || g.PartySees(c);
         string? lastAttacker = null, lastTarget = null;
         bool? lastHit = null;
-        bool crit = false;
+        bool crit = false, grazed = false;
         string weapon = "";
         var downed = new HashSet<string>();
 
@@ -458,10 +460,13 @@ public static class CombatNarrator
                 case RuleEvents.AttackRolled:
                     FlushMiss(e.Seq);
                     if (!Seen(e.ActorId) && !Seen(e.TargetId)) break;
-                    lastAttacker = e.ActorId; lastTarget = e.TargetId;
+                    lastAttacker = e.ActorId; lastTarget = e.TargetId; grazed = false;
                     lastHit = e.Get<bool>("success") || e.Get<bool>("hit");
                     crit = e.Get<bool>("critical") || e.Get<bool>("crit");
                     weapon = e.Get<string>("label") ?? "";
+                    break;
+                case RuleEvents.MasteryApplied:
+                    grazed = e.Get<string>("mastery") == "graze";
                     break;
                 case RuleEvents.DamageApplied:
                 {
@@ -478,6 +483,9 @@ public static class CombatNarrator
                                 ? Pick(e.Seq, $"{atk} alcanza a {target}{with}: {total} de daño.", $"{atk} hiere a {target}{with}: {total} de daño.", $"El ataque de {atk} da en {target}{with}: {total} de daño.")
                                 : Pick(e.Seq, $"{atk} hits {target}{with}: {total} damage.", $"{atk} wounds {target}{with}: {total} damage.", $"{atk}'s attack lands on {target}{with}: {total} damage."));
                     }
+                    else if (total > 0 && grazed && lastHit == false && lastAttacker is not null && e.TargetId == lastTarget)
+                        lines.Add(es ? $"{Name(lastAttacker)} no acierta de lleno, pero roza a {target}{(weapon.Length is > 0 and < 30 ? $" ({weapon})" : "")}: {total} de daño."
+                            : $"{Name(lastAttacker)} misses the clean blow but grazes {target}{(weapon.Length is > 0 and < 30 ? $" ({weapon})" : "")}: {total} damage.");
                     else if (total > 0)
                         lines.Add(es ? $"{target} sufre {total} de daño." : $"{target} takes {total} damage.");
                     lastHit = null;

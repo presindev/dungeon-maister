@@ -1048,3 +1048,4 @@ exercised (one blow ended the fight). The scenario's long rest was refused with 
 **Session BE** (wow-003, scenario `brawl`, elf rogue): 4 / 3 / 4 / 4 / 4, 30 calls, none failed. The reeve, clumsy and frightened, fells the hero with a critical hit, keeps the sword and the pack for a draw by hat, and lets them tear their own
 slip. The judge: "lays clues without giving secrets away" (the new line on half-slips). Faults: "I draw my blade and strike" was not read as a declared blow (too many words between), so the first turn went unused: read now, with
 "I kick the barrels over and attack"; an accepted bargain (Hobbet by the graves) that nobody claims; the same "nobody saw" from five people, asked by a player who asks it eight times.
+A word given by the protagonist without a day for it is now claimed by whoever holds it, once they are in the scene and five turns have passed.

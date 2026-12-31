@@ -1591,4 +1591,31 @@ public class VarietyTests
         Assert.DoesNotContain("ferry", worn);
         Assert.DoesNotContain("window", t.StockThings("loc:a", Dm.Core.Story.Text.TextNorm.ContentSet("I look at the window")));
     }
+
+    [Fact]
+    public async Task Whoever_was_given_the_protagonists_word_asks_after_it()
+    {
+        using var h = await StartLeanAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        string to = story.Scene.Present.First(id => id.StartsWith("npc:", StringComparison.Ordinal));
+        var word = story.Trackers.MakePromise(s.State.PlayerId, to, "sits with her by the graves till the pie goes cold", new Dm.Core.Story.Memory.Deadline(), "ev:1", s.State.WorldMinutes);
+        story.Trackers.Clocks.ForEach(c => { while (c.PendingPortents().Any()) c.PortentsDelivered++; });
+        story.Drama.PendingSeed = null;
+        story.Drama.Phase = TensionPhase.Relax;
+        word.SinceTurn = 1;
+        story.Drama.Turn = DramaManager.PromiseClaimedAfterTurns;
+        Assert.NotEqual("promise_owed", s.Packs.Drama.BuildNote(story).BeatDue);
+        story.Drama.Turn++;
+        var note = s.Packs.Drama.BuildNote(story);
+        Assert.Equal(("promise_owed", word.Id), (note.BeatDue, note.PayOffId));
+        h.Model.Enqueue(Talk("She looks at the cold pie, and then at you."));
+        Assert.True(Result(await h.Text("I look about.")).Ok);
+        Assert.True(word.AskedTurn > 0);
+        Assert.NotEqual(word.Id, s.Packs.Drama.BuildNote(story).PayOffId);
+        // Nobody claims it who is not here.
+        word.AskedTurn = 0;
+        story.Scene.Present.Remove(to);
+        Assert.NotEqual(word.Id, s.Packs.Drama.BuildNote(story).PayOffId);
+    }
 }

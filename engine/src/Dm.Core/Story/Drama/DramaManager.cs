@@ -109,6 +109,7 @@ public sealed class DramaManager
         d.Turn++;
         d.TurnsInPhase++;
         s.Scene.Turn++;
+        foreach (var p in s.Trackers.OpenPromises()) if (p.SinceTurn == 0) p.SinceTurn = d.Turn;
         int drift = d.Phase switch
         {
             TensionPhase.BuildUp => d.InCombat ? 0 : c.BuildUpCreep,
@@ -515,6 +516,13 @@ public sealed class DramaManager
             note.BeatDue = "promise_due";
             note.Note = "A promise has come due. Someone keeps it, breaks it, or asks after it — now.";
         }
+        else if (d.Phase != TensionPhase.Peak && Claimable(s) is { } owed)
+        {
+            string who = s.Register.NameOf(owed.To);
+            note.PayOffId = owed.Id;
+            note.BeatDue = "promise_owed";
+            note.Note = $"The protagonist gave {who} [{owed.To}] their word and has let it lie: {owed.Terms} [{owed.Id}]. {who} is here and has not forgotten: in answering the player, {who} claims it, in their own way and once, or acts as somebody left waiting would. If its moment has not come yet, a short reminder is enough. When it is kept, broken or let go, record it with resolve_promise.";
+        }
         else if (d.Phase != TensionPhase.Peak && ClueDue(s) is { } find)
         {
             note.BeatDue = "surface_clue";
@@ -622,6 +630,15 @@ public sealed class DramaManager
             .OrderByDescending(c => Found(s, c.Reveals)).ThenByDescending(c => Here(s, c)).ThenByDescending(c => s.Trackers.Secret(c.Reveals)!.Importance).ThenBy(c => c.Id, StringComparer.Ordinal).FirstOrDefault();
         return next is null ? null : (next.Id, $"The party has found nothing for a while. In answering what the player does, let them come across this clue: {next.Form} [{next.Id}] (points to [{next.Reveals}]). Show it, do not explain it, and record it with plant_clue. No new threats.");
     }
+
+    /// <summary>The protagonist's word, given to somebody present without a day for it, is asked after when it has lain this many turns, and rests as long again.</summary>
+    public const int PromiseClaimedAfterTurns = 5, PromiseRestTurns = 8;
+
+    private static Promise? Claimable(StoryState s) => s.Trackers.OpenPromises()
+        .Where(p => (Ids.Is(p.By, Ids.Pc) || p.By == Ids.Party) && Ids.Is(p.To, Ids.Npc) && s.Scene.Present.Contains(p.To) && p.Due.WorldMinutes is null && p.Due.ClockId is null
+            && s.Facts.LiveValue(p.To, Predicates.Status) != "dead" && p.SinceTurn > 0 && s.Drama.Turn - p.SinceTurn >= PromiseClaimedAfterTurns
+            && (p.AskedTurn == 0 || s.Drama.Turn - p.AskedTurn >= PromiseRestTurns))
+        .OrderBy(p => p.SinceTurn).ThenBy(p => p.Id, StringComparer.Ordinal).FirstOrDefault();
 
     /// <summary>A purpose the party knows of that nobody has mentioned for this long is brought up again.</summary>
     public const int UnspokenAfterTurns = 10;

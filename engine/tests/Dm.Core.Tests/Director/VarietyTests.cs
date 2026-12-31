@@ -646,6 +646,19 @@ public class VarietyTests
         Assert.DoesNotContain(refused, s.PreviewPrompt(line));
     }
 
+    [Theory]
+    [InlineData("Shh. Heavy's no puzzle, with a sledge.", "Heavy's no puzzle, with a sledge.")]
+    [InlineData("Shh, that's her own breath.", "That's her own breath.")]
+    [InlineData("Shh. Go home.", "Shh. Go home.")]              // too little would be left
+    [InlineData("No. I never saw a sledge.", "No. I never saw a sledge.")]   // an answer
+    [InlineData("Bram, come over here now.", "Bram, come over here now.")]   // somebody's name
+    [InlineData("Quiet! The baby is asleep.", "Quiet! The baby is asleep.")]  // not said lately
+    public void A_pet_opening_is_heard_once_in_a_while(string line, string heard)
+    {
+        var own = new[] { "Quiet! He is asleep.", "Shh. Who doesn't?", "No. Not here.", "Bram, look at that." };
+        Assert.Equal(heard, PetOpening.Trim(line, own, new HashSet<string> { "bram", "oster" }));
+    }
+
     [Fact]
     public async Task Trouble_in_motion_stays_until_its_end_is_told()
     {

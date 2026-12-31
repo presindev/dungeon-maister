@@ -988,3 +988,8 @@ same point with the same person on the same day is refused (`THIRD_ASKING`). Als
 wheel) and writes what it comes to in its private notes, which the next answer overwrites. Now it is kept: `under_way` in every ruling and event says how the trouble stands, `DramaState.UnderWay` keeps it per place,
 the DM and every character on the spot see it, left alone for three turns it is what happens next (instead of a new event), and after three steps the next one is its end. `MISS_GIVES_IT_AWAY` sent one plan back.
 Not solved: Zuraya still gave her secret for a lucky look at a name plate, and up and down the water were mixed up.
+
+**Session AR** (wow-002, the wanderer again, with `under_way`): 4 / 3 / 4 / 4 / 4 against 3 / 3 / 4 / 4 / 3 for AQ; no failed or repaired calls. The first session in which one thing leads to the next for thirty
+turns: the baker burns her broom, the sweep marks melt, the judge goes for the groove, searches the carts, follows the track to the water, accuses the pilgrims, and the baker lets a batch burn to stop him. What
+keeps variety at 3 is tics of speech; the plainest one, opening every line with the same word ("Shh."), is now dropped by the engine (`PetOpening`). Left: food names on every line, "point one, point two", and an
+ultimatum (the rent pie) that nobody took up again.

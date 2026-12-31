@@ -1031,3 +1031,6 @@ after four turns (`TurnDirector.Errands.cs`); a widow's grey skirts were shown s
 one bank calls the hero the other's hireling, no hearing until a new judge is seated, and a grudging word when the grain is saved. Combat was told badly: a graze (3 damage on a miss, the greatsword's mastery) was logged as damage
 from nowhere and narrated as a clean miss, and neither killing blow was described. The log now says "grazes", the colour line is told so, and the passage after a fight is given the last blows and opens with the one that ended it.
 The unasked long rest was the scenario's own command, not the DM's.
+
+**Session BB** (wow-003, scenario `brawl`): 4 / 3 / 4 / 4 / 4, the best so far, every fault but none major. No fight: asked whether to bring the blade down on the reeve, the player withdrew, apologised, carried a hive level across the
+garden and was thanked for it; the river folk later refused a bed over a lie. So the new telling of last blows and grazes is still unseen live. Left open: a hive that is in somebody's arms without having been fetched (AZ too).

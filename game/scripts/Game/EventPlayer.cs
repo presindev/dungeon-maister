@@ -454,6 +454,13 @@ public sealed class EventPlayer(WorldScene world)
                 float lift = 0;
                 foreach (var d in damage) { Sfx(d, null, true); Float(d, target.GlobalPosition + new Vector3(0, target.Height * 0.95f + lift, 0)); lift += 0.35f; }
             }
+            else if (damage.Any(d => Int(d.Data, "amount") > 0))
+            {
+                // A miss that still hurts (graze, a cantrip's half): the word for it, and what it cost.
+                target.PlayHit();
+                foreach (var d in damage) { Sfx(d, null, true); Float(d, target.GlobalPosition + new Vector3(0, target.Height * 0.95f, 0)); }
+                Hud.Floating.Spawn(target.GlobalPosition + new Vector3(0, target.Height * 0.95f + 0.45f, 0), new FloatingTextVm(FloatingTextKind.Note, 0, "", false, Loc.Language == "es" ? "Rozado" : "Graze"));
+            }
             else
             {
                 target.PlayDodge();

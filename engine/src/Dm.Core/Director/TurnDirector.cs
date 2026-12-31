@@ -584,7 +584,7 @@ public sealed partial class TurnDirector
             .Select(r => (Ruling: r, Who: PlanValidator.Refusers(_g, r)))
             .Where(x => x.Who.Count > 0).TakeLast(3).Select(x => $"{string.Join(" and ", x.Who.Select(c => c.Name))}, by {x.Ruling.Skill}: {Clip(x.Ruling.Intent, 110).TrimEnd('.')}").ToList();
         return no.Count == 0 ? "" : "(engine: tried and failed today: " + string.Join("; ", no)
-            + ". Asked for the same thing in the same way they hold to their answer, with no roll. Another approach, something new in hand, or another matter is judged afresh.)\n";
+            + ". Asked for the same thing in the same way they hold to their answer, with no roll. A small thing thrown in is not a new approach; something of real worth to them, a new proof in hand, or another matter is judged afresh. And a no opens another door: they say what would change their mind, let fall who else knows or where it can be seen, or break off and get on with something.)\n";
     }
 
     /// <summary>Builds the volatile part of the prompt for one call.</summary>

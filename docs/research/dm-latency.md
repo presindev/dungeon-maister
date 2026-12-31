@@ -979,3 +979,7 @@ Not in AN: the seven-turn limit without a world event (`QuietAfter`). Session AO
 **Session AO** (wow-003, the negotiator, 36 turns; `QuietAfter` in, AN's later fixes not): 3 / 2 / 3 / 4 / 2. Four events of the world (three stirs, one goal) against one or two before; variety did not move, the judge
 marks repeated demands and gestures. Worst fault: a missed roll told the adventure's central secret, because success and failure revealed the same one. The engine now refuses such a plan (`MISS_GIVES_IT_AWAY`).
 Also: a found paper must say what can be read on it, and what a person is drawn with (eyebrow, pipe, beard) counts as worn at the second showing. The judge now knows that stakes lines are shown on purpose.
+
+**Session AP** (wow-003, the negotiator again, with `MISS_GIVES_IT_AWAY` and the companion, arrival and hour notes): 3 / 3 / 4 / 4 / 4 against 3 / 2 / 3 / 4 / 2 for AO. No miss gave away a secret. One run each,
+so a good sign and no more. What is left is one question rolled for three times over the same refusal: now a refusal must open another door (a price, somebody who knows, or the talk ends) and a third roll on the
+same point with the same person on the same day is refused (`THIRD_ASKING`). Also told to the DM: speech is heard after narration, so nobody walks away and then goes on talking.

@@ -647,6 +647,24 @@ public class VarietyTests
     }
 
     [Fact]
+    public async Task The_same_thing_is_not_rolled_for_a_third_time()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var npc = s.State.Creatures.Values.First(c => c.LocationId == s.State.CurrentLocationId && !c.Dead && !s.State.PartyIds.Contains(c.Id));
+        void Refuse(string intent) => s.State.Rulings.Add(new RulingRecord { Id = s.State.Rulings.Count + 1, WorldMinutes = s.State.WorldMinutes, ActorId = s.State.PlayerId, Intent = intent, Resolution = "check", Skill = "persuasion", Dc = 15, Outcome = "failure", TargetIds = { npc.Id } });
+        TurnPlan Ask(string summary) => new() { Resolution = "check", Check = new() { Skill = "persuasion" }, Interpretation = new() { Summary = summary, Acts = { new() { Kind = "ask_npc", TargetIds = { npc.Id } } } } };
+        const string again = "Mara offers a copy of the drawing for the hour the night crews were rung off.";
+        Refuse($"Mara asks {npc.Name} for the hour the night crews were rung off.");
+        Assert.Null(PlanValidator.ThirdAsking(s, Ask(again)));
+        Refuse($"Mara asks {npc.Name} whether the night crews come off at a set hour.");
+        Assert.Equal(npc.Id, PlanValidator.ThirdAsking(s, Ask(again))?.Id);
+        Assert.Null(PlanValidator.ThirdAsking(s, Ask("Mara asks for a boat across the lake.")));
+        s.State.WorldMinutes += 24 * 60;
+        Assert.Null(PlanValidator.ThirdAsking(s, Ask(again)));
+    }
+
+    [Fact]
     public async Task A_pet_name_on_every_line_is_named_as_worn_and_no_longer_shown()
     {
         using var h = await StartLeanAsync();

@@ -148,6 +148,18 @@ public static class PlanValidator
             .FirstOrDefault(c => plan.Speech.Any(l => l.SpeakerId == c.Id && told.Any(q => l.Text.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase))));
     }
 
+    /// <summary>Who has already refused the same thing twice today on failed checks and is about to be rolled against a third time.</summary>
+    public static Dm.Core.Rules.Creature? ThirdAsking(GameSession g, TurnPlan plan)
+    {
+        if (plan.Resolution != "check" || plan.Check is not { } c || !SocialSkills.Contains(c.Skill)) return null;
+        var names = TextNorm.ContentSet(string.Join(' ', g.State.Creatures.Values.Where(x => x.LocationId == g.State.CurrentLocationId).Select(x => x.Name)) + " ask asks tell told answer offers offer trade");
+        HashSet<string> About(string text) => TextNorm.ContentSet(text).Where(w => !names.Contains(w)).ToHashSet(StringComparer.Ordinal);
+        var now = About(plan.Interpretation.Summary);
+        var asked = plan.Interpretation.Acts.SelectMany(a => a.TargetIds).ToHashSet(StringComparer.Ordinal);
+        return g.State.Rulings.Where(r => RefusedToday(g, r) && About(r.Intent).Count(now.Contains) >= 2).SelectMany(r => Refusers(g, r))
+            .Where(x => asked.Contains(x.Id)).GroupBy(x => x.Id).FirstOrDefault(x => x.Count() >= 2)?.First();
+    }
+
     /// <summary>Whether a question comes with something said to move the other: a full sentence that is not itself a question.</summary>
     public static bool Presses(string? playerText) => playerText is not null && playerText.Contains('?')
         && Regex.Matches(playerText, @"[^.!?…]+[.!?…]?").Any(m => !m.Value.EndsWith('?') && m.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length >= 5);
@@ -411,6 +423,8 @@ public static class PlanValidator
         if (!dmInitiated && LeftBehind(g, plan, playerText) is { } behind)
             problems.Add("LEFT_BEHIND", $"{behind.Name} answers from where the protagonist has just walked away. The answer comes first, face to face: tell it where they both stand and leave `walk_to` out (they can go with their next words); or, if {behind.Name} goes along, add move_creature for them to the same place.");
 
+        if (!dmInitiated && !combat && ThirdAsking(g, plan) is { } weary)
+            problems.Add("THIRD_ASKING", $"{weary.Name} has refused this twice today on failed checks: no third roll. Set resolution to none or auto_success and move the scene on: {weary.Name} names a price, sends the protagonist to somebody or something here that has the answer, or ends the talk and does something else.");
         if (!dmInitiated && !combat && RefusalUndone(g, plan) is { } refuser)
             problems.Add("REFUSAL_UNDONE", $"{refuser.Name} refused today on a failed check and now gives the secret up for the asking. Either they hold to their answer (no reveal_secret; they may show what it costs them), "
                 + "or, if the player has brought something new, make it a check with stakes.");

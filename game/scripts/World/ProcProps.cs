@@ -1166,8 +1166,8 @@ public static partial class ProcProps
     {
         var d = b.M("dirt"); d.Rock(V(0, -0.02f, 0), V(0.98f, 0.17f, 0.33f), b.Seed, 0.12f, 6, 14);
         int kind = b.Is("herbs") ? 3 : (int)(b.Seed % 3);
-        var g = b.M(kind switch { 0 => "tint:moss:#a9c08a", 1 => "tint:moss:#9cc083", 2 => "tint:moss:#8fb0a0", _ => "tint:moss:#6f9a4a" });
-        var heart = kind == 0 ? b.M("tint:moss:#d3dfac") : kind == 1 ? b.M("tint:plaster:#e6e8d2") : b.M("tint:moss:#7c8a5a");
+        var g = b.M(kind switch { 0 => "tint:moss:#a9c08a", 1 => "tint:moss:#9cc083", 2 => "tint:moss:#d2f0de", _ => "tint:moss:#6f9a4a" });
+        var heart = kind == 0 ? b.M("tint:moss:#d3dfac") : kind == 1 ? b.M("tint:plaster:#e6e8d2") : b.M("tint:moss:#c9d6a0");
         for (int k = 0; k < 6; k++)
         {
             if (b.R(60 + k) < 0.14f) { heart.Cylinder(V(-0.75f + k * 0.3f, 0.08f, 0), 0.03f, 0.025f, 0.07f, 6); continue; }   // cut: only the stump is left
@@ -1192,7 +1192,7 @@ public static partial class ProcProps
                 for (int l = 0; l < leaves; l++)
                 {
                     float up = l / (float)leaves;
-                    Leaf(g, at + V(0, h * (0.35f + 0.65f * up), 0), turn + l * 2.4f, Mathf.Lerp(0.2f, 0.1f, up) * size, (kind == 2 ? 0.045f : 0.028f) * size, Mathf.Lerp(0.1f, 0.2f, up) * size, Mathf.Lerp(0.17f, 0.05f, up) * size, 0.45f);
+                    Leaf(g, at + V(0, h * (0.35f + 0.65f * up), 0), turn + l * 2.4f, Mathf.Lerp(0.2f, 0.1f, up) * size, (kind == 2 ? 0.055f : 0.028f) * size, Mathf.Lerp(0.1f, 0.2f, up) * size, Mathf.Lerp(0.17f, 0.05f, up) * size, 0.45f);
                 }
             }
         }

@@ -1,11 +1,38 @@
 # Dungeon mAIster — current state
 
-**Updated:** 2026-12-30. History before this date: `docs/archive/2026-09/` and git.
+**Updated:** 2026-12-31. History before this date: `docs/archive/2026-09/` and git.
 
 ## Direction
 
 Restarted on Godot 4.8 .NET (3D) with a new headless C# engine. Owner decisions are in [AGENTS.md](AGENTS.md).
 The September Node/Canvas slice and the Unity migration are retired (in git history).
+
+## Resume here (2026-12-31)
+
+Everything is committed and pushed; nothing is running. The owner's goal stands: keep improving the game on your own towards "a game that makes me
+wow" (decisions in AGENTS.md, do not re-ask).
+
+**The working loop.** `tools/judge-session.sh <adventure 1-3> <persona> <turns> "<hero>" [scenario]` plays and judges a live session (about 10 min, in
+the background; owner's subscription, one at a time). Read the verdict in `audit.md` and the whole `run.log`, fix the real faults in the engine or the
+prompts, `dotnet test engine/Dm.sln`, record the session in `docs/research/dm-latency.md` and the test count below, commit, push, play again. For a
+question about a prompt, `turn_log` in the session's `l.sqlite` holds every prompt and answer (`under_way`, `loose_end`, `settled` are cleared first).
+
+**Last sessions** (coherence/variety/agency/voice/fairness): BA 3/2/3/3/3, BB 4/3/4/4/4, BC 3/3/4/4/4, BD 3/3/4/4/4, BE 4/3/4/4/4, BF 3/2/4/4/4.
+BG (adventure 3, `spanish`, a dwarf monk) was stopped half-way when the owner closed the session: play it again first.
+
+**Built on 2026-12-31, and what has been seen of it**
+- Seen live: the blow that ends a fight is told first (`BeatTrigger.Facts` on `combat_end`); grazes told as grazes, on screen too; a promise without a day is claimed (`DramaManager.Claimable`).
+- Seen on screen with the scripted DM: a declared blow is struck as the fight begins if the hero is quickest (`StrikeAsDeclared`, `CombatOrder.Declared`, `AttackIntent`).
+- Tests only: fight colour from the spot (`CombatScenery`); promises claimed at most twice; a question to somebody absent waits for them (`SaidToAbsent`, `AskedWhileAway`); "Shh." inside a line and numbered points
+  rationed (`PetOpening`); returning person is the same one (`ReturningIntoPlan`); errands return (`TurnDirector.Errands.cs`); `HoldTheDifficulty`.
+- One session clean, keep watching: keepers of a secret do not half-slip (dm-core). Scolding nicknames rationed (`PetName`), but food ones still often heard in BF. Omens never state a secret (forge charter; no adventure forged since).
+
+**Open faults, most useful first**
+- Variety is the lowest score nearly every time: stock tags per person (baby on the back, floury hands, pies about to come out), the same pursuit or block restaged, "nobody saw" from one witness after another.
+- An object's place told two ways (a stone in its socket and still to be set; a hive in somebody's arms without being fetched); "three charges" of which two are named; the same moment told twice, by lead-in and ruling.
+- Losses never `under_way` leave no trace; people in a scene drop out without leaving; a public confession nobody reacts to; dropped clues.
+- Not seen on screen: a storm in a fight, Metamagic buttons, a monk in a fight, a reaction card with several options, a ferry with a party, a bound hero walking. `combat2.txt` autoplay no longer reaches its spell shots cleanly.
+- Visual leftovers: all bodies placed on load share one pose; child faces look adult; black slivers at some temple wall tops; dark swirl under jetties; low-poly bats. Audio has never been listened to (owner only).
 
 ## State (2026-12-29)
 

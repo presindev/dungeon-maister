@@ -1053,3 +1053,5 @@ A word given by the protagonist without a day for it is now claimed by whoever h
 **Session BF** (wow-002, negotiator, tiefling warlock): 3 / 2 / 4 / 4 / 4, 40 calls, none failed. The new claim on a promise works ("I have not forgotten, even if you have drowned the site"), but was asked for four times: twice at
 most now. The heart of the bargain was asked of a judge who was across the river and never raised when she came: a question put to somebody absent now waits for them, and is held up to the DM when they arrive. Verbal tics: the trimmer
 only knew openings; it now catches the lone "Shh." inside a line and numbered points ("One, … Two, …") used again within three lines. Open: the stone told as standing in the old socket and as still to be set in it.
+
+**Session BG** (wow-003, Spanish, dwarf monk) was stopped half-way when the working session closed: not judged. `tools/judge-session.sh` now runs such a session.

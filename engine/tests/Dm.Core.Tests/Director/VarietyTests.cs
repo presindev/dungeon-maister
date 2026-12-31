@@ -25,6 +25,16 @@ public class VarietyTests
     }
 
     [Fact]
+    public void News_that_has_been_told_is_no_longer_news()
+    {
+        const string Roll = "That funny look Calvo's name gets is because the baker's widow says there's one like it on the well roll, a man drowned at the old lock.";
+        const string Ramps = "Both ramps have to be on this bank by dawn of the fifth day, or the bond takes all forty-one oxen.";
+        string[] said = { "That funny look your name gets? Baker's widow says there's one like it on the well roll, a man drowned at the old lock. That's all it is.", "My oxen have to walk up those." };
+        Assert.Equal(new[] { Roll }, TurnDirector.AlreadyTold(new[] { Roll, Ramps }, said));
+        Assert.Empty(TurnDirector.AlreadyTold(new[] { Roll, Ramps }, Array.Empty<string>()));
+    }
+
+    [Fact]
     public async Task A_set_up_is_recorded_shown_as_owed_comes_due_and_is_closed_by_its_payoff()
     {
         using var h = await StartLeanAsync();

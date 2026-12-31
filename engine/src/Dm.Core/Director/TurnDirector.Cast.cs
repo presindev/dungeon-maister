@@ -167,7 +167,8 @@ public sealed partial class TurnDirector
         var sb = new StringBuilder();
         sb.Append(view.Text.Trim()).Append("\n\n# YOUR BRIEF (private, from the Dungeon Master)\n");
         void Line(string label, string text) { if (text.Length > 0) sb.Append(label).Append(": ").Append(text).Append('\n'); }
-        Line("doing", brief.Doing); Line("wants", brief.Wants); Line("tells anybody", string.Join("; ", brief.Tells)); Line("holds back", string.Join("; ", brief.HoldsBack));
+        Line("doing", brief.Doing); Line("wants", brief.Wants); var told = AlreadyTold(brief.Tells, Story.Transcript.Items.Where(u => u.Kind == "npc" && u.SpeakerId == npcId).TakeLast(40).Select(u => u.Text));
+        Line("tells anybody", string.Join("; ", brief.Tells.Except(told))); Line("has told the protagonist already (say it again only if they ask for it, and then as something you have said before)", string.Join("; ", told)); Line("holds back", string.Join("; ", brief.HoldsBack));
         Line("what opens or closes you", brief.Opens); Line("with the protagonist", brief.Manner); Line("your own notes since", string.Join(" / ", brief.Asides.TakeLast(3)));
         if (_g.IsPartyMember(npcId)) sb.Append(AsCompanion(npcId));
         if (Story.Bible.Opening is { Situation.Length: > 0 } start && start.PresentNpcIds.Contains(npcId))
@@ -193,6 +194,13 @@ public sealed partial class TurnDirector
         var ids = new HashSet<string>(view.Ids) { npcId };
         ids.UnionWith(ContextPacket.IdsIn(sb.ToString()));
         return (sb.ToString(), ids);
+    }
+
+    /// <summary>What somebody meant to tell and by now has told: most of its words are in one of their own lines.</summary>
+    public static List<string> AlreadyTold(IEnumerable<string> tells, IEnumerable<string> ownLines)
+    {
+        var lines = ownLines.Select(TextNorm.ContentSet).ToList();
+        return tells.Where(t => TextNorm.ContentSet(t) is { Count: >= 4 } words && lines.Any(l => words.Count(l.Contains) * 5 >= words.Count * 3)).ToList();
     }
 
     private static readonly System.Text.RegularExpressions.Regex SaidToHaveSaid = new(

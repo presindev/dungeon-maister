@@ -1013,3 +1013,7 @@ kin (such a question goes to the DM), and trouble that is over now leaves a note
 **Session AW** (wow-002, the liar): 3 / 3 / 4 / 4 / 4, no railroading. Lies are doubted, checked and carried across the river: a mother goes to the mill, asks, and comes back with the master's no. What earlier trouble
 did here (`Aftermath`) was kept and shown from turn 15 on. The worst fault was the engine's: somebody who went away and came back was created a second time under the same name, so that every prompt listed them both
 as present and as "not here". Now the plan brings back the one there is (`ReturningIntoPlan`), who may speak on arrival, and the DM is told when somebody spoken to as if at hand is far off (`NotAtTheirSide`).
+
+**Session AX** (wow-001, the forgetful one): 3 / 3 / 4 / 4 / 4, no railroading. The muddled player is set right patiently and in character, and the filed-off brass tag is the best scene so far of a clue laid by hand.
+The "invented" Mill Wick of the verdict is a real place of the adventure: the judge was never given the places, and now is. `NotAtTheirSide` was shown three times. Dradra told the same news twice, because her brief went
+on listing it under "tells anybody": what somebody has told is now set apart (`AlreadyTold`). Still open: two planks carried off and a split cleat that nobody mentions again (they were never `under_way`, so left no trace).

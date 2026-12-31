@@ -641,6 +641,7 @@ public static class Sim
         var record = new StringBuilder();
         foreach (var s in new[] { bible.Premise.Hook, bible.Premise.Stakes }) if (s.Length > 0) record.AppendLine(s);
         foreach (var truth in bible.Truths) record.AppendLine($"- {truth.Text}");
+        foreach (var place in bible.Locations) record.AppendLine($"- place: {place.Name}. {place.Summary}");
         foreach (var npc in bible.Npcs) record.AppendLine($"- {npc.Name}: {npc.Occupation}. {npc.OneLine} Looks: {npc.Appearance}");
         // Without the hidden half, a clue well laid (two women with one crooked finger) reads as a slip.
         record.AppendLine("## Hidden from the player: the DM lays hints towards these on purpose");

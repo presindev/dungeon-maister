@@ -12,6 +12,8 @@ public static class AttackIntent
 
     private static readonly Regex Blow = new(
         @"\b(?:i|we)\s+(?:\w+\s+){0,3}?(?:attack|strike|stab|kill|charge|rush|swing\s+(?:\w+\s+){0,4}at|shoot|slash|punch|ambush|cut\s+(?:him|her|them)\s+down)\b" +
+        // "I draw my blade and strike him": one deed after another, all of them the speaker's own.
+        @"|\b(?:i|we)\s+(?:draw|pull|raise|lift|grab|snatch|take|step|leap|jump|lunge|move|run|kick|unsheathe|heft|swing)\b[^.;:?!""]{0,60}?(?:,|\band|\bthen)\s+(?:then\s+)?(?:i\s+)?(?:attack|strike|stab|kill|charge|shoot|slash|punch)\b" +
         @"|\b(?:ataco|atacamos|golpeo|apuñalo|mato|matamos|embisto|cargo\s+contra|cargamos\s+contra|le\s+disparo|les\s+disparo|disparo\s+a|me\s+lanzo\s+contra)\b", Opt);
 
     private static readonly Regex EyesOpen = new(

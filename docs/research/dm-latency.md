@@ -1044,3 +1044,7 @@ the secret. Open: "three charges" of which two are named; the ropes pulling tigh
 master bans the hero from bunk, bowl and fire, the captain takes the wages for the family. Faults: the blow was declared with a knife and struck with the greataxe, because beginning the fight left the blow to be said again: a confirmed
 blow is now struck as the fight begins, on the person and with the weapon named, when nobody was quicker. Keepers of a secret let out riddling half-slips nobody had pressed for: the charter forbids it. The colour line was not
 exercised (one blow ended the fight). The scenario's long rest was refused with an enemy in sight, as it should be.
+
+**Session BE** (wow-003, scenario `brawl`, elf rogue): 4 / 3 / 4 / 4 / 4, 30 calls, none failed. The reeve, clumsy and frightened, fells the hero with a critical hit, keeps the sword and the pack for a draw by hat, and lets them tear their own
+slip. The judge: "lays clues without giving secrets away" (the new line on half-slips). Faults: "I draw my blade and strike" was not read as a declared blow (too many words between), so the first turn went unused: read now, with
+"I kick the barrels over and attack"; an accepted bargain (Hobbet by the graves) that nobody claims; the same "nobody saw" from five people, asked by a player who asks it eight times.

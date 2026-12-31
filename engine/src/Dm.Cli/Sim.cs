@@ -245,7 +245,9 @@ public static class Sim
         var legal = s.GetLegalActions(actor);
         if (!v.Combat!.ActionUsed)
         {
-            int i = legal.FindIndex(a => a.Type == CommandType.Attack && a.TargetIds.Count > 0);
+            string? inHand = s.State.Creatures[actor].Equipped.MainHand;
+            int i = legal.FindIndex(a => a.Type == CommandType.Attack && a.TargetIds.Count > 0 && inHand is not null && a.WeaponId == inHand);
+            if (i < 0) i = legal.FindIndex(a => a.Type == CommandType.Attack && a.TargetIds.Count > 0);
             if (i >= 0) return $"/act {i + 1} {legal[i].TargetIds[0]}";
             var me = s.State.Creatures[actor];
             var enemy = v.Creatures.Where(c => c.Attitude == "hostile" && c.HpBand != "dead").OrderBy(c => Math.Abs(c.Pos.X - me.Pos.X) + Math.Abs(c.Pos.Y - me.Pos.Y)).FirstOrDefault();

@@ -278,6 +278,11 @@ public class ValidationTests
     [InlineData("I strike a bargain if they lower the price.", false, false)]
     [InlineData("I don't go through with it.", false, false)]
     [InlineData("I ask about the bridge.", false, false)]
+    [InlineData("Enough words. I draw my blade and strike Jossard Pennyby across the chest.", true, false)]
+    [InlineData("I kick the barrels over and attack whatever is hiding there!", true, false)]
+    [InlineData("I raise my shield, then charge the gate guard.", true, false)]
+    [InlineData("I take the bread and ask who would strike an old man.", false, false)]
+    [InlineData("I step back and tell them to attack me.", false, false)]
     public void What_the_words_say_about_an_attack(string text, bool declared, bool confirmed)
     {
         Assert.Equal(declared, Dm.Core.Director.AttackIntent.Declared(text));

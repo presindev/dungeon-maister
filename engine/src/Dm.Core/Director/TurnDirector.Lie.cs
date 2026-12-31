@@ -47,7 +47,7 @@ public sealed partial class TurnDirector
         var skip = new HashSet<string>(names.SelectMany(TextNorm.ContentTokens), StringComparer.Ordinal);
         var about = narration.SelectMany(t => Regex.Split(t, @"(?<=[.!?…])\s+")).Where(s => names.Any(n => s.Contains(n, StringComparison.OrdinalIgnoreCase))).ToList();
         // What people are drawn with is worn at the second showing, however long ago the first was.
-        var drawn = about.SelectMany(s => Regex.Matches(s, @"\b(?:eyebrows?|pipe|pencil|apron|moustache|beard|spectacles|cejas?|pipa|lápiz|delantal|bigote|barba)\b", LieOptions).Select(m => m.Value.ToLowerInvariant()).DistinctBy(TextNorm.Stem))
+        var drawn = about.SelectMany(s => Regex.Matches(s, @"\b(?:eyebrows?|pipe|pencil|apron|moustache|beard|spectacles|skirts?|hem|shawl|scarf|cloak|cejas?|pipa|lápiz|delantal|bigote|barba|faldas?|chal|bufanda|capa)\b", LieOptions).Select(m => m.Value.ToLowerInvariant()).DistinctBy(TextNorm.Stem))
             .Where(w => !skip.Contains(TextNorm.Stem(w))).GroupBy(TextNorm.Stem).Where(g => g.Count() >= 2).OrderByDescending(g => g.Count()).Select(g => g.Last()).ToList();
         about = about.TakeLast(8).ToList();
         var worn = about.SelectMany(s => Regex.Matches(s, @"\b(?:his|her|their|its|su|sus)\s+(?:[\p{L}'’-]+\s+){0,2}?(?<thing>[\p{L}'’-]{4,})", LieOptions).Select(m => m.Groups["thing"].Value.ToLowerInvariant())
@@ -62,6 +62,19 @@ public sealed partial class TurnDirector
         "face", "eyes", "head", "hand", "hands", "voice", "back", "side", "feet", "mouth", "shoulder", "shoulders", "people", "name", "words", "work", "place", "floury", "thin", "stiff", "long", "good", "other", "last", "first",
         "raised", "straw", "cara", "ojos", "cabeza", "mano", "manos", "boca", "espalda", "gente", "nombre", "trabajo", "lugar",
     };
+
+    /// <summary>Those in the scene, whoever was spoken of or heard last first.</summary>
+    private IEnumerable<string> LatestFirst()
+    {
+        var items = Story.Transcript.Items;
+        return Story.Scene.Present.Where(id => id != State.PlayerId).Select(id =>
+        {
+            string first = Story.Register.NameOf(id).Split(' ')[0];
+            int last = items.Count - 1;
+            while (last >= 0 && items.Count - last < 60 && items[last].SpeakerId != id && !(first.Length >= 3 && first != "the" && items[last].Kind == "dm" && items[last].Text.Contains(first, StringComparison.Ordinal))) last--;
+            return (id, last);
+        }).OrderByDescending(x => x.last).Select(x => x.id);
+    }
 
     private List<string> WornLook(string npcId)
     {

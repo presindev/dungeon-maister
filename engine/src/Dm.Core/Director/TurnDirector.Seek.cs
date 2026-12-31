@@ -250,7 +250,7 @@ public sealed partial class TurnDirector
         var away = Story.Offstage.TakeLast(3).Select(o => $"{Story.Register.NameOf(o.NpcId)}: {o.Did}").ToList();
         string who = string.Join(" and ", beat.EntityIds.Select(Story.Register.NameOf));
         return (beat.Detail == "quiet" ? $"The protagonist is here with {who}, and for a good while everything has come from them and nothing from the world. Now" : $"The talk with {who} has gone {beat.Detail} rounds and nothing has changed. Now something happens, here, that the protagonist has to reckon with. ")
-            + "It comes from what is on record and leaves the situation different. This time it is of this kind: " + StirKind(State.Meta.Seed, Story.Drama.StirCount) + " If nothing on record can bear that, take the nearest thing that can. "
+            + ErrandDue() + "It comes from what is on record and leaves the situation different. This time it is of this kind: " + StirKind(State.Meta.Seed, Story.Drama.StirCount) + " If nothing on record can bear that, take the nearest thing that can. "
             + (Story.Drama.Stirs.Count > 0 ? "These have happened already, and this is none of them over again, nor the same thing snatched, spilt or chased once more: " + string.Join(" | ", Story.Drama.Stirs) + ". Other people, another thing, another spot. " : "")
             + (threads.Count > 0 ? "Left lying longest: " + string.Join("; ", threads) + ". " : "") + (away.Count > 0 ? "Out of sight meanwhile: " + string.Join("; ", away) + ". " : "")
             + (found.Count > 0 ? "The protagonist has found these and nobody has taken them up: " + string.Join("; ", found) + ". Somebody with a stake in one of them may have noticed, may miss it, or may act before it is understood (never explain it). " : "")

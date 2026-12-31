@@ -715,13 +715,13 @@ public sealed partial class TurnDirector
             sb.Append("=== THEY HAVE HEARD IT ===\nIn answer after answer people here have come back to: ").AppendJoin(", ", topics)
               .Append(". The player knows and has chosen something else for now. Nobody reminds them, warns them or points them there again unless asked. Answer what was asked and stop there; if a warning has been given its time, let the thing itself happen, seen or heard of, instead of being announced once more.\n");
         if (!combat && playerText is not null)
-            foreach (var (who, harps) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, HarpsOn(id, playerText))).Where(x => x.Item2.Count > 0).Take(3))
+            foreach (var (who, harps) in LatestFirst().Select(id => (id, HarpsOn(id, playerText))).Where(x => x.Item2.Count > 0).Take(3))
                 sb.Append($"{Story.Register.NameOf(who)} keeps coming back to: ").AppendJoin(", ", harps).Append(". Not this time, unless asked; if it matters that much to them, let them do something about it instead.\n");
         if (!combat && playerText is not null)
-            foreach (var (who, tricks) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, WornTricks(id))).Where(x => x.Item2.Count > 0).Take(3))
+            foreach (var (who, tricks) in LatestFirst().Select(id => (id, WornTricks(id))).Where(x => x.Item2.Count > 0).Take(3))
                 sb.Append($"{Story.Register.NameOf(who)} has worn out a way of speaking: ").AppendJoin(", ", tricks).Append(". Their next lines do without it; the voice shows in what they say and how they see it.\n");
         if (!combat)
-            foreach (var (who, look) in Story.Scene.Present.Where(id => id != State.PlayerId).Select(id => (id, WornLook(id))).Where(x => x.Item2.Count > 0).Take(3))
+            foreach (var (who, look) in LatestFirst().Select(id => (id, WornLook(id))).Where(x => x.Item2.Count > 0).Take(3))
                 sb.Append($"{Story.Register.NameOf(who)} has been shown again and again with: ").AppendJoin(", ", look).Append(". It is established: leave it out, and if they are seen doing something, let it be something else.\n");
         if (!combat && playerText is not null) sb.Append(AlreadyInside()).Append(AlreadyWritten(playerText)).Append(WorthAsking()).Append(SilentCompanion()).Append(lean ? "" : LeftStanding(playerText));
         if (!combat) sb.Append(WhatWasReallySaid(playerText, Story.Transcript.Items.TakeLast(80)));

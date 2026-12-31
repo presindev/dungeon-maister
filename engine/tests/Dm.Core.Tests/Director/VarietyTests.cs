@@ -1215,6 +1215,50 @@ public class VarietyTests
         Assert.DoesNotContain(s.State.PendingBeats, b => b.Kind == "npc_goal");
     }
 
+    [Theory]
+    [InlineData("Then nobody rang it true, and I'm fetching the bell-keeper to say so over your book!", true)]
+    [InlineData("Going. Straight to Judge Yaduma, and I'll be back with the watch.", true)]
+    [InlineData("Voy a buscar al alguacil.", true)]
+    [InlineData("I fetched it yesterday, and you'll get nothing more.", false)]
+    [InlineData("Tell me when you're back.", false)]
+    public void Going_off_to_fetch_somebody_is_heard(string line, bool errand) => Assert.Equal(errand, TurnDirector.GoesToFetch(line));
+
+    [Fact]
+    public async Task Whoever_goes_to_fetch_somebody_comes_back()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var drama = s.State.Story.Drama;
+        const string Barge = "npc:barge_mother";
+        JsonObject Says(string line)
+        {
+            var plan = PlanObject("The lamps hiss.");
+            ((JsonArray)plan["speech"]!).Add(new JsonObject { ["speaker_id"] = Barge, ["text"] = line });
+            return plan;
+        }
+        h.Model.Enqueue(Says("I'm fetching the bell-keeper to say so over your book!").ToJsonString());
+        Assert.True(Result(await h.Text("I look at the ledger.")).Ok);
+        Assert.Equal(Barge, Assert.Single(drama.Errands).NpcId);
+
+        // Due after a few turns, and the next thing that happens is about it, once.
+        s.State.PendingBeats.Clear();
+        drama.Turn += 4;
+        s.State.PendingBeats.Add(new BeatTrigger { Kind = "stir", Detail = "quiet", EntityIds = { Barge }, Revision = s.State.Revision });
+        h.Model.Enqueue(Plan("She is back up the gangway, out of breath and alone: the bell-keeper will not come."));
+        await h.Beats();
+        Assert.Contains("I'm fetching the bell-keeper", h.Model.Requests[^1].User);
+        Assert.Contains("has not been heard of since", h.Model.Requests[^1].User);
+        Assert.Empty(drama.Errands);
+
+        // Somebody heard again meanwhile never was away, or is back already.
+        h.Model.Enqueue(Says("I'll fetch my mother to you.").ToJsonString());
+        Assert.True(Result(await h.Text("I look at the ledger again.")).Ok);
+        Assert.Single(drama.Errands);
+        h.Model.Enqueue(Says("Mind the plank.").ToJsonString());
+        Assert.True(Result(await h.Text("I step aside.")).Ok);
+        Assert.Empty(drama.Errands);
+    }
+
     [Fact]
     public async Task A_secret_that_came_out_before_others_is_not_passed_over()
     {
@@ -1263,6 +1307,7 @@ public class VarietyTests
         Assert.DoesNotContain("eyebrow", TurnDirector.WornLook(told, new[] { "Jossa" }));
         told.Add("Jossa's eyebrow stays up as she looks across the green.");
         Assert.Contains("eyebrow", TurnDirector.WornLook(told, new[] { "Jossa" }));
+        Assert.Contains("skirts", TurnDirector.WornLook(new[] { "Hoddikin shakes out her wet grey skirts.", "You go, with Hoddikin's grey skirts slapping behind you." }, new[] { "Hoddikin" }));
     }
 
     [Fact]

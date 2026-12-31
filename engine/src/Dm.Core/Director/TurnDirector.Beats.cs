@@ -186,10 +186,12 @@ public sealed partial class TurnDirector
         await ApplyPlanAsync(plan, packet, null, null, emit, result, trace, ct: ct).ConfigureAwait(false);
         if (beat.Kind is not ("opening" or "arrival" or "companion" or "ending"))
         {
+            var errand = beat.Kind == "stir" ? DueErrand() : null;
             Story.Drama.LastStir = Clip(string.Join(" ", new[] { plan.Narration }.Concat(plan.Speech.Select(l => $"{Story.Register.NameOf(l.SpeakerId)}: {l.Text}"))).Trim(), 500);
             if (beat.Kind == "stir")
             {
                 Story.Drama.StirCount++;
+                if (errand is not null) Story.Drama.Errands.Remove(errand);
                 Story.Drama.Stirs.Add(Clip(Story.Drama.LastStir, 180));
                 if (Story.Drama.Stirs.Count > 5) Story.Drama.Stirs.RemoveAt(0);
             }

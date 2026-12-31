@@ -595,6 +595,7 @@ public sealed partial class TurnDirector
             line.Text = EchoedQuestion.Trim(line.Text, Story.Transcript.Items.LastOrDefault(u => u.Kind == "player")?.Text, Story.Transcript.Items.Where(u => u.Kind == "npc").TakeLast(EchoedQuestion.Rest).Select(u => u.Text));
             line.Text = PetName.Trim(line.Text, Story.Transcript.Items.Where(u => u.Kind == "npc" && u.SpeakerId == id).TakeLast(PetName.Rest).Select(u => u.Text));
             Placed(Story.Transcript.Add("npc", id, name, line.Text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes)).Heard = Hearers(id);
+            NoteErrand(id, line.Text);
             State.AddJournal("speech", id, name, line.Text);
             _g.Emit(new GameEvent(SessionEvents.Speech, line.Text, id).With("speaker", name));
             result.Speech.Add(new SpokenText { SpeakerId = id, SpeakerName = name, Text = line.Text });

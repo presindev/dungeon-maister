@@ -1022,3 +1022,7 @@ on listing it under "tells anybody": what somebody has told is now set apart (`A
 out: nobody was struck, only threatened. The worst fault was the engine's, and old: a walk the DM had told to its end stopped after one step because somebody next to the protagonist had something to say, so the next answers had
 them still in the lane ("I walk over to my tent" moving 5 ft was the same bug). A told walk now stops only for a trap or an enemy. Second: both hidden hoards came out in public and nobody reacted; a secret that comes out before others
 is now news to them for three turns (`CameOut`).
+
+**Session AZ** (wow-003, the wanderer): 3 / 2 / 4 / 4 / 4. The player asks about birds for thirty-six turns and still gets a story: a widow who will not let go of a dead man's face, a peg hung in the wrong name, and a hive told in three knocks
+that its keeper is dead. Walks told were walked in full (35 and 85 ft). Faults, now fixed: whoever goes off "to fetch the bell-keeper" never came back (seen in AS, AT and AR too): an errand is remembered and is the next event
+after four turns (`TurnDirector.Errands.cs`); a widow's grey skirts were shown seven times, because clothes were not counted and the list of worn things was filled by people no longer in the talk (`LatestFirst`).

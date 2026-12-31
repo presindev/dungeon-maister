@@ -170,6 +170,7 @@ public sealed partial class TurnDirector
             Commit(result, null, emit, trace, null, null, "beat_fallback");
             return;
         }
+        TakeSeat(packet);
         if (beat.Kind == "opening") State.OpeningDelivered = true;
         if (beat.Kind is InterruptTriggers.Portent)
             foreach (var p in _g.Drama.BuildNote(Story).PendingPortents.ToList()) _g.Drama.MarkPortentDelivered(Story, p.ClockId, p.Segment);

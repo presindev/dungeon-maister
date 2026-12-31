@@ -1,3 +1,4 @@
+using Dm.Core.Director;
 using System.Text.Json.Serialization;
 using Dm.Core.Common;
 using Dm.Core.Rules;
@@ -187,6 +188,8 @@ public sealed class CampaignState
     public List<RulingRecord> Rulings { get; set; } = new();
     /// <summary>The DM's private plan from its last turn; fed back next turn, never authoritative, never sent to the client.</summary>
     public string DmNotes { get; set; } = "";
+    /// <summary>Where the DM's own conversation stands. Saved with the game, so an older save also takes the DM back.</summary>
+    public TableMemory Table { get; set; } = new();
     public List<BeatTrigger> PendingBeats { get; set; } = new();
     public EndingInfo? Ended { get; set; }
     /// <summary>NPC the player is currently talking with, if any.</summary>

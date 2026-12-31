@@ -143,7 +143,7 @@ public sealed class ModelRouter : IChatModel
         for (var i = 0; i < steps.Count; i++)
         {
             if (Skip(steps[i], attempts) is not { } provider) continue;
-            var stepRequest = steps[i].Apply(request);
+            var stepRequest = steps[i].Apply(i == 0 ? request : request with { Seat = null });   // a stand-in has no part in the conversation
             var response = await provider.CompleteAsync(stepRequest, ct).ConfigureAwait(false);
             response = Finish(steps[i], i, stepRequest, response, attempts, streamed: false);
             if (response.Ok || response.ErrorKind == ModelErrorKind.SchemaFailure) return response;
@@ -161,7 +161,7 @@ public sealed class ModelRouter : IChatModel
         for (var i = 0; i < steps.Count; i++)
         {
             if (Skip(steps[i], attempts) is not { } provider) continue;
-            var stepRequest = steps[i].Apply(request);
+            var stepRequest = steps[i].Apply(i == 0 ? request : request with { Seat = null });   // a stand-in has no part in the conversation
             var emitted = false;
             ModelResponse? final = null;
             await foreach (var chunk in provider.StreamAsync(stepRequest, ct).ConfigureAwait(false))

@@ -388,6 +388,7 @@ public sealed partial class TurnDirector
             Role = role, System = SystemLine, StablePrefix = packet.StablePrefix, User = packet.User, JsonSchema = schema ?? TurnPlanSchema.Json(packet.Combat),
             MaxOutputTokens = 2400, Timeout = TimeSpan.FromSeconds(150),
         };
+        request = AtTheTable(request, packet);
         var minted = new Dictionary<string, MintedName>();
         var acc = new System.Text.StringBuilder();
         int shown = 0;
@@ -471,7 +472,7 @@ public sealed partial class TurnDirector
                     if (packet.Combat) CombatCostProblems(plan, problems);
                     extraCheck?.Invoke(plan, problems);
                 }
-                if (problems.Ok) return plan;
+                if (problems.Ok) { Seated(packet, response); return plan; }
                 record.Problems.AddRange(problems.Messages);
                 trace.Rejections.AddRange(problems.Codes);
             }
@@ -482,7 +483,7 @@ public sealed partial class TurnDirector
             emit(TurnUpdate.Of(TurnUpdateKind.Thinking));
             started = trace.Clock.ElapsedMilliseconds;
             trace.Repairs++;
-            response = await _g.Model.CompleteAsync(request with { User = packet.User + StructuredRepair.RepairSuffix(response.Text, record.Problems) }, ct).ConfigureAwait(false);
+            response = await _g.Model.CompleteAsync(Again(request, StructuredRepair.RepairSuffix(response.Text, record.Problems)), ct).ConfigureAwait(false);
             AddStage(trace, "repair", response, started, -1);
             if (response.FromFallback && !trace.Degraded) { trace.Degraded = true; emit(TurnUpdate.Of(TurnUpdateKind.Degraded)); }
         }
@@ -506,6 +507,7 @@ public sealed partial class TurnDirector
     {
         var result = new TurnResult { RequestId = input.RequestId ?? "", Ok = true, Task = packet.Task == "talk" ? "dm_turn" : packet.Task, Resolution = plan.Resolution };
         bool combat = packet.Combat;
+        TakeSeat(packet);
 
         // The player's words and the DM's lead-in are told whatever happens next.
         if (playerText is not null) RecordPlayer(playerText, addressee);
@@ -543,6 +545,7 @@ public sealed partial class TurnDirector
         State.TurnCount++;
         if (!combat && _g.Options.Cast && playerText is not null) BriefWhoeverIsTalking();
         if (!combat && _g.Options.Notebook && playerText is not null) Reread();
+        if (!combat) CloseIfDue();
         Commit(result, sha, emit, trace, packet, plan, result.Outcome ?? plan.Resolution);
     }
 

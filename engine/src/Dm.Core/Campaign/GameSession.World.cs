@@ -719,6 +719,7 @@ public sealed partial class GameSession
     {
         Director.TakeInBriefs();
         Director.TakeInNotebook();
+        Director.TakeInHandoff();
         List<Task<(string SceneId, long From, long To, string Text)>> done;
         lock (_summaries)
         {

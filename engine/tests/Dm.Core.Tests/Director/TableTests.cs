@@ -1,0 +1,100 @@
+using Dm.Core.Director;
+using Dm.Core.Llm;
+
+namespace Dm.Core.Tests.Director;
+
+/// <summary>The DM's kept conversation: what is sent on, what is never remembered, what a save brings back.</summary>
+public class TableTests
+{
+    private const string First = "# Task: talk\ndo this\n\n# Who is here\n- Ana\n\n# Under way\nfire\n\n# RECENT EXCHANGES (verbatim)\n[utt:00001] Ana: hello\n\n=== PLAYER INPUT ===\nhi\n";
+
+    [Fact]
+    public void Only_what_changed_is_sent_on()
+    {
+        var (whole, after) = TurnDirector.Since(new TableMemory(), First);
+        Assert.Contains("- Ana", whole);
+        Assert.Contains("[utt:00001]", whole);
+        after.SessionId = "s1";
+        var (more, _) = TurnDirector.Since(after, "# Task: talk\ndo this\n\n# Who is here\n- Ana\n\n# RECENT EXCHANGES (verbatim)\n[utt:00001] Ana: hello\n[utt:00002] Mara: hi\n\n=== PLAYER INPUT ===\nhi\n");
+        Assert.DoesNotContain("do this", more);
+        Assert.DoesNotContain("- Ana", more);
+        Assert.DoesNotContain("[utt:00001]", more);
+        Assert.Contains("[utt:00002] Mara: hi", more);
+        Assert.Contains("=== PLAYER INPUT ===\nhi", more);            // the same words again are still this turn's words
+        Assert.Contains("No longer in force: Under way", more);
+    }
+
+    private static (Func<ModelRequest, ModelResponse> Answer, List<ModelRequest> Seen) Seats(params string[] plans)
+    {
+        var seen = new List<ModelRequest>();
+        int n = 0;
+        return (r => { seen.Add(r); int i = n++; return new ModelResponse { Text = plans[Math.Min(i, plans.Length - 1)], SessionId = "s" + (i + 1), Usage = new ModelUsage { InputTokens = 1000 } }; }, seen);
+    }
+
+    [Fact]
+    public async Task Each_turn_forks_from_the_last_accepted_answer_and_a_rejected_one_is_forgotten()
+    {
+        using var h = await Harness.StartAsync(configure: x => x.Options.Table = true);
+        var bad = Harness.Plan("Lord Vantrissimo Quell of Harrowgast nods to you.");
+        var (answer, seen) = Seats(Harness.Plan("The rain goes on."), bad, Harness.Plan("The lamps hiss."), Harness.Plan("Nothing stirs."));
+        h.Model.Handler = answer;
+        await h.Text("I look at the rain.");
+        await h.Text("I look at the lamps.");
+        await h.Text("I wait.");
+        Assert.Null(seen[0].Seat!.ResumeId);
+        Assert.Equal("s1", seen[1].Seat!.ResumeId);
+        Assert.Equal("s1", seen[2].Seat!.ResumeId);                   // the repair starts from the same place
+        Assert.Contains("rejected by the game engine", seen[2].Seat!.User);
+        Assert.Equal("s3", seen[3].Seat!.ResumeId);                   // and the rejected answer (s2) is in nobody's past
+        Assert.Contains("The lamps hiss.", seen[3].Seat!.User);       // what was told comes back as it was told
+        Assert.True(seen[3].Seat!.User.Length < seen[3].Seat!.FreshUser.Length / 2);
+        Assert.Equal("s4", h.Reopen().State.Table.SessionId);         // saved with the game
+    }
+
+    [Fact]
+    public async Task The_opening_is_part_of_the_conversation()
+    {
+        var (answer, seen) = Seats(Harness.Plan(Harness.OpeningNarration), Harness.Plan("The rain goes on."));
+        using var h = await Harness.StartAsync(configure: x => { x.Options.Table = true; x.Model.Handler = answer; }, narrateOpening: false);
+        await h.Beats();
+        await h.Text("I look at the rain.");
+        Assert.Equal("s1", seen[1].Seat!.ResumeId);
+    }
+
+    [Fact]
+    public async Task A_long_conversation_is_closed_with_a_handoff_and_the_next_begins_from_it()
+    {
+        using var h = await Harness.StartAsync(configure: x => x.Options.Table = true);
+        var seen = new List<ModelRequest>();
+        h.Options.CloseAfter = 0;
+        h.Model.Handler = r =>
+        {
+            seen.Add(r);
+            string text = r.Role == "dm_closing"
+                ? """{"standing":"The party stands in the rain.","things":["the ledger: under her arm"],"people":[{"npc_id":"npc:nobody_at_all","now":"x"}],"hanging":[],"used":["hissing lamps"],"next":"the ferry"}"""
+                : Harness.Plan("The rain goes on.");
+            return new ModelResponse { Text = text, SessionId = "s" + seen.Count, Usage = new ModelUsage { InputTokens = 1000 } };
+        };
+        await h.Text("I look at the rain.");
+        await Task.Delay(200);
+        h.Session.DrainBackground();
+        Assert.Null(h.Session.State.Table.SessionId);
+        Assert.DoesNotContain("npc:nobody_at_all", h.Session.State.Table.Handoff);
+        await h.Text("I wait.");
+        var next = seen.Last(r => r.Role != "dm_closing");
+        Assert.Null(next.Seat!.ResumeId);
+        Assert.Contains("the ledger: under her arm", next.Seat!.User);
+        Assert.Contains("# CAMPAIGN BRIEF", next.Seat!.User);
+    }
+
+    [Fact]
+    public void Off_by_default_and_the_command_line_says_which_conversation()
+    {
+        var plain = new ModelRequest { User = "u" };
+        Assert.Contains("--no-session-persistence", ClaudeCliModel.BuildArguments(plain, "sonnet", null, "f"));
+        var seated = ClaudeCliModel.BuildArguments(plain with { JsonSchema = "{}", Seat = new TableSeat("abc", "s", "more", "all") }, "sonnet", null, "f");
+        Assert.Equal(["--resume", "abc", "--fork-session"], seated.SkipWhile(a => a != "--resume").Take(3));
+        Assert.DoesNotContain("--no-session-persistence", seated);
+        Assert.DoesNotContain("--json-schema", seated);
+    }
+}

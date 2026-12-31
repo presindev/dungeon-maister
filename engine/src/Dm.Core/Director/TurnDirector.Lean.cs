@@ -141,6 +141,7 @@ public sealed partial class TurnDirector
             Role = "dm_lean", System = SystemLine, StablePrefix = packet.StablePrefix, User = packet.User, JsonSchema = schema,
             MaxOutputTokens = 700, Timeout = TimeSpan.FromSeconds(60),
         };
+        request = AtTheTable(request, packet);
         var acc = new StringBuilder();
         int shown = 0;
         ModelResponse? final = null;
@@ -181,6 +182,7 @@ public sealed partial class TurnDirector
         catch (Exception e) { answer.Problems.Add("[MODEL_UNAVAILABLE] " + e.Message); }
         AddStage(trace, stage, final, started, first);
         if (final is null || !final.Ok) { answer.Codes.Add("LEAN_UNAVAILABLE"); return answer; }
+        Seated(packet, final);
         answer.Raw = final.Text;
         answer.Model = final.Model;
         if (final.FromFallback && !trace.Degraded) { trace.Degraded = true; emit(TurnUpdate.Of(TurnUpdateKind.Degraded)); }
@@ -528,11 +530,11 @@ public sealed partial class TurnDirector
         string schema = rolled && branches.Count == 1
             ? """{"type":"object","properties":{"narration":{"type":"string"},"speech":{"type":"array","items":{"type":"object","properties":{"speaker_id":{"type":"string"},"text":{"type":"string"}},"required":["speaker_id","text"],"additionalProperties":false}}},"required":["narration","speech"],"additionalProperties":false}"""
             : TurnPlanSchema.Outcome(branches.Select(b => b.Name));
-        return new ModelRequest
+        return AtTheTable(new ModelRequest
         {
             Role = "dm_outcome", System = SystemLine, StablePrefix = packet.StablePrefix, User = packet.User, JsonSchema = schema,
             MaxOutputTokens = 300 + 300 * branches.Count, Timeout = TimeSpan.FromSeconds(60),
-        };
+        }, packet);
     }
 
     private static Dictionary<string, OutcomeText>? ParseOutcomes(ModelResponse response, IReadOnlyList<string> names, bool flat)
@@ -609,6 +611,7 @@ public sealed partial class TurnDirector
         long started = trace.Clock.ElapsedMilliseconds, first = -1;
         OutcomeText? text = null;
         ModelResponse? response = null;
+        TurnPacket? asked = null;
         string prompt = "";
         bool streamed = false;
         string stage = "outcome";
@@ -632,6 +635,7 @@ public sealed partial class TurnDirector
                 stage = "outcome";
                 var request = OutcomeRequest(plan, new[] { (name, branch) }, playerText, rolled: true, out var packet);
                 prompt = packet.User;
+                asked = packet;
                 var acc = new StringBuilder();
                 int shown = 0;
                 await foreach (var chunk in _g.Model.StreamAsync(request, ct).ConfigureAwait(false))
@@ -692,6 +696,7 @@ public sealed partial class TurnDirector
         {
             branch.Narration = text!.Narration;
             branch.Speech = text.Speech;
+            if (asked is not null && response is not null) { Seated(asked, response); TakeSeat(asked); }
         }
         else
         {

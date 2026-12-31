@@ -70,22 +70,25 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
             "--setting-sources", "",       // no user/project/local settings, hooks or permissions
             "--strict-mcp-config",         // no MCP servers
             "--disable-slash-commands",    // no skills or commands
-            "--no-session-persistence",    // nothing written to ~/.claude/projects
             "--output-format", "stream-json",
             "--include-partial-messages",
             "--verbose",                   // required by stream-json in print mode
         };
+        if (request.Seat is null) args.Add("--no-session-persistence");    // nothing written to ~/.claude/projects
+        else if (request.Seat.ResumeId is { } resume) { args.Add("--resume"); args.Add(resume); args.Add("--fork-session"); }
         if (!string.IsNullOrEmpty(effort)) { args.Add("--effort"); args.Add(effort); }
         if (UsesNativeSchema(request)) { args.Add("--json-schema"); args.Add(request.JsonSchema!); }
         return args;
     }
 
     public static bool UsesNativeSchema(ModelRequest request) =>
-        request.JsonSchema is not null && request.SchemaMode != SchemaMode.Prompt;
+        request.JsonSchema is not null && request.SchemaMode != SchemaMode.Prompt
+        && request.Seat is null;   // the schema is a tool, and tools come first in the cache: changing it would throw the conversation out
 
     /// <summary>What is written to the child's stdin.</summary>
     public static string BuildStdin(ModelRequest request) =>
-        request.JsonSchema is not null && request.SchemaMode == SchemaMode.Prompt
+        request.Seat is { } seat ? seat.User
+        : request.JsonSchema is not null && request.SchemaMode == SchemaMode.Prompt
             ? request.User + PromptSchemaInstruction(request.JsonSchema)
             : request.User;
 
@@ -188,6 +191,25 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
 
     private async Task<ModelResponse> RunAsync(ModelRequest request, Action<string>? onDelta, CancellationToken ct)
     {
+        if (request.Seat is not { ResumeId: not null } seat) return await RunOnceAsync(request, onDelta, ct).ConfigureAwait(false);
+        bool spoke = false;
+        var response = await RunOnceAsync(request, d => { spoke = true; onDelta?.Invoke(d); }, ct).ConfigureAwait(false);
+        if (spoke || response.ErrorKind != ModelErrorKind.Other) return response;
+        // The conversation is gone (cleaned up, another machine): the engine's record is enough to begin a new one.
+        var renewed = await RunOnceAsync(request with { Seat = seat with { ResumeId = null, User = seat.FreshUser } }, onDelta, ct).ConfigureAwait(false);
+        return renewed with { SeatRenewed = true };
+    }
+
+    /// <summary>Conversations are looked up by working directory, so theirs is always the same one.</summary>
+    private static string TableDirectory()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "dungeon-maister-table", "cwd");
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    private async Task<ModelResponse> RunOnceAsync(ModelRequest request, Action<string>? onDelta, CancellationToken ct)
+    {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var clock = Stopwatch.StartNew();
         var model = request.Model ?? _options.DefaultModel;
@@ -201,7 +223,8 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
                 return ModelResponse.Failure(ProviderName, model, ModelErrorKind.Other,
                     $"Refusing to run: the temp directory {cwd} is inside a repository or agent-configured folder.");
             systemFile = Path.Combine(Path.GetDirectoryName(cwd)!, $"system-{Guid.NewGuid():N}.txt");
-            var system = request.ComposeSystem();
+            if (request.Seat is not null) cwd = TableDirectory();
+            var system = request.Seat?.System ?? request.ComposeSystem();
             // The CLI adds the account's e-mail address, the working directory and today's date to what the model sees
             // (measured: a bare probe quotes all three). None of it belongs to the game.
             await File.WriteAllTextAsync(systemFile, (system.Length == 0 ? "Follow the user's instructions exactly." : system) + HostContextGuard,
@@ -274,7 +297,7 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
         }
 
         var response = BuildResponse(request, model, state, process, clock.Elapsed);
-        return response with { TimeToFirstToken = firstToken };
+        return response with { TimeToFirstToken = firstToken, SessionId = request.Seat is null ? null : state.SessionId };
     }
 
     // ---------------------------------------------------------------- result interpretation (pure, unit-tested)
@@ -431,6 +454,7 @@ public sealed class ClaudeStreamState(bool nativeSchema)
     public JsonElement? Result { get; private set; }
     /// <summary>The full model id from the init event, e.g. claude-sonnet-5-6.</summary>
     public string? Model { get; private set; }
+    public string? SessionId { get; private set; }
     /// <summary>Non-null when the init event says the CLI is authenticating with an API key.</summary>
     public string? PaidKeySource { get; private set; }
     public bool RateLimitRejected { get; private set; }
@@ -457,6 +481,7 @@ public sealed class ClaudeStreamState(bool nativeSchema)
             switch (type)
             {
                 case "system" when o.TryGetProperty("subtype", out var st) && st.ValueKind == JsonValueKind.String && st.GetString() == "init":
+                    if (o.TryGetProperty("session_id", out var sid) && sid.ValueKind == JsonValueKind.String) SessionId = sid.GetString();
                     if (o.TryGetProperty("model", out var m) && m.ValueKind == JsonValueKind.String) Model = m.GetString();
                     if (o.TryGetProperty("apiKeySource", out var k) && k.ValueKind == JsonValueKind.String && k.GetString() is { } source &&
                         !source.Equals("none", StringComparison.OrdinalIgnoreCase))

@@ -81,10 +81,23 @@ public sealed record ModelRequest
 
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(90);
 
+    /// <summary>
+    /// Set when this call continues the DM's own conversation. Only the Claude CLI keeps one; every other provider, and Claude itself
+    /// when that conversation is gone, answers from <see cref="User"/>, which always carries the whole packet.
+    /// </summary>
+    public TableSeat? Seat { get; init; }
+
     /// <summary>System prompt plus stable prefix, exactly as providers send it.</summary>
     public string ComposeSystem() =>
         StablePrefix.Count == 0 ? System : string.Join("\n\n", new[] { System }.Concat(StablePrefix).Where(s => s.Length > 0));
 }
+
+/// <summary>A place in a kept conversation. Every call forks: the conversation it continues is never changed by it.</summary>
+/// <param name="ResumeId">The conversation to continue; null starts one.</param>
+/// <param name="System">The same system prompt for every call of the conversation, whatever its task, so that the cache holds.</param>
+/// <param name="User">What this call adds. The answer format is in it.</param>
+/// <param name="FreshUser">The whole packet, for starting anew when <paramref name="ResumeId"/> can no longer be opened.</param>
+public sealed record TableSeat(string? ResumeId, string System, string User, string FreshUser);
 
 public sealed record ModelUsage
 {
@@ -121,6 +134,11 @@ public sealed record ModelResponse
     public DateTimeOffset? RetryAt { get; init; }
     /// <summary>Set by <see cref="ModelRouter"/>: the failed or skipped providers before this response.</summary>
     public IReadOnlyList<ProviderAttempt> Attempts { get; init; } = [];
+
+    /// <summary>The conversation this answer ends, when the request had a <see cref="ModelRequest.Seat"/>.</summary>
+    public string? SessionId { get; init; }
+    /// <summary>The conversation asked for was gone and a new one was begun from the whole packet.</summary>
+    public bool SeatRenewed { get; init; }
 
     public bool Ok => ErrorKind == ModelErrorKind.None;
 

@@ -27,6 +27,12 @@ public sealed class SessionOptions
     public bool Cast { get; set; } = true;
     /// <summary>Every few turns the DM rereads the story in the background and notes what only the telling established, and what absent people did.</summary>
     public bool Notebook { get; set; } = true;
+    /// <summary>The DM keeps one conversation, continued from turn to turn and closed with a handoff, instead of a call that knows only its packet.</summary>
+    public bool Table { get; set; } = Environment.GetEnvironmentVariable("DM_TABLE") == "1";
+    /// <summary>Tokens that conversation may add to its first prompt before it is closed.</summary>
+    public int CloseAfter { get; set; } = 60_000;
+    /// <summary>How many are enough once the scene it began in is over.</summary>
+    public int CloseAfterScene { get; set; } = 20_000;
     /// <summary>Ask the <c>dm_fast</c> role for a flavour line at combat beats (first blood, a kill, the end).</summary>
     public bool CombatFlavour { get; set; } = true;
     /// <summary>Refuse a count (13 or more, not round, not a measure) that appears nowhere in what the DM was shown.</summary>

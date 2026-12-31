@@ -65,6 +65,10 @@
     "notebook": [
       { "provider": "claude", "model": "sonnet", "effort": "medium", "timeout_s": 150 }
     ],
+    // The DM closes its own conversation: what the next one must know that no record holds (dm/tasks/closing.md).
+    "dm_closing": [
+      { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 90 }
+    ],
     "npc_brief": [
       { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 60 }
     ],

@@ -1055,3 +1055,27 @@ most now. The heart of the bargain was asked of a judge who was across the river
 only knew openings; it now catches the lone "Shh." inside a line and numbered points ("One, … Two, …") used again within three lines. Open: the stone told as standing in the old socket and as still to be set in it.
 
 **Session BG** (wow-003, Spanish, dwarf monk) was stopped half-way when the working session closed: not judged. `tools/judge-session.sh` now runs such a session.
+
+## The DM as one continuing Claude session (2026-12-31)
+
+Owner's idea: let the DM be a Claude Code session instead of a blank call per turn. Built on the `claude` CLI (`--resume`, `--fork-session`; no Agent SDK
+package, no API key), off by default: `DM_TABLE=1` keeps the conversation, `DM_TABLE=agent` adds read-only tools (MCP over loopback) and notes.
+Code: `TurnDirector.Table.cs`, `TurnDirector.Tools.cs`, `ToolServer.cs`. Same adventure, hero, persona and seed per pair, 34 turns, one run each, so
+read every score as give or take one. Scores are coherence / variety / agency / voice / fairness.
+
+| | Scores | Major faults | Dropped threads | Repairs | Failed turns | Median / p90 player turn |
+| --- | --- | --- | --- | --- | --- | --- |
+| BG (wow-003, `spanish`), old | 3/2/3/3/3 | 5 | 2 | 3 | 0 | 11.2 / 16.2 s |
+| BG setup, memory | 3/3/4/4/4 | 1 | 2 | 11 | 1 | 12.3 / 23.6 s |
+| BG setup, agent | 4/3/4/4/4 | 2 | 1 | 5 | 0 | 9.1 / 18.3 s |
+| BH (wow-002, `negotiator`, seed `pair-2`), old | 4/3/4/5/4 | 1 | 0 | 4 | 0 | 8.4 / 20.7 s |
+| BH setup, memory | 3/3/4/4/4 | 2 | 2 | 10 | 0 | 9.5 / 24.7 s |
+| BH setup, agent | 4/3/4/4/4 | 3 | 1 | 4 | 0 | 8.7 / 18.7 s |
+
+- **The agent DM never used a tool or wrote a note in either session** (checked in the CLI's own session files). Its runs are in effect two more runs with
+  memory, and say nothing about tools. Tools do work: given a finished old game, it searched for a promise far outside its prompt and paid it off (9.0 s).
+- All four of the agent runs' contradictions marked major were secrets told almost for the asking (two in each run).
+- The per-turn reminder was in place from the second memory run on; repairs did not fall there (10).
+- Handoffs at the close of a conversation (four or five a session) are concrete and place things correctly.
+- Session files take about 0.5 MB per call under `~/.claude/projects`; nothing removes them yet.
+- Not tried: the Godot client in this mode, a reload in the middle of a live session, a fight, more than 34 turns.

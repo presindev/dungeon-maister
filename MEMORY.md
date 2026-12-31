@@ -18,7 +18,12 @@ prompts, `dotnet test engine/Dm.sln`, record the session in `docs/research/dm-la
 question about a prompt, `turn_log` in the session's `l.sqlite` holds every prompt and answer (`under_way`, `loose_end`, `settled` are cleared first).
 
 **Last sessions** (coherence/variety/agency/voice/fairness): BA 3/2/3/3/3, BB 4/3/4/4/4, BC 3/3/4/4/4, BD 3/3/4/4/4, BE 4/3/4/4/4, BF 3/2/4/4/4.
-BG (adventure 3, `spanish`, a dwarf monk) was stopped half-way when the owner closed the session: play it again first.
+BG 3/2/3/3/3, BH 4/3/4/5/4.
+
+**The DM as a continuing Claude session (owner's wish: as close to a real Claude session as possible).** Built, off by default: `DM_TABLE=1` (memory, closed
+with a handoff), `DM_TABLE=agent` (also look-up tools and notes). Six judged runs: no clear gain yet, and the agent never used its tools while playing
+(`docs/research/dm-latency.md`, last section). Next: preparation between turns with the tools, at higher effort, while nobody waits; secrets told for the asking; clearing old session files; try it in Godot.
+opencode and deepagents were ruled out: Claude there would need a paid key.
 
 **Built on 2026-12-31, and what has been seen of it**
 - Seen live: the blow that ends a fight is told first (`BeatTrigger.Facts` on `combat_end`); grazes told as grazes, on screen too; a promise without a day is claimed (`DramaManager.Claimable`).
@@ -39,7 +44,7 @@ BG (adventure 3, `spanish`, a dwarf monk) was stopped half-way when the owner cl
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 2111 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 2118 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in
@@ -96,7 +101,7 @@ BG (adventure 3, `spanish`, a dwarf monk) was stopped half-way when the owner cl
 - Zones told as holding carved writing get an `inscription` on the nearest wall (`ToldCounts.Writing`); cloaks, capes and robes hang in woven folds (`SkinnedCloth.Sheet`, `cloth_weave`);
   cave floors have drifts, pools and crusts (`cave_floor` in `terrain.gdshader`). All seen on screen; no measurable cost at 1080p.
 - `dm audit --judge` sends premise, truths and cast to the judge: scores before session Z are not comparable; read any score as give or take one.
-- The DM stays stateless calls, not an Agent SDK session (start-up is 0.15 s; memory belongs to the engine). Decided 2026-12-30.
+- By default the DM is still stateless calls; the 2026-12-30 decision against a session is reopened by the owner (see above).
 - Temples told as open to the sky become `ruin/open_shrine` maps (`MapGenerator.UnderTheSky`).
 - Frame rate: `AdaptiveResolution` lowers the 3D resolution (MetalFX, never below half) only while frames are missed and gives it back later. Village on
   High: 60 fps at 1600x900 full resolution, and at 1080p with x0.85. A simulated Retina load (`supersample 1.9`) settles at 18 ms. `DM_FIXED_RES=1` turns it off for measuring.

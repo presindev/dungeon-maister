@@ -57,6 +57,19 @@ public sealed partial class TurnDirector
         return "";
     }
 
+    /// <summary>Further off than this, nobody is at anybody's side.</summary>
+    private const int BesideFeet = 40;
+
+    /// <summary>Those spoken to by name who are in this place but a good way off: said with the distance, because the words may take them to be at hand.</summary>
+    private string NotAtTheirSide(string playerText)
+    {
+        var far = Story.Scene.Present.Where(id => !_g.IsPartyMember(id)).Select(id => State.Creatures.GetValueOrDefault(id)).Where(c => c is { Dead: false } && c.LocationId == State.CurrentLocationId)
+            .Select(c => c!).Where(c => c.Pos.DistanceFeet(State.Leader.Pos) > BesideFeet && (CallsOrSeeks(playerText, c.Name) || CallsOrSeeks(playerText, c.Name.Split(' ')[0]))).Take(3).ToList();
+        return far.Count == 0 ? "" : "(engine: not at the protagonist's side: " + string.Join("; ", far.Select(c =>
+                $"{c.Name} [{c.Id}] is {c.Pos.DistanceFeet(State.Leader.Pos)} ft off{(State.Map.TileOrVoid(c.Pos).Zone is >= 0 and var z && z < State.Map.Zones.Count ? $", in {State.Map.Zones[z].Name}" : "")}"))
+            + ". If the words take them to be at hand (stay close, come with me, hold this), either they come over now, told in a few words and with `move_creature` near the protagonist, or it is plain from the answer that they are over there. Otherwise it is a call across that distance.)\n";
+    }
+
     /// <summary>Are these words asking somebody to come along?</summary>
     public static bool Invites(string text) => Invitation.IsMatch(text);
 

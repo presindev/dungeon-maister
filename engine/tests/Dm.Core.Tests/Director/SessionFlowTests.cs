@@ -290,6 +290,39 @@ public class SessionFlowTests
     }
 
     [Fact]
+    public async Task Somebody_who_went_away_comes_back_as_the_same_person()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        const string Barge = "npc:barge_mother";
+        string name = s.State.Creatures[Barge].Name;
+        var leaving = PlanObject("She stumps off down the gangway.", "auto_success", actor: Hero);
+        ((JsonArray)leaving["effects"]!).Add(Effect("move_creature", ("target_ids", Ids(Barge)), ("where", "leave")));
+        h.Model.Enqueue(leaving.ToJsonString());
+        Assert.True(Result(await h.Text("I look at the ice.")).Ok);
+        Assert.NotEqual(s.State.CurrentLocationId, s.State.Creatures[Barge].LocationId);
+
+        var back = PlanObject("She stumps back up the gangway.", "auto_success", actor: Hero);
+        ((JsonArray)back["effects"]!).Add(Effect("spawn_creature", ("new_id", "new:her"), ("stat_block", "commoner"), ("where", "near:" + Hero), ("name", name), ("role", "barge woman")));
+        ((JsonArray)back["speech"]!).Add(new JsonObject { ["speaker_id"] = "new:her", ["text"] = "Still here, are you." });
+        h.Model.Enqueue(back.ToJsonString());
+        var r = Result(await h.Text("I look at the ice again."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Single(s.State.Creatures.Values, c => c.Name == name);
+        Assert.Equal(s.State.CurrentLocationId, s.State.Creatures[Barge].LocationId);
+        Assert.Equal(Barge, Assert.Single(r.Speech).SpeakerId);
+
+        // At hand she is simply there; a good way off, the DM is told how far.
+        string first = name.Split(' ')[0];
+        Assert.DoesNotContain("not at the protagonist's side", s.PreviewPrompt($"{first}, stay close to me."));
+        var her = s.State.Creatures[Barge];
+        var far = Enumerable.Range(0, s.State.Map.Width).SelectMany(x => Enumerable.Range(0, s.State.Map.Height).Select(y => new Dm.Core.Common.GridPos(x, y)))
+            .OrderByDescending(p => p.DistanceFeet(s.State.Leader.Pos)).First();
+        her.Pos = far;
+        Assert.Contains("not at the protagonist's side", s.PreviewPrompt($"{first}, stay close to me."));
+    }
+
+    [Fact]
     public async Task Effects_change_the_world_and_narration_alone_does_not()
     {
         using var h = await StartAsync();

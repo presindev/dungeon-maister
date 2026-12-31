@@ -1009,3 +1009,7 @@ cobre"), counted twelve times, is dropped when anybody has done it in the last s
 **Session AV** (wow-003, the negotiator, third time): 3 / 3 / 4 / 4 / 3. A mystery that builds: a tracing with an empty box, a ledge exactly a hand narrower, a surveyor who burns her first draft, a niece who shouts it
 to the whole pit; no evidence out of its place, no secret given away. Faults, now fixed in the engine: the second asking was easier than the one that failed (`HoldTheDifficulty`), an actor denied that a dead man had
 kin (such a question goes to the DM), and trouble that is over now leaves a note of what it did (`DramaState.Aftermath`), so that a ramp hauled away in session AU stays away.
+
+**Session AW** (wow-002, the liar): 3 / 3 / 4 / 4 / 4, no railroading. Lies are doubted, checked and carried across the river: a mother goes to the mill, asks, and comes back with the master's no. What earlier trouble
+did here (`Aftermath`) was kept and shown from turn 15 on. The worst fault was the engine's: somebody who went away and came back was created a second time under the same name, so that every prompt listed them both
+as present and as "not here". Now the plan brings back the one there is (`ReturningIntoPlan`), who may speak on arrival, and the DM is told when somebody spoken to as if at hand is far off (`NotAtTheirSide`).

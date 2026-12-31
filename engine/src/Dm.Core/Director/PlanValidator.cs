@@ -47,6 +47,57 @@ public static class PlanValidator
         RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
+    /// Somebody met before who turns up again is the same person, not a second one of the same name: where the DM creates
+    /// them anew, the one there is comes in instead, and the plan's placeholder stands for them everywhere.
+    /// </summary>
+    public static IReadOnlyCollection<string> ReturningIntoPlan(GameSession g, TurnPlan plan)
+    {
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+        void Bring(List<DmEffect> effects)
+        {
+            for (int i = effects.Count - 1; i >= 0; i--)
+            {
+                var e = effects[i];
+                if (e.Type != "spawn_creature" || string.IsNullOrWhiteSpace(e.Name) || Dm.Core.Story.Text.ProperNouns.Find("x " + e.Name).Count == 0) continue;
+                var same = g.State.Creatures.Values.Where(c => string.Equals(c.Name, e.Name.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+                if (same.Count != 1) continue;
+                var known = same[0];
+                if (e.NewId is not null) ids[e.NewId] = known.Id;
+                if (g.IsPartyMember(known.Id)) { effects.RemoveAt(i); continue; }
+                effects[i] = new DmEffect { Type = "move_creature", TargetIds = { known.Id }, Where = string.IsNullOrEmpty(e.Where) ? "near:" + g.State.Leader.Id : e.Where, Reason = e.Reason };
+            }
+        }
+        Bring(plan.Effects);
+        foreach (var (_, branch) in plan.Branches()) Bring(branch.Effects);
+        if (ids.Count == 0) return ids.Values;
+
+        string? Id(string? s) => s is null ? null : ids.TryGetValue(s, out var real) ? real : s.StartsWith("near:", StringComparison.Ordinal) && ids.TryGetValue(s[5..], out var by) ? "near:" + by : s;
+        void Everywhere(List<DmEffect> effects, List<SpokenLine> speech, List<Proposal> proposals)
+        {
+            foreach (var e in effects)
+            {
+                for (int i = 0; i < e.TargetIds.Count; i++) e.TargetIds[i] = Id(e.TargetIds[i])!;
+                for (int i = 0; i < e.HostileIds.Count; i++) e.HostileIds[i] = Id(e.HostileIds[i])!;
+                for (int i = 0; i < e.SurprisedIds.Count; i++) e.SurprisedIds[i] = Id(e.SurprisedIds[i])!;
+                (e.SourceId, e.FromId, e.ToId, e.CompanionId, e.Where) = (Id(e.SourceId), Id(e.FromId), Id(e.ToId), Id(e.CompanionId), Id(e.Where));
+            }
+            foreach (var line in speech) line.SpeakerId = Id(line.SpeakerId);
+            proposals.RemoveAll(p => p.Kind == ProposalKinds.IntroduceEntity && p.EntityId is not null && ids.ContainsKey(p.EntityId));
+            for (int i = 0; i < proposals.Count; i++)
+            {
+                string json = Dm.Core.Common.Json.Serialize(proposals[i]), told = json;
+                foreach (var (from, to) in ids) told = told.Replace($"\"{from}\"", $"\"{to}\"", StringComparison.Ordinal);
+                if (told != json) proposals[i] = Dm.Core.Common.Json.Deserialize<Proposal>(told);
+            }
+        }
+        Everywhere(plan.Effects, plan.Speech, plan.Proposals);
+        foreach (var (_, branch) in plan.Branches()) Everywhere(branch.Effects, branch.Speech, branch.Proposals);
+        foreach (var act in plan.Interpretation.Acts)
+            for (int i = 0; i < act.TargetIds.Count; i++) act.TargetIds[i] = Id(act.TargetIds[i])!;
+        return ids.Values;
+    }
+
+    /// <summary>
     /// A nameless figure that speaks is made somebody even when the DM forgets to say so, and a protagonist who says they
     /// sit down beside that person is walked there, so that the picture shows what the words tell.
     /// </summary>
@@ -554,7 +605,7 @@ public static class PlanValidator
             // Someone the plan itself walks up to the party may speak on arrival.
             var arriving = plan.Effects.Concat(plan.Branches().Where(b => label.Contains(b.Name)).SelectMany(b => b.Branch.Effects))
                 .Where(e => e.Type == "move_creature" && (e.Where ?? "").StartsWith("near:", StringComparison.Ordinal)).SelectMany(e => e.TargetIds)
-                .Select(id => state.Creatures.GetValueOrDefault(id)).Where(c => c is not null && c.LocationId == state.CurrentLocationId && !c.IsDown)
+                .Select(id => state.Creatures.GetValueOrDefault(id)).Where(c => c is { Dead: false, IsDown: false })
                 .Select(c => c!.Name).ToList();
             var spawned = plan.Effects.Concat(plan.Branches().Where(b => label.Contains(b.Name)).SelectMany(b => b.Branch.Effects))
                 .Where(e => e.Type == "spawn_creature" && !string.IsNullOrEmpty(e.NewId)).Select(e => e.NewId!).ToList();

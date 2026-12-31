@@ -455,6 +455,7 @@ public sealed partial class TurnDirector
                 {
                     PlanValidator.Normalise(plan);
                     if (!packet.Combat) PlanValidator.HoldTheDifficulty(_g, plan);
+                    packet.SuppliedIds.UnionWith(PlanValidator.ReturningIntoPlan(_g, plan));
                     if (!packet.Combat) PlanValidator.FolkIntoPlan(_g, plan, packet.PlayerText);
                     LedgerToProposals(plan);
                     if (extraCheck is null) HoldClocks(plan);
@@ -569,7 +570,9 @@ public sealed partial class TurnDirector
         // everything said after them: an answer is never heard before what it answers.
         if (newSpeakers is bool wantNew)
         {
-            int first = speech.FindIndex(l => l.SpeakerId.StartsWith("new:", StringComparison.Ordinal));
+            if (!wantNew)
+                foreach (var l in speech) l.OnArrival = State.Creatures.TryGetValue(l.SpeakerId, out var who) && who.LocationId != State.CurrentLocationId && !_g.IsPartyMember(who.Id);
+            int first = speech.FindIndex(l => l.OnArrival || l.SpeakerId.StartsWith("new:", StringComparison.Ordinal));
             if (first < 0) first = speech.Count;
             speech = wantNew ? speech.Skip(first).ToList() : speech.Take(first).ToList();
         }

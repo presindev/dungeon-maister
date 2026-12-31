@@ -684,7 +684,7 @@ public sealed partial class TurnDirector
                 sb.Append("(engine: if this is an attack, the player has already confirmed it knowing the cost; do not ask again, start the encounter)\n");
             else if (!combat && State.Pending.Question is null && AttackIntent.Declared(playerText))
                 sb.Append("(engine: if whoever they attack is not hostile yet, this turn is ask_player with no effects: the instant before the blow, then the cost and whether they go through with it)\n");
-            if (!combat) sb.Append(_g.PowerNotesFor(playerText)).Append(WorksOnSomebody(playerText, lean)).Append(DaresSomething(playerText, lean))
+            if (!combat) sb.Append(_g.PowerNotesFor(playerText)).Append(WorksOnSomebody(playerText, lean)).Append(DaresSomething(playerText, lean)).Append(NotAtTheirSide(playerText))
                 .Append(PlanValidator.AsksThenGoes(playerText) ? "(engine: they ask first and mean to go afterwards. Give the answer here, where both of them stand; the going waits for their next words.)\n" : "");
             if (combat) sb.Append($"(this is {State.Creatures[_g.ActorToCommand() ?? State.PlayerId].Name}'s turn in combat)\n");
         }

@@ -105,6 +105,9 @@ public sealed class Proposal
 
 public sealed class SpokenLine
 {
+    /// <summary>Set by the engine: whoever says this only comes in with this turn, so it is heard after they have.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OnArrival { get; set; }
     public string SpeakerId { get; set; } = "";
     public string Text { get; set; } = "";
 }

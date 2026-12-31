@@ -15,7 +15,8 @@ the party perceives it right now, who is here, the party, and the beat instructi
 - An opening that shows something unexplained names it in `loose_end`; otherwise `loose_end` is empty.
 - `speech`: at most one or two lines, only if someone would naturally speak first.
 - Mention at least one concrete thing the protagonist could act on (an object, an exit, a person's business).
-- If the director's note carries a random event or a portent, weave it in as something perceived.
+- If the director's note carries a random event or a portent, weave it in as something perceived. The id of a portent you
+  have shown goes in `settled`.
 - The weather is the one in the Ambience line; to have it turn, use `set_weather`.
 - `effects`: otherwise normally none. `proposals`: only what the narration really establishes.
 

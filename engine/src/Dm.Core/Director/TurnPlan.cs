@@ -93,6 +93,8 @@ public sealed class TurnPlan
     public string? UnderWay { get; set; }
     /// <summary>Loose ends this answer paid off or laid to rest. Each becomes a <c>close_thread</c>.</summary>
     public List<string> Settled { get; set; } = new();
+    /// <summary>Clocks whose portent this answer says it has shown; taken out of <see cref="Settled"/> and marked when the plan is applied.</summary>
+    public List<string> PortentsShown { get; set; } = new();
 
     public IEnumerable<(string Name, OutcomeBranch Branch)> Branches()
     {
@@ -145,7 +147,7 @@ public static class TurnPlanSchema
         "(someone's unfinished business, an odd object, a sound or event with no cause given, an offer left hanging): then name it in a few plain words. Scenery and colour that ask no question are not loose ends.";
     internal const string UnderWayHelp = "Always present. Empty (\"\") unless, when this answer ends, something is in motion here that will get worse or come to a head within minutes if nobody acts " +
         "(water rising, fire, a beast loose, a thing giving way, a weapon raised): then one or two plain sentences, only what anyone here can see: how it stands, and what it comes to next. Not a quarrel, a wish or a deadline later in the day.";
-    internal const string SettledHelp = "Ids of loose ends [thr:…] listed in the director's note that this answer pays off or lays to rest in the fiction.";
+    internal const string SettledHelp = "Ids of loose ends [thr:…] listed in the director's note that this answer pays off or lays to rest in the fiction, and the [clk:…] of a portent from that note that this answer has shown or somebody has told.";
 
     /// <summary>The lead-in schema: narration only.</summary>
     public static readonly string LeadIn = Obj(new JsonObject { ["narration"] = Str("The lead-in: 1-2 sentences.") }, "narration").ToJsonString();

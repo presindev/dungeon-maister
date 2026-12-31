@@ -997,3 +997,7 @@ ultimatum (the rent pie) that nobody took up again.
 **Session AS** (wow-001 in Spanish): 3 / 2 / 4 / 3 / 4. Events chain well (a paper boat, a runaway ox, a wet letter carried to the stove, the ramps taken up plank by plank). Faults: fifteen answers that begin with
 "no sé" (what counts as an empty answer now covers more Spanish, and whoever does not know begins with what they do know); an unnamed kitchen girl labelled "the idler" (somebody without a name is now called what the
 DM's own description calls them: "la moza de la bodega"); a letter found where the adventure does not keep it (the DM is told so when an event is due).
+
+**Session AT** (wow-001 in Spanish again): 3 / 2 / 4 / 4 / 4. Six empty answers instead of fourteen. Variety stays at 2 because the same two signs came back all session (planks for pies, the peat cutters' new
+coins): the engine told that a portent had been shown by comparing words, and the adventure is in English and the telling in Spanish. Now the DM reports a portent it has shown by its id in `settled`, in any language.
+Also: cards say she or he (Togka, a woman on record, was a man all session), and a pet name rests for two of the speaker's lines before the next (`PetName`).

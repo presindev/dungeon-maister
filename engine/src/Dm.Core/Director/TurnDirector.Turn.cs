@@ -588,6 +588,7 @@ public sealed partial class TurnDirector
                 Story.Transcript.Items.LastOrDefault(u => u.Kind == "player")?.Text);
             line.Text = PetOpening.Trim(line.Text, Story.Transcript.Items.Where(u => u.Kind == "npc" && u.SpeakerId == id).TakeLast(PetOpening.Rest).Select(u => u.Text),
                 Story.Register.OfKind(EntityKinds.Npc).SelectMany(e => e.AllNames()).Append(State.Player.Name).SelectMany(n => Dm.Core.Story.Text.TextNorm.Tokens(n)).ToHashSet(StringComparer.Ordinal));
+            line.Text = PetName.Trim(line.Text, Story.Transcript.Items.Where(u => u.Kind == "npc" && u.SpeakerId == id).TakeLast(PetName.Rest).Select(u => u.Text));
             Placed(Story.Transcript.Add("npc", id, name, line.Text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes)).Heard = Hearers(id);
             State.AddJournal("speech", id, name, line.Text);
             _g.Emit(new GameEvent(SessionEvents.Speech, line.Text, id).With("speaker", name));
@@ -752,6 +753,8 @@ public sealed partial class TurnDirector
         if (State.ConversationWith is { } cw && (!State.Creatures.TryGetValue(cw, out var partner) || partner.LocationId != State.CurrentLocationId || partner.Dead)) State.ConversationWith = null;
 
         KeepUnderWay(plan);
+        foreach (string id in plan.PortentsShown) MarkPortentShown(id);
+        plan.PortentsShown.Clear();
         if (plan.DmNotes.Length > 0) State.DmNotes = plan.DmNotes.Length > 1200 ? plan.DmNotes[..1200] : plan.DmNotes;
 
         // The telling that closed the story is its epilogue: kept with the ending for the closing screen.
@@ -864,6 +867,14 @@ public sealed partial class TurnDirector
     /// A portent the DM has just shown (its telling shares the portent's distinctive words) is delivered: it leaves
     /// the director's note, so the same image is not asked for again every turn.
     /// </summary>
+    private void MarkPortentShown(string clockId)
+    {
+        if (Story.Trackers.Clock(clockId) is not { } clock || clock.PendingPortents().Cast<(int Segment, string Text)?>().FirstOrDefault() is not { } p) return;
+        clock.PortentsDelivered = p.Segment;
+        Story.Drama.QueuedPortents.RemoveAll(q => q.ClockId == clock.Id && q.Segment <= p.Segment);
+        _g.RecordPortentShown(p.Text);
+    }
+
     private void MarkPortentsShown(TurnResult result)
     {
         string told = string.Join(" ", result.Narration.Concat(result.Speech.Select(l => l.Text)));

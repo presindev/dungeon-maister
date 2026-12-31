@@ -647,6 +647,34 @@ public class VarietyTests
     }
 
     [Theory]
+    [InlineData("And this is a peel, turnip, for getting bread out.", "And this is a peel, for getting bread out.")]
+    [InlineData("Not into a judge's ear, Dumpling.", "Not into a judge's ear.")]
+    [InlineData("¿Tienes hambre, garbancito? Siéntate.", "¿Tienes hambre? Siéntate.")]
+    [InlineData("I grow cabbage, pears and leeks.", "I grow cabbage, pears and leeks.")]
+    [InlineData("Turnip.", "Turnip.")]
+    public void A_pet_name_rests_for_two_lines(string line, string heard)
+    {
+        Assert.Equal(heard, PetName.Trim(line, new[] { "Eat, my darling.", "It's hot." }));
+        Assert.Equal(line, PetName.Trim(line, new[] { "Eat, my darling.", "It's hot.", "Mind the step." }));
+    }
+
+    [Fact]
+    public async Task A_portent_told_in_another_language_is_reported_by_its_id()
+    {
+        using var h = await StartAsync();
+        var story = h.Session.State.Story;
+        var clock = story.Trackers.Clocks.First(c => c.Portents.Count > 0);
+        clock.Filled = Math.Max(clock.Filled, clock.PortentsDelivered + 1);
+        int before = clock.PortentsDelivered;
+        Assert.NotEmpty(clock.PendingPortents());
+        var plan = PlanObject("Tres turberos pagan con monedas nuevas.", "auto_success");
+        plan["settled"] = new JsonArray(clock.Id);
+        h.Model.Enqueue(plan.ToJsonString());
+        Assert.True(Result(await h.Text("I look at the green.")).Ok);
+        Assert.True(clock.PortentsDelivered > before);
+    }
+
+    [Theory]
     [InlineData("Una moza de la bodega, arremangada, con cubo.", "la moza de la bodega")]
     [InlineData("A young cutter who reads the news off a slate.", "the young cutter")]
     [InlineData("An old quarry cutter levering a stone back.", "the old quarry cutter")]

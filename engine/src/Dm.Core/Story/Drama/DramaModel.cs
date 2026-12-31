@@ -263,7 +263,7 @@ public sealed class DirectorNote
         sb.Append("phase: ").Append(Phase.ToString().ToLowerInvariant()).Append(" (tension ").Append(Tension).Append(", ").Append(TurnsInPhase).Append(" turns) · beat due: ").Append(BeatDue).Append('\n');
         sb.Append(Note).Append('\n');
         sb.Append("allowed: new threat ").Append(Allow.NewThreat ? "yes" : "no").Append(" · interrupt ").Append(Allow.Interrupt).Append(" · floating clue ").Append(Allow.FloatingClue ? "yes" : "no").Append('\n');
-        foreach (var p in PendingPortents) sb.Append("show this portent now if perceivable here: ").Append(p.Text).Append(" [").Append(p.ClockId).Append("]\n");
+        foreach (var p in PendingPortents) sb.Append("show this portent now if perceivable here: ").Append(p.Text).Append(" [").Append(p.ClockId).Append("] (once shown, put that id in `settled`; if RECENT EXCHANGES show it already, do only that)\n");
         if (Foreshadow is not null && ForeshadowTold is { } told)
             sb.Append("word of this is already out, so nobody announces it again or hears it as news, and whoever spoke of it stands by what they said; show what people do about it, or leave it be: ").Append(Foreshadow.Text)
                 .Append(" [").Append(Foreshadow.ClockId).Append("] — first told: \"").Append(told).Append("\"\n");

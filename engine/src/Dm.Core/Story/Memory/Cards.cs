@@ -138,6 +138,7 @@ public sealed class CardRenderer
         var aka = e.Aliases.Select(a => a.Text).Concat(e.ShortName is { Length: > 0 } sn && sn != e.Name ? new[] { sn } : Array.Empty<string>()).Distinct().ToList();
         if (aka.Count > 0) sb.Append(" (aka ").Append(string.Join(", ", aka)).Append(')');
         sb.Append('\n').Append("kind: ").Append(e.Kind);
+        if (e.Kind == EntityKinds.Npc && e.Sheet?.Gender is "f" or "m") sb.Append(e.Sheet!.Gender == "f" ? " · she" : " · he");
         if (e.OneLine.Length > 0 && e.Kind is not (EntityKinds.Secret or EntityKinds.Thread)) sb.Append(" · ").Append(e.OneLine);
         sb.Append('\n');
 

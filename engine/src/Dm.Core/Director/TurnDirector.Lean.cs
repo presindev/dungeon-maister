@@ -374,6 +374,8 @@ public sealed partial class TurnDirector
     {
         var open = Story.Trackers.OpenLooseEnds();
         int closing = 0;
+        // Shown and said to be shown: words cannot be compared when the adventure is in one language and the telling in another.
+        foreach (string id in plan.Settled.Distinct().Where(id => id.StartsWith("clk:", StringComparison.Ordinal) && !plan.PortentsShown.Contains(id))) plan.PortentsShown.Add(id);
         foreach (string id in plan.Settled.Distinct())
             if (open.Any(t => t.Id == id) && !plan.Proposals.Any(p => p.Kind == ProposalKinds.CloseThread && p.ThreadId == id))
             {

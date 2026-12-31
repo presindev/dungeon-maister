@@ -675,6 +675,18 @@ public class VarietyTests
     }
 
     [Theory]
+    [InlineData("¿Cobrar, Barta? Ni un cobre, y no paga nadie.", "Ni un cobre, y no paga nadie.")]
+    [InlineData("¿De Barta? ¡En esa cama no he metido un pie!", "¡En esa cama no he metido un pie!")]
+    [InlineData("¿Hueles eso? Ya estaba encerando el hilo.", "¿Hueles eso? Ya estaba encerando el hilo.")]   // a question of their own
+    [InlineData("¿Barta? No.", "¿Barta? No.")]                                                             // too little would be left
+    public void A_question_is_not_handed_back_every_time(string line, string heard)
+    {
+        const string asked = "¿Cuánto cobra Barta por remendar, y de qué color es su cama?";
+        Assert.Equal(heard, EchoedQuestion.Trim(line, asked, new[] { "¿Leerlo? Que yo sepa, nadie.", "Sube la rampa." }));
+        Assert.Equal(line, EchoedQuestion.Trim(line, asked, new[] { "Sube la rampa.", "Ya voy." }));
+    }
+
+    [Theory]
     [InlineData("Una moza de la bodega, arremangada, con cubo.", "la moza de la bodega")]
     [InlineData("A young cutter who reads the news off a slate.", "the young cutter")]
     [InlineData("An old quarry cutter levering a stone back.", "the old quarry cutter")]

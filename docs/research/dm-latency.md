@@ -1001,3 +1001,7 @@ DM's own description calls them: "la moza de la bodega"); a letter found where t
 **Session AT** (wow-001 in Spanish again): 3 / 2 / 4 / 4 / 4. Six empty answers instead of fourteen. Variety stays at 2 because the same two signs came back all session (planks for pies, the peat cutters' new
 coins): the engine told that a portent had been shown by comparing words, and the adventure is in English and the telling in Spanish. Now the DM reports a portent it has shown by its id in `settled`, in any language.
 Also: cards say she or he (Togka, a woman on record, was a man all session), and a pet name rests for two of the speaker's lines before the next (`PetName`).
+
+**Session AU** (wow-001 in Spanish, third time): 3 / 2 / 4 / 3 / 4. A portent shown is gone from the note on the next turn. For the second time in three sessions an event gave a key letter to somebody who does not
+have it: whoever wrote it had not been told where the real one is. An event now gets the list of evidence the adventure keeps elsewhere, and leaves it there. Handing the question back ("¿Cobrar, Barta? Ni un
+cobre"), counted twelve times, is dropped when anybody has done it in the last six lines (`EchoedQuestion`).

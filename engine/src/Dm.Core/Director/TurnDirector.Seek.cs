@@ -194,7 +194,7 @@ public sealed partial class TurnDirector
     private static readonly string[] StirKinds =
     {
         "somebody arrives who has business here, with news or a demand of their own.",
-        "something that has lain out of sight comes to light, and somebody present would rather it had not (no letter, key or proof that the adventure keeps in another place: that one stays where it is).",
+        "something that has lain out of sight comes to light, and somebody present would rather it had not.",
         "the weather, the water, the fire, a beast or the building itself does something nobody ordered.",
         "two people here fall out over something they both have a stake in, and one of them goes too far.",
         "something due on a clock or a calendar comes round: a bell, a tide, a shift, a count, a boat.",
@@ -212,6 +212,23 @@ public sealed partial class TurnDirector
         return StirKinds[(int)((h % 8 + (ulong)count * (1 + 2 * (h / 8 % 4))) % (ulong)n)];
     }
 
+    /// <summary>
+    /// Letters, books and tokens the adventure keeps somewhere else. An event that needs "a paper" made up its own copy of one of
+    /// them, in other hands and with other words in it, and the real one was worth nothing after that.
+    /// </summary>
+    private string KeptElsewhere()
+    {
+        var kept = new List<string>();
+        foreach (var clue in Story.Bible.Clues.Where(c => !Story.CluesUsed.Contains(c.Id) && c.Anchors.Any(a => a.StartsWith("item:", StringComparison.Ordinal))))
+        {
+            var places = clue.Anchors.Where(a => !a.StartsWith("item:", StringComparison.Ordinal)).ToList();
+            if (places.Contains(State.CurrentLocationId)) continue;
+            kept.Add($"{string.Join(", ", clue.Anchors.Where(a => a.StartsWith("item:", StringComparison.Ordinal)).Select(Story.Register.NameOf))}{(places.Count > 0 ? " (" + string.Join(", ", places.Select(Story.Register.NameOf)) + ")" : "")}: {Clip(clue.Form, 130)}");
+        }
+        return kept.Count == 0 ? "" : "Kept elsewhere, still unfound, and staying there (DM-only): " + string.Join(" | ", kept.Take(6))
+            + " None of these turns up in this event, nobody here has it, and no other paper or thing that says or proves the same appears in its stead. ";
+    }
+
     private string StirInstruction(BeatTrigger beat)
     {
         if (UnderWayHere() is { } motion) return UnderWayBeat(motion);
@@ -224,6 +241,7 @@ public sealed partial class TurnDirector
             + (Story.Drama.Stirs.Count > 0 ? "These have happened already, and this is none of them over again, nor the same thing snatched, spilt or chased once more: " + string.Join(" | ", Story.Drama.Stirs) + ". Other people, another thing, another spot. " : "")
             + (threads.Count > 0 ? "Left lying longest: " + string.Join("; ", threads) + ". " : "") + (away.Count > 0 ? "Out of sight meanwhile: " + string.Join("; ", away) + ". " : "")
             + (found.Count > 0 ? "The protagonist has found these and nobody has taken them up: " + string.Join("; ", found) + ". Somebody with a stake in one of them may have noticed, may miss it, or may act before it is understood (never explain it). " : "")
+            + KeptElsewhere()
             // What was set going may arrive, but not time after time: one event out of two is new.
             + (Story.Drama.LastStir.Length > 0 && Story.Drama.StirCount % 2 == 1 ? $"The last time something happened it was this: \"{Story.Drama.LastStir}\" If that set something going which has not arrived yet (somebody on their way, a thing about to be found), it arrives now, before anything new. " : "")
             + (Story.Drama.Turn - Story.Drama.LastRollTurn >= DryAfter ? "Nobody's luck has been tried for a long while: let it be something that will go badly within moments unless somebody does something about it, and that words alone will not mend "

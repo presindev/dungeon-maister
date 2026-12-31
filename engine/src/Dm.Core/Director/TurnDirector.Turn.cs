@@ -588,6 +588,7 @@ public sealed partial class TurnDirector
                 Story.Transcript.Items.LastOrDefault(u => u.Kind == "player")?.Text);
             line.Text = PetOpening.Trim(line.Text, Story.Transcript.Items.Where(u => u.Kind == "npc" && u.SpeakerId == id).TakeLast(PetOpening.Rest).Select(u => u.Text),
                 Story.Register.OfKind(EntityKinds.Npc).SelectMany(e => e.AllNames()).Append(State.Player.Name).SelectMany(n => Dm.Core.Story.Text.TextNorm.Tokens(n)).ToHashSet(StringComparer.Ordinal));
+            line.Text = EchoedQuestion.Trim(line.Text, Story.Transcript.Items.LastOrDefault(u => u.Kind == "player")?.Text, Story.Transcript.Items.Where(u => u.Kind == "npc").TakeLast(EchoedQuestion.Rest).Select(u => u.Text));
             line.Text = PetName.Trim(line.Text, Story.Transcript.Items.Where(u => u.Kind == "npc" && u.SpeakerId == id).TakeLast(PetName.Rest).Select(u => u.Text));
             Placed(Story.Transcript.Add("npc", id, name, line.Text, _g.Ctx.NextSeq, Story.Scene.SceneId, State.WorldMinutes)).Heard = Hearers(id);
             State.AddJournal("speech", id, name, line.Text);

@@ -1139,11 +1139,63 @@ public static partial class ProcProps
         foreach (int sg in new[] { -1, 1 }) b.M("straw").Cylinder(V(sg * 0.68f, 1.42f, 0), 0.02f, 0.1f, 0.18f, 6);
     }
 
+    /// <summary>One leaf from its root: three bends along its length, folded along the rib, seen from both sides.</summary>
+    private static void Leaf(MeshBuilder g, Vector3 root, float yaw, float length, float width, float rise, float droop, float fold)
+    {
+        var o = V(Mathf.Cos(yaw), 0, Mathf.Sin(yaw)); var side = V(-o.Z, 0, o.X);
+        Vector3 Rib(float t) => root + o * (length * t * (1f - 0.18f * t)) + Vector3.Up * (rise * t - droop * t * t);
+        float Half(float t) => width * (t < 0.55f ? Mathf.Lerp(0.28f, 1f, t / 0.55f) : Mathf.Lerp(1f, 0.12f, (t - 0.55f) / 0.45f));
+        const int n = 4;
+        for (int k = 0; k < n; k++)
+        {
+            float t0 = k / (float)n, t1 = (k + 1) / (float)n;
+            foreach (int sg in new[] { -1, 1 })
+            {
+                Vector3 a = Rib(t0), d = Rib(t1), e0 = a + side * (sg * Half(t0)) + Vector3.Up * (fold * Half(t0)), e1 = d + side * (sg * Half(t1)) + Vector3.Up * (fold * Half(t1));
+                // lit as foliage: both faces lean to the sky, so the far side of a leaf is not black
+                var n0 = (e0 - a).Cross(d - a).Normalized(); if (n0.Y < 0) n0 = -n0;
+                var lit = (n0 * 0.5f + Vector3.Up * 0.8f).Normalized();
+                int i0 = g.Add(a, lit), i1 = g.Add(e0, lit), i2 = g.Add(e1, lit), i3 = g.Add(d, lit);
+                g.Tri(i0, i1, i2); g.Tri(i0, i2, i3); g.Tri(i0, i2, i1); g.Tri(i0, i3, i2);
+            }
+        }
+    }
+
+    /// <summary>A bed of one kind of plant: cabbages, leeks or kale, some already cut.</summary>
     private static void Crops(PropBuilder b)
     {
-        var d = b.M("dirt"); d.Sphere(V(0, -0.02f, 0), V(0.95f, 0.14f, 0.3f), 4, 10);
-        var g = b.M(b.Is("herbs") ? "tint:moss:#6f9a4a" : "tint:moss:#8faa3a");
-        for (int k = 0; k < 6; k++) { float x = -0.75f + k * 0.3f; g.Sphere(V(x, 0.2f, b.Range(-0.06f, 0.06f, k)), V(0.13f, b.Range(0.14f, 0.26f, 9 + k), 0.13f), 4, 7); }
+        var d = b.M("dirt"); d.Rock(V(0, -0.02f, 0), V(0.98f, 0.17f, 0.33f), b.Seed, 0.12f, 6, 14);
+        int kind = b.Is("herbs") ? 3 : (int)(b.Seed % 3);
+        var g = b.M(kind switch { 0 => "tint:moss:#a9c08a", 1 => "tint:moss:#9cc083", 2 => "tint:moss:#8fb0a0", _ => "tint:moss:#6f9a4a" });
+        var heart = kind == 0 ? b.M("tint:moss:#d3dfac") : kind == 1 ? b.M("tint:plaster:#e6e8d2") : b.M("tint:moss:#7c8a5a");
+        for (int k = 0; k < 6; k++)
+        {
+            if (b.R(60 + k) < 0.14f) { heart.Cylinder(V(-0.75f + k * 0.3f, 0.08f, 0), 0.03f, 0.025f, 0.07f, 6); continue; }   // cut: only the stump is left
+            var at = V(-0.75f + k * 0.3f + b.Range(-0.03f, 0.03f, 10 + k), 0.09f, b.Range(-0.05f, 0.05f, k));
+            float size = b.Range(0.82f, 1.15f, 20 + k), turn = b.R(30 + k) * Mathf.Tau;
+            if (kind == 0)
+            {
+                heart.Sphere(at + V(0, 0.085f * size, 0), V(0.075f, 0.075f, 0.075f) * size, 5, 8);
+                for (int l = 0; l < 5; l++) Leaf(g, at + V(0, 0.03f, 0), turn + l * Mathf.Tau / 5f, 0.12f * size, 0.075f * size, 0.19f * size, 0.05f * size, 0.35f);
+                for (int l = 0; l < 6; l++) Leaf(g, at, turn + 0.5f + l * Mathf.Tau / 6f, 0.2f * size, 0.095f * size, 0.13f * size, 0.11f * size, 0.3f);
+            }
+            else if (kind == 1)
+            {
+                heart.Cylinder(at - V(0, 0.02f, 0), 0.028f * size, 0.026f * size, 0.13f * size, 8);
+                for (int l = 0; l < 7; l++) Leaf(g, at + V(0, 0.09f * size, 0), turn + (l % 2) * Mathf.Pi + (l - 3) * 0.09f, (0.1f + 0.03f * l) * size, 0.034f * size, (0.34f - 0.03f * l) * size, (0.02f + 0.045f * l) * size, 0.5f);
+            }
+            else
+            {
+                float h = (kind == 2 ? 0.2f : 0.06f) * size;
+                heart.Cylinder(at - V(0, 0.02f, 0), 0.018f, 0.014f, h + 0.02f, 5);
+                int leaves = kind == 2 ? 10 : 12;
+                for (int l = 0; l < leaves; l++)
+                {
+                    float up = l / (float)leaves;
+                    Leaf(g, at + V(0, h * (0.35f + 0.65f * up), 0), turn + l * 2.4f, Mathf.Lerp(0.2f, 0.1f, up) * size, (kind == 2 ? 0.045f : 0.028f) * size, Mathf.Lerp(0.1f, 0.2f, up) * size, Mathf.Lerp(0.17f, 0.05f, up) * size, 0.45f);
+                }
+            }
+        }
     }
 
     private static void Platform(PropBuilder b)

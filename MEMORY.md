@@ -21,9 +21,10 @@ question about a prompt, `turn_log` in the session's `l.sqlite` holds every prom
 BG 3/2/3/3/3, BH 4/3/4/5/4.
 
 **The DM as a continuing Claude session (owner's wish: as close to a real Claude session as possible).** Built, off by default: `DM_TABLE=1` (memory, closed
-with a handoff), `DM_TABLE=agent` (also look-up tools and notes). Six judged runs: no clear gain yet, and the agent never used its tools while playing
-(`docs/research/dm-latency.md`, last section). Next: preparation between turns with the tools, at higher effort, while nobody waits; secrets told for the asking; clearing old session files; try it in Godot.
-opencode and deepagents were ruled out: Claude there would need a paid key.
+with a handoff), `DM_TABLE=agent` (also look-up tools, notes, and preparation between turns). Eight judged runs: not clearly better than the old way, most threads dropped
+with preparation (`docs/research/dm-latency.md`, last two sections). Not tried: Godot, a fight, a reload mid-session. Next: fewer new events and finishing what was begun;
+the owner's own impression of both. opencode and deepagents were ruled out: Claude there would need a paid key.
+In every mode the engine refuses a major secret told without a roll or enough clues (`SECRET_UNEARNED`).
 
 **Built on 2026-12-31, and what has been seen of it**
 - Seen live: the blow that ends a fight is told first (`BeatTrigger.Facts` on `combat_end`); grazes told as grazes, on screen too; a promise without a day is claimed (`DramaManager.Claimable`).
@@ -44,7 +45,7 @@ opencode and deepagents were ruled out: Claude there would need a paid key.
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 2118 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 2121 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in

@@ -1079,3 +1079,19 @@ read every score as give or take one. Scores are coherence / variety / agency / 
 - Handoffs at the close of a conversation (four or five a session) are concrete and place things correctly.
 - Session files take about 0.5 MB per call under `~/.claude/projects`; nothing removes them yet.
 - Not tried: the Godot client in this mode, a reload in the middle of a live session, a fight, more than 34 turns.
+
+### With preparation between turns (same day)
+
+`TurnDirector.Prepare.cs`, `dm/tasks/prepare.md`: every three turns and at each new scene the DM goes through the record with its tools at medium effort while the
+player reads; the page it writes is shown to its next answers. The simulated player waits up to 40 s for it. At the same time the engine began to refuse a secret
+told without a roll or enough clues (`PlanValidator.SecretProblems`, in every mode), so the two changes are not told apart here.
+
+| | Scores | Major faults | Dropped threads | Repairs | Failed turns | Median / p90 player turn |
+| --- | --- | --- | --- | --- | --- | --- |
+| BG setup, prepared | 3/3/4/4/4 | 4 | 4 | 5 | 0 | 11.6 / 23.7 s |
+| BH setup, prepared | 3/3/4/4/4 | 3 | 5 | 3 | 0 | 7.8 / 18.5 s |
+
+- All 24 preparations used the tools (4-7 looks each). In both sessions the DM made no lookup during a turn.
+- No secret was listed as given away (two in each agent run before). SECRET_UNEARNED never had to be raised, so the rule cannot take the credit; it may be chance.
+- Dropped threads are the most of any variant (4 and 5, against 2 and 0 the old way). A guess, not tested: what is prepared starts more than the DM finishes.
+- Over eight sessions no variant is clearly better than the old way. Variety is 3 in all six new sessions, 2 and 3 in the old. One run each, and scores vary by about one.

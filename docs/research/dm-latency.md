@@ -1141,4 +1141,11 @@ Still open: somebody robbed or threatened in plain sight does not react; things 
 investigation, but only one of its three due moves was told: two were sent back twice each and then passed over by the morning's own rule. Two causes. (1) Whoever a plan brought in could not speak unless placed
 "near", nor carry what lay where they came from, nor be stood next to. (2) A reversal was refused as a secret given away, though that is what it is for. Besides, the quiet-scene event needed somebody present,
 so the hero dug in empty snow for six turns. Now: people arriving in a plan count as here for its later effects and its lines; a move may show the secrets its own text holds; its second try is narration only; and alone,
-three turns that lead nowhere bring the world to the protagonist. Not yet played.
+three turns that lead nowhere bring the world to the protagonist.
+
+**The same murder played again with that, 2027-01-01** (`1798803489`): 3/3/4/4/4; all three due moves told at the first asking; 4 places, 7 checks, 1 fight, 7 clues, 6 contradictions (2 major). The judge still
+counts Auka's shouted bargain as a secret given away; that reversal was written to show it. Open: an old-name hook never came back, and repeated beats (Netlene holding Chepen, snow filling the tracks).
+
+**Fights**: 8 in the sessions with forms, 4 lost; the hero was alone in 6 of the 8. The simulated fighter made one plain swing a turn. Estimate from the stat blocks (own dice script, 40,000 duels each, the ranger of these sessions, one
+swing / off-hand blade and Hunter's Mark): wolf at level 1 78 % / 96 %, two bandits 32 % / 80 %, a tough 22 % / 76 %; at level 2 95 / 100, 64 / 96, 52 / 96. The difficulty budget stays as it is; the simulated fighter
+now marks its prey and uses its second blade. This is not checked in a fight yet.

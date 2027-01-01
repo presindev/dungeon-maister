@@ -253,14 +253,22 @@ public static class Sim
         foreach (string x in xs) { if (x != last) yield return x; last = x; }
     }
 
-    /// <summary>The simplest sound fighter: attack what can be attacked, otherwise close in, otherwise end the turn.</summary>
+    /// <summary>
+    /// A plain but sound fighter: marks its prey, attacks what can be attacked, otherwise closes in, and uses a second blade. With one swing a turn
+    /// a lone ranger of level 1 beats a tough one time in five instead of three in four, and the defeats were laid at the game's door.
+    /// </summary>
     private static string CombatLine(GameSession s)
     {
         string? actor = s.ActorToCommand();
         if (actor is null) return "/end";
         var v = s.View();
         var legal = s.GetLegalActions(actor);
-        if (!v.Combat!.ActionUsed)
+        string fight = s.State.Encounter?.Id ?? "";
+        // Each of these is tried once, so that a refusal cannot hold the turn up.
+        string? Once(string key, int i) => i >= 0 && _tried.Add(key) ? $"/act {i + 1} {legal[i].TargetIds[0]}" : null;
+        if (Once($"{fight}:{actor}:mark", legal.FindIndex(a => a.Type == CommandType.Magic && a.SpellId == "hunters_mark" && a.TargetIds.Count > 0)) is { } mark) return mark;
+        if (v.Combat!.ActionUsed && Once($"{fight}:{actor}:{v.Combat.Round}:second", legal.FindIndex(a => a.Type == CommandType.Attack && a.TargetIds.Count > 0)) is { } second) return second;
+        if (!v.Combat.ActionUsed)
         {
             string? inHand = s.State.Creatures[actor].Equipped.MainHand;
             int i = legal.FindIndex(a => a.Type == CommandType.Attack && a.TargetIds.Count > 0 && inHand is not null && a.WeaponId == inHand);
@@ -278,6 +286,7 @@ public static class Sim
     }
 
     private static (string, int, int) _lastMove;
+    private static readonly HashSet<string> _tried = new();
 
     private const string PlayerSchema = """{"type":"object","additionalProperties":false,"required":["line"],"properties":{"line":{"type":"string","description":"What the player types this turn: one or two sentences, first person."}}}""";
 

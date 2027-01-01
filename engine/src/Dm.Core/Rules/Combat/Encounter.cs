@@ -104,6 +104,8 @@ public sealed class EncounterSettings
     public bool AutoReactions { get; set; }
     /// <summary>Hard stop: the encounter ends as a stalemate after this many rounds.</summary>
     public int MaxRounds { get; set; } = 200;
+    /// <summary>A fight in which nobody moves, strikes or casts for this many whole rounds is over: nobody can or will reach anybody.</summary>
+    public const int StillRounds = 3;
     /// <summary>Award XP for defeated enemies to the surviving party when the encounter ends.</summary>
     public bool AwardXp { get; set; } = true;
 }
@@ -135,6 +137,8 @@ public sealed class Encounter
     /// <summary>In initiative order.</summary>
     public List<Combatant> Combatants { get; set; } = new();
     public int Round { get; set; } = 1;
+    /// <summary>The last round in which anybody moved, struck or cast.</summary>
+    public int LastStirRound { get; set; }
     public int ActiveIndex { get; set; }
     public TurnState Turn { get; set; } = new();
     /// <summary>Increments every turn; used for once-per-turn trackers.</summary>

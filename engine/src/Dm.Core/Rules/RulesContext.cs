@@ -55,6 +55,9 @@ public sealed class RulesContext
     {
         e.Seq = NextSeq++;
         e.WorldMinutes = WorldMinutes;
+        if (Encounter is { Over: false } fight && e.Type is RuleEvents.AttackRolled or RuleEvents.DamageApplied or RuleEvents.Moved or RuleEvents.SpellCast or RuleEvents.SaveRolled or RuleEvents.HealApplied
+            && (e.ActorId is null || fight.Find(e.ActorId) is not null))
+            fight.LastStirRound = fight.Round;
         Events.Add(e);
         return e;
     }

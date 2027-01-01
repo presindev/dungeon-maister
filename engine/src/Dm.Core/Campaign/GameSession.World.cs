@@ -609,7 +609,7 @@ public sealed partial class GameSession
                     Story.LeaveScene(c.Id);
                     Emit(new GameEvent(SessionEvents.CreatureLeft, $"{c.Name} is gone.", c.Id).With("reason", "fled"));
                 }
-                else if (!c.Dead && c.Attitude == RulesAttitude.Hostile && (cb.Surrendered || outcome is "parley" or "surrender" or "ended" || (outcome == "defeat" && !State.Player.Dead)))
+                else if (!c.Dead && c.Attitude == RulesAttitude.Hostile && (cb.Surrendered || outcome is "parley" or "surrender" or "ended" or "stalemate" || (outcome == "defeat" && !State.Player.Dead)))
                 {
                     // Whoever is still standing after a fight that ended is no longer attacking. After a defeat the
                     // victors have what they wanted: the protagonist lives at their mercy and the DM says what it cost.

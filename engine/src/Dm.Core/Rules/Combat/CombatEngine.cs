@@ -162,7 +162,7 @@ public static partial class CombatEngine
         {
             enc.ActiveIndex = 0;
             enc.Round++;
-            if (enc.Round > enc.Settings.MaxRounds) { EndEncounter(ctx, "stalemate"); return; }
+            if (enc.Round > enc.Settings.MaxRounds || enc.Round - Math.Max(1, enc.LastStirRound) > EncounterSettings.StillRounds) { EndEncounter(ctx, "stalemate"); return; }
             ctx.Emit(new GameEvent(RuleEvents.RoundStarted, $"Round {enc.Round}.").With("round", enc.Round));
         }
     }

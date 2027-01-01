@@ -110,6 +110,67 @@ public class EncounterBudgetTests
         Assert.DoesNotContain(foe.Inventory, i => i.ItemId is "scimitar" or "light_crossbow");
     }
 
+    /// <summary>A passage one cell wide: the hero, the drover in the middle, a man with a hook; one free cell behind the hero.</summary>
+    private static async Task<Harness> Passage(bool nook)
+    {
+        var h = await StartAsync();
+        var s = h.Session;
+        s.State.Story.Bible.ContentBounds.StatBlocks.Add("bandit");
+        var come = PlanObject("A man with a hook stands across the sledges.", "none");
+        ((JsonArray)come["effects"]!).Add(Effect("spawn_creature", ("new_id", "new:hooker"), ("stat_block", "bandit"), ("where", "near:pc:mara_voss"), ("attitude", "indifferent"), ("armed_with", "fleshing hook")));
+        h.Model.Enqueue(come.ToJsonString());
+        Assert.True(Result(await h.Text("I step between the sledges.")).Ok);
+        var foe = s.State.Creatures.Values.Single(c => c.TemplateId == "bandit");
+        s.State.Story.DrewBlood.Add(foe.Id);
+        var map = s.State.Map;
+        var hero = s.State.Player.Pos;
+        int step = hero.X + 6 < map.Width ? 1 : -1;
+        Dm.Core.Common.GridPos At(int dx) => new(hero.X + step * dx, hero.Y);
+        var floor = new HashSet<Dm.Core.Common.GridPos> { At(0), At(1), At(2), At(3) };
+        if (nook) floor.Add(At(-1));
+        var ground = map.At(hero);
+        map.Objects.Clear();
+        for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                var p = new Dm.Core.Common.GridPos(x, y);
+                map.At(p) = ground;
+                if (!floor.Contains(p)) map.At(p).Kind = Dm.Core.World.TileKind.Wall;
+            }
+        foreach (var c in s.State.Creatures.Values.Where(c => c.Id != s.State.PlayerId && c.Id != foe.Id && c.Id != "npc:drover")) c.LocationId = "";
+        s.State.Creatures["npc:drover"].Pos = At(1);
+        s.State.Creatures["npc:drover"].Attitude = Dm.Core.Rules.Attitude.Friendly;
+        foe.Pos = At(3);
+        var fight = PlanObject("He comes on, hook first.", "auto_success", actor: "pc:mara_voss");
+        ((JsonArray)fight["effects"]!).Add(Effect("start_encounter", ("hostile_ids", Ids(foe.Id))));
+        h.Model.Enqueue(fight.ToJsonString());
+        var r = Result(await h.Text("I wave him on."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        return h;
+    }
+
+    [Fact]
+    public async Task A_bystander_in_the_only_way_makes_room_for_the_fight()
+    {
+        using var h = await Passage(nook: true);
+        var s = h.Session;
+        for (int i = 0; i < 3 && s.Mode == GameMode.Combat; i++) s.EndTurn();
+        Assert.Contains(h.Store.ReadEvents(s.CampaignId, s.BranchId, 0, 100000), e => e.Type == "move" && e.Json.Contains("scrambles out of the way"));
+        Assert.Contains(h.Store.ReadEvents(s.CampaignId, s.BranchId, 0, 100000), e => e.Type == "attack.rolled");
+    }
+
+    [Fact]
+    public async Task A_fight_in_which_nobody_can_reach_anybody_ends_by_itself()
+    {
+        using var h = await Passage(nook: false);
+        var s = h.Session;
+        int rounds = 0;
+        while (s.Mode == GameMode.Combat && rounds++ < 12) s.EndTurn();
+        Assert.NotEqual(GameMode.Combat, s.Mode);
+        Assert.InRange(rounds, 1, 8);
+        Assert.Contains(s.State.PendingBeats, b => b.Kind == "combat_end" && b.Detail == "stalemate");
+    }
+
     [Fact]
     public async Task A_friend_who_falls_at_the_partys_side_is_knocked_out_and_not_killed()
     {

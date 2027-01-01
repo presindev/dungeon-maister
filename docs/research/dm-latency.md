@@ -1188,3 +1188,7 @@ again; the narrator gave away the beast's nature; the DM took up a rope the play
 woke three hours later, robbed, with the singer taken, and went to fetch her back. Hunter's Mark was cast in a real fight for the first time. Two faults: the men "with fleshing hooks" fought with the scimitar and light crossbow of the
 bandit block, and the friendly mastiff at Ivra's knee was not in the fight. Now `spawn_creature` takes `armed_with` (name from the story, dice from the block), friendly beasts and able allies within 60 ft join the party's side, and a friend who
 falls there is knocked out, not killed. Not yet seen in play. Open: a pulled-down footbridge that changed place and rope between turns; the summons for the killing never came; one comic note for the singer all session.
+
+**Hot cargo again, 2027-01-01** (`1798813249`): 3/3/4/4/4, but only 11 played turns: the fight that began on turn 11 froze for the other 20. The friendly mastiff had joined and the men carried their fleshing hooks, yet nobody could reach
+anybody: a one-cell passage, a bystander in its doorway and the old woman lying in the only free cell. Bystanders, and those lying senseless, now get or are dragged out of the one way between the fighters (`LetThemAtEachOther`), and a fight
+in which nobody moves, strikes or casts for three rounds ends as a stalemate that the DM resolves. Replayed from a copy of the save, the same fight runs to its end. Open: two lime splashes told alike; one joke for the singer.

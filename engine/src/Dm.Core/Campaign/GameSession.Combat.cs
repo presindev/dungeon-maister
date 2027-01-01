@@ -80,6 +80,51 @@ public sealed partial class GameSession
         AnswerReaction(accept ? Ctx.Encounter?.Pending?.Options.FirstOrDefault(o => o != "decline") : "decline");
 
     /// <summary>
+    /// People who take no part in a fight, and those lying senseless in it, do not hold a doorway against it. When they alone stand between whose turn it is and
+    /// everybody they could strike, those on the shortest way get out of it, to the nearest free floor beside.
+    /// </summary>
+    private void LetThemAtEachOther(Encounter enc, Creature active)
+    {
+        if (active.IsDown || enc.Find(active.Id) is null) return;
+        var idle = Ctx.Present().Where(c => !c.Dead && c.Id != active.Id && (enc.Find(c.Id) is null || c.IsDown)).ToList();
+        if (idle.Count == 0) return;
+        var foes = enc.Combatants.Select(cb => Ctx.Find(cb.CreatureId)).OfType<Creature>().Where(c => !c.IsDown && Sides.InFight(Ctx, c) && Sides.AreEnemies(Ctx, active, c)).ToList();
+        if (foes.Count == 0) return;
+
+        GridPos? Beside(Pathfinder.Field way) => way.Cost.Where(k => Ctx.CreatureAt(k.Key, active.Id) is null && foes.Any(f => f.Pos.DistanceFeet(k.Key) <= GridPos.FeetPerCell && Ctx.Field.HasLineOfSight(k.Key, f.Pos)))
+            .OrderBy(k => k.Value).ThenBy(k => k.Key.Y).ThenBy(k => k.Key.X).Select(k => (GridPos?)k.Key).FirstOrDefault();
+
+        if (Beside(Pathfinder.Flood(Ctx, active, 100000)) is not null) return;
+        // The same floor without them: is it they who are in the way?
+        T Without<T>(List<Creature> gone, Func<T> look)
+        {
+            var places = gone.Select(c => c.LocationId).ToList();
+            foreach (var c in gone) c.LocationId = "elsewhere";
+            try { return look(); }
+            finally { for (int i = 0; i < gone.Count; i++) gone[i].LocationId = places[i]; }
+        }
+        var route = Without(idle, () =>
+        {
+            var open = Pathfinder.Flood(Ctx, active, 100000);
+            return Beside(open) is { } goal ? open.PathTo(goal) : null;
+        });
+        if (route is null) return;
+        var way = route.ToHashSet();
+        foreach (var c in idle.Where(c => way.Contains(c.Pos)))
+        {
+            var from = c.Pos;
+            GridPos? Spot(Pathfinder.Field floor) => floor.Cost.Where(k => !way.Contains(k.Key) && Ctx.CreatureAt(k.Key, c.Id) is null && !State.Map.ObjectsAt(k.Key).Any(o => o.Kind == "door"))
+                .OrderBy(k => k.Value).ThenBy(k => k.Key.Y).ThenBy(k => k.Key.X).Select(k => (GridPos?)k.Key).FirstOrDefault();
+            // By themselves where they can go; else past whoever is fighting there, pushed or dragged.
+            var others = Ctx.Present().Where(o => o.Id != c.Id).ToList();
+            if ((Spot(Pathfinder.Flood(Ctx, c, 100000)) ?? Spot(Without(others, () => Pathfinder.Flood(Ctx, c, 100000)))) is not { } to) continue;
+            c.Pos = to;
+            Ctx.Emit(new GameEvent(RuleEvents.Moved, c.IsDown ? $"{c.Name} is dragged out of the way." : $"{c.Name} scrambles out of the way.", c.Id).With("from", from).With("to", to).With("path", new List<GridPos> { to }));
+        }
+        InvalidateGrid();
+    }
+
+    /// <summary>
     /// Runs the tactical AI for every creature the player does not command until a player-controlled creature must
     /// act or answer a reaction, or the fight ends. Deterministic; bounded.
     /// </summary>
@@ -100,6 +145,7 @@ public sealed partial class GameSession
             string? activeId = enc.ActiveId;
             var active = Ctx.Find(activeId);
             if (active is null) break;
+            LetThemAtEachOther(enc, active);
             if (active.PlayerControlled)
             {
                 // A player-controlled creature that cannot act (dying, stunned) has its turn passed for it.

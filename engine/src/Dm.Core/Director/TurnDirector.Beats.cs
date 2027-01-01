@@ -94,6 +94,7 @@ public sealed partial class TurnDirector
                 return "The scene has gone quiet. Let the world move: someone present acts on their own goal, or a detail in the scene draws attention. Do not tell the player what to do.";
             case "combat_end":
                 return $"The fight is over ({beat.Detail}). "
+                       + (beat.Detail == "stalemate" ? "Nobody could or would reach anybody any more, and the other side is still here: something breaks the stand-off now, by what they want and what stands between them (they give up and go, they take what they can reach, they call across and ask for terms). " : "")
                        + (beat.Facts.Count > 0 ? $"The last blows, exactly as they fell: {string.Join(" / ", beat.Facts)} Nobody has told the one that ended it: begin with it, in one plain sentence without numbers (who struck, with what, what it did). Then narrate" : "Narrate")
                        + " the aftermath in two or three sentences: what the place looks and sounds like now, what the survivors do. " +
                        "No new threats. If the party won, you may grant nothing extra: the engine has already awarded experience.";

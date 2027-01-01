@@ -163,6 +163,14 @@ public class TableTests
         var plan = new TurnPlan { Resolution = "none", Narration = "She tells you.", Proposals = { new() { Kind = Dm.Core.Story.Memory.ProposalKinds.RevealSecret, SecretId = secret.Id, Quote = "She tells you." } } };
         List<string> Codes() { var found = new PlanProblems(); PlanValidator.SecretProblems(h.Session, plan, found); return found.Codes.ToList(); }
         Assert.Contains("SECRET_UNEARNED", Codes());
+        // Nor does shouldering somebody aside make them confess; pressing them may.
+        string knower = story.Scene.Present.First(id => id.StartsWith("npc:"));
+        story.Trackers.Secret(secret.Id)!.KnownBy.Add(knower);
+        var shove = new TurnPlan { Resolution = "check", Check = new CheckPlan { Ability = "str", Skill = "athletics", OnSuccess = new() { Proposals = { plan.Proposals[0] } } } };
+        List<string> Shoved() { var found = new PlanProblems(); PlanValidator.SecretProblems(h.Session, shove, found); return found.Codes.ToList(); }
+        Assert.Contains("SECRET_UNEARNED", Shoved());
+        (shove.Check!.Ability, shove.Check.Skill) = ("cha", "persuasion");
+        Assert.DoesNotContain("SECRET_UNEARNED", Shoved());
         story.Trackers.Secret(secret.Id)!.CluesPlanted.AddRange(story.Bible.Clues.Where(c => c.Reveals == secret.Id).Take(2).Select(_ => new Dm.Core.Story.Memory.PlantedClue()));
         Assert.DoesNotContain("SECRET_UNEARNED", Codes());
     }

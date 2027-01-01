@@ -84,6 +84,8 @@ public class LedgerTests
         Assert.DoesNotContain("it has held long enough", s.PreviewPrompt("I work at the knots."));
         Won(902);
         Assert.Contains("The last 2 rolls here were all won", s.PreviewPrompt("I work at the knots."));
+        foreach (var r in s.State.Rulings) r.Outcome = "failure";
+        Assert.Contains("The last 2 rolls here were all lost", s.PreviewPrompt("I work at the knots."));
     }
 
     [Fact]

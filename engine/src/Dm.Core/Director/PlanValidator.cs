@@ -418,7 +418,11 @@ public static class PlanValidator
     public static string? UnearnedSecret(GameSession g, TurnPlan plan, IReadOnlySet<string>? mayShow = null)
     {
         var story = g.State.Story;
-        foreach (string id in plan.Proposals.Where(p => p.Kind == ProposalKinds.RevealSecret && p.SecretId is not null).Select(p => p.SecretId!))
+        // A shove or a leap wins ground and no confession: pushed aside at a door, a sentry blurted out the heart of the mystery.
+        bool byForce = plan.Check?.Skill is "athletics" or "acrobatics" || plan.Check is { Skill.Length: 0, Ability: "str" or "dex" or "con" };
+        var told = plan.Proposals.Concat(byForce ? plan.Branches().SelectMany(b => b.Branch.Proposals).Where(p => p.SecretId is not null
+            && story.Trackers.Secret(p.SecretId)?.KnownBy.Any(k => k != Ids.Party && story.Scene.Present.Contains(k)) == true) : []);
+        foreach (string id in told.Where(p => p.Kind == ProposalKinds.RevealSecret && p.SecretId is not null).Select(p => p.SecretId!).ToList())
         {
             if (mayShow?.Contains(id) == true) continue;
             if (story.Trackers.Secret(id) is not { Revealed: false, Importance: >= 2 } secret) continue;
@@ -432,7 +436,7 @@ public static class PlanValidator
     public static void SecretProblems(GameSession g, TurnPlan plan, PlanProblems problems, IReadOnlySet<string>? mayShow = null)
     {
         if (UnearnedSecret(g, plan, mayShow) is { } free)
-            problems.Add("SECRET_UNEARNED", $"[{free}] is given away for the asking: the party has not found enough that points to it, and no roll was made for it. Whoever knows it does not say it: they lie, name a price, "
+            problems.Add("SECRET_UNEARNED", $"[{free}] is given away for the asking: the party has not found enough that points to it, and no roll was made to get it out of anybody (strength or speed wins ground, not a confession). Whoever knows it does not say it: they lie, name a price, "
                 + "turn the talk, or say it is none of the protagonist's business. Take reveal_secret and those words out. If the player pressed them hard or showed proof, make it a check with the secret in on_success; if something here would give a hint of it, let it be seen, with plant_clue.");
     }
 

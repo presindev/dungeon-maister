@@ -1210,3 +1210,8 @@ Not fixed: the stolen seed sack was dropped; Rivor gave away the main secret una
 still name are now pointed out, and so is anybody of the cast who stands by untold for 6 turns. (4) The crocodile had drawn blood and no fight was running; the card asks for one. (5) The flood the adventure set for the third night came
 on the first afternoon: the forge is told to set no hour for what a move brings about. (6) A stevedore ally got the fighter's mail and greatsword; heavy armour goes only to those described in it. (7) What the latest move opened
 stays on the card for 7 turns (the contest's stolen sack was dropped). None of this is seen in play yet.
+
+**Two camps, 2027-01-01** (`1798818118`, `var/forge/loop-11.json`): 3/3/4/4/3, the first coherence above 2 in four sessions (one session, one judge: not proof); 17 checks, three moves told, 3 clues, 5 contradictions found (2 major), no fight, four
+changes of place. The reminders came up and went away again. Changed after it: (1) a shove past a sentry had the heart of the mystery in its `on_success`; a check of strength, dexterity or constitution no longer brings out a secret that
+somebody present knows while the clues are missing (the contest's leak, by contrast, had three clues behind it and was allowed). (2) The same offer was rolled again and again and the other side "stays where it is": after two lost rolls
+in a row the DM is told not to roll the same ask again but to name a price, take a step or open another way. (3) Whoever had said they were coming along and stayed behind gets half a sentence on why. Not yet seen in play.

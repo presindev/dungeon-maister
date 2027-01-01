@@ -203,7 +203,7 @@ public sealed partial class TurnDirector
             .Select(id => State.Creatures[id]).ToList();
         if (away.Count == 0) return "";
         return "Named lately but NOT here (they see, hear and do nothing in this scene unless an effect brings them): "
-            + string.Join("; ", away.Select(c => $"{c.Name}{(Story.Register.Get(c.LocationId ?? "") is { } place ? $", at {place.Name}" : "")}{(Story.Scene.LeftBehind.Contains(c.Id) ? " (left there just now, as last told: does not turn up here unless this answer shows how they got away and caught up)" : "")}")) + "\n";
+            + string.Join("; ", away.Select(c => $"{c.Name}{(Story.Register.Get(c.LocationId ?? "") is { } place ? $", at {place.Name}" : "")}{(Story.Scene.LeftBehind.Contains(c.Id) ? " (left there just now, as last told: does not turn up here unless this answer shows how they got away and caught up; if they had said they were coming along, say in half a sentence what kept them)" : "")}")) + "\n";
     }
 
     /// <summary>The consequences of the last few checks, so a refusal won on a failed roll is not forgotten three turns later.</summary>
@@ -215,6 +215,10 @@ public sealed partial class TurnDirector
         int won = State.Rulings.AsEnumerable().Reverse().Where(r => r.Resolution == "check")
             .TakeWhile(r => r.SceneId == Story.Scene.SceneId && Story.Drama.Turn - r.Turn <= 4 && r.Outcome.Contains("success")).Count();
         if (won >= 2) sb.Append($"The last {won} rolls here were all won. If they were steps at one and the same obstacle, it has held long enough: what the player tries at it now gets them past it whole, without another roll unless something new stands in the way.\n");
+        int lost = State.Rulings.AsEnumerable().Reverse().Where(r => r.Resolution == "check")
+            .TakeWhile(r => r.SceneId == Story.Scene.SceneId && Story.Drama.Turn - r.Turn <= 4 && r.Outcome.Contains("failure")).Count();
+        if (lost >= 2) sb.Append($"The last {lost} rolls here were all lost. If the player now tries the same thing on the same person or obstacle once more, do not roll for it again and do not have them merely stand firm: whoever resists says plainly what would move them, "
+            + "or takes the next step of their own against the protagonist, or another way past comes into plain sight.\n");
         return sb.ToString();
     }
 

@@ -107,6 +107,7 @@ public class LeanFlowTests
         var secret = h.Session.State.Story.Trackers.Secrets.First(s => !s.Revealed);
         string confession = "It comes out all at once. " + secret.Text;
         var plan = JsonNode.Parse(LazyCheck("pc:mara_voss", 5, "low"))!;
+        (plan["check"]!["ability"], plan["check"]!["skill"]) = ("cha", "persuasion");   // pressed out of somebody: strength alone wins no confession
         foreach (string branch in new[] { "on_success", "on_failure" })
         {
             var b = plan["check"]![branch]!;
@@ -118,7 +119,7 @@ public class LeanFlowTests
         h.Model.Enqueue(Lean("ruling", "The runner is frozen to the ice."));
         h.Model.Enqueue(plan.ToJsonString());
         h.Model.Enqueue(Outcome(confession));
-        var result = Result(await h.Text("I heave at the sledge until somebody talks."));
+        var result = Result(await h.Text("I press them until somebody talks."));
         Assert.True(result.Ok, result.Error);
         Assert.Equal(!ruled, result.Rejections.Contains("OUTCOME_SECRET_LEAK"));
         Assert.Equal(ruled, string.Join(" ", result.Narration).Contains("It comes out all at once."));

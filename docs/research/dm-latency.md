@@ -1295,3 +1295,7 @@ coherence 4 on a whole session. Of its 4 "contradictions" three are a secret sai
 in a row at 3 or better since `3c804cf`. Weak still: things let go (boots the hero promised to put back; an accusation shouted to the whole bank; two men killed before the town with no answer from anybody) and beats worn out (nine
 people say "put the boots back", the horn "waits" nine times; the long-scene note stood on the card ten times and the start still waited on the player). Changed: a person killed by the protagonist where others can see is marked on
 the body's line: nobody carries on as before, and it is not forgotten when the talk moves on.
+
+**A newly forged host, 2027-01-01** (`1798833512`, `var/forge/loop-19.json`): 3/3/4/4/4 against the first host's 2 for coherence; 6 checks, two moves told, 3 clues, 6 contradictions found (2 major: a dead woman who may not cross a sill
+unasked ends up lying inside; a bargain the host dropped comes back as if paid), one fight won, three places. Five whole sessions in a row at coherence 3 or better. The judge's chief complaint of style, in four sessions now: an NPC
+"carries on with a small task as your words reach him". That is one of the seven lead-in angles, word for word; it now asks for the one visible thing that shows what the person stands to lose or gain.

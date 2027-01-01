@@ -251,7 +251,7 @@ public sealed partial class TurnDirector
     private static readonly string[] LeadInAngles =
     {
         "the way to what the protagonist goes for, or what stands between: never the thing itself, which is described right after this",
-        "the person addressed: what they are in the middle of, and go on with, as the words or the deed reach them",
+        "the person addressed: the one thing about them, seen by everybody, that shows what they stand to lose or gain in this (never a small task they carry on with as the words reach them)",
         "the thing the words or the deed are about: one side of it that shows only now, and that everybody here can see",
         "someone else present who has a stake in this very matter: what they are busy with as it begins, not what they decide or set out to do about it",
         "what the deed or the words set going close by (never that a voice, shout or demand carries, rings or echoes)",

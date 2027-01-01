@@ -63,6 +63,11 @@ public sealed class SessionOptions
     /// attempt after one that had a lead-in is told by the ruling alone, in one voice.
     /// </summary>
     public bool AlternateLeadIn { get; set; } = true;
+    /// <summary>
+    /// Every attempt is told by the ruling alone. The blind lead-in kept producing a still picture that answered nothing, a first line the
+    /// ruling told over again, or something the ruling undid; the owner accepts the longer wait (2027-01-01).
+    /// </summary>
+    public bool OneVoice { get; set; } = true;
     /// <summary>On such a turn, how long the ruling may stay silent before the opening line the quick call wrote is shown after all.</summary>
     public int SilenceMs { get; set; } = 7000;
     /// <summary>

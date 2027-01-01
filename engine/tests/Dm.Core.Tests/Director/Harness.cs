@@ -16,7 +16,7 @@ internal sealed class Harness : IDisposable
     public ScriptedModel Model { get; } = new();
     public GameSession Session { get; private set; } = null!;
     public NewCampaign Created { get; private set; } = null!;
-    public SessionOptions Options { get; } = new() { BackgroundSummaries = false, CharacterFiles = false, Keeper = false, CombatFlavour = false, MinorNpcFastPath = false, Cast = false, Notebook = false, LeanTalk = false, LazyOutcomes = false, DmAfterRest = false, UtcNow = () => "2026-01-01T00:00:00Z" };
+    public SessionOptions Options { get; } = new() { BackgroundSummaries = false, CharacterFiles = false, Keeper = false, OneVoice = false, CombatFlavour = false, MinorNpcFastPath = false, Cast = false, Notebook = false, LeanTalk = false, LazyOutcomes = false, DmAfterRest = false, UtcNow = () => "2026-01-01T00:00:00Z" };
 
     public Harness() => Store = new CampaignStore(DbPath);
 

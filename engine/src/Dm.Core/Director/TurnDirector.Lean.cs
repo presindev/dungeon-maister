@@ -231,7 +231,7 @@ public sealed partial class TurnDirector
     private async Task<(TurnPacket Packet, TurnPlan? Plan)> RunLeanFirstAsync(string text, string? addressee, Action<TurnUpdate> emit, TurnTrace trace, CancellationToken ct)
     {
         string schema = _g.Options.LazyOutcomes ? TurnPlanSchema.JsonLazy() : TurnPlanSchema.Json();
-        bool oneVoice = _g.Options.AlternateLeadIn && Story.Drama.LeadInLast;
+        bool oneVoice = _g.Options.OneVoice || _g.Options.AlternateLeadIn && Story.Drama.LeadInLast;
         if (oneVoice && _g.Options.ParallelLeadIn && LooksLikeAttempt(text))
         {
             trace.Path = "ruling";

@@ -1168,3 +1168,8 @@ physical staging (the gate open, then chained; four bearers vanish; the door hel
 shown under their real name from first sight, so a man believed dead gave the secret away with his speaker label. A person may now have `seen_as` (or status `unknown`), and is called by that on screen, in speech and in the
 journal until the name is said in front of them or the secret comes out. The DM also gave the hero a tent they never had and had their papers found in it; the charter now forbids adding to the hero's past and goods.
 Open: the hero's real name was read out to the crowd and nobody reacted; one speaker said the same phrase seven times.
+
+**The same impostor again, 2027-01-01** (`1798808607`): 2/3/4/4/3; 11 checks, no fight, two moves told, 8 contradictions (3 major). The stranger kept his description through the whole session. His sister stood before him and
+nothing came of it: the DM's reveal was refused as SECRET_UNEARNED. Somebody the same secret is about, who did not know it, may now recognise a stranger in front of them, and the DM is asked for it. The sister's boar spear became a
+bow in the telling because her sheet held a scimitar; companions now carry the melee weapon their description names. Open: other people's weapons (stat blocks) can still differ from the telling; a prisoner was free again
+without a word; stock images (ice groaning, snow filling tracks) repeat; no attack roll in the last five sessions.

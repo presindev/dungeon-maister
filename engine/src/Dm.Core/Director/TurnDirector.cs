@@ -173,6 +173,8 @@ public sealed partial class TurnDirector
             if (!seen) sb.Append(" · NOT SEEN by the party (do not reveal unless it shows itself)");
             if (Story.Unnamed.TryGetValue(c.Id, out var label))
                 sb.Append($" · THE PLAYER DOES NOT KNOW WHO THIS IS and sees \"{label}\": narration calls them that; the name is said only when they give it or somebody here recognises them, as an event of its own");
+            foreach (var (stranger, witness, secret) in Recognitions().Where(r => r.Stranger == c.Id))
+                sb.Append($". {Story.Register.NameOf(witness)} [{witness}] is here, is bound up with this person [{secret}] and has them before their eyes: unless the two have a reason to pretend, recognition breaks out NOW, in this answer, in what {Story.Register.NameOf(witness)} says or does; then record reveal_secret for [{secret}]");
             if (c.CoinsCp > 0 || c.Inventory.Count > 0)
             {
                 var carried = c.Inventory.Take(6).Select(s => s.Qty > 1 ? $"{s.ItemId}×{s.Qty}" : s.ItemId).ToList();
@@ -348,6 +350,25 @@ public sealed partial class TurnDirector
             if (res.Count > 0) sb.Append($"  {string.Join(" · ", res)}\n");
         }
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// People who stand before a stranger the same secret is about, and did not know it. A sister heard her lost brother's voice and nothing came of it: when the
+    /// DM revealed him in that very answer, the validator held that the party had not earned the secret yet.
+    /// </summary>
+    private List<(string Stranger, string Witness, string Secret)> Recognitions()
+    {
+        var found = new List<(string, string, string)>();
+        foreach (string id in Story.Unnamed.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        {
+            if (!State.Creatures.TryGetValue(id, out var c) || c.Dead || c.LocationId != State.CurrentLocationId || !_g.PartySees(c)) continue;
+            foreach (var b in Story.Bible.Secrets.Where(b => b.PointsTo.Contains(id) && Story.Trackers.Secret(b.Id) is { Revealed: false }))
+                foreach (string w in b.PointsTo.Where(p => p != id && p != State.PlayerId))
+                    if (State.Creatures.TryGetValue(w, out var who) && !who.Dead && who.LocationId == State.CurrentLocationId && _g.PartySees(who) && who.Pos.DistanceFeet(c.Pos) <= 40
+                        && !Story.Unnamed.ContainsKey(w) && Story.Bible.Npc(w)?.Knows.Contains(b.Id) != true)
+                        found.Add((id, w, b.Id));
+        }
+        return found;
     }
 
     private string SceneCard()
@@ -772,6 +793,7 @@ public sealed partial class TurnDirector
         foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(context.Render(), @"\b(sec|clue|clk|thr|prm):[a-z0-9_]+"))
             supplied.Add(m.Value);
         packet.SuppliedIds = supplied;
+        if (!combat && Recognitions() is { Count: > 0 } known) packet.MayShow = known.Select(k => k.Secret).ToHashSet();
         return packet;
     }
 

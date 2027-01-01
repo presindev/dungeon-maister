@@ -127,6 +127,46 @@ public class MovesTests
     }
 
     [Fact]
+    public async Task Whoever_is_bound_up_with_a_stranger_may_recognise_them_without_the_party_having_earned_it()
+    {
+        using var h = await Harness.StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        string here = s.State.CurrentLocationId;
+        var two = s.State.Creatures.Values.Where(c => c.LocationId == here && !c.Dead && c.Id.StartsWith("npc:") && !s.State.PartyIds.Contains(c.Id) && story.Bible.Npc(c.Id) is not null).Take(2).ToList();
+        var secret = story.Bible.Secrets.First(x => story.Trackers.Secret(x.Id) is { Revealed: false });
+        secret.PointsTo = new() { two[0].Id, two[1].Id };
+        two[0].Pos = two[1].Pos = s.State.Player.Pos;
+        story.Bible.Npc(two[1].Id)!.Knows.Remove(secret.Id);
+        string prompt = "";
+        h.Model.Handler = r => { prompt += r.User; return new ModelResponse { Text = Harness.Plan("Rain falls."), Usage = new ModelUsage() }; };
+        await h.Text("I look at the rain.");
+        Assert.DoesNotContain("recognition breaks out NOW", prompt);
+        story.Unnamed[two[0].Id] = two[0].Name = "the man in the ribbon cloak";
+        await h.Text("I look at the rain again.");
+        Assert.Contains("recognition breaks out NOW", prompt);
+        Assert.Contains($"reveal_secret for [{secret.Id}]", prompt);
+        story.Bible.Npc(two[1].Id)!.Knows.Add(secret.Id);          // who knew all along is not struck by it
+        prompt = "";
+        await h.Text("I wait.");
+        Assert.DoesNotContain("recognition breaks out NOW", prompt);
+    }
+
+    [Fact]
+    public async Task The_weapon_the_story_names_is_the_one_in_the_hand()
+    {
+        using var h = await Harness.StartAsync();
+        var s = h.Session;
+        var hero = s.State.Player;                                   // a fighter, trained with all of them
+        Dm.Core.Campaign.CampaignFactory.ArmAsDescribed(s.Packs.Rules, hero, "Wiry, cropped hair; a boar spear with nine notches on the shaft.");
+        Assert.Equal("spear", hero.Equipped.MainHand);
+        Assert.Null(hero.Equipped.OffHand);
+        Assert.True(hero.ItemCount("spear") > 0);
+        Dm.Core.Campaign.CampaignFactory.ArmAsDescribed(s.Packs.Rules, hero, "Dispirited, in a grey coat.");
+        Assert.Equal("spear", hero.Equipped.MainHand);
+    }
+
+    [Fact]
     public async Task A_move_the_model_cannot_tell_is_tried_twice_and_then_passed_over()
     {
         using var h = await Harness.StartAsync();

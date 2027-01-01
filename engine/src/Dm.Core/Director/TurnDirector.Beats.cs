@@ -145,7 +145,7 @@ public sealed partial class TurnDirector
                 + "or, if it cannot be reached, with what stops them; it does not open on some other business. A person they came for, if here, is met face to face: the scene ends on the two of them, that person having seen them and about to speak or speaking, and nobody else claims their attention first.";
         string task = beat.Kind is "opening" or "arrival" ? "open_scene" : "beat";
         var packet = BuildPacket(task, null, null, instruction, interjection);
-        if (beat.Kind == "move") packet.MayShow = MoveShows();
+        if (beat.Kind == "move" && MoveShows() is { } shows) packet.MayShow = shows.Concat(packet.MayShow ?? new HashSet<string>()).ToHashSet();
         var plan = await ObtainPlanAsync(packet, emit, trace, dmInitiated: true, ct,
             extraCheck: beat.Kind == "defeat" && beat.Detail == "at_mercy" ? DefeatCostCheck : null).ConfigureAwait(false);
         var result = new TurnResult { Ok = true, Task = task };

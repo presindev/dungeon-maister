@@ -172,6 +172,7 @@ public static class CampaignFactory
             var c = CharacterBuilder.Build(packs.Rules, new CharacterSpec { Id = npc.Id, Name = npc.Name, Species = species, Lineage = LineageFor(packs.Rules, species, npc.Culture + " " + npc.Appearance + " " + npc.OneLine, npc.Name), Class = cls, Level = hero.Level }, out var cp);
             if (c is null) { notes.Add($"Companion {npc.Name} could not be built as a {cls}: {string.Join(" ", cp)}"); continue; }
             c.Kind = CreatureKind.Npc;   // an NPC until they actually join
+            ArmAsDescribed(packs.Rules, c, npc.Appearance + " " + npc.OneLine);
             c.Attitude = GameSession.ToRulesAttitude(npc.AttitudeToParty);
             c.Appearance["look"] = npc.Appearance;
             state.Creatures[c.Id] = c;
@@ -406,6 +407,20 @@ public static class CampaignFactory
         foreach (var id in new[] { "cleric", "rogue", "wizard", "fighter", "bard", "ranger", "paladin", "barbarian", "sorcerer", "warlock", "druid", "monk" })
             if (rules.Classes.ContainsKey(id) && !taken.Contains(id)) return id;
         return rules.Classes.ContainsKey("fighter") ? "fighter" : rules.Classes.Keys.OrderBy(k => k).First();
+    }
+
+    /// <summary>The weapon the story gives somebody is the one in their hand: a hunter with a boar spear carried a scimitar on paper, and shot arrows in the telling.</summary>
+    public static void ArmAsDescribed(Rulepack rules, Creature c, string described)
+    {
+        var named = rules.Weapons.Values.Where(w => !w.Ranged && c.WeaponTraining.Contains(w.Category))
+            .Select(w => (Weapon: w, At: System.Text.RegularExpressions.Regex.Match(described, $@"\b{System.Text.RegularExpressions.Regex.Escape(w.Name)}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)))
+            .Where(x => x.At.Success).OrderBy(x => x.At.Index).ThenByDescending(x => x.Weapon.Name.Length).Select(x => x.Weapon).FirstOrDefault();
+        if (named is null || c.Equipped.MainHand == named.Id) return;
+        if (c.ItemCount(named.Id) == 0) c.Inventory.Add(new ItemStack { ItemId = named.Id, Qty = 1 });
+        c.Equipped.MainHand = named.Id;
+        // A second blade goes with a light one only.
+        if (named.Has("two_handed") || !named.Has("light")) c.Equipped.OffHand = null;
+        if (named.Has("two_handed")) c.Equipped.Shield = null;
     }
 }
 

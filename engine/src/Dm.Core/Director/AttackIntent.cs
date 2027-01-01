@@ -10,8 +10,16 @@ public static class AttackIntent
 {
     private const RegexOptions Opt = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
+    /// <summary>Words after the verb that make it no blow at anybody: going somewhere, a bargain, a rope.</summary>
+    private const string NotAtSomebody =
+        @"(?!\s+(?:to|back|over|past|up|down|out|into|through|off|across|along|towards?|for|a\s+(?:bargain|deal|match|light)|\w+\s+a\s+(?:look|glance)|" +
+        @"(?:(?:at|through)\s+)?(?:the|his|her|its|their|that|this|those)\s+(?:\w+\s+)?(?:nets?|ropes?|cords?|lines?|straps?|bonds|lashings?|knots?)\b(?!\s+(?:hand|arm|fist))))";
+
     private static readonly Regex Blow = new(
-        @"\b(?:i|we)\s+(?:\w+\s+){0,3}?(?:attack|strike|stab|kill|charge|rush|swing\s+(?:\w+\s+){0,4}at|shoot|slash|punch|ambush|cut\s+(?:him|her|them)\s+down)\b" +
+        @"\b(?:i|we)\s+(?:\w+\s+){0,3}?(?:attack|strike|stab|kill|charge|rush|swing\s+(?:\w+\s+){0,4}at|shoot|slash|punch|ambush|cut\s+(?:him|her|them)\s+down)\b" + NotAtSomebody +
+        // "I'm lunging at him, scimitar low": players speak of what they are doing as they do it.
+        @"|\b(?:i|we)\s+(?:\w+\s+){0,2}?lunge\s+(?:\w+\s+){0,2}?at\b" +
+        @"|\b(?:i['’]?m|i\s+am|we['’]?re|we\s+are)\s+(?:\w+\s+){0,2}?(?:(?:attacking|striking|stabbing|killing|charging|rushing|shooting|slashing|punching|ambushing)\b" + NotAtSomebody + @"|(?:lunging|swinging)\s+(?:\w+\s+){0,4}?at\b)" +
         // "I draw my blade and strike him": one deed after another, all of them the speaker's own.
         @"|\b(?:i|we)\s+(?:draw|pull|raise|lift|grab|snatch|take|step|leap|jump|lunge|move|run|kick|unsheathe|heft|swing)\b[^.;:?!""]{0,60}?(?:,|\band|\bthen)\s+(?:then\s+)?(?:i\s+)?(?:attack|strike|stab|kill|charge|shoot|slash|punch)\b" +
         @"|\b(?:ataco|atacamos|golpeo|apuñalo|mato|matamos|embisto|cargo\s+contra|cargamos\s+contra|le\s+disparo|les\s+disparo|disparo\s+a|me\s+lanzo\s+contra)\b", Opt);

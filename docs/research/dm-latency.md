@@ -1173,3 +1173,8 @@ Open: the hero's real name was read out to the crowd and nobody reacted; one spe
 nothing came of it: the DM's reveal was refused as SECRET_UNEARNED. Somebody the same secret is about, who did not know it, may now recognise a stranger in front of them, and the DM is asked for it. The sister's boar spear became a
 bow in the telling because her sheet held a scimitar; companions now carry the melee weapon their description names. Open: other people's weapons (stat blocks) can still differ from the telling; a prisoner was free again
 without a word; stock images (ice groaning, snow filling tracks) repeat; no attack roll in the last five sessions.
+
+**A hunt, 2027-01-01** (`1798809996`, `var/forge/loop-6.json`): 3/3/4/4/3; 17 checks, three moves told, 6 clues, 4 contradictions (2 major), no fight. The beast turned out to be a sheepdog still doing a dead man's job. Ivra lunged at an
+armed man with her scimitar and the DM called Sleight of Hand, twice: the engine did not read "I'm lunging at" as a blow, and the man, who had netted a boy and broken his hand, still counted as indifferent. Now blows are read
+as players word them, whoever hurt somebody by a DM effect is an open enemy (`StoryState.DrewBlood`, no confirmation), and a blow at an enemy ruled as a check is sent back (`BLOW_AS_CHECK`). Not yet seen in play. Open: wounds are
+never mentioned again; a failed roll was tried again at once because the player said she still held on; the cape was taken three times.

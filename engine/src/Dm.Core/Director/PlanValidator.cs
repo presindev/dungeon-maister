@@ -536,12 +536,22 @@ public static class PlanValidator
         {
             var victims = plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)).Where(e => e.Type == "start_encounter")
                 .SelectMany(e => e.HostileIds).Distinct()
-                .Select(id => state.Creatures.GetValueOrDefault(id)).Where(v => v is not null && !v.Dead && v.Attitude != Rules.Attitude.Hostile).Select(v => v!.Name).ToList();
+                .Select(id => state.Creatures.GetValueOrDefault(id)).Where(v => v is not null && !v.Dead && v.Attitude != Rules.Attitude.Hostile && !state.Story.DrewBlood.Contains(v.Id)).Select(v => v!.Name).ToList();
             if (victims.Count > 0 && plan.Interpretation.Acts.Any(a => a.Kind == "attempt"))
                 problems.Add("ATTACK_UNCONFIRMED", $"The player is starting a fight with {string.Join(", ", victims)}, who is not hostile. That cannot be taken back. Do not start it yet: " +
                     "use resolution \"ask_player\" with no effects — narrate the moment before the blow, and put in `question` one plain sentence saying what this will cost (who turns against the party, what is lost) and asking whether they go through with it. " +
                     "If the attack itself is uncertain you may instead use a check with risk \"high\" whose stakes say the same.");
         }
+
+        // ---- a weapon swung at somebody is a fight, not a feat of skill ---------------------------------------
+        if (!dmInitiated && !combat && state.Pending.Question is null && plan.Resolution is "check" or "auto_success" && AttackIntent.Declared(playerText)
+            && !plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)).Any(e => e.Type is "start_encounter" or "cast_spell")
+            && plan.Interpretation.Acts.Where(a => a.Kind == "attempt" && g.IsPartyMember(a.ActorId)).SelectMany(a => a.TargetIds).Distinct()
+                .Select(id => state.Creatures.GetValueOrDefault(id))
+                .FirstOrDefault(v => v is { Dead: false } && (v.Attitude == Rules.Attitude.Hostile || state.Story.DrewBlood.Contains(v.Id)) && g.PartySees(v)
+                    && EffectOps.EncounterBudgetProblem(g, new[] { v.Id }, plan.Effects, new EffectScope()) is null) is { } foe)
+            problems.Add("BLOW_AS_CHECK", $"The player strikes at {foe.Name}, who is an enemy already: that is a fight, and the engine rolls its attacks. Use resolution \"auto_success\" with no check, narrate only the first movement (not whether it lands), "
+                + $"and add {{\"type\":\"start_encounter\",\"hostile_ids\":[\"{foe.Id}\"]}}. What they are after besides (a thing in a hand, somebody to free) is won or lost in the fight.");
 
         // ---- the check ---------------------------------------------------------------------------------
         if (plan.Check is { } c)

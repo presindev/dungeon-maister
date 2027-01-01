@@ -283,10 +283,45 @@ public class ValidationTests
     [InlineData("I raise my shield, then charge the gate guard.", true, false)]
     [InlineData("I take the bread and ask who would strike an old man.", false, false)]
     [InlineData("I step back and tell them to attack me.", false, false)]
+    [InlineData("The whistle goes in the fog with you. I'm lunging at that cord hand now, scimitar low, and cutting the net off the boy.", true, false)]
+    [InlineData("I lunge at Dunem.", true, false)]
+    [InlineData("I am swinging my sword at his knees.", true, false)]
+    [InlineData("I'm shooting the wolf.", true, false)]
+    [InlineData("I'm cutting that net loose and taking the cord off your fist.", false, false)]
+    [InlineData("I'm rushing back to the kiln.", false, false)]
+    [InlineData("I rush to the door and ask Dunem for the key.", false, false)]
+    [InlineData("I charge up the stairs.", false, false)]
+    [InlineData("I slash the net off the boy.", false, false)]
+    [InlineData("I strike a bargain with the drover.", false, false)]
     public void What_the_words_say_about_an_attack(string text, bool declared, bool confirmed)
     {
         Assert.Equal(declared, Dm.Core.Director.AttackIntent.Declared(text));
         Assert.Equal(confirmed, Dm.Core.Director.AttackIntent.Confirmed(text));
+    }
+
+    [Fact]
+    public async Task A_blow_at_somebody_who_already_drew_blood_is_a_fight_without_asking_and_never_a_check()
+    {
+        using var h = await StartAsync();
+        var hurt = PlanObject("The drover's whip catches you across the arm.", "auto_success", actor: Hero);
+        ((JsonArray)hurt["effects"]!).Add(Effect("damage", ("target_ids", Ids(Hero)), ("source_id", "npc:drover"), ("dice", "1d4"), ("damage_type", "slashing")));
+        h.Model.Enqueue(hurt.ToJsonString());
+        var first = Result(await h.Text("I reach for the reins."));
+        Assert.True(first.Ok, first.Error + string.Join(" ", first.Rejections));
+        Assert.Contains("npc:drover", h.Session.State.Story.DrewBlood);
+        Assert.NotEqual(Dm.Core.Rules.Attitude.Hostile, h.Session.State.Creatures["npc:drover"].Attitude);
+
+        var feat = PlanObject("You snatch the whip away.", "auto_success", actor: Hero);
+        ((JsonArray)feat["interpretation"]!["acts"]!)[0]!["target_ids"] = Ids("npc:drover");
+        h.Model.Enqueue(feat.ToJsonString());
+        var fight = PlanObject("You drive in under the whip.", "auto_success", actor: Hero);
+        ((JsonArray)fight["effects"]!).Add(Effect("start_encounter", ("hostile_ids", Ids("npc:drover"))));
+        h.Model.Enqueue(fight.ToJsonString());
+        var second = Result(await h.Text("I'm lunging at the drover's whip hand, blade low."));
+        Assert.True(second.Ok, second.Error + string.Join(" ", second.Rejections));
+        Assert.Contains("BLOW_AS_CHECK", second.Rejections);
+        Assert.DoesNotContain("ATTACK_UNCONFIRMED", second.Rejections);
+        Assert.Equal(GameMode.Combat, h.Session.Mode);
     }
 
     [Fact]

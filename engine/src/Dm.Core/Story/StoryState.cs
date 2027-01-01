@@ -99,6 +99,9 @@ public sealed class StoryState
     public HashSet<string> KnowTheName { get; set; } = new();
     /// <summary>People met or to be met whose name the player has not learned, and what they are called on screen until then.</summary>
     public Dictionary<string, string> Unnamed { get; set; } = new();
+
+    /// <summary>People and beasts who hurt somebody by the story's own hand: open enemies, whatever their attitude says.</summary>
+    public List<string> DrewBlood { get; set; } = new();
     /// <summary>The name as the player may read it.</summary>
     public string PublicName(string? id) => id is not null && Unnamed.TryGetValue(id, out var label) ? label : Register.NameOf(id);
     /// <summary>The drama turn at which the notebook was last written.</summary>

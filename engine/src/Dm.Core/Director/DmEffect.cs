@@ -683,6 +683,9 @@ public static class EffectOps
             {
                 case "damage":
                     EffectExecutor.Apply(ctx, ectx, new[] { new Effect { Type = EffectType.Damage, Dice = e.Dice, DamageType = e.DamageType, Save = save } }, Targets(e));
+                    // Whoever hurts somebody by the story's own hand has shown what they are: nobody needs to ask before hitting back.
+                    if (Find(e.SourceId) is { } hand && !g.IsPartyMember(hand.Id) && Targets(e).Any(t => t.Id != hand.Id) && !g.State.Story.DrewBlood.Contains(hand.Id))
+                        g.State.Story.DrewBlood.Add(hand.Id);
                     break;
                 case "heal":
                     EffectExecutor.Apply(ctx, ectx, new[] { new Effect { Type = EffectType.Heal, Dice = e.Dice } }, Targets(e));

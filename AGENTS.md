@@ -12,6 +12,8 @@ superseded by the owner decisions below.
 - Engine: **Godot 4.8, 3D, desktop (macOS first)**. Our own headless C# engine underneath. No browser demo.
 - DM model: **Claude through the logged-in `claude` CLI** (subscription), **local Ollama fallback**; minor NPCs may
   run on the local model. **Never use a paid API key**; ask the owner before any paid cost.
+- **Tests and simulated games run on Opus or Sonnet, never Fable** (owner rule, 2027-01-01), whatever model the lead
+  session uses. Every model call names its model (`dm/models.json`); subagents that test or play are given one of the two.
 - Free tools and **CC0 assets** are allowed; record every source and licence in `game/assets/ASSETS.md`.
 - Commit to `main` in small verified steps and push to `origin`.
 - The expert interview was never answered. Rules and DM-craft answers are **research-provisional**

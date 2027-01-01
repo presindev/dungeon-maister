@@ -81,6 +81,50 @@ public class EncounterBudgetTests
         Assert.Contains("giant_rat 25", prompt);
     }
 
+    private static string Hooks()
+    {
+        var plan = PlanObject("A man comes over the sledges, hook first.", "none");
+        var effects = (JsonArray)plan["effects"]!;
+        effects.Add(Effect("spawn_creature", ("new_id", "new:dog"), ("stat_block", "mastiff"), ("where", "near:pc:mara_voss"), ("attitude", "friendly")));
+        effects.Add(Effect("spawn_creature", ("new_id", "new:hooker"), ("stat_block", "bandit"), ("where", "near:pc:mara_voss"), ("attitude", "hostile"), ("armed_with", "fleshing hook")));
+        effects.Add(Effect("start_encounter", ("hostile_ids", Ids("new:hooker"))));
+        return plan.ToJsonString();
+    }
+
+    [Fact]
+    public async Task A_friendly_beast_fights_beside_the_party_and_a_foe_fights_with_what_the_story_put_in_his_hand()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        s.State.Story.Bible.ContentBounds.StatBlocks.AddRange(new[] { "mastiff", "bandit" });
+        h.Model.Enqueue(Hooks());
+        var r = Result(await h.Text("I step between the sledges."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Equal(GameMode.Combat, r.View!.Mode);
+        var dog = s.State.Creatures.Values.Single(c => c.TemplateId == "mastiff");
+        var foe = s.State.Creatures.Values.Single(c => c.TemplateId == "bandit");
+        Assert.Equal("party", s.State.Encounter!.Find(dog.Id)!.Side);
+        Assert.Null(s.State.Encounter.Find("npc:drover"));   // a bystander is not drawn in
+        var attack = Assert.Single(foe.Actions, a => a.Attack is not null);
+        Assert.Equal("Fleshing hook", attack.Name);
+        Assert.DoesNotContain(foe.Inventory, i => i.ItemId is "scimitar" or "light_crossbow");
+    }
+
+    [Fact]
+    public async Task A_friend_who_falls_at_the_partys_side_is_knocked_out_and_not_killed()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        s.State.Story.Bible.ContentBounds.StatBlocks.AddRange(new[] { "mastiff", "bandit" });
+        h.Model.Enqueue(Hooks());
+        await h.Text("I step between the sledges.");
+        var dog = s.State.Creatures.Values.Single(c => c.TemplateId == "mastiff");
+        var ctx = new Dm.Core.Rules.RulesContext(s.Packs.Rules, s.State.Creatures, s.State.Map, s.State.Rng.Get(Dm.Core.Common.RngStreams.Mechanics)) { Encounter = s.State.Encounter };
+        Dm.Core.Rules.Health.ApplyDamage(ctx, dog, new[] { new Dm.Core.Rules.DamagePacket(dog.Hp, "slashing") }, new Dm.Core.Rules.DamageOptions());
+        Assert.False(dog.Dead);
+        Assert.True(dog.KnockedOut);
+    }
+
     private static string Strike(string resolution = "auto_success")
     {
         var plan = PlanObject("You go in low, blade first.", resolution, actor: "pc:mara_voss");

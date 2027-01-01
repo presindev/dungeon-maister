@@ -1062,6 +1062,8 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
 
 6. **Monsters and NPCs die at 0 hit points**; only player characters and companions fall Unconscious and roll
    death saves (the SRD lets the DM choose either for any creature). A knock-out blow (`knock_out`) works on anyone.
+   A friend who joined the party's side is knocked out instead of killed, unless the damage is massive.
+   A newcomer may carry a weapon the story names (`armed_with`): it has the dice of the stat block's own attack.
 7. **Ready** is limited to readying a weapon attack against the first enemy that comes into reach or range.
    Readying a spell or another action is not supported.
 8. **Reactions offered**: Opportunity Attack, readied attack, Shield, Uncanny Dodge and the monster Parry. Shield

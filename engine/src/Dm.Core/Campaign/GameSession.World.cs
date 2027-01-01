@@ -534,9 +534,11 @@ public sealed partial class GameSession
             hostiles.Add(c);
         }
         if (hostiles.Count == 0) return "Nobody to fight.";
+        bool provoked = hostiles.Any(h => h.Attitude != RulesAttitude.Hostile && !Story.DrewBlood.Contains(h.Id));
         foreach (var h in hostiles) SetAttitude(h, RulesAttitude.Hostile, "combat");
         ApplyCompanionControl();
-        var ids = State.Party.Where(p => !p.Dead && p.LocationId == State.CurrentLocationId).Select(p => p.Id).Concat(hostiles.Select(h => h.Id)).ToList();
+        var ids = State.Party.Where(p => !p.Dead && p.LocationId == State.CurrentLocationId).Select(p => p.Id)
+            .Concat(FriendsWhoFight(hostiles, provoked).Select(f => f.Id)).Concat(hostiles.Select(h => h.Id)).ToList();
         var enc = CombatEngine.StartEncounter(Ctx, ids, surprisedIds?.Where(ids.Contains).ToList(), new EncounterSettings
         {
             AutoOpportunityAttacks = State.Settings.AutoOpportunityAttacks, AutoReactions = State.Settings.AutoAcceptReactions,
@@ -551,6 +553,43 @@ public sealed partial class GameSession
             if (!Story.Scene.Present.Contains(h.Id) && Story.Register.Contains(h.Id)) Story.EnterScene(h.Id, NewEventIdSafe());
         State.FlavourGiven.Clear();
         return null;
+    }
+
+    /// <summary>How near a friend must be to throw themselves into a fight.</summary>
+    private const int FriendsReachFt = 60;
+
+    /// <summary>
+    /// Friends at hand who take the party's side without being in it: a beast that is fond of them, and an ally of the story who can
+    /// fight. People who cannot (a commoner, a noble) stay out of it, and so do allies when the party itself turned on somebody.
+    /// </summary>
+    private List<Creature> FriendsWhoFight(List<Creature> hostiles, bool provoked) => PresentOthers()
+        .Where(c => !c.IsDown && !hostiles.Contains(c) && c.Attitude == RulesAttitude.Friendly && c.Actions.Any(a => a.Attack is not null) && PartySees(c)
+            && c.Pos.DistanceFeet(State.Player.Pos) <= FriendsReachFt
+            && (c.CreatureType.Equals("beast", StringComparison.OrdinalIgnoreCase)
+                || !provoked && c.TemplateId is not ("commoner" or "noble") && Story.Register.Get(c.Id)?.Sheet?.Role == "ally"))
+        .OrderBy(c => c.Id, StringComparer.Ordinal).ToList();
+
+    private static readonly System.Text.RegularExpressions.Regex Shoots = new(@"\b(?:\w*bow|sling|blowgun|pistol|musket|arco|ballesta|honda)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// Puts the weapon the story names in the hand of somebody from a stat block: the dice stay those of the block, the name is the
+    /// story's. A weapon held in the hand also means no bow appears from nowhere, and the other way round for one that shoots.
+    /// </summary>
+    internal static void ArmWith(Dm.Core.Rules.Data.Rulepack rules, Creature c, string? weapon)
+    {
+        string name = (weapon ?? "").Trim();
+        if (name.Length is 0 or > 40) return;
+        var kind = Shoots.IsMatch(name) ? Dm.Core.Rules.Effects.AttackKind.RangedWeapon : Dm.Core.Rules.Effects.AttackKind.MeleeWeapon;
+        if (c.Actions.FirstOrDefault(a => a.Attack?.Kind == kind) is not { } used) return;
+        foreach (var other in c.Actions.Where(a => a != used && a.Attack?.Kind is Dm.Core.Rules.Effects.AttackKind.RangedWeapon or Dm.Core.Rules.Effects.AttackKind.MeleeWeapon && rules.Weapons.ContainsKey(a.Id)).ToList())
+        {
+            if (c.Actions.Any(a => a.Sequence.Count > 0)) continue;   // a multiattack names its parts
+            c.Actions.Remove(other);
+            c.Inventory.RemoveAll(i => i.ItemId == other.Id);
+        }
+        if (used.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) return;
+        used.Name = char.ToUpperInvariant(name[0]) + name[1..];
+        c.Inventory.RemoveAll(i => i.ItemId == used.Id && rules.Weapons.ContainsKey(i.ItemId));
     }
 
     /// <summary>Called when the rules engine reports the end of a fight.</summary>

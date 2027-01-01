@@ -52,6 +52,8 @@ public sealed class DmEffect
     public long? CoinsCp { get; set; }
     public string? NewId { get; set; }
     public string? StatBlock { get; set; }
+    /// <summary>spawn_creature: what the newcomer visibly fights with when it is not the usual gear of the stat block.</summary>
+    public string? ArmedWith { get; set; }
     public string? Name { get; set; }
     public string? Role { get; set; }
     public string? Culture { get; set; }
@@ -249,6 +251,7 @@ public static class EffectOps
                     if (!AllowedStatBlocks(g).Contains(e.StatBlock!))
                         P("STAT_BLOCK_OUT_OF_BOUNDS", $"stat_block '{e.StatBlock}' is outside this adventure's content bounds. Allowed: {string.Join(", ", AllowedStatBlocks(g))}.");
                     if (!string.IsNullOrEmpty(e.Attitude) && ParseAttitude(e.Attitude) is null) P("ATTITUDE_UNKNOWN", "attitude must be hostile, indifferent or friendly.");
+                    if (e.ArmedWith is { Length: > 40 }) P("EFFECT_FIELD_INVALID", "armed_with is the plain name of one weapon, such as 'fleshing hook'.");
                     if (!string.IsNullOrEmpty(e.State) && !GameSession.Wounds.Contains(e.State)) P("EFFECT_FIELD_INVALID", "state of somebody who appears is hurt or badly_hurt; leave it out for the healthy.");
                     if (e.FromId is not null && e.FromId.StartsWith("folk:", StringComparison.Ordinal) && g.FolkMeant(e.FromId, null) is null)
                         P("FOLK_UNKNOWN", $"from_id '{e.FromId}' is nobody who is here now. Use an id listed under 'Nameless people really here', or leave from_id out for somebody who arrives.");
@@ -754,6 +757,7 @@ public static class EffectOps
                     var c = g.SpawnFromStatBlock(statBlock, state.CurrentLocationId, pos, string.IsNullOrWhiteSpace(e.Name) ? null : e.Name, e.Role, ParseAttitude(e.Attitude),
                         announce: true, id: id, oneLine: e.OneLine ?? (figure is null ? null : $"{figure.Look}, one of the {figure.Who}"));
                     GameSession.ArriveWounded(c, e.State);
+                    GameSession.ArmWith(g.Packs.Rules, c, e.ArmedWith);
                     if (figure is not null) g.BecomeSomebody(figure, c);
                     if (e.NewId is not null) newIds[e.NewId] = c.Id;
                     g.TouchVisibility();

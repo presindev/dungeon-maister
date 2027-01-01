@@ -39,6 +39,8 @@ People and creatures:
 - `spawn_creature` — `new_id` (`new:something`), `stat_block` (from the allowed list), optional `role`, `culture`,
   `attitude`, `where`, `one_line`, `name`. With a `role` and no `name`, a person gets a minted name: write `{new:something}`
   in prose. Without a role they stay anonymous ("the wolf", "a guard").
+  Somebody who visibly holds another weapon than their stat block's (a fleshing hook, a boat pole) gets `armed_with`: they then
+  fight with that. Tell of no weapon in a hand that neither the stat block nor `armed_with` gives.
   Somebody who is wounded when they appear gets `state`: `hurt` or `badly_hurt` (the engine sets their hit points, so that
   healing them is real). Illness or grief is not a wound: leave it out.
   When the person is one of the "Nameless people really here", give `from_id: "folk:<n>"` and no `where`: that figure

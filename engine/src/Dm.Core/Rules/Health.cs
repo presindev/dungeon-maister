@@ -113,6 +113,12 @@ public static class Health
                         target.Hp = 1;
                         Resources.Spend(ctx, target, "relentless_endurance", 1);
                     }
+                    else if (overflow < maxHp && DiesAtZero(target) && ctx.Encounter is { Over: false } fight && fight.Find(target.Id)?.Side == Combat.Sides.Party)
+                    {
+                        // A friend who took the party's side falls senseless instead of dead (the DM's choice, SRD 5.2.1 p.17).
+                        target.Hp = 1;
+                        knockedOut = true;
+                    }
                     else
                     {
                         target.Hp = 0;

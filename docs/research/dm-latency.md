@@ -1183,3 +1183,8 @@ never mentioned again; a failed roll was tried again at once because the player 
 (ENCOUNTER_OVER_BUDGET): a lone level 1 hero has a budget of 50 XP, and a scout or a tough is already 100, the quarry 200. So nobody well armed could be fought at all, which also explains the sessions before. The budget now limits
 what the DM starts, not whom the player attacks: a stronger foe is asked about once, plainly (`OUTMATCHED`), and then fought; losing leads to the existing defeat path. Not yet seen in play. Open: a bite on the wrist never mentioned
 again; the narrator gave away the beast's nature; the DM took up a rope the player had made up, then denied it.
+
+**Hot cargo (`run`), 2027-01-01** (`1798812295`, `var/forge/loop-7.json`): 2/3/3/3/3; 15 checks, two moves told, 4 clues, 7 contradictions (4 major), and the first fight in eight sessions: two salt hands against Ivra, six rounds, one killed, Ivra down; she
+woke three hours later, robbed, with the singer taken, and went to fetch her back. Hunter's Mark was cast in a real fight for the first time. Two faults: the men "with fleshing hooks" fought with the scimitar and light crossbow of the
+bandit block, and the friendly mastiff at Ivra's knee was not in the fight. Now `spawn_creature` takes `armed_with` (name from the story, dice from the block), friendly beasts and able allies within 60 ft join the party's side, and a friend who
+falls there is knocked out, not killed. Not yet seen in play. Open: a pulled-down footbridge that changed place and rope between turns; the summons for the killing never came; one comic note for the singer all session.

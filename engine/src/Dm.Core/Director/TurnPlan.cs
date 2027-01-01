@@ -238,6 +238,7 @@ public static class TurnPlanSchema
         ["coins_cp"] = Int("Amount in copper pieces (1 gp = 100, 1 sp = 10)."),
         ["new_id"] = Str("Placeholder such as new:watcher for a spawned creature; use {new:watcher} in prose for its name."),
         ["stat_block"] = Str("Stat block id from the allowed list."),
+        ["armed_with"] = Str("spawn_creature: the one weapon they visibly hold, when it is not the stat block's own: 'fleshing hook', 'boat pole'. It is what they then fight with."),
         ["name"] = Str("Leave empty to let the engine mint a name; or a plain descriptor such as 'the hay-watcher'."),
         ["role"] = Str(),
         ["culture"] = Str(),

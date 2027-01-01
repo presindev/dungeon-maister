@@ -125,7 +125,9 @@ public static class Sim
             else
             {
                 steps.TryGetValue(turn, out step);
-                line = await PlayerLine(model, persona, v, turn, step?.Hint, recentLines);
+                // The goals of the journal page, which a person at the game can open at any time.
+                var goals = Dm.Core.Story.Memory.PlayerJournal.Threads(session.State.Story).Where(t => t.Thread.IsOpen && !t.Question).Select(t => t.Thread.Title).TakeLast(4).ToList();
+                line = await PlayerLine(model, persona, v, turn, step?.Hint, recentLines, goals);
                 source = step?.Hint is not null ? "model+hint" : "model";
                 steps.Remove(turn);
             }
@@ -290,10 +292,10 @@ public static class Sim
 
     private const string PlayerSchema = """{"type":"object","additionalProperties":false,"required":["line"],"properties":{"line":{"type":"string","description":"What the player types this turn: one or two sentences, first person."}}}""";
 
-    private static async Task<string> PlayerLine(IChatModel model, Persona p, SceneView v, int turn, string? hint, List<string> recent)
+    private static async Task<string> PlayerLine(IChatModel model, Persona p, SceneView v, int turn, string? hint, List<string> recent, List<string> goals)
     {
         string heroName = v.Party.FirstOrDefault(m => m.IsPlayer)?.Sheet.Name ?? "the protagonist";
-        string line = await PlayerLineRaw(model, p, v, turn, hint, recent, heroName);
+        string line = await PlayerLineRaw(model, p, v, turn, hint, recent, goals, heroName);
         // The model CLI knows the account it runs under; the name of the machine's user never belongs in a transcript.
         string host = Environment.UserName;
         if (host.Length >= 3)
@@ -301,7 +303,7 @@ public static class Sim
         return line;
     }
 
-    private static async Task<string> PlayerLineRaw(IChatModel model, Persona p, SceneView v, int turn, string? hint, List<string> recent, string heroName)
+    private static async Task<string> PlayerLineRaw(IChatModel model, Persona p, SceneView v, int turn, string? hint, List<string> recent, List<string> goals, string heroName)
     {
         var sys = new StringBuilder();
         sys.AppendLine("You are a person PLAYING a tabletop role-playing game run by a Dungeon Master. You type what your character says or does, in first person, one or two short sentences, the way players type: plain, no stage directions for others, no narration of results.");
@@ -317,6 +319,7 @@ public static class Sim
         if (v.Exits.Count > 0) user.AppendLine("Ways out: " + string.Join("; ", v.Exits.Select(e => $"{e.Label} [{e.Id}]{(e.Locked ? " (locked)" : "")}")));
         var people = v.Creatures.Where(c => c.HpBand != "dead").Select(c => c.Name).ToList();
         if (people.Count > 0) user.AppendLine("Here with you: " + string.Join(", ", people));
+        if (goals.Count > 0) user.AppendLine("Your journal, goals: " + string.Join(" | ", goals));
         user.AppendLine("\nWhat just happened (most recent last):");
         foreach (var j in v.RecentJournal.TakeLast(10))
             user.AppendLine(j.Kind switch { "player" => $"YOU: {j.Text}", "speech" => $"{j.Speaker}: \"{j.Text}\"", _ => j.Text });

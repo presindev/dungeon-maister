@@ -13,6 +13,8 @@ the party perceives it right now, who is here, the party, and the beat instructi
   place, do not reuse their images (the same weather, smell, object or simile): tell what has changed since — the
   light, who has come or gone, what was moved, what the clock's portent has done — in two or three sentences.
 - An opening that shows something unexplained names it in `loose_end`; otherwise `loose_end` is empty.
+- When the adventure begins, the player has read nothing. The narration also says, in one or two plain sentences, why the
+  protagonist is here, who asked it of them and what they have come to do. This is the one thing it may state about them.
 - `speech`: at most one or two lines, only if someone would naturally speak first.
 - Mention at least one concrete thing the protagonist could act on (an object, an exit, a person's business).
 - If the director's note carries a random event or a portent, weave it in as something perceived. The id of a portent you
@@ -21,4 +23,4 @@ the party perceives it right now, who is here, the party, and the beat instructi
 - `effects`: otherwise normally none. `proposals`: only what the narration really establishes.
 
 **Check before you answer:** no proper names beyond those in the cards; no secrets shown; nothing done or felt on the
-protagonist's behalf; the language is the campaign's.
+protagonist's behalf beyond why they came; the language is the campaign's.

@@ -73,6 +73,11 @@ public static class CanonValidator
             ctx.SuppliedIds is null || ctx.SuppliedIds.Contains(id) || id is Ids.Party or Ids.Everyone or StoryBootstrap.World || introduced.ContainsKey(id)
             || s.Scene.Present.Contains(id) || id == s.Scene.LocationId || Ids.Is(id, Ids.Pc);
 
+        // The live fact that stands against this very proposal may always be replaced: FUNCTIONAL_CONFLICT names its id and asks for that. Refusing it
+        // afterwards as "not in your context" cost a player a whole turn.
+        bool ReplacesItsOwnKind(Proposal p) =>
+            p.Supersedes is { Length: > 0 } old && p.Subject is not null && s.Facts.Get(old) is { } f && f.Subject == p.Subject && f.Predicate == p.Predicate;
+
         // Returns false (and records the rejection) when an id cannot be used.
         bool Cite(string? id, int? proposal, string what)
         {
@@ -195,7 +200,7 @@ public static class CanonValidator
                     var pred = s.Facts.Predicates.Find(p.Predicate!);
                     if (pred is null)
                     { Reject("PREDICATE_UNKNOWN", i, $"'{p.Predicate}' is not a predicate.", $"Use one of: {string.Join(", ", s.Facts.Predicates.Predicates.Select(x => x.Id))}."); break; }
-                    bool ok = Cite(p.Subject, i, "Subject") & Cite(p.Object, i, "Object") & Cite(p.Holder, i, "Holder") & Cite(p.Supersedes, i, "Superseded fact");
+                    bool ok = Cite(p.Subject, i, "Subject") & Cite(p.Object, i, "Object") & Cite(p.Holder, i, "Holder") & (ReplacesItsOwnKind(p) || Cite(p.Supersedes, i, "Superseded fact"));
                     foreach (var b in p.Basis ?? new List<string>()) ok &= Cite(b, i, "Basis fact");
                     foreach (var k in p.Knowers ?? new List<string>()) ok &= Cite(k, i, "Knower");
                     if (!ok) break;

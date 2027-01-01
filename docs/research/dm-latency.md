@@ -1154,3 +1154,8 @@ now marks its prey and uses its second blade. This is not checked in a fight yet
 move came on turn 7, before anything was scouted, sealed the vault, and the second flooded it. The stolen door also existed twice, as the item under the corpse and as the map's "wooden door". Since then: a kind of game may
 set the turn of its first move (`first_move` in `forms.json`: heist 12; siege, impostor, dark host, contest 10; otherwise 7), a move must leave the job playable, and the scene card tells a story item apart from a map object
 with the same noun. Open: the captain half gave his secret away unasked, and the fouled well and Wimmie's body were forgotten.
+
+**The same heist again, 2027-01-01** (`1798805590`): 3/3/4/4/4; 4 places, 16 checks, no fight, 4 clues, 6 contradictions (1 major), three moves told, the door no longer doubled. Still no heist: nobody had told the
+player that Bartie Flaxward hired them to steal the door, so they treated her as an opponent. The opening beat now has to say what brought the hero here, who asked and what they came for, and the simulated player reads the
+goals in the journal, as a person can (so sessions from here on are not strictly comparable with earlier ones). One turn was lost to our own validator: it told the DM to supersede a fact by id and then refused that id as
+"not in your context"; fixed. Open: stand-offs that stall (a boot on a plank, one refusal four times).

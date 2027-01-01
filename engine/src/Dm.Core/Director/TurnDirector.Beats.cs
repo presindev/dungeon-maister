@@ -59,7 +59,10 @@ public sealed partial class TurnDirector
             {
                 var o = Story.Bible.Opening;
                 return $"Open the adventure. The situation: {o.Situation}\nThe first beat: {o.FirstBeat}\n" +
-                       "Put the protagonist in the middle of it with something to react to at once. Use only what the party can perceive. Follow the open_scene contract.";
+                       "Put the protagonist in the middle of it with something to react to at once. Use only what the party can perceive. " +
+                       // A hero hired to steal a door was never told so: the player took the client for an opponent and never tried for the door.
+                       $"The player knows none of this yet. Within the narration one or two plain sentences tell them what their character already knows: what brought them here, who asked it of them (by name, and where that person is now), and what they have come to do (on their journal's first page: \"{o.OpeningThread}\"). " +
+                       "Say only what the character would know: no secret, nothing that is still to be found out. Follow the open_scene contract.";
             }
             case "arrival":
                 return $"The party has just arrived at {State.Map.Name} [{State.CurrentLocationId}]. Scene check: {beat.Detail} (expected = as the party would expect; altered = something is different; interrupted = something else is going on). " +

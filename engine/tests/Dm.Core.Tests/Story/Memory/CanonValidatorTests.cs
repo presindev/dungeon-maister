@@ -232,6 +232,22 @@ public class CanonValidatorTests
     }
 
     [Fact]
+    public void A_fact_the_validator_itself_named_may_be_replaced_though_it_was_not_in_the_context()
+    {
+        var existing = _s.Facts.LiveTruth("npc:clerk", Predicates.LocatedAt)!;
+        var ctx = Ctx();
+        ctx.SuppliedIds = new HashSet<string> { "npc:clerk", "loc:counting_house" };
+        var p = Fact("npc:clerk", Predicates.LocatedAt, obj: "loc:counting_house", quote: "is back at his desk");
+        Assert.True(Run(Say("The clerk is back at his desk.", p), ctx).Has("FUNCTIONAL_CONFLICT"));
+        p.Supersedes = existing.Id;
+        var result = Run(Say("The clerk is back at his desk.", p), ctx);
+        Assert.True(result.Ok, result.RenderRepairInstructions());
+        // Somebody else's fact is still out of bounds.
+        p.Supersedes = _s.Facts.LiveTruth("item:strongbox", Predicates.HeldBy)!.Id;
+        Assert.True(Run(Say("The clerk is back at his desk.", p), ctx).Has("CITATION_NOT_SUPPLIED"));
+    }
+
+    [Fact]
     public void Two_proposals_in_one_response_cannot_disagree()
     {
         var a = Fact("item:strongbox", Predicates.HeldBy, obj: "npc:clerk", quote: "The clerk takes the box");

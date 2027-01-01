@@ -25,6 +25,8 @@ public class SessionFlowTests
         Assert.Contains(OpeningNarration, h.Created.Opening.Narration);
         Assert.True(s.State.OpeningDelivered);
         Assert.False(s.HasPendingBeats);
+        // The DM is asked to tell the player what their character came for.
+        Assert.Contains(h.Model.Requests, r => r.User.Contains("what they have come to do") && r.User.Contains(s.State.Story.Bible.Opening.OpeningThread));
         Assert.Equal(GameMode.Exploration, s.Mode);
         Assert.Equal("loc:moorings", s.State.CurrentLocationId);
         Assert.Single(s.State.Locations);

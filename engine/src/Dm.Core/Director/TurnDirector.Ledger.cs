@@ -109,6 +109,30 @@ public sealed partial class TurnDirector
     /// People on no map at all whom the last passages told here still name. Seen: a friend dragged below ("leave"), then told as hauled out of the
     /// water by the player, was never put back, and the card's "not here" had the DM drop him without a word.
     /// </summary>
+    /// <summary>Turns without a word of somebody who stood at the hero's side when it began, after which the world may bring them back.</summary>
+    internal const int LostSightAfter = 12;
+
+    /// <summary>
+    /// Those who were there when the adventure opened and have not been seen, heard or named since for a long while. Twice the one who sent for the
+    /// hero, or hired her, was never told of again after the first scene.
+    /// </summary>
+    private string LostSightOf()
+    {
+        var items = Story.Transcript.Items;
+        var lost = new List<string>();
+        foreach (string id in Story.Bible.Opening.PresentNpcIds)
+        {
+            if (Story.Bible.Npcs.FirstOrDefault(n => n.Id == id) is not { } n || !State.Creatures.TryGetValue(id, out var c) || c.Dead || c.LocationId == State.CurrentLocationId || _g.IsPartyMember(id)) continue;
+            string name = n.ShortName is { Length: > 2 } shorter ? shorter : n.Name.Split(' ')[0];
+            int last = -1;
+            for (int i = items.Count - 1; i >= 0 && last < 0; i--) if (items[i].SpeakerId == id || Names(items[i].Text, name)) last = i;
+            int turns = items.Skip(last + 1).Count(u => u.Kind == "player");
+            if (last >= 0 && turns >= LostSightAfter) lost.Add($"{Story.Register.NameOf(id)} [{id}] ({turns} turns; wants: {Clip(n.Want, 140)})");
+        }
+        return lost.Count == 0 ? "" : "There when all this began, and not seen or heard of since: " + string.Join("; ", lost.Take(2))
+            + ". If this can be their doing, let it be: they come, send somebody, or what they have been about meanwhile shows here. ";
+    }
+
     private string NowhereButTold()
     {
         var told = Story.Transcript.Items.TakeLast(7).Where(u => u.Kind == "dm" && u.LocationId == State.CurrentLocationId).Select(u => u.Text).ToList();

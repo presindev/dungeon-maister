@@ -1,3 +1,4 @@
+using Dm.Core.Llm;
 using System.Text.Json.Nodes;
 using static Dm.Core.Tests.Director.Harness;
 
@@ -169,5 +170,27 @@ public class LedgerTests
         Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
         Assert.True(h.Session.State.Creatures["npc:drover"].Dead);
         Assert.Contains("killed by Mara Voss (piercing harm): the body shows that and no other cause", h.Session.PreviewPrompt("I look at the body."));
+    }
+
+    [Fact]
+    public async Task Somebody_who_was_there_at_the_start_is_brought_back_when_the_world_stirs()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        string here = s.State.CurrentLocationId;
+        var first = story.Bible.Npcs.First(n => n.Id == "npc:drover");
+        story.Bible.Opening.PresentNpcIds = new() { first.Id };
+        string asked = "";
+        h.Model.Handler = r =>
+        {
+            if (r.User.Contains("It comes from what is on record")) asked = r.User;
+            return new ModelResponse { Text = Plan("Rain falls."), Usage = new ModelUsage() };
+        };
+        await h.Text($"{first.Name}, wait here.");
+        s.State.Creatures[first.Id].LocationId = story.Bible.Locations.First(l => l.Id != here).Id;
+        story.LeaveScene(first.Id);
+        for (int i = 0; i < 40 && !asked.Contains("There when all this began"); i++) { await h.Text("I look at the rain."); await h.Beats(); }
+        Assert.Contains($"There when all this began, and not seen or heard of since: {first.Name}", asked);
     }
 }

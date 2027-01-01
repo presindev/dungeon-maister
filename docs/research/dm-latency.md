@@ -1267,3 +1267,8 @@ a truth quoted with the move, and the DM had her call through the grate, alive. 
 decided the other way (guards "stay planted" / "give you room"; a man "scrambles to his feet and starts your way" / "stays sprawled"). Changed: a move that names somebody whose status is not alive says so in as many words ("it is
 their body, which neither speaks nor moves"); the forge says plainly who in a move is dead, bound or senseless; the lead-in may show only how things stand as the attempt begins, with nobody setting out, following, barring the way,
 standing firm or giving way in it. Not fixed: the hero told up a ramp and found back at its foot; a promise known to a man who was not there to hear it.
+
+**The new escape replayed, 2027-01-01** (`1798828974`, same `var/forge/loop-17.json` and seed): 3/3/4/4/4 against 2/3/3/4/3; 8 checks, three moves told, 4 clues, 2 contradictions found (1 major) against 7 (5 major), two fights, ten
+scenes. None of the two is a lead-in against its ruling. The fourth move (the dead woman behind the door) was not reached, so that change is still unseen in play. One replay: the same adventure and seed differ from run to run, so
+this is a sign and not a measure. Still weak: the woman who hired the hero stood beside her in the first scene and was never told of again (the second such case in two days); four people in turn send the hero to the same man; nearly
+everybody met starts at the hero's face. Changed: when the world stirs, whoever was there at the opening and has not been seen, heard or named for 12 turns is put before the DM with what they want, to come, send word or show their hand.

@@ -192,6 +192,8 @@ public sealed class CarriedWound
 {
     public string By { get; set; } = "";
     public string Kind { get; set; } = "";
+    /// <summary>The weapon or attack, as the stat block names it.</summary>
+    public string With { get; set; } = "";
     public int Turn { get; set; }
     /// <summary>The next utterance id when it was dealt, so that what has been told since can be told apart.</summary>
     public long FromUtterance { get; set; }

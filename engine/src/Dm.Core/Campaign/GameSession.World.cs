@@ -575,6 +575,21 @@ public sealed partial class GameSession
     /// Puts the weapon the story names in the hand of somebody from a stat block: the dice stay those of the block, the name is the
     /// story's. A weapon held in the hand also means no bow appears from nowhere, and the other way round for one that shoots.
     /// </summary>
+    /// <summary>
+    /// The one weapon a newcomer is described with, when the DM did not fill in armed_with: "with a bare curved blade". Seen: the bladesman
+    /// fought with the stat block's crossbow and the story had his steel go in. Nothing when none or several are named.
+    /// </summary>
+    public static string? WeaponTold(Dm.Core.Rules.Data.Rulepack rules, Creature c, string described)
+    {
+        if (!c.Actions.Any(a => a.Attack is not null && rules.Weapons.ContainsKey(a.Id))) return null;   // a beast has its own
+        var named = ToldWeapon.Matches(described).Select(m => m.Value.ToLowerInvariant()).Distinct().ToList();
+        return named.Count == 1 ? named[0] : null;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex ToldWeapon = new(
+        @"\b(?:crossbow|longbow|shortbow|bow|sling|(?:curved |short |long |broad)?(?:blade|sword)|sabre|scimitar|cutlass|knife|dagger|axe|hatchet|club|cudgel|spear|pike|mace|hammer|staff)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
     internal static void ArmWith(Dm.Core.Rules.Data.Rulepack rules, Creature c, string? weapon)
     {
         string name = (weapon ?? "").Trim();

@@ -34,7 +34,7 @@ public sealed partial class TurnDirector
             // Asked for once, not for ever: with the reminder standing every turn, thirteen answers in a row had the same bruised side in them.
             if (ago <= WoundTurns)
             {
-                string what = string.Join("; ", Story.Wounds.Select(w => $"{(w.Kind.Length > 0 ? w.Kind + " " : "")}harm{(w.By.Length > 0 ? $" from {w.By}" : "")}"));
+                string what = string.Join("; ", Story.Wounds.Select(w => $"{(w.Kind.Length > 0 ? w.Kind + " " : "")}harm{(w.By.Length > 0 ? $" from {w.By}" : "")}{(w.With.Length > 0 ? $" ({w.With})" : "")}"));
                 sb.Append($"- {hero.Name} is hurt and not healed: {what}.");
                 if (told) sb.Append(" It has been told: leave it out of the narration now, unless somebody tends it or it is struck again.");
                 else if (ago is 1 or 2) sb.Append(" Nobody has mentioned it since: in this answer let it be felt in what they do, or let somebody notice it, once, in half a sentence and without new harm.");
@@ -55,6 +55,9 @@ public sealed partial class TurnDirector
 
     private string HolderName(string? id) => id is null ? "gone" : id == State.PlayerId ? $"{State.Player.Name} (has it now)" : Story.Register.Contains(id) ? Story.Register.NameOf(id) : State.Creatures.GetValueOrDefault(id)?.Name ?? id;
 
+    /// <summary>Whether a text names somebody, as the name is written.</summary>
+    private static bool Names(string text, string name) => Regex.IsMatch(text, $@"\b{Regex.Escape(name)}\b", name.StartsWith("the ", StringComparison.OrdinalIgnoreCase) ? RegexOptions.IgnoreCase : RegexOptions.None);
+
     private static long Number(string utterance) => long.TryParse(utterance[(utterance.IndexOf(':') + 1)..], out long n) ? n : 0;
 
     /// <summary>
@@ -65,7 +68,7 @@ public sealed partial class TurnDirector
     {
         string name = Story.Register.Get(c.Id)?.ShortName is { Length: > 2 } shorter ? shorter : c.Name.Split(' ')[0];
         if (name.Length < 3 || _g.IsPartyMember(c.Id) || c.Name.StartsWith("the ", StringComparison.OrdinalIgnoreCase)) return 0;
-        string n = Regex.Escape(name);
+        string n = $"(?-i:{Regex.Escape(name)})";   // as it is written: somebody is called Man, and "man" is in every other line
         const string off = @"[^.;:!?]{0,40}\b(?:off|away|toward|towards|up|down|into|out)\b";
         var taken = new Regex($@"\b(?:drag|haul|march|pull|push|shov|carr|forc|escort|hustl)\w*\s+(?:\w+\s+)?{n}\b{off}|\b{n}\b[^.;:!?]{{0,25}}\b(?:is|was|being)\b[^.;:!?]{{0,15}}\b(?:dragged|hauled|marched|pulled|pushed|shoved|carried|forced|led|taken){off}", Words);
         int turns = 0, first = 0;
@@ -81,15 +84,18 @@ public sealed partial class TurnDirector
     /// <summary>For one of the adventure's people who stands by and has had a part here: turns since they last spoke or were named, when that is long ago.</summary>
     private int ForgottenFor(Creature c)
     {
-        if (_g.IsPartyMember(c.Id) || Story.Bible.Npc(c.Id) is null) return 0;
-        string name = Story.Register.Get(c.Id)?.ShortName is { Length: > 2 } shorter ? shorter : c.Name.Split(' ')[0];
+        if (_g.IsPartyMember(c.Id)) return 0;
+        // Also whoever was left here earlier and is found again: a crossbowman told to mind the top of a shaft was not there for the DM when they came back up.
+        bool metHere = Story.Transcript.Items.Any(u => u.SpeakerId == c.Id && u.LocationId == State.CurrentLocationId);
+        if (Story.Bible.Npc(c.Id) is null && !metHere) return 0;
+        string name = Story.Register.Get(c.Id)?.ShortName is { Length: > 2 } shorter ? shorter : (Story.Bible.Npc(c.Id) is null ? c.Name : c.Name.Split(' ')[0]);
         int turns = 0;
         foreach (var u in Story.Transcript.Items.AsEnumerable().Reverse().TakeWhile(u => u.SceneId == Story.Scene.SceneId))
         {
-            if (u.SpeakerId == c.Id || u.Text.Contains(name, StringComparison.OrdinalIgnoreCase)) return turns >= ForgottenAfter ? turns : 0;
+            if (u.SpeakerId == c.Id || Names(u.Text, name)) return turns >= ForgottenAfter ? turns : 0;
             if (u.Kind == "player") turns++;
         }
-        return 0;   // has had no part in this scene yet
+        return metHere && turns >= 2 ? turns : 0;   // no part in this scene yet
     }
 
     /// <summary>
@@ -99,9 +105,9 @@ public sealed partial class TurnDirector
     private string NowhereButTold()
     {
         var told = Story.Transcript.Items.TakeLast(14).Where(u => u.Kind == "dm" && u.LocationId == State.CurrentLocationId).Select(u => u.Text).ToList();
-        var lost = Story.Bible.Npcs.Where(n => State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && string.IsNullOrEmpty(c.LocationId) && !_g.IsPartyMember(n.Id))
+        var lost = Story.Bible.Npcs.Where(n => State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && string.IsNullOrEmpty(c.LocationId) && !_g.IsPartyMember(n.Id) && Story.Transcript.Items.Any(u => u.SpeakerId == n.Id))
             .Select(n => (Npc: n, Name: n.ShortName is { Length: > 2 } shorter ? shorter : n.Name.Split(' ')[0]))
-            .Where(x => told.Any(t => t.Contains(x.Name, StringComparison.OrdinalIgnoreCase))).ToList();
+            .Where(x => told.Any(t => Names(t, x.Name))).ToList();
         return lost.Count == 0 ? "" : $"On no map, though lately told of here: {string.Join(", ", lost.Select(x => $"{Story.Register.NameOf(x.Npc.Id)} [{x.Npc.Id}]"))}. If the last passages have them here after all (freed, hauled out, come back, lying close by), "
             + "put them back in this answer with move_creature near somebody who is here, and say what they are doing. If they really went, they stay away.\n";
     }

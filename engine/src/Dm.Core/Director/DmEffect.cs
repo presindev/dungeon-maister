@@ -757,7 +757,7 @@ public static class EffectOps
                     var c = g.SpawnFromStatBlock(statBlock, state.CurrentLocationId, pos, string.IsNullOrWhiteSpace(e.Name) ? null : e.Name, e.Role, ParseAttitude(e.Attitude),
                         announce: true, id: id, oneLine: e.OneLine ?? (figure is null ? null : $"{figure.Look}, one of the {figure.Who}"));
                     GameSession.ArriveWounded(c, e.State);
-                    GameSession.ArmWith(g.Packs.Rules, c, e.ArmedWith);
+                    GameSession.ArmWith(g.Packs.Rules, c, string.IsNullOrWhiteSpace(e.ArmedWith) ? GameSession.WeaponTold(g.Packs.Rules, c, e.OneLine ?? "") : e.ArmedWith);
                     if (figure is not null) g.BecomeSomebody(figure, c);
                     if (e.NewId is not null) newIds[e.NewId] = c.Id;
                     g.TouchVisibility();

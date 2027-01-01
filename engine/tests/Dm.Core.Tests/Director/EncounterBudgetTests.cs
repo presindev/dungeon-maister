@@ -81,6 +81,22 @@ public class EncounterBudgetTests
         Assert.Contains("giant_rat 25", prompt);
     }
 
+    [Theory]
+    [InlineData("A hired man, wet to the thighs, with a bare curved blade.", "Curved blade")]
+    [InlineData("A hired man of the hall with a crossbow.", "Crossbow")]
+    [InlineData("A man with a knife and a bow.", null)]
+    public async Task A_newcomer_fights_with_the_one_weapon_he_is_described_with(string look, string? weapon)
+    {
+        using var h = await StartAsync();
+        h.Session.State.Story.Bible.ContentBounds.StatBlocks.Add("bandit");
+        var come = PlanObject("Somebody wades up.", "none");
+        ((JsonArray)come["effects"]!).Add(Effect("spawn_creature", ("new_id", "new:man"), ("stat_block", "bandit"), ("one_line", look), ("where", "near:pc:mara_voss"), ("attitude", "indifferent")));
+        h.Model.Enqueue(come.ToJsonString());
+        Assert.True(Result(await h.Text("I wait.")).Ok);
+        var attacks = h.Session.State.Creatures.Values.Single(c => c.TemplateId == "bandit").Actions.Where(a => a.Attack is not null).Select(a => a.Name).ToList();
+        if (weapon is null) Assert.Equal(2, attacks.Count); else Assert.Equal(weapon, Assert.Single(attacks));
+    }
+
     private static string Hooks()
     {
         var plan = PlanObject("A man comes over the sledges, hook first.", "none");

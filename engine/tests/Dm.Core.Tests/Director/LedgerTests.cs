@@ -95,6 +95,7 @@ public class LedgerTests
         var s = h.Session;
         string who = "npc:drover", first = s.State.Creatures[who].Name.Split(' ')[0];
         s.State.Creatures[who].LocationId = "";
+        s.State.Story.Transcript.Add("npc", who, first, "Mind the rope.", 1, s.State.Story.Scene.SceneId, s.State.WorldMinutes);
         h.Model.Enqueue(PlanObject($"You haul {first} out of the water onto the dry steps, coughing and alive.", "none").ToJsonString());
         await h.Text("I pull.");
         Assert.Contains("On no map, though lately told of here", s.PreviewPrompt("I catch my breath."));

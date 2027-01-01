@@ -1215,3 +1215,9 @@ stays on the card for 7 turns (the contest's stolen sack was dropped). None of t
 changes of place. The reminders came up and went away again. Changed after it: (1) a shove past a sentry had the heart of the mystery in its `on_success`; a check of strength, dexterity or constitution no longer brings out a secret that
 somebody present knows while the clues are missing (the contest's leak, by contrast, had three clues behind it and was allowed). (2) The same offer was rolled again and again and the other side "stays where it is": after two lost rolls
 in a row the DM is told not to roll the same ask again but to name a price, take a step or open another way. (3) Whoever had said they were coming along and stayed behind gets half a sentence on why. Not yet seen in play.
+
+**A descent, 2027-01-01** (`1798819569`, `var/forge/loop-12.json`): 2/3/4/3/4; 10 checks, three moves told, 3 clues, 7 contradictions found (4 major), one fight won (two arrows, 7 damage taken), five changes of place. Causes found and
+changed: (1) the "bladesman" fought with the stat block's crossbow, and the DM then wrote of his steel going in; a newcomer described with one weapon now fights with that one even when `armed_with` is left empty, and the wound on the
+card names the weapon. (2) The "on no map" reminder stood for seventeen answers because somebody in the cast is called Man and the word "man" was taken for him; names are matched as written, and only people who have spoken are brought up.
+(3) The crossbowman left to mind the top of the shaft was not there for the DM when the party came back; whoever spoke in a place earlier and goes unmentioned there for two turns is pointed out. Not fixed: whose godchild Drurdoda is was
+muddled from the first scene, the rope led straight into the chapel although three rooms lie between on the record, one secret was blurted out. The fixes are not yet seen in play.

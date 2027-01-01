@@ -424,9 +424,11 @@ public sealed partial class GameSession : IDisposable
     {
         string by = e.ActorId is { } source && source != State.PlayerId && Ctx.Find(source) is { } hand ? hand.Name : "";
         string kind = (e.Data["parts"] as System.Text.Json.Nodes.JsonArray)?.FirstOrDefault()?["type"]?.GetValue<string>() ?? "";
+        string with = e.Get<string>("key") is { Length: > 0 } key && e.ActorId is { } striker && Ctx.Find(striker) is { } armed
+            ? armed.Actions.FirstOrDefault(a => a.Id == key)?.Name ?? (Packs.Rules.Weapons.TryGetValue(key, out var weapon) ? weapon.Name : "") : "";
         if (e.Get<int>("hp_before") >= e.Get<int>("max_hp")) Story.Wounds.Clear();   // the old ones had healed
         Story.Wounds.RemoveAll(w => w.By == by && w.Kind == kind);
-        Story.Wounds.Add(new CarriedWound { By = by, Kind = kind, Turn = Story.Drama.Turn, FromUtterance = Story.Transcript.NextId });
+        Story.Wounds.Add(new CarriedWound { By = by, Kind = kind, With = with, Turn = Story.Drama.Turn, FromUtterance = Story.Transcript.NextId });
         if (Story.Wounds.Count > 3) Story.Wounds.RemoveAt(0);
     }
 

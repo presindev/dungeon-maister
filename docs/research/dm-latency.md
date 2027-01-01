@@ -1131,3 +1131,8 @@ The worst contradictions had one cause: a gate pulled flat on turn 6 was still "
 on turn 30. Now an answer says what stands differently for good (`changed`: place, thing, now), the engine keeps it per place and it goes before the cards (`TurnDirector.Changes.cs`); moves told are
 listed so that they are not told twice; and a move shows only what can be perceived from where the protagonist is. The judge now knows the prepared moves (it had called one a secret given away),
 so its scores from here on are not strictly comparable with the earlier ones.
+
+**The same siege with lasting changes, 2027-01-01** (`1798801640`): 3/3/4/4/3; 3 moves, 4 places, 10 checks, 3 fights, 3 clues, 6 contradictions (2 major, before: 4 major of 7). The gate, the bridge
+and the cold hearths stayed as they had been left. The worst slip left (four hearths, then suddenly one) came from the engine: it asked for a portent that the answer before had already shown, and the DM
+told the only one in its note, the next, which had not happened. A portent is now asked for by its words, and not at all when none is due. It had happened once before, in `1798728966`.
+Still open: somebody robbed or threatened in plain sight does not react; things announced (a lantern on the road, hooks coming up) never arrive.

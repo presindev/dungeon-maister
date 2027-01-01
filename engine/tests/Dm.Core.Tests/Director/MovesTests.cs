@@ -77,6 +77,34 @@ public class MovesTests
     }
 
     [Fact]
+    public async Task A_sign_already_shown_is_not_asked_for_again()
+    {
+        using var h = await Harness.StartAsync();
+        var s = h.Session;
+        var clock = s.State.Story.Trackers.Clocks.First(c => c.Portents.Count >= 2);
+        var asked = new List<string>();
+        h.Model.Handler = r =>
+        {
+            if (r.User.Contains("A portent is due")) lock (asked) asked.Add(r.User);
+            return new ModelResponse { Text = Harness.Plan("Rain falls."), Usage = new ModelUsage() };
+        };
+        foreach (var c in s.State.Story.Trackers.Clocks) c.PortentsDelivered = c.Filled;
+        async Task Due()
+        {
+            s.State.PendingBeats.Clear();
+            s.State.PendingBeats.Add(new() { Kind = Dm.Core.Story.Drama.InterruptTriggers.Portent, Revision = s.State.Revision });
+            await h.Beats();
+        }
+        await Due();
+        Assert.Empty(asked);
+        clock.Filled = Math.Max(1, clock.Filled);
+        clock.PortentsDelivered = clock.Filled - 1;
+        string due = clock.Portents[clock.Filled - 1];
+        await Due();
+        Assert.Contains($"A portent is due: \"{due}\"", Assert.Single(asked));
+    }
+
+    [Fact]
     public async Task What_play_breaks_stays_broken_in_every_later_prompt_until_it_is_mended()
     {
         using var h = await Harness.StartAsync();

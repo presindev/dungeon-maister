@@ -20,6 +20,8 @@ public sealed partial class TurnDirector
     /// <summary>The revision at which an arrival was told that the player had set out for with a purpose in words.</summary>
     private long _cameForAt = -100;
 
+    private string? DuePortent() => _g.Drama.BuildNote(Story).PendingPortents.FirstOrDefault()?.Text;
+
     private bool BeatStillValid(BeatTrigger beat)
     {
         bool combat = _g.Ctx.Encounter is { Over: false };
@@ -40,6 +42,8 @@ public sealed partial class TurnDirector
             case "combat_end": return !combat;
             case "after_rest": return !combat;
             case "defeat": return !combat && !State.Player.Dead;
+            // It may have been shown in the answer before. Asked all the same, the DM told the only one it saw: the next, which had not happened.
+            case InterruptTriggers.Portent: return !combat && DuePortent() is not null;
             case "ending": return !combat && Story.SatisfiedEndings().Count > 0;
             default: return !combat;
         }
@@ -72,7 +76,7 @@ public sealed partial class TurnDirector
                        "You may propose adjust_relationship within the allowed range. No other effects.";
             }
             case InterruptTriggers.Portent:
-                return "A portent is due (see the director's note: pending portents). Show it in the scene now as something the party perceives; do not explain what it means. "
+                return $"A portent is due: \"{DuePortent()}\" Show this one, and none that is marked as not yet happened, in the scene now as something the party perceives; do not explain what it means. "
                     + $"It is {WorldTime.Format(State.WorldMinutes)} now, and the hour does not run back. If the portent belongs to another hour (a dawn bell, a night light), that hour is not now: "
                     + "show what is left of it, or let somebody who was there speak of it as this morning's or last night's; no bell of the day rings twice.";
             case InterruptTriggers.PromiseDue:

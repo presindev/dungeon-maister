@@ -36,7 +36,7 @@ public sealed partial class TurnDirector
         var shown = Story.Drama.Changes.Select((c, i) => (c, i)).OrderByDescending(x => x.c.LocationId == State.CurrentLocationId).ThenByDescending(x => x.i).Take(ChangesShown).OrderBy(x => x.i).Select(x => x.c).ToList();
         if (shown.Count > 0)
         {
-            sb.Append("# Changed in play (this is how things stand NOW: it goes before any card, exit, map or earlier line that still describes them as they were, and before what an event was prepared to do with them)\n");
+            sb.Append("# Changed in play (this is how things stand NOW: it goes before any card, exit, map or earlier line that still describes them as they were, and before what an event was prepared to do with them. What is counted, such as fires, guards or boats, is what there was less what is listed here: no more and no fewer)\n");
             foreach (var c in shown) sb.Append("- ").Append(Story.Register.NameOf(c.LocationId)).Append(c.LocationId == State.CurrentLocationId ? " (here)" : "").Append(", ").Append(c.Thing).Append(": ").Append(c.Now).Append('\n');
         }
         if (Story.Drama.MovesTold.Count > 0)

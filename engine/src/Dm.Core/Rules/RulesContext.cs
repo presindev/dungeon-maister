@@ -58,6 +58,7 @@ public sealed class RulesContext
         if (Encounter is { Over: false } fight && e.Type is RuleEvents.AttackRolled or RuleEvents.DamageApplied or RuleEvents.Moved or RuleEvents.SpellCast or RuleEvents.SaveRolled or RuleEvents.HealApplied
             && (e.ActorId is null || fight.Find(e.ActorId) is not null))
             fight.LastStirRound = fight.Round;
+        if (Encounter is { Over: false } open && e.Type == RuleEvents.AttackRolled && e.ActorId is not null && open.Find(e.ActorId) is { } striker) striker.GaveItselfAway = true;
         Events.Add(e);
         return e;
     }

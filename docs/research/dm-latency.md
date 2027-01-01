@@ -1299,3 +1299,9 @@ the body's line: nobody carries on as before, and it is not forgotten when the t
 **A newly forged host, 2027-01-01** (`1798833512`, `var/forge/loop-19.json`): 3/3/4/4/4 against the first host's 2 for coherence; 6 checks, two moves told, 3 clues, 6 contradictions found (2 major: a dead woman who may not cross a sill
 unasked ends up lying inside; a bargain the host dropped comes back as if paid), one fight won, three places. Five whole sessions in a row at coherence 3 or better. The judge's chief complaint of style, in four sessions now: an NPC
 "carries on with a small task as your words reach him". That is one of the seven lead-in angles, word for word; it now asks for the one visible thing that shows what the person stands to lose or gain.
+
+**A newly forged impostor, 2027-01-01** (`1798834650`, `var/forge/loop-20.json`): 3/2/3/4/2; 8 checks, two moves told, 4 clues, 5 contradictions found (2 major), one fight lost, two places. Coherence holds at 3 (six whole sessions
+in a row), agency and fairness fall for one cause: a crossbowman out of the party's sight shot nine times and the hero was shown nobody, offered no target, and could only end her turn until she dropped. Changed: whoever attacks in a
+fight has given itself away (SRD, Hide) and is shown and listed as a target from then on, seen or not, until it hides. The two major contradictions are both about who knows what: a boy told the adventure's chief secret unasked and
+in his own words (no clue, no roll, and the leak check, which compares words, let it pass), and a private yes whispered to one man was quoted back by a bystander after another had said nobody heard it. Variety 2: the boat scene
+went round the same three demands (are you our Warden; say something to him; the knot) for a dozen turns.

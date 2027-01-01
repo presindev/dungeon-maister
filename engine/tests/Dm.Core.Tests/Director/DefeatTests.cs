@@ -143,6 +143,11 @@ public class DefeatTests
         var done = s.ExecuteCombat(cmd);
         Assert.True(done.Ok, done.Error);
         Assert.Contains(h.Store.ReadEvents(s.CampaignId, s.BranchId), e => e.Type == "attack.rolled" && e.Json.Contains("cannot see target"));
+        // It has bitten: wherever it backs off to in the dark, it has given itself away.
+        Assert.Contains(h.Store.ReadEvents(s.CampaignId, s.BranchId), e => e.Type == "attack.rolled" && e.Json.Contains($"\"actor_id\":\"{wolf.Id}\""));
+        var hero = s.State.Player.Pos;
+        wolf.Pos = new Dm.Core.Common.GridPos(hero.X + 8 < s.State.Map.Width ? hero.X + 8 : hero.X - 8, hero.Y);
+        Assert.Contains(s.View().Creatures, c => c.Id == wolf.Id);
     }
 
     [Fact]

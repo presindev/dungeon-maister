@@ -29,6 +29,8 @@ public sealed class Combatant
     public bool Surrendered { get; set; }
     /// <summary>A bystander the party fell upon: there is nothing to learn from beating them, and no experience in it.</summary>
     public bool Bystander { get; set; }
+    /// <summary>Has attacked in this fight: whoever strikes or shoots gives away where they are (SRD 5.2.1, Hide), seen or not.</summary>
+    public bool GaveItselfAway { get; set; }
     /// <summary>The reaction has been used since the start of this creature's last turn.</summary>
     public bool ReactionUsed { get; set; }
     /// <summary>Turn counter value when Sneak Attack was last used (once per turn, on anyone's turn).</summary>

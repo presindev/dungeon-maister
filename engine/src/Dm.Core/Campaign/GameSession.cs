@@ -323,8 +323,10 @@ public sealed partial class GameSession : IDisposable
     /// A foe in the running fight that nobody sees but that is at arm's length and not hiding: it is on the player's screen and can be named as a
     /// target. Offered as a target but missing from the view, it could be chosen and then not found: "Choose a target", twenty times over.
     /// </summary>
-    internal bool FeltInTheFight(Creature c) => Ctx.Encounter is { Over: false } enc && enc.Find(c.Id) is not null && !c.Dead && c.LocationId == State.CurrentLocationId
-        && !Stats.ConditionIds(Packs.Rules, c).Contains("hidden") && State.Party.Any(m => !m.IsDown && m.LocationId == State.CurrentLocationId && m.Pos.DistanceFeet(c.Pos) <= 10);
+    /// Nor is a bowman who has loosed from the dark a secret any longer: nine bolts came out of nowhere at a hero who was shown nobody to answer.
+    internal bool FeltInTheFight(Creature c) => Ctx.Encounter is { Over: false } enc && enc.Find(c.Id) is { } seat && !c.Dead && c.LocationId == State.CurrentLocationId
+        && !Stats.ConditionIds(Packs.Rules, c).Contains("hidden")
+        && (seat.GaveItselfAway || State.Party.Any(m => !m.IsDown && m.LocationId == State.CurrentLocationId && m.Pos.DistanceFeet(c.Pos) <= 10));
 
     internal bool PartySeesObject(MapObject o)
     {

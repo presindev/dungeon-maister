@@ -49,6 +49,17 @@ public sealed partial class TurnDirector
         if (++Story.Drama.MoveFailures >= 2) MovePlayed();
     }
 
+    /// <summary>What the move itself says of a secret is no leak: it was written to bring that into the open.</summary>
+    private HashSet<string>? MoveShows() => NextMove is { } m ? CanonValidator.SecretsTold(Story, $"{m.Happens} {m.Opens}") : null;
+
+    /// <summary>People of the move who are somewhere else now, and how they come in.</summary>
+    private string MoveBringsIn(BibleMove m)
+    {
+        var away = m.Who.Where(id => State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.LocationId != State.CurrentLocationId && !_g.IsPartyMember(id)).Select(id => $"{Story.Register.NameOf(id)} [{id}]").ToList();
+        return away.Count == 0 ? "" : $"Not here now: {string.Join(", ", away)}. Whoever of them comes into this scene is brought in by the FIRST effect (move_creature, near somebody or something that is here); only then can they speak, carry something or have others near them. "
+            + "Whoever is only seen or heard from afar is not moved and has no speech lines: what they shout stands in the narration. ";
+    }
+
     private string MoveInstruction()
     {
         if (NextMove is not { } m) return "Something the people here have been preparing comes to a head. Show it.";
@@ -59,6 +70,9 @@ public sealed partial class TurnDirector
             + "let the nearest thing happen that does the same work: as big, as final, of the same kind. If it belongs to another place, its first blow is seen, heard or run into from here. "
             + "It is a deed and not news of one or talk about one, and it is not made smaller. "
             + "Tell only what the protagonist can perceive from the spot where they now are: what would happen out of their sight comes to where they are, or reaches them as its noise, smoke or somebody running. "
+            + MoveBringsIn(m)
+            + (Story.Drama.MoveFailures > 0 ? "Told once before, it could not be carried out. Keep it plain this time: narration only, with no speech and no effects, as it is seen and heard from here. " : "")
+            + (MoveShows() is { Count: > 0 } shows ? $"It may show what lies in {string.Join(", ", shows.Select(x => $"[{x}]"))}; if it comes out whole, record it with reveal_secret. Nobody present knows more of it than they see now. " : "")
             + "What it breaks, burns, opens or puts out for good goes in `changed`; what is already changed is not broken a second time. "
             + (there ? "" : $"It draws the party towards {place} [{m.LeadsTo}]: let that be plain from what happens (somebody goes there, it is burning there, the way there opens), never as an instruction to go. ")
             + (m.StatBlocks.Count > 0 ? $"Those who would fight in it: {string.Join(", ", m.StatBlocks)}. Bring them in with effects (spawn_creature, move_creature), as many as the encounter budget allows and the rest busy elsewhere in the scene. Do NOT start the fight in this answer: stop one breath before the first blow at the protagonist, say in `under_way` what comes at them, and let them choose to stand, run, hide, shout or help somebody. " : "")

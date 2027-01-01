@@ -146,16 +146,23 @@ public sealed partial class TurnDirector
 
     private static readonly HashSet<string> LeavesThingsAsTheyWere = new(StringComparer.Ordinal) { "walk_to", "adjust_relationship", "adjust_attitude", "set_attitude", "advance_time" };
 
+    /// <summary>Alone it goes faster: nobody is there to give the talk a turn. Seen: six turns of digging in snow that held nothing.</summary>
+    public const int AloneStillAfter = 3;
+
+    private bool NobodyElseHere() => !State.Creatures.Values.Any(c => !c.Dead && c.LocationId == State.CurrentLocationId && !_g.IsPartyMember(c.Id));
+
     private void MarkStill(bool changed, TurnPlan plan)
     {
         Story.Drama.StillTurns = changed ? 0 : Story.Drama.StillTurns + 1;
         if (QueueMoveIfDue(plan)) return;
         bool still = Story.Drama.StillTurns >= StillAfter, quiet = Story.Drama.Turn - Story.Drama.LastEventTurn >= QuietAfter;
         bool moves = UnderWayIsDue();
+        if (!still && Story.Drama.StillTurns >= AloneStillAfter && NobodyElseHere()) still = true;
         if (!still && !quiet && !moves || plan.Resolution == "ask_player" || State.PendingBeats.Any(b => b.Kind != "companion")) return;
         var here = Story.Scene.Present.Where(id => !_g.IsPartyMember(id) && State.Creatures.TryGetValue(id, out var c) && !c.Dead && c.LocationId == State.CurrentLocationId).ToList();
-        if (here.Count == 0) return;
-        State.PendingBeats.Add(new BeatTrigger { Kind = "stir", Detail = moves ? "under_way" : still ? Story.Drama.StillTurns.ToString(System.Globalization.CultureInfo.InvariantCulture) : "quiet", EntityIds = here.Take(2).ToList(), Revision = State.Revision });
+        bool alone = here.Count == 0 && NobodyElseHere();
+        if (here.Count == 0 && !(alone && (still || moves))) return;
+        State.PendingBeats.Add(new BeatTrigger { Kind = "stir", Detail = moves ? "under_way" : alone ? "alone" : still ? Story.Drama.StillTurns.ToString(System.Globalization.CultureInfo.InvariantCulture) : "quiet", EntityIds = here.Take(2).ToList(), Revision = State.Revision });
         (Story.Drama.StillTurns, Story.Drama.VoicedInRow, Story.Drama.LastEventTurn) = (0, 0, Story.Drama.Turn);
     }
 
@@ -250,7 +257,9 @@ public sealed partial class TurnDirector
         var found = Story.CluesUsed.Select(id => Story.Bible.Clues.FirstOrDefault(c => c.Id == id)).Where(c => c is not null && !(Story.Trackers.Secret(c.Reveals)?.Revealed ?? false)).TakeLast(3).Select(c => Clip(c!.Form, 200)).ToList();
         var away = Story.Offstage.TakeLast(3).Select(o => $"{Story.Register.NameOf(o.NpcId)}: {o.Did}").ToList();
         string who = string.Join(" and ", beat.EntityIds.Select(Story.Register.NameOf));
-        return (beat.Detail == "quiet" ? $"The protagonist is here with {who}, and for a good while everything has come from them and nothing from the world. Now" : $"The talk with {who} has gone {beat.Detail} rounds and nothing has changed. Now something happens, here, that the protagonist has to reckon with. ")
+        return (beat.Detail == "alone" ? "The protagonist is here without anybody else, and several attempts in a row have led nowhere. That is enough of it: now the world gives them something to go on. What they have been after shows a part of itself or proves to have gone somewhere they can follow, "
+                + "or somebody comes upon them who has business here or with them (brought in with move_creature or spawn_creature as the first effect), or something happens within sight that cannot be left alone. It is not one more empty answer, nor advice to turn back. "
+            : beat.Detail == "quiet" ? $"The protagonist is here with {who}, and for a good while everything has come from them and nothing from the world. Now" : $"The talk with {who} has gone {beat.Detail} rounds and nothing has changed. Now something happens, here, that the protagonist has to reckon with. ")
             + ErrandDue() + "It comes from what is on record and leaves the situation different. This time it is of this kind: " + StirKind(State.Meta.Seed, Story.Drama.StirCount) + " If nothing on record can bear that, take the nearest thing that can. "
             + (Story.Drama.Stirs.Count > 0 ? "These have happened already, and this is none of them over again, nor the same thing snatched, spilt or chased once more: " + string.Join(" | ", Story.Drama.Stirs) + ". Other people, another thing, another spot. " : "")
             + (threads.Count > 0 ? "Left lying longest: " + string.Join("; ", threads) + ". " : "") + (away.Count > 0 ? "Out of sight meanwhile: " + string.Join("; ", away) + ". " : "")

@@ -34,6 +34,8 @@ public sealed class ValidationContext
     public string? PlayerId { get; set; }
     /// <summary>People the same response brings to the party: a clue they carry is here as soon as they are.</summary>
     public IReadOnlyCollection<string> ArrivingIds { get; set; } = Array.Empty<string>();
+    /// <summary>Secrets whose words may be told here: the event being told was written to show them.</summary>
+    public IReadOnlySet<string>? MayShow { get; set; }
     public CanonLimits Limits { get; set; } = new();
     /// <summary>Whether a (lower-case) word is an everyday word in this telling; null = nothing is known about that.</summary>
     public Func<string, bool>? OrdinaryWord { get; set; }
@@ -435,10 +437,13 @@ public static class CanonValidator
     }
 
     /// <summary>Whether a text shown to the player would give away something the party does not know (the same test as for narration).</summary>
-    public static bool GivesAwaySecret(StoryState s, string text)
+    public static bool GivesAwaySecret(StoryState s, string text) => SecretsTold(s, text).Count > 0;
+
+    /// <summary>The ids of the secrets whose substance stands in a text.</summary>
+    public static HashSet<string> SecretsTold(StoryState s, string text)
     {
-        bool found = false;
-        CheckLeaks(new DmResponse { Narration = text }, new ValidationContext { State = s }, new HashSet<string>(), (_, _, _, _, _) => found = true);
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        CheckLeaks(new DmResponse { Narration = text }, new ValidationContext { State = s }, new HashSet<string>(), (_, _, _, _, ids) => { if (ids is [{ } id, ..]) found.Add(id); });
         return found;
     }
 
@@ -466,7 +471,7 @@ public static class CanonValidator
 
         foreach (var (id, text, keyTerms, factId) in targets)
         {
-            if (revealing.Contains(id) || revealing.Contains(factId)) continue;
+            if (revealing.Contains(id) || revealing.Contains(factId) || ctx.MayShow?.Contains(id) == true) continue;
             var secretSet = TextNorm.ContentSet(text);
             var distinctive = new HashSet<string>(secretSet.Where(t => !publicWords.Contains(t)), StringComparer.Ordinal);
             if (distinctive.Count < ctx.Limits.LeakMinTokens) distinctive = secretSet;

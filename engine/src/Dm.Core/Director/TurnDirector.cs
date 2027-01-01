@@ -32,6 +32,8 @@ public sealed class TurnPacket
     public string? PayOffId { get; set; }
     /// <summary>The clue or secret the director's note asked for this turn, if any.</summary>
     public string? ClueDueId { get; set; }
+    /// <summary>Secrets that the event asked for was written to bring into the open.</summary>
+    public IReadOnlySet<string>? MayShow { get; set; }
     /// <summary>Where the DM's conversation stands if this packet's answer is accepted.</summary>
     public TableMemory? Seat { get; set; }
     /// <summary>The same if the conversation had to be begun anew.</summary>

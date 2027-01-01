@@ -415,11 +415,12 @@ public static class PlanValidator
     /// A secret of the adventure told without a roll while the party holds too little that points to it. Being asked is no reason to tell:
     /// said in the charter it did not hold, so it is held here. What the dice bring out stands in a branch and is not looked at.
     /// </summary>
-    public static string? UnearnedSecret(GameSession g, TurnPlan plan)
+    public static string? UnearnedSecret(GameSession g, TurnPlan plan, IReadOnlySet<string>? mayShow = null)
     {
         var story = g.State.Story;
         foreach (string id in plan.Proposals.Where(p => p.Kind == ProposalKinds.RevealSecret && p.SecretId is not null).Select(p => p.SecretId!))
         {
+            if (mayShow?.Contains(id) == true) continue;
             if (story.Trackers.Secret(id) is not { Revealed: false, Importance: >= 2 } secret) continue;
             int clues = story.Bible.Clues.Count(c => c.Reveals == id);
             if (clues > 0 && secret.CluesPlanted.Count < Math.Min(clues, DramaManager.CluesForReveal)) return id;
@@ -428,14 +429,15 @@ public static class PlanValidator
     }
 
     /// <summary>Asked of the ruling only: when the outcome of a roll is told, the dice have already earned it.</summary>
-    public static void SecretProblems(GameSession g, TurnPlan plan, PlanProblems problems)
+    public static void SecretProblems(GameSession g, TurnPlan plan, PlanProblems problems, IReadOnlySet<string>? mayShow = null)
     {
-        if (UnearnedSecret(g, plan) is { } free)
+        if (UnearnedSecret(g, plan, mayShow) is { } free)
             problems.Add("SECRET_UNEARNED", $"[{free}] is given away for the asking: the party has not found enough that points to it, and no roll was made for it. Whoever knows it does not say it: they lie, name a price, "
                 + "turn the talk, or say it is none of the protagonist's business. Take reveal_secret and those words out. If the player pressed them hard or showed proof, make it a check with the secret in on_success; if something here would give a hint of it, let it be seen, with plant_clue.");
     }
 
-    public static PlanProblems Validate(GameSession g, TurnPlan plan, IReadOnlySet<string> suppliedIds, bool combat, bool dmInitiated, string? speakerOnly = null, Func<string, bool>? ordinaryWord = null, string? playerText = null)
+    public static PlanProblems Validate(GameSession g, TurnPlan plan, IReadOnlySet<string> suppliedIds, bool combat, bool dmInitiated, string? speakerOnly = null, Func<string, bool>? ordinaryWord = null, string? playerText = null,
+        IReadOnlySet<string>? mayShow = null)
     {
         var problems = new PlanProblems();
         var state = g.State;
@@ -624,19 +626,21 @@ public static class PlanValidator
             {
                 State = story, SuppliedIds = suppliedIds, EventId = g.NewEventId(), SpeakerNpcId = speakerOnly, BanList = g.Packs.Names.BanList,
                 AllowDmOnlyFacts = speakerOnly is null, PlayerText = playerText, PlayerId = state.PlayerId,
-                ArrivingIds = Arriving(state, plan, label), OrdinaryWord = ordinaryWord,
+                ArrivingIds = Arriving(state, plan, label), OrdinaryWord = ordinaryWord, MayShow = mayShow,
             };
             var result = CanonValidator.Validate(response, vctx);
             // Someone the plan itself walks up to the party may speak on arrival.
             var arriving = plan.Effects.Concat(plan.Branches().Where(b => label.Contains(b.Name)).SelectMany(b => b.Branch.Effects))
-                .Where(e => e.Type == "move_creature" && (e.Where ?? "").StartsWith("near:", StringComparison.Ordinal)).SelectMany(e => e.TargetIds)
-                .Select(id => state.Creatures.GetValueOrDefault(id)).Where(c => c is { Dead: false, IsDown: false })
+                .Where(e => e.Type == "move_creature").SelectMany(e => e.TargetIds.Select(id => (Who: state.Creatures.GetValueOrDefault(id), Where: e.Where ?? "")))
+                // Near the party; or from elsewhere to any spot in sight here.
+                .Where(x => x.Where.StartsWith("near:", StringComparison.Ordinal) || x.Who is not null && x.Who.LocationId != state.CurrentLocationId && x.Where is not ("" or "leave" or "out_of_sight"))
+                .Select(x => x.Who).Where(c => c is { Dead: false, IsDown: false })
                 .Select(c => c!.Name).ToList();
             var spawned = plan.Effects.Concat(plan.Branches().Where(b => label.Contains(b.Name)).SelectMany(b => b.Branch.Effects))
                 .Where(e => e.Type == "spawn_creature" && !string.IsNullOrEmpty(e.NewId)).Select(e => e.NewId!).ToList();
             foreach (var r in result.Rejections)
             {
-                if (r.Code == "SPEAKER_NOT_PRESENT" && arriving.Any(n => r.Message.StartsWith(n + " is not present", StringComparison.Ordinal))) continue;
+                if (r.Code == "SPEAKER_NOT_PRESENT" && arriving.Any(n => r.Message.StartsWith(n + " is not present", StringComparison.Ordinal) || r.Message.StartsWith(n + " is at ", StringComparison.Ordinal))) continue;
                 // A speaker brought in by a spawn on this path is registered when the plan is applied.
                 if (r.Code == "SPEAKER_UNKNOWN" && spawned.Any(id => r.Message.StartsWith($"Speaker '{id}'", StringComparison.Ordinal))) continue;
                 // The ban-list is for names the DM invents; a name already in canon (the player's own character, say) is allowed.

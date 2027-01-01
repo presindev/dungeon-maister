@@ -466,10 +466,10 @@ public sealed partial class TurnDirector
                     var ordinary = OrdinaryWords(new[] { packet.User, packet.Shown },
                         plan.Branches().SelectMany(b => b.Branch.Speech.Select(l => l.Text ?? "").Append(b.Branch.Narration).Append(b.Branch.Consequence))
                             .Concat(plan.Speech.Select(l => l.Text ?? "")).Append(plan.Narration).Append(plan.LeadIn).Append(plan.Check?.Stakes ?? "").Append(plan.Question ?? ""));
-                    problems = PlanValidator.Validate(_g, plan, packet.SuppliedIds, packet.Combat, dmInitiated, ordinaryWord: ordinary, playerText: packet.PlayerText);
+                    problems = PlanValidator.Validate(_g, plan, packet.SuppliedIds, packet.Combat, dmInitiated, ordinaryWord: ordinary, playerText: packet.PlayerText, mayShow: packet.MayShow);
                     if (_g.Options.CheckFigures && !packet.Combat) PlanValidator.FigureProblems(plan, FiguresOnRecord(packet), problems, FigureLedger());
                     if (!packet.Combat) TravelProblems(plan, packet.PlayerText, problems);
-                    if (!packet.Combat) PlanValidator.SecretProblems(_g, plan, problems);
+                    if (!packet.Combat) PlanValidator.SecretProblems(_g, plan, problems, packet.MayShow);
                     if (packet.Combat) CombatCostProblems(plan, problems);
                     extraCheck?.Invoke(plan, problems);
                 }

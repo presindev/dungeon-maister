@@ -77,6 +77,83 @@ public class MovesTests
     }
 
     [Fact]
+    public async Task Whoever_an_answer_brings_in_may_speak_carry_and_be_stood_next_to_at_once()
+    {
+        using var h = await Harness.StartAsync();
+        var s = h.Session;
+        string here = s.State.CurrentLocationId, there = s.State.Story.Bible.Locations.First(l => l.Id != here).Id;
+        var runner = s.State.Creatures.Values.First(c => c.LocationId == here && !c.Dead && c.Id.StartsWith("npc:") && !s.State.PartyIds.Contains(c.Id) && s.State.Story.Register.Contains(c.Id));
+        string item = s.State.Story.Register.OfKind(Dm.Core.Story.Memory.EntityKinds.Item).First().Id;
+        runner.LocationId = there;
+        s.State.Story.LeaveScene(runner.Id);
+        Dm.Core.Story.Memory.CanonWriter.SetState(s.State.Story, runner.Id, Dm.Core.Story.Memory.Predicates.LocatedAt, there, null, "ev:000001");
+        Dm.Core.Story.Memory.CanonWriter.SetState(s.State.Story, item, Dm.Core.Story.Memory.Predicates.HeldBy, there, null, "ev:000002");
+        var plan = Harness.PlanObject("Somebody comes running with a bundle.", "none");
+        var effects = (System.Text.Json.Nodes.JsonArray)plan["effects"]!;
+        effects.Add(Harness.Effect("move_creature", ("target_ids", Harness.Ids(runner.Id)), ("where", "zone:" + s.State.Map.Zones[0].Id)));
+        effects.Add(Harness.Effect("give_item", ("item_id", item), ("from_id", there), ("to_id", runner.Id)));
+        effects.Add(Harness.Effect("spawn_creature", ("new_id", "new:chaser"), ("stat_block", "commoner"), ("name", "the chaser"), ("where", "near:" + runner.Id)));
+        ((System.Text.Json.Nodes.JsonArray)plan["speech"]!).Add(new System.Text.Json.Nodes.JsonObject { ["speaker_id"] = runner.Id, ["text"] = "Help me!" });
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Harness.Result(await h.Text("I look at the rain."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Empty(r.Rejections);
+        Assert.Contains(r.Speech, l => l.SpeakerId == runner.Id);
+        Assert.Equal(here, runner.LocationId);
+        Assert.Equal(runner.Id, s.State.Story.Facts.LiveValue(item, Dm.Core.Story.Memory.Predicates.HeldBy));
+    }
+
+    [Fact]
+    public async Task A_move_may_show_the_secret_it_was_written_to_show()
+    {
+        using var h = await Harness.StartAsync();
+        var story = h.Session.State.Story;
+        var secret = story.Trackers.Secrets.First(x => x.Importance >= 2 && story.Bible.Clues.Any(c => c.Reveals == x.Id));
+        story.Bible.Form = new AdventureForm { Id = "siege", Name = "Siege", Text = "hold a place", Needs = "a wall", Play = "count the hours" };
+        story.Bible.Moves = new() { new() { Kind = "reversal", Happens = secret.Text, Opens = "All is changed.", LeadsTo = story.Bible.Locations[0].Id } };
+        int asked = 0;
+        h.Model.Handler = r =>
+        {
+            if (!r.User.Contains("The adventure turns now")) return new ModelResponse { Text = Harness.Plan("Rain falls."), Usage = new ModelUsage() };
+            asked++;
+            Assert.Contains($"[{secret.Id}]; if it comes out whole", r.User);
+            var plan = Harness.PlanObject(secret.Text, "none");
+            ((System.Text.Json.Nodes.JsonArray)plan["proposals"]!).Add(new System.Text.Json.Nodes.JsonObject { ["kind"] = "reveal_secret", ["secret_id"] = secret.Id, ["quote"] = secret.Text });
+            return new ModelResponse { Text = plan.ToJsonString(), Usage = new ModelUsage() };
+        };
+        for (int i = 0; i < TurnDirector.FirstMoveTurn + 3; i++) { await h.Text("I look at the rain."); await h.Beats(); }
+        Assert.Equal(1, asked);
+        Assert.True(secret.Revealed);
+        Assert.Single(story.Drama.MovesTold);
+    }
+
+    [Fact]
+    public async Task Alone_and_getting_nowhere_the_world_comes_to_the_protagonist()
+    {
+        using var h = await Harness.StartAsync();
+        var s = h.Session;
+        foreach (var c in s.State.Creatures.Values.Where(c => c.LocationId == s.State.CurrentLocationId && !s.State.PartyIds.Contains(c.Id)).ToList())
+        {
+            c.LocationId = "";
+            s.State.Story.LeaveScene(c.Id);
+        }
+        var asked = new List<string>();
+        h.Model.Handler = r =>
+        {
+            if (r.User.Contains("several attempts in a row have led nowhere")) lock (asked) asked.Add(r.User);
+            return new ModelResponse { Text = Harness.Plan("Only snow."), Usage = new ModelUsage() };
+        };
+        s.State.PendingBeats.Clear();
+        for (int i = 0; i < TurnDirector.AloneStillAfter; i++)
+        {
+            Assert.Empty(asked);
+            await h.Text("I dig in the snow.");
+            await h.Beats();
+        }
+        Assert.Single(asked);
+    }
+
+    [Fact]
     public async Task A_sign_already_shown_is_not_asked_for_again()
     {
         using var h = await Harness.StartAsync();

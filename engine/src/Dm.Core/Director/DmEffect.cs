@@ -90,6 +90,8 @@ public sealed class EffectScope
     public bool InBranch { get; set; }
     /// <summary>The acting party member, used as the default source.</summary>
     public string ActorId { get; set; } = "";
+    /// <summary>People an earlier effect of the same list has brought here, with the place they come from.</summary>
+    public Dictionary<string, string> Arrived { get; } = new();
     /// <summary>Path for messages: "effects" or "check.on_failure.effects".</summary>
     public string Path { get; set; } = "effects";
 }
@@ -141,8 +143,8 @@ public static class EffectOps
                     P("CREATURE_UNKNOWN", $"{field} '{id}' is not a creature. Use an id from 'Who is here', or spawn it with spawn_creature first.");
                     return null;
                 }
-                if (c.LocationId != state.CurrentLocationId) { P("CREATURE_ABSENT", $"{c.Name} [{id}] is not in this location and cannot be affected."); return null; }
-                if (mustBeSeen && !g.PartySees(c)) { P("CREATURE_NOT_VISIBLE", $"{c.Name} [{id}] is not in the party's sight; the party cannot see this happen."); return null; }
+                if (c.LocationId != state.CurrentLocationId && !scope.Arrived.ContainsKey(id!)) { P("CREATURE_ABSENT", $"{c.Name} [{id}] is not in this location and cannot be affected."); return null; }
+                if (mustBeSeen && !scope.Arrived.ContainsKey(id!) && !g.PartySees(c)) { P("CREATURE_NOT_VISIBLE", $"{c.Name} [{id}] is not in the party's sight; the party cannot see this happen."); return null; }
                 return c;
             }
 
@@ -270,6 +272,8 @@ public static class EffectOps
                     }
                     if (string.IsNullOrEmpty(e.Where)) { P("EFFECT_FIELD_MISSING", "where is required: near:<id> | zone:<id> | exit:<id> | out_of_sight | leave."); break; }
                     if (WhereProblem(g, e.Where!, scope) is { } wp) P("WHERE_INVALID", wp);
+                    else if (e.Where != "leave")
+                        foreach (var m in moved.Where(m => m.LocationId != state.CurrentLocationId)) scope.Arrived.TryAdd(m.Id, m.LocationId);
                     if (e.Where == "leave" && moved.Any(m => g.IsPartyMember(m.Id))) P("EFFECT_OUT_OF_BOUNDS", "Party members do not leave by move_creature; use companion_leave or travel_to.");
                     if (moved.Any(m => m.Id == state.PlayerId)) P("AGENCY", "The protagonist moves only when the player says so.");
                     if (inCombat && e.Where == "leave" && moved.Any(m => state.Encounter?.Find(m.Id) is not null)) P("EFFECT_OUT_OF_BOUNDS", "In combat a creature leaves by fleeing on its turn or by end_encounter.");
@@ -487,6 +491,9 @@ public static class EffectOps
             if (state.Creatures.ContainsKey(fromId)) from = present(fromId, "from_id", false);
             else if ((fromObject = state.Map.FindObject(fromId)) is not null) { }
             else if (fromId == state.CurrentLocationId || fromId == "scene") fromPlace = true;
+            // Whoever comes running from a place may bring what was lying there.
+            else if (e.ItemId is { } brought && Ids.Is(brought, Ids.Item) && e.ToId is { } bearer && scope.Arrived.GetValueOrDefault(bearer) == fromId
+                && state.Story.Facts.LiveValue(brought, Predicates.HeldBy) == fromId) return;
             else { P("HOLDER_UNKNOWN", $"from_id '{fromId}' is not a creature here, an object of this map, or this location."); return; }
         }
 
@@ -622,7 +629,7 @@ public static class EffectOps
         switch (kind)
         {
             case "near":
-                if (scope.NewIds.Contains(id)) return null;
+                if (scope.NewIds.Contains(id) || scope.Arrived.ContainsKey(id)) return null;
                 if (g.State.Creatures.TryGetValue(id, out var c) && c.LocationId == g.State.CurrentLocationId) return null;
                 if (map.FindObject(id) is not null) return null;
                 return $"near:{id} — '{id}' is not a creature or object in this location.";

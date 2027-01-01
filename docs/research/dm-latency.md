@@ -1136,3 +1136,9 @@ so its scores from here on are not strictly comparable with the earlier ones.
 and the cold hearths stayed as they had been left. The worst slip left (four hearths, then suddenly one) came from the engine: it asked for a portent that the answer before had already shown, and the DM
 told the only one in its note, the next, which had not happened. A portent is now asked for by its words, and not at all when none is due. It had happened once before, in `1798728966`.
 Still open: somebody robbed or threatened in plain sight does not react; things announced (a lantern on the road, hooks coming up) never arrive.
+
+**"One of these" (murder in a frozen camp), 2027-01-01** (`1798802513`): 2/3/3/3/3, 8 contradictions (5 major), 3 places, 9 checks, 1 fight, 10 clues (siege: 2-3). It plays as another kind of game, an
+investigation, but only one of its three due moves was told: two were sent back twice each and then passed over by the morning's own rule. Two causes. (1) Whoever a plan brought in could not speak unless placed
+"near", nor carry what lay where they came from, nor be stood next to. (2) A reversal was refused as a secret given away, though that is what it is for. Besides, the quiet-scene event needed somebody present,
+so the hero dug in empty snow for six turns. Now: people arriving in a plan count as here for its later effects and its lines; a move may show the secrets its own text holds; its second try is narration only; and alone,
+three turns that lead nowhere bring the world to the protagonist. Not yet played.

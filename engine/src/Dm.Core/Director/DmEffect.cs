@@ -774,6 +774,14 @@ public static class EffectOps
                             t.LocationId = "";
                             state.Story.LeaveScene(t.Id);
                             g.Emit(new GameEvent(SessionEvents.CreatureLeft, $"{t.Name} {(IsMany(t.Name) ? "leave" : "leaves")}.", t.Id).With("reason", e.Reason ?? "left"));
+                            // An answer given before the fight began may still send somebody off once it has. Left in the order of battle, rats
+                            // that were gone kept a hero in combat for thirteen rounds with nobody to strike.
+                            if (ctx.Encounter is { Over: false } fight && fight.Find(t.Id) is { Fled: false } gone)
+                            {
+                                gone.Fled = true;
+                                g.Emit(new GameEvent(RuleEvents.CreatureLeftCombat, $"{t.Name} {(IsMany(t.Name) ? "flee" : "flees")}.", t.Id).With("how", "fled"));
+                                CombatEngine.CheckEnd(ctx);
+                            }
                             continue;
                         }
                         var dest = ResolveWhere(g, e.Where, Real, t.Id);

@@ -1159,3 +1159,7 @@ with the same noun. Open: the captain half gave his secret away unasked, and the
 player that Bartie Flaxward hired them to steal the door, so they treated her as an opponent. The opening beat now has to say what brought the hero here, who asked and what they came for, and the simulated player reads the
 goals in the journal, as a person can (so sessions from here on are not strictly comparable with earlier ones). One turn was lost to our own validator: it told the DM to supersede a fact by id and then refused that id as
 "not in your context"; fixed. Open: stand-offs that stall (a boot on a plank, one refusal four times).
+
+**The same heist a third time, 2027-01-01** (`1798806596`): 3/3/4/4/4, judged on 18 turns of play only. The opening names the client and the job in one sentence, and the player worked with the client. Then the session locked up: an
+answer prepared before a fight sent the rats away once the fight had begun, they stayed in the order of battle, and the last 13 turns were empty rounds. A foe that is sent away now leaves the fight, and the last one ends it. Open:
+physical staging (the gate open, then chained; four bearers vanish; the door held up by nobody) and a beat told twice. The class abilities of the simulated fighter are still untried.

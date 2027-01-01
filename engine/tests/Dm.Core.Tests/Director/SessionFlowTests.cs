@@ -1,3 +1,4 @@
+using Dm.Core.Director;
 using System.Text.Json.Nodes;
 using Dm.Core.Campaign;
 using Dm.Core.Common;
@@ -641,6 +642,22 @@ public class SessionFlowTests
             }
             if (s.Mode == GameMode.Combat && s.ActorToCommand() == actor) Assert.True(s.EndTurn().Ok);
         }
+    }
+
+    [Fact]
+    public async Task A_foe_that_is_sent_away_leaves_the_fight_and_the_last_one_ends_it()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Model.Enqueue(AmbushPlan());
+        await h.Text("I crouch to look under the sledge.");
+        Assert.Equal(GameMode.Combat, s.Mode);
+        var rat = s.State.Creatures.Values.Single(c => c.TemplateId == "giant_rat");
+        var fight = s.State.Encounter!;
+        EffectOps.Apply(s, new[] { new DmEffect { Type = "move_creature", TargetIds = { rat.Id }, Where = "leave" } }, new(), Hero, "test");
+        Assert.True(fight.Over);
+        Assert.True(fight.Find(rat.Id)!.Fled);
+        Assert.Equal("victory", fight.Outcome);
     }
 
     [Fact]

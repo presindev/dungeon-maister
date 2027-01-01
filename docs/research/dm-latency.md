@@ -1232,3 +1232,8 @@ against its truths. Reminders about people standing by now come twice at most, t
 **Eventfulness against coherence, 2027-01-01.** All judged sessions of 30 turns or more, in order. The eight before the kinds of story and prepared moves (31 December, 34 turns, 4 to 8 rulings each): coherence 3, 3, 4, 3, 4, 4, 3, 3 (mean 3.4),
 variety mean 2.9. The twenty-one judged since, with a kind of story, two or three moves told in most, and usually around twenty rulings: coherence mean 2.5, variety 3.0. So much more happens now and more of it goes wrong; the scores do
 not say that the DM itself got worse. Not a clean comparison: the adventures, the number of turns and much of the code differ.
+
+**A rising, 2027-01-01** (`1798822044`, `var/forge/loop-14.json`): 3/2/4/4/4; 14 checks, three moves told, 3 clues, 6 contradictions found (1 major, a padlocked flap), two fights (one won in a blow, one lost and turned into arrest). First
+session with moves tied to their place and truths: none of the three moves is among the contradictions, where the five sessions before had seven such. One session only. Variety fell to 2 because 32 of 39 turns passed in one tent: the
+trestle searched four times, "then you walk" said seven times and never carried out. Changed: from a scene's 14th turn the DM is told, twice and then again every fifth turn, to bring it to its head: the threat already made is carried out and is what the
+next roll is about, or what was to find there is used up and where it leads is in plain sight (not in a siege). Not yet seen in play.

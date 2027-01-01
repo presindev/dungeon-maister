@@ -112,4 +112,19 @@ public class LedgerTests
         for (int i = 0; i < 6; i++) h.Session.State.Story.Transcript.Add("player", Hero, "Mara", "I look at the sky.", 1, h.Session.State.Story.Scene.SceneId, h.Session.State.WorldMinutes);
         Assert.Contains("NOT TOLD OF FOR 6 TURNS", h.Session.PreviewPrompt("I look at the sky."));
     }
+
+    [Fact]
+    public async Task A_scene_that_has_run_long_is_brought_to_a_head()
+    {
+        using var h = await StartAsync();
+        var scene = h.Session.State.Story.Scene;
+        scene.Turn = 8;
+        Assert.DoesNotContain("bring it to its head", h.Session.PreviewPrompt("I look at the sky."));
+        scene.Turn = 14;
+        Assert.Contains("This scene has run 14 turns in one place", h.Session.PreviewPrompt("I look at the sky."));
+        scene.Turn = 17;
+        Assert.DoesNotContain("bring it to its head", h.Session.PreviewPrompt("I look at the sky."));
+        scene.Turn = 19;
+        Assert.Contains("bring it to its head", h.Session.PreviewPrompt("I look at the sky."));
+    }
 }

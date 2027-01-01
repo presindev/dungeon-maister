@@ -17,6 +17,10 @@ public sealed partial class TurnDirector
     internal const int WoundTurns = 8;
     /// <summary>Turns without a word of somebody who stands by before the DM is asked what they are doing.</summary>
     internal const int ForgottenAfter = 6;
+    /// <summary>Turns in one scene after which it is to come to a head. Seen: twenty-six turns in one tent, a march put off seven times.</summary>
+    internal const int LongScene = 14;
+    /// <summary>Said twice, then again three turns later, so that it does not become part of the furniture.</summary>
+    public static bool OverstaysAt(int turns) => turns >= LongScene && (turns - LongScene) % 5 < 2;
     private const RegexOptions Words = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private static readonly Regex WoundTold = new(@"\b(?:wound\w*|bleed\w*|bled|bruis\w*|club+ed|gor(?:ed|ing)|batter\w*|wince\w*|ribs?|bandag\w*|gash\w*|limp\w*|sore|aches?|aching|throb\w*|sting\w*|your\s+(?:hurt|torn|bitten|burnt|burned|cut|gored)|herid\w*|sangr\w*|vend\w*|coje\w*)\b", Words);
 
@@ -44,6 +48,9 @@ public sealed partial class TurnDirector
         var bloody = _g.PresentOthers().Where(c => !c.Dead && Story.DrewBlood.Contains(c.Id) && !_g.IsPartyMember(c.Id) && _g.PartySees(c) && State.Leader.Pos.DistanceFeet(c.Pos) <= 30).ToList();
         if (bloody.Count > 0 && _g.Ctx.Encounter is not { Over: false })
             sb.Append($"- {string.Join(", ", bloody.Select(c => $"{c.Name} [{c.Id}]"))} drew blood and is still within reach, with no fight running. If it goes on attacking, or the player goes at it, that is a fight and not a row of checks: start_encounter now. If it has let go or given way, play on.\n");
+        if (OverstaysAt(Story.Scene.Turn) && _g.Ctx.Encounter is not { Over: false } && Story.Bible.Form?.Id != "siege")
+            sb.Append($"- This scene has run {Story.Scene.Turn} turns in one place: bring it to its head and out of here within an answer or two. Whoever has threatened to take somebody away, to leave, to fetch others or to wait no longer does it now and is not put off again; "
+                + "if that strikes the protagonist, it is what their next roll is about, and a lost one takes them there (travel_to in on_failure). If nobody presses, what there was to find here is used up and where it leads is in plain sight. Nothing new to search or argue over is opened here.\n");
         var hands = Story.Hands.Where(h => now - h.Turn <= HandsTurns).ToList();
         if (hands.Count > 0)
         {

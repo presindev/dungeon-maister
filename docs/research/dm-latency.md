@@ -1260,3 +1260,10 @@ end. So the fixes of the day do not by themselves lift an adventure forged befor
 tooth that killed him" was her own dagger), went looking for a lost tooth through three turns, and the DM, instead of putting it right, let her roll for it twice and then invented a spear-shaped wound on a boar the dice had killed with
 her dagger. Changed: how each creature died (by whom, with what) is kept from the dice and shown on its line while the body is in sight, "and no other cause"; the charter says a misreading is put right in the same answer and no
 evidence is invented to fit a guess. Next: forge a new escape under today's forge rules and play it, to tell the forge's share from luck.
+
+**A newly forged escape, 2027-01-01** (`1798827988`, `var/forge/loop-17.json`): 2/3/3/4/3; 10 checks, four moves told, 5 clues, 7 contradictions found (5 major), no fight, eight scenes. So the three sessions at coherence 3 were not
+a settled gain: an adventure forged under the same rules fell back to 2. Two causes were plain in the log. (1) The last move read "He unlocks the iron door: dry air, and Onulea Folunea sitting behind it"; she is dead in the bible and in
+a truth quoted with the move, and the DM had her call through the grate, alive. (2) The lead-in and the ruling are written side by side by two calls that do not see each other, and twice the lead-in decided something the ruling then
+decided the other way (guards "stay planted" / "give you room"; a man "scrambles to his feet and starts your way" / "stays sprawled"). Changed: a move that names somebody whose status is not alive says so in as many words ("it is
+their body, which neither speaks nor moves"); the forge says plainly who in a move is dead, bound or senseless; the lead-in may show only how things stand as the attempt begins, with nobody setting out, following, barring the way,
+standing firm or giving way in it. Not fixed: the hero told up a ramp and found back at its foot; a promise known to a man who was not there to hear it.

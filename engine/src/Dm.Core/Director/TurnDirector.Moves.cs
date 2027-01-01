@@ -73,6 +73,16 @@ public sealed partial class TurnDirector
             + string.Join(" ", laws.Select(l => $"«{l}»")) + " ";
     }
 
+    /// <summary>Those the move names who are not alive. "He unlocks the door: dry air, and she sitting behind it" was told as a dead woman calling through the grate.</summary>
+    private string NotAlive(BibleMove m)
+    {
+        var gone = Story.Bible.Npcs.Where(n => n.Status != "alive" && (Names(m.Happens, n.Name) || n.ShortName is { Length: > 0 } s && Names(m.Happens, s))
+            && !(State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && c.LocationId.Length > 0)).ToList();
+        return gone.Count == 0 ? "" : string.Join(" ", gone.Select(n => n.Status == "dead"
+            ? $"{n.Name} is dead and has been all along: where this names them it is their body, which neither speaks nor moves, and nobody takes it for living."
+            : $"{n.Name} is {n.Status}, and this does not by itself bring them back: only what it says in so many words.")) + " ";
+    }
+
     private string MoveInstruction()
     {
         if (NextMove is not { } m) return "Something the people here have been preparing comes to a head. Show it.";
@@ -84,7 +94,7 @@ public sealed partial class TurnDirector
             + (m.At.Length > 0 && m.At != State.CurrentLocationId
                 ? $"It happens at {Story.Register.NameOf(m.At)} [{m.At}] and the party is elsewhere: what stands there (its doors, floors, machines) stays there. What reaches this place is its noise, its light or smoke, its water, somebody running from it or towards it. "
                 : m.At.Length > 0 ? "" : "If it needs something that stands in another place, that thing stays where it is, and its first blow is seen, heard or run into from here. ")
-            + Laws(m)
+            + Laws(m) + NotAlive(m)
             + (Story.Bible.Form is { } f ? $"The game stays what it is ({f.Name}: {f.Text}): this makes that harder, stranger or more urgent and leaves a way to go on with it in plain sight. " : "")
             + "It is a deed and not news of one or talk about one, and it is not made smaller. Before you write, set where the protagonist stood in the last lines, who was with them and what was won or lost against it, and start from there. "
             + "Tell only what the protagonist can perceive from the spot where they now are: what would happen out of their sight comes to where they are, or reaches them as its noise, smoke or somebody running. "

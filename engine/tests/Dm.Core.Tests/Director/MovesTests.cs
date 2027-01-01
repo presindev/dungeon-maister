@@ -87,7 +87,10 @@ public class MovesTests
         story.Bible.Form = new AdventureForm { Id = "siege", Name = "Siege", Text = "hold a place", Needs = "a wall", Play = "count the hours" };
         story.Bible.Truths.Add(new() { Id = "tru:flag", Text = "While the yellow flag flies nobody lands at the pier." });
         story.Bible.Truths.Add(new() { Id = "tru:bees", Text = "Bees sleep in winter." });
-        story.Bible.Moves = new() { new() { Kind = "attack", Happens = "Guards land at the pier under the yellow flag.", Opens = "The stair is lost.", LeadsTo = other, At = elsewhere ? other : here } };
+        var late = story.Bible.Npcs.First(n => !h.Session.State.Creatures.TryGetValue(n.Id, out var c) || c.LocationId != here);
+        late.Status = "dead";
+        if (h.Session.State.Creatures.TryGetValue(late.Id, out var body)) body.LocationId = "";
+        story.Bible.Moves = new() { new() { Kind = "attack", Happens = $"Guards land at the pier under the yellow flag and find {late.Name} sitting there.", Opens = "The stair is lost.", LeadsTo = other, At = elsewhere ? other : here } };
         string asked = "";
         h.Model.Handler = r =>
         {
@@ -98,6 +101,7 @@ public class MovesTests
         string order = asked[asked.IndexOf("The adventure turns now", StringComparison.Ordinal)..];
         Assert.Contains("«While the yellow flag flies nobody lands at the pier.»", order);
         Assert.DoesNotContain("Bees sleep", order);
+        Assert.Contains($"{late.Name} is dead and has been all along", order);
         Assert.Equal(elsewhere, order.Contains("and the party is elsewhere"));
     }
 

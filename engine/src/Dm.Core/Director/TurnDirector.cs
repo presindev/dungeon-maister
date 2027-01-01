@@ -251,9 +251,9 @@ public sealed partial class TurnDirector
         "the way to what the protagonist goes for, or what stands between: never the thing itself, which is described right after this",
         "the person addressed: what they are in the middle of, and go on with, as the words or the deed reach them",
         "the thing the words or the deed are about: one side of it that shows only now, and that everybody here can see",
-        "someone else present who has a stake in this very matter, and what they do about it now",
+        "someone else present who has a stake in this very matter: what they are busy with as it begins, not what they decide or set out to do about it",
         "what the deed or the words set going close by (never that a voice, shout or demand carries, rings or echoes)",
-        "how those present stand towards each other in this matter: who draws nearer to whom, who makes room, who turns their back",
+        "how those present stand towards each other as it begins: who is nearest to whom, who has their back turned",
         "the first thing met on the way to what they go for, or, if they stay where they are, the thing they are talking about",
     };
 
@@ -766,7 +766,7 @@ public sealed partial class TurnDirector
               .Append(" The example shows the kind of sentence and nothing else: take neither its words nor its things. Say it as a plain, complete sentence that somebody who has not read these instructions understands at once. Speak of the world and to the player as \"you\", never as \"I\", and never announce that something is about to be decided. Never open it with \"Succeed and\" or \"Fail and\", do not use the words success, failure, clean result or miss, and do not balance it as either… or…, if… if not… .\n").Append(FreshCosts());
         if (lean && playerText is not null)
             sb.Append("=== IF YOU WRITE A LEAD-IN ===\nIt must have to do with what the player is doing or asking, so that the answer can follow straight on. Never weather, daylight, or a far-off sound or voice; never open with \"Between you and\". This time take it from ").Append(LeadInAngles[Story.Drama.Turn % LeadInAngles.Length])
-              .Append(". Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer. Nothing is found, turned up or noticed for the first time either, no paper, mark, track or lost thing: whatever there is to find is told right after this. Nor the protagonist's boots, footing, weight, limbs or breath, nor gear that knocks, drags or creaks.").Append(SmellsLately() ? " No smell, steam or warmth either: the last tellings were full of them." : "").Append('\n');
+              .Append(". Whoever writes the answer cannot see this lead-in, so nothing in it may be something the answer could undo: in it nobody sets out, follows, comes over, gets up, bars the way, stands firm, gives way or lets go, and nobody takes a side. It shows how things stand in the instant the attempt begins. Never a freeze-frame: no hand, finger, pencil, pipe or breath that stops, hovers, tightens or goes still, and no look or squint before an answer. Nothing is found, turned up or noticed for the first time either, no paper, mark, track or lost thing: whatever there is to find is told right after this. Nor the protagonist's boots, footing, weight, limbs or breath, nor gear that knocks, drags or creaks.").Append(SmellsLately() ? " No smell, steam or warmth either: the last tellings were full of them." : "").Append('\n');
         if (!combat && playerText is not null && FramedReplies() >= 2)
             sb.Append("=== IF SOMEBODY ANSWERS ===\nThe last answers were each introduced by some small business of the speaker (\"she goes on ladling while she answers\", \"he wipes his hands\"). Not this time: leave `narration` empty and let the spoken words stand alone, unless something really happens; then tell that, and nothing the speaker does with their hands.\n");
         if (!combat && playerText is not null && WornThings(playerText) is { Count: > 0 } worn)

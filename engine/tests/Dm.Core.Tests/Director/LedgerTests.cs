@@ -64,5 +64,23 @@ public class LedgerTests
             await h.Text("I look at the rope.");
         }
         Assert.Contains("TOLD AS BEING TAKEN AWAY 2 turns ago", h.Session.PreviewPrompt("I look at the sledge."));
+        for (int i = 0; i < 3; i++)
+        {
+            h.Model.Enqueue(PlanObject("The rope creaks.", "none").ToJsonString());
+            await h.Text("I look at the rope.");
+        }
+        Assert.DoesNotContain("TOLD AS BEING TAKEN AWAY", h.Session.PreviewPrompt("I look at the sledge."));
+    }
+
+    [Fact]
+    public async Task An_obstacle_that_has_taken_two_won_rolls_gives_way()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        void Won(int id) => s.State.Rulings.Add(new Dm.Core.Campaign.RulingRecord { Id = id, Resolution = "check", Outcome = "success", Consequence = "One knot is looser.", SceneId = s.State.Story.Scene.SceneId, WorldMinutes = s.State.WorldMinutes });
+        Won(901);
+        Assert.DoesNotContain("it has held long enough", s.PreviewPrompt("I work at the knots."));
+        Won(902);
+        Assert.Contains("The last 2 rolls here were all won", s.PreviewPrompt("I work at the knots."));
     }
 }

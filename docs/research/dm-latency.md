@@ -1197,3 +1197,9 @@ in which nobody moves, strikes or casts for three rounds ends as a stalemate tha
 blades, let the mother drink) for a dozen turns. Three things the record knew and the telling lost: Ivra's gore was never mentioned; her blades were "under his arm" after she had taken them back; a prisoner told as being dragged to the
 tower stood 20 ft away on the record for thirty turns. The DM's card of who is here now says so in a line each (`TurnDirector.Ledger.cs`): an unhealed wound nobody has mentioned, things that changed hands in the last 8 turns, somebody
 told as led away who never left. Also fixed: the pacing never noticed damage (it read `total`, the event says `amount`). Not yet seen in play. Open: the stalled stand-off.
+
+**A contest, 2027-01-01** (`1798815547`, `var/forge/loop-9.json`): 2/3/4/4/3; 11 checks, three moves told, 3 clues, 11 contradictions found (5 major), one fight lost and turned into captivity in a barred wagon, then an escape. The wound
+and who-holds-what reminders were on the card and the telling used them ("the jolt goes straight into your wounded side"). Causes found: (1) the engine's own random event drew Narala to turn up on the next road minutes after she was bolted into
+the wagon; whoever was left behind within the hour is no longer drawn, and the card says so. (2) The leading-away reminder nagged for ten turns after she had been locked up; it stops after four. (3) Getting out of the wagon took five won
+rolls; two won in a row and the DM is told the obstacle gives way, and the charter says a success gives what was set out for. (4) The third trial, set for tomorrow night, came by day; a move may come early only for a cause that is shown.
+Not fixed: the stolen seed sack was dropped; Rivor gave away the main secret unasked. The four fixes are not yet seen in play.

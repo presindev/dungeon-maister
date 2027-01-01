@@ -201,7 +201,7 @@ public sealed partial class TurnDirector
             .Select(id => State.Creatures[id]).ToList();
         if (away.Count == 0) return "";
         return "Named lately but NOT here (they see, hear and do nothing in this scene unless an effect brings them): "
-            + string.Join("; ", away.Select(c => $"{c.Name}{(Story.Register.Get(c.LocationId ?? "") is { } place ? $", at {place.Name}" : "")}")) + "\n";
+            + string.Join("; ", away.Select(c => $"{c.Name}{(Story.Register.Get(c.LocationId ?? "") is { } place ? $", at {place.Name}" : "")}{(Story.Scene.LeftBehind.Contains(c.Id) ? " (left there just now, as last told: does not turn up here unless this answer shows how they got away and caught up)" : "")}")) + "\n";
     }
 
     /// <summary>The consequences of the last few checks, so a refusal won on a failed roll is not forgotten three turns later.</summary>
@@ -210,6 +210,9 @@ public sealed partial class TurnDirector
         var sb = new StringBuilder();
         foreach (var r in State.Rulings.Where(r => r.Resolution == "check" && r.Consequence.Length > 0).TakeLast(4))
             sb.Append($"- {WorldTime.Format(r.WorldMinutes)}, {r.Outcome.Replace('_', ' ')}: {r.Consequence}\n");
+        int won = State.Rulings.AsEnumerable().Reverse().Where(r => r.Resolution == "check")
+            .TakeWhile(r => r.SceneId == Story.Scene.SceneId && State.WorldMinutes - r.WorldMinutes <= 20 && r.Outcome.Contains("success")).Count();
+        if (won >= 2) sb.Append($"The last {won} rolls here were all won. If they were steps at one and the same obstacle, it has held long enough: what the player tries at it now gets them past it whole, without another roll unless something new stands in the way.\n");
         return sb.ToString();
     }
 

@@ -209,6 +209,18 @@ public class DramaManagerTests
     }
 
     [Fact]
+    public void Nobody_left_behind_a_moment_ago_is_drawn_to_turn_up_in_the_next_place()
+    {
+        string left = _s.Register.OfKind(EntityKinds.Npc).First(e => _s.IsAlive(e.Id)).Id;
+        _s.BeginScene("loc:town", new[] { "pc:juno", left }, 600, 10, "ev:1");
+        _s.BeginScene("loc:causeway", new[] { "pc:juno" }, 605, 20, "ev:2");
+        Assert.Equal(new[] { left }, _s.Scene.LeftBehind);
+        for (int i = 0; i < 200; i++) Assert.NotEqual(left, _dm.DrawSeed(_s, Rng("left-" + i), "interrupt").NpcId);
+        _s.BeginScene("loc:town", new[] { "pc:juno" }, 900, 30, "ev:3");
+        Assert.Empty(_s.Scene.LeftBehind);   // hours later anybody may have come
+    }
+
+    [Fact]
     public void A_pending_seed_goes_into_the_director_note_as_required_and_is_cleared_at_scene_end()
     {
         _s.Drama.ChaosFactor = 9;

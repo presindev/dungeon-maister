@@ -179,8 +179,9 @@ public sealed class DramaManager
         switch (focus.Id)
         {
             case EventFocusIds.NpcAction:
-                seed.NpcId = OrNull(Sorted(s.Register.OfKind(EntityKinds.Npc).Where(e => e.KnownToParty && s.IsAlive(e.Id) && !s.Scene.Present.Contains(e.Id)).Select(e => e.Id)))
-                             ?? OrNull(Sorted(s.Register.OfKind(EntityKinds.Npc).Where(e => s.IsAlive(e.Id)).Select(e => e.Id)));
+                // Not whom the party left elsewhere minutes ago: drawn once, a prisoner just bolted into a wagon came strolling up the next road.
+                var free = s.Register.OfKind(EntityKinds.Npc).Where(e => s.IsAlive(e.Id) && !s.Scene.LeftBehind.Contains(e.Id)).ToList();
+                seed.NpcId = OrNull(Sorted(free.Where(e => e.KnownToParty && !s.Scene.Present.Contains(e.Id)).Select(e => e.Id))) ?? OrNull(Sorted(free.Select(e => e.Id)));
                 break;
             case EventFocusIds.ThreadAdvances or EventFocusIds.CloseThread:
                 seed.ThreadId = OrNull(Sorted(s.Trackers.Threads.Where(t => t.IsOpen).Select(t => t.Id)));

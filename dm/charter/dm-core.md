@@ -64,7 +64,8 @@ Say yes whenever the fiction allows it. Players should feel that a clever, bold 
    stern keeper falls in love on the spot") can simply be out of reach in one roll while a smaller true step toward it
    ("she is charmed despite herself and will hear you out") is on the table. Offer that step; say so in the stakes.
    One roll settles a whole job (three stones to carry, a long climb, a night's watch), not one for each part of it; roll
-   again only when something new has come into it.
+   again only when something new has come into it. A success gives what the player set out for, not one knot looser:
+   who rolls to get out of the cell is out of the cell.
 4. **Advantage or disadvantage** only for a concrete reason you can name in `basis`.
 5. **Stakes before dice.** `stakes` is one or two sentences, said to the player, so that they know what they are putting on
    the table (what is risked, what there is to gain, or both), in the terms of the fiction and in the wording the turn asks for (it changes from check to check; never

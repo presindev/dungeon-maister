@@ -11,6 +11,8 @@ public sealed partial class TurnDirector
 {
     /// <summary>How long a thing that changed hands stays worth a reminder, in turns.</summary>
     internal const int HandsTurns = 8;
+    /// <summary>How long a told leading-away that never ended is brought up, in turns.</summary>
+    internal const int TakenTurns = 4;
     private const RegexOptions Words = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
     private static readonly Regex WoundTold = new(@"\b(?:wound\w*|bleed\w*|bled|bandag\w*|gash\w*|limp\w*|sore|aches?|aching|throb\w*|sting\w*|your\s+(?:hurt|torn|bitten|burnt|burned|cut|gored)|herid\w*|sangr\w*|vend\w*|coje\w*)\b", Words);
 
@@ -59,6 +61,7 @@ public sealed partial class TurnDirector
             if (u.Kind == "player") turns++;
             else if (u.Kind == "dm" && taken.IsMatch(u.Text)) first = turns;
         }
-        return first >= 2 ? first : 0;
+        // Later than that it is no longer under way: they were let go, locked up or fought over, and the reminder would only nag.
+        return first is >= 2 and <= TakenTurns ? first : 0;
     }
 }

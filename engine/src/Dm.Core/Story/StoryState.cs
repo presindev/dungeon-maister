@@ -14,6 +14,8 @@ public sealed class SceneCursor
     public int Number { get; set; }
     public string LocationId { get; set; } = "";
     public List<string> Present { get; set; } = new();
+    /// <summary>Who was there in the last scene and was left behind less than an hour before this one began, in another place.</summary>
+    public List<string> LeftBehind { get; set; } = new();
     public long WorldMinutes { get; set; }
     public long StartedWorldMinutes { get; set; }
     /// <summary>Event sequence at which the scene began; summaries cite ranges from here.</summary>
@@ -119,8 +121,11 @@ public sealed class StoryState
     /// <summary>Starts a scene: moves the cursor, marks present entities as met, and records where they are.</summary>
     public void BeginScene(string locationId, IEnumerable<string> present, long worldMinutes, long eventSeq, string eventId)
     {
+        var with = present.ToHashSet();
+        bool justNow = Scene.LocationId != locationId && Summaries.Scenes.LastOrDefault() is not null && worldMinutes - Scene.WorldMinutes < 60;
         Scene = new SceneCursor
         {
+            LeftBehind = justNow ? Scene.Present.Where(id => !with.Contains(id)).ToList() : new(),
             Number = Scene.Number + 1, SceneId = $"scn:{Scene.Number + 1:0000}", LocationId = locationId, Present = present.Distinct().ToList(),
             WorldMinutes = worldMinutes, StartedWorldMinutes = worldMinutes, StartedSeq = eventSeq,
         };

@@ -71,6 +71,8 @@ public sealed partial class TurnDirector
             + (Story.Bible.Form is { } f ? $"The game stays what it is ({f.Name}: {f.Text}): this makes that harder, stranger or more urgent and leaves a way to go on with it in plain sight. " : "")
             + "It is a deed and not news of one or talk about one, and it is not made smaller. "
             + "Tell only what the protagonist can perceive from the spot where they now are: what would happen out of their sight comes to where they are, or reaches them as its noise, smoke or somebody running. "
+            + $"It is {WorldTime.Format(State.WorldMinutes)} now: what canon sets for a later hour comes early only for a cause the protagonist is shown in the same breath; otherwise what happens now is its rehearsal, its first test or somebody forcing it. "
+            + "Nobody reaches the protagonist across water, walls or distance that nothing has carried them over. "
             + MoveBringsIn(m)
             + (Story.Drama.MoveFailures > 0 ? "Told once before, it could not be carried out. Keep it plain this time: narration only, with no speech and no effects, as it is seen and heard from here. " : "")
             + (MoveShows() is { Count: > 0 } shows ? $"It may show what lies in {string.Join(", ", shows.Select(x => $"[{x}]"))}; if it comes out whole, record it with reveal_secret. Nobody present knows more of it than they see now. " : "")

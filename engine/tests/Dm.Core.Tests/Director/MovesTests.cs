@@ -77,6 +77,33 @@ public class MovesTests
     }
 
     [Fact]
+    public async Task What_play_breaks_stays_broken_in_every_later_prompt_until_it_is_mended()
+    {
+        using var h = await Harness.StartAsync();
+        var s = h.Session;
+        string here = s.State.CurrentLocationId, there = s.State.Story.Bible.Locations.First(l => l.Id != here).Id;
+        async Task Tell(string place, string thing, string now)
+        {
+            var plan = Harness.PlanObject("You look on.", "auto_success");
+            plan["changed"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject { ["place"] = place, ["thing"] = thing, ["now"] = now });
+            h.Model.Enqueue(plan.ToJsonString());
+            await h.Text("I look at the rain.");
+        }
+        await Tell(there, "the gate", "It lies flat in the lane, torn off its post.");
+        await Tell("", "the bridge", "It is burnt through and cannot be crossed.");
+        await Tell("loc:nowhere", "the moon", "It has fallen into the sea.");
+        string prompt = s.PreviewPrompt("What does the heron eat?");
+        Assert.Contains("# Changed in play", prompt);
+        Assert.Contains("the gate: It lies flat in the lane", prompt);
+        Assert.Contains("(here), the bridge: It is burnt through", prompt);
+        Assert.DoesNotContain("It has fallen into the sea", prompt);
+        await Tell(there, "gate", "It hangs again, on new timber.");
+        prompt = s.PreviewPrompt("What does the heron eat?");
+        Assert.Contains("It hangs again", prompt);
+        Assert.DoesNotContain("It lies flat in the lane", prompt);
+    }
+
+    [Fact]
     public async Task The_world_makes_its_prepared_moves_in_order_and_leaves_time_between_them()
     {
         using var h = await Harness.StartAsync();
@@ -103,6 +130,7 @@ public class MovesTests
         await Play(TurnDirector.MoveEvery + 4);
         Assert.Equal(2, asked.Count);
         Assert.Contains("The captain opens the gate.", asked[1]);
+        Assert.Contains("# The great turns so far", asked[1]);
         await Play(TurnDirector.MoveEvery + 4);
         Assert.Equal(2, asked.Count);     // none left
     }

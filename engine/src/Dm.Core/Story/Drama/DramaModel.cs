@@ -184,8 +184,21 @@ public sealed class UnderWay
     public long WorldMinutes { get; set; }
 }
 
+/// <summary>Something of a place that stands differently for good.</summary>
+public sealed class StandingChange
+{
+    public string LocationId { get; set; } = "";
+    public string Thing { get; set; } = "";
+    public string Now { get; set; } = "";
+    public int Turn { get; set; }
+}
+
 public sealed class DramaState
 {
+    /// <summary>What play has changed about places, oldest first. It goes before what their cards say.</summary>
+    public List<StandingChange> Changes { get; set; } = new();
+    /// <summary>The prepared moves as they were told, oldest first.</summary>
+    public List<string> MovesTold { get; set; } = new();
     /// <summary>Trouble in motion, by place.</summary>
     public Dictionary<string, UnderWay> UnderWay { get; set; } = new();
     /// <summary>Trouble that is over, by place: how it began and how it was told to end. What it broke stays broken.</summary>

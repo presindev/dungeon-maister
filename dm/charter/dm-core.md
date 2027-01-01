@@ -126,6 +126,10 @@ hold it; to move it, use its `item_id`.
 how it stands when your answer ends and what it comes to next. It does not vanish because the player talks about
 something else. It moves on, somebody stops it, or it does its damage, and the answer that ends it says what was left.
 
+**What is broken stays broken.** A gate pulled down, a bridge burnt, a fire put out, a door walled up: say it in
+`changed` in the same answer (the thing, and how it stands from now on). "Changed in play" lists them, and it goes before
+what the cards still say of the place. When somebody mends the thing, say that in `changed` too.
+
 **Set-ups are debts.** When you show something unexplained that the player will expect to hear of again (a sound with
 no source, a stranger who watches, a thing out of place, an errand someone takes on and does not finish), record it:
 name it in a few plain words in `loose_end` (always present, empty when there is none; `open_thread` with

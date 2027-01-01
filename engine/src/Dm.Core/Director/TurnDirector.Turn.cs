@@ -702,6 +702,8 @@ public sealed partial class TurnDirector
 
         var newIds = applied.NewIds;
         var effects = plan.Effects.Concat(branch?.Effects ?? new List<DmEffect>()).ToList();
+        // With a check only the outcome the dice chose changes anything for good.
+        if (plan.Resolution != "ask_player") KeepChanges(branch?.Changed ?? plan.Changed, State.CurrentLocationId);
         // The time a turn takes passes while it is done: what it leaves behind (a state, a spell) starts afterwards.
         bool toArms = effects.Any(e => e.Type == "start_encounter");
         int minutes = plan.TimeMinutes - EffectOps.CastingMinutes(Packs.Rules, effects);

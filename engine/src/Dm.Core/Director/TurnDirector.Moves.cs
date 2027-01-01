@@ -1,4 +1,7 @@
+using Dm.Core.Story;
 using Dm.Core.Story.Bible;
+using Dm.Core.Story.Drama;
+using Dm.Core.Story.Memory;
 
 namespace Dm.Core.Director;
 
@@ -31,6 +34,8 @@ public sealed partial class TurnDirector
         return true;
     }
 
+    private void MoveTold(string told) => Story.Drama.MovesTold.Add($"{WorldTime.Format(State.WorldMinutes)}, {Story.Register.NameOf(State.CurrentLocationId)}: {Clip(told, 360)}");
+
     private void MovePlayed()
     {
         Story.Drama.MovesPlayed++;
@@ -53,6 +58,8 @@ public sealed partial class TurnDirector
             + "Make it happen in this scene, now, in front of the protagonist, with the people and things as play has left them. If play has already overtaken it (somebody is dead, won over or gone, the thing is known or taken), "
             + "let the nearest thing happen that does the same work: as big, as final, of the same kind. If it belongs to another place, its first blow is seen, heard or run into from here. "
             + "It is a deed and not news of one or talk about one, and it is not made smaller. "
+            + "Tell only what the protagonist can perceive from the spot where they now are: what would happen out of their sight comes to where they are, or reaches them as its noise, smoke or somebody running. "
+            + "What it breaks, burns, opens or puts out for good goes in `changed`; what is already changed is not broken a second time. "
             + (there ? "" : $"It draws the party towards {place} [{m.LeadsTo}]: let that be plain from what happens (somebody goes there, it is burning there, the way there opens), never as an instruction to go. ")
             + (m.StatBlocks.Count > 0 ? $"Those who would fight in it: {string.Join(", ", m.StatBlocks)}. Bring them in with effects (spawn_creature, move_creature), as many as the encounter budget allows and the rest busy elsewhere in the scene. Do NOT start the fight in this answer: stop one breath before the first blow at the protagonist, say in `under_way` what comes at them, and let them choose to stand, run, hide, shout or help somebody. " : "")
             + (UnderWayHere() is { } u ? $"This is already under way here: \"{u.Text}\" What happens now grows out of it or sweeps over it, and `under_way` afterwards says only what is in motion then. " : "")

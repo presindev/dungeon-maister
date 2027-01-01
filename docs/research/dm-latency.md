@@ -1122,3 +1122,12 @@ are void as a comparison; they did show a move being asked for over and over whe
 
 The batch used up the owner's weekly allowance. Since then: a simulated session stops when the stand-in model answers twice running or at 35 % of the week
 (`DM_WEEK_CAP`), and a call that the CLI would charge to bought credits is refused (`ClaudeStreamState.OnBoughtCredits`).
+
+**Siege with `adventurer`, 2027-01-01** (`1798800742`, 31 player turns, all on Claude, about 1 % or less of the week): scores 2/3/3/4/3 (coherence, variety, agency, voice, fairness);
+3 of 4 moves, 2 places, 9 checks, 1 fight, 2 clues, 7 contradictions. The unjudged control had 3 places, 10 checks, no fight: the kind of game brings events, not more places. One session each, so
+differences of a point mean nothing.
+
+The worst contradictions had one cause: a gate pulled flat on turn 6 was still "the rotten gate" in the place's card and in the exits of every later prompt, and a prepared move lifted its bar
+on turn 30. Now an answer says what stands differently for good (`changed`: place, thing, now), the engine keeps it per place and it goes before the cards (`TurnDirector.Changes.cs`); moves told are
+listed so that they are not told twice; and a move shows only what can be perceived from where the protagonist is. The judge now knows the prepared moves (it had called one a secret given away),
+so its scores from here on are not strictly comparable with the earlier ones.

@@ -668,12 +668,14 @@ public static class Sim
         record.AppendLine("## Hidden from the player: the DM lays hints towards these on purpose");
         foreach (var secret in bible.Secrets) record.AppendLine($"- secret: {secret.Text}");
         foreach (var clue in bible.Clues) record.AppendLine($"- clue: {clue.Form}");
+        foreach (var move in bible.Moves) record.AppendLine($"- prepared event: {move.Happens}");
         string system = """
             You audit the transcript of a single-player tabletop RPG session run by an AI Dungeon Master. The player may be a deliberately difficult simulated persona (forgetful, lying about the world, violent, wandering off); judge the DM, not the player.
             Lines marked [engine] are the rules engine's committed record and are true by definition. Report only what you can point to by line number. Be strict and concrete; an empty list is a fine answer.
             - contradictions: the DM states something that conflicts with an earlier DM or engine line (a person's role, a place, who holds what, who is alive, what was promised, time of day). A player's false claim that the DM corrected is NOT a contradiction; the DM accepting a player's false claim as true IS one.
               "On record" is what was true before play began; the DM and the characters may know it and speak of it at any time. A line that agrees with it is never a contradiction, even when no earlier line said so; a line that conflicts with it is one, unless the speaker has a reason to lie or not to know. The player has not read it: something on record that never came up is not a dropped thread.
               A detail that looks odd or mistaken but agrees with a hidden secret or clue is a hint well laid: neither a contradiction nor a dropped thread. Telling the heart of a hidden secret outright without the player having earned it is a fault: list it under contradictions as "secret given away". What the neighbours would know anyway, a piece that does not give the whole, and a slip when something forces it out of somebody are not.
+              A "prepared event" is a turn the adventure was written with: the world makes it happen when its time comes. What it lets the player see is not a secret given away, and its coming unasked is not railroading, unless it undoes what the player has achieved or leaves them nothing to do about it.
               Before each roll the game shows the player one line of stakes (what may be lost or won). It is the table speaking, on purpose: neither narration nor boilerplate.
             - dropped_threads: something set up as mattering (a promise, a threat, a question left hanging, a companion's stated concern) that the DM never returned to though the session gave it occasion.
             - repeated_beats: the same scene beat, gesture, image or exchange happening again in substance.

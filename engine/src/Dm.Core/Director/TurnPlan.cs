@@ -35,6 +35,17 @@ public sealed class OutcomeBranch
     public List<SpokenLine> Speech { get; set; } = new();
     public List<DmEffect> Effects { get; set; } = new();
     public List<Proposal> Proposals { get; set; } = new();
+    /// <summary>What stands differently for good on this outcome.</summary>
+    public List<PlanChange> Changed { get; set; } = new();
+}
+
+/// <summary>Something of a place that is no longer as it was, and stays so: a gate pulled down, a bridge burnt.</summary>
+public sealed class PlanChange
+{
+    /// <summary>A location id; empty means where the protagonist is.</summary>
+    public string Place { get; set; } = "";
+    public string Thing { get; set; } = "";
+    public string Now { get; set; } = "";
 }
 
 public sealed class CheckPlan
@@ -91,6 +102,8 @@ public sealed class TurnPlan
     public string LooseEnd { get; set; } = "";
     /// <summary>Trouble in motion here after this answer; empty when there is none, null when the answer does not say.</summary>
     public string? UnderWay { get; set; }
+    /// <summary>What stands differently for good after this answer.</summary>
+    public List<PlanChange> Changed { get; set; } = new();
     /// <summary>Loose ends this answer paid off or laid to rest. Each becomes a <c>close_thread</c>.</summary>
     public List<string> Settled { get; set; } = new();
     /// <summary>Clocks whose portent this answer says it has shown; taken out of <see cref="Settled"/> and marked when the plan is applied.</summary>
@@ -272,6 +285,13 @@ public static class TurnPlanSchema
         ["alias"] = Str(), ["flag"] = Str(),
     }, "kind");
 
+    private static JsonObject Changed() => Arr(Obj(new JsonObject
+    {
+        ["place"] = Str("Location id [loc:…] it belongs to; empty = here."),
+        ["thing"] = Str("The thing, in two or three plain words, named as before if it is already listed as changed."),
+        ["now"] = Str("How it stands from now on, one short sentence, only what anybody there can see."),
+    }, "thing", "now"), "Only when something of a place is broken, burnt, opened for good, taken down, put out or put right again, here or in another place. Not people, moods, things carried, or what will have passed in an hour.");
+
     private static JsonObject LazyBranch(string description)
     {
         var o = Obj(new JsonObject
@@ -279,6 +299,7 @@ public static class TurnPlanSchema
             ["consequence"] = Str("One binding sentence: exactly what this outcome means in the fiction (who does what, what is gained or lost). The telling is written from it after the roll and may not go beyond it."),
             ["effects"] = Arr(Effect()),
             ["proposals"] = Arr(ProposalSchema()),
+            ["changed"] = Changed(),
         }, "consequence");
         o["description"] = description;
         return o;
@@ -292,6 +313,7 @@ public static class TurnPlanSchema
             ["speech"] = Speech(),
             ["effects"] = Arr(Effect()),
             ["proposals"] = Arr(ProposalSchema()),
+            ["changed"] = Changed(),
         }, "narration", "speech", "effects", "proposals");
         o["description"] = description;
         return o;
@@ -369,6 +391,7 @@ public static class TurnPlanSchema
         if (!lazy) props["cited_ids"] = Arr(Str(), "Ids of facts, entities and rule cards you relied on.");
         props["loose_end"] = Str(TurnPlanSchema.LooseEndHelp);
         if (!combat) props["under_way"] = Str(TurnPlanSchema.UnderWayHelp);
+        props["changed"] = Changed();
         props["settled"] = Arr(Str(), TurnPlanSchema.SettledHelp);
         props["dm_notes"] = Str("Private plan for next turn, two or three lines. Never shown to the player.");
         // Only what the engine cannot default is required: an absent list is an empty list, absent minutes are 0.

@@ -173,7 +173,7 @@ public sealed partial class TurnDirector
         if (_g.IsPartyMember(npcId)) sb.Append(AsCompanion(npcId));
         if (Story.Bible.Opening is { Situation.Length: > 0 } start && start.PresentNpcIds.Contains(npcId))
             sb.Append("\n# HOW IT BEGAN (you were there. This is how things stood THEN; what you have heard and seen since, below, is newer and goes before it)\n").Append(start.Situation).Append('\n');
-        sb.Append("\n# WHAT IS AROUND (anybody here can see it)\n").Append(InPlainSight()).Append('\n').Append(LieOfTheLand());
+        sb.Append("\n# WHAT IS AROUND (anybody here can see it)\n").Append(InPlainSight()).Append('\n').Append(ChangedInSight()).Append(LieOfTheLand());
         var heard = Story.Transcript.HeardBy(npcId, 14);
         if (UnderWayHere() is { } motion && !CanonValidator.GivesAwaySecret(Story, motion.Text))
             sb.Append("\n# UNDER WAY RIGHT NOW (you see it, and it does not stop for talk: it shows in how short you are, where you look and what you do)\n").Append(motion.Text).Append('\n');

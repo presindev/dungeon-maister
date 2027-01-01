@@ -194,7 +194,7 @@ public sealed partial class TurnDirector
         {
             var errand = beat.Kind == "stir" ? DueErrand() : null;
             Story.Drama.LastStir = Clip(string.Join(" ", new[] { plan.Narration }.Concat(plan.Speech.Select(l => $"{Story.Register.NameOf(l.SpeakerId)}: {l.Text}"))).Trim(), 500);
-            if (beat.Kind == "move") MovePlayed();
+            if (beat.Kind == "move") { MoveTold(Story.Drama.LastStir); MovePlayed(); }
             if (beat.Kind is "stir" or "move")
             {
                 if (beat.Kind == "stir") Story.Drama.StirCount++;

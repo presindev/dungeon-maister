@@ -1192,3 +1192,8 @@ falls there is knocked out, not killed. Not yet seen in play. Open: a pulled-dow
 **Hot cargo again, 2027-01-01** (`1798813249`): 3/3/4/4/4, but only 11 played turns: the fight that began on turn 11 froze for the other 20. The friendly mastiff had joined and the men carried their fleshing hooks, yet nobody could reach
 anybody: a one-cell passage, a bystander in its doorway and the old woman lying in the only free cell. Bystanders, and those lying senseless, now get or are dragged out of the one way between the fighters (`LetThemAtEachOther`), and a fight
 in which nobody moves, strikes or casts for three rounds ends as a stalemate that the DM resolves. Replayed from a copy of the save, the same fight runs to its end. Open: two lime splashes told alike; one joke for the singer.
+
+**An escape, 2027-01-01** (`1798814209`, `var/forge/loop-8.json`): 2/2/4/4/3; 11 checks, three moves told, 6 clues, 4 contradictions (2 major), one fight won (a boar, two rounds, Hunter's Mark). The middle stalled on one stand-off (hand over the
+blades, let the mother drink) for a dozen turns. Three things the record knew and the telling lost: Ivra's gore was never mentioned; her blades were "under his arm" after she had taken them back; a prisoner told as being dragged to the
+tower stood 20 ft away on the record for thirty turns. The DM's card of who is here now says so in a line each (`TurnDirector.Ledger.cs`): an unhealed wound nobody has mentioned, things that changed hands in the last 8 turns, somebody
+told as led away who never left. Also fixed: the pacing never noticed damage (it read `total`, the event says `amount`). Not yet seen in play. Open: the stalled stand-off.

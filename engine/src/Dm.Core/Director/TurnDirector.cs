@@ -175,6 +175,8 @@ public sealed partial class TurnDirector
                 sb.Append($" · THE PLAYER DOES NOT KNOW WHO THIS IS and sees \"{label}\": narration calls them that; the name is said only when they give it or somebody here recognises them, as an event of its own");
             foreach (var (stranger, witness, secret) in Recognitions().Where(r => r.Stranger == c.Id))
                 sb.Append($". {Story.Register.NameOf(witness)} [{witness}] is here, is bound up with this person [{secret}] and has them before their eyes: unless the two have a reason to pretend, recognition breaks out NOW, in this answer, in what {Story.Register.NameOf(witness)} says or does; then record reveal_secret for [{secret}]");
+            if (!c.Dead && TakenAwaySince(c) is > 0 and var turns)
+                sb.Append($" · TOLD AS BEING TAKEN AWAY {turns} turns ago, yet the record still has them here: settle it in this answer. If they are gone, move_creature with where \"leave\" and tell them no more; if something stopped it, say so");
             if (c.CoinsCp > 0 || c.Inventory.Count > 0)
             {
                 var carried = c.Inventory.Take(6).Select(s => s.Qty > 1 ? $"{s.ItemId}×{s.Qty}" : s.ItemId).ToList();
@@ -187,7 +189,7 @@ public sealed partial class TurnDirector
         }
         foreach (var f in _g.FolkHere(seenOnly: false)) supplied.Add(f.Id);
         string folk = _g.FolkNotes();
-        return (sb.Length == 0 && folk.Length == 0 ? "Nobody but the party.\n" : sb + folk) + NotHere();
+        return (sb.Length == 0 && folk.Length == 0 ? "Nobody but the party.\n" : sb + folk) + HeroLedger() + NotHere();
     }
 
     /// <summary>People the last exchanges speak of who are somewhere else: the talk was in another place, or they were only named.</summary>

@@ -394,12 +394,16 @@ public sealed partial class GameSession : IDisposable
                     string? id = e.TargetId ?? e.ActorId;
                     if (id is not null && IsPartyMember(id))
                     {
-                        int total = e.Get<int>("total");
+                        int total = e.Get<int>("amount");
                         int maxHp = Math.Max(1, State.Party.Sum(p => p.MaxHp));
                         if (total > 0) Drama.Observe(story, DramaSignal.Of(SignalKind.DamageTaken, (double)total / maxHp, eventId: ev));
+                        if (total > 0 && id == State.PlayerId) NoteWound(e);
                     }
                     break;
                 }
+                case SessionEvents.ItemTransferred:
+                    NoteHands(e);
+                    break;
                 case RuleEvents.CombatStarted:
                     Drama.Observe(story, DramaSignal.Of(SignalKind.CombatStarted, eventId: ev));
                     break;
@@ -413,6 +417,28 @@ public sealed partial class GameSession : IDisposable
             }
         }
         if (_processed.Count > 4096) _processed.Clear();
+    }
+
+    /// <summary>Remembers what hurt the protagonist, so that the telling can come back to it.</summary>
+    private void NoteWound(GameEvent e)
+    {
+        string by = e.ActorId is { } source && source != State.PlayerId && Ctx.Find(source) is { } hand ? hand.Name : "";
+        string kind = (e.Data["parts"] as System.Text.Json.Nodes.JsonArray)?.FirstOrDefault()?["type"]?.GetValue<string>() ?? "";
+        if (e.Get<int>("hp_before") >= e.Get<int>("max_hp")) Story.Wounds.Clear();   // the old ones had healed
+        Story.Wounds.RemoveAll(w => w.By == by && w.Kind == kind);
+        Story.Wounds.Add(new CarriedWound { By = by, Kind = kind, Turn = Story.Drama.Turn, FromUtterance = Story.Transcript.NextId });
+        if (Story.Wounds.Count > 3) Story.Wounds.RemoveAt(0);
+    }
+
+    /// <summary>Remembers who has a thing now that passed to or from the protagonist.</summary>
+    private void NoteHands(GameEvent e)
+    {
+        string? from = e.Get<string>("from") ?? e.ActorId, to = e.Get<string>("to") ?? e.TargetId;
+        if (from != State.PlayerId && to != State.PlayerId || e.Get<string>("name") is not { Length: > 0 } name) return;
+        string id = e.Get<string>("item_id") ?? name;
+        Story.Hands.RemoveAll(h => h.ItemId == id);
+        Story.Hands.Add(new HandedOver { ItemId = id, Name = name, From = from, To = to, Turn = Story.Drama.Turn });
+        if (Story.Hands.Count > 8) Story.Hands.RemoveAt(0);
     }
 
     // ------------------------------------------------------------------ persistence

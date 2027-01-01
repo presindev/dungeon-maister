@@ -102,6 +102,10 @@ public sealed class StoryState
 
     /// <summary>People and beasts who hurt somebody by the story's own hand: open enemies, whatever their attitude says.</summary>
     public List<string> DrewBlood { get; set; } = new();
+    /// <summary>What has hurt the protagonist and is not healed yet: the newest from each hand.</summary>
+    public List<CarriedWound> Wounds { get; set; } = new();
+    /// <summary>Things that lately passed to or from the protagonist, the last word on each.</summary>
+    public List<HandedOver> Hands { get; set; } = new();
     /// <summary>The name as the player may read it.</summary>
     public string PublicName(string? id) => id is not null && Unnamed.TryGetValue(id, out var label) ? label : Register.NameOf(id);
     /// <summary>The drama turn at which the notebook was last written.</summary>
@@ -176,4 +180,24 @@ public static class WorldTime
         string part = hour switch { < 5 => "night", < 7 => "dawn", < 12 => "morning", < 14 => "midday", < 18 => "afternoon", < 21 => "dusk", _ => "night" };
         return $"day {Day(m)}, {hour:00}:{inDay % 60:00} ({part})";
     }
+}
+
+/// <summary>A wound the protagonist carries: what did it, how, and when.</summary>
+public sealed class CarriedWound
+{
+    public string By { get; set; } = "";
+    public string Kind { get; set; } = "";
+    public int Turn { get; set; }
+    /// <summary>The next utterance id when it was dealt, so that what has been told since can be told apart.</summary>
+    public long FromUtterance { get; set; }
+}
+
+/// <summary>A thing that changed hands.</summary>
+public sealed class HandedOver
+{
+    public string ItemId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? From { get; set; }
+    public string? To { get; set; }
+    public int Turn { get; set; }
 }

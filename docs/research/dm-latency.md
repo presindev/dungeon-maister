@@ -1325,3 +1325,7 @@ a gaff told where the engine had a crossbow. Boilerplate is major: lead-ins that
 ice a hundred lines earlier has an iron head in the last fight, a nameless watchman forgets what he concluded, a bridge changes side, and one man answers a question put where he was not (the second reader was not shown who had
 been elsewhere; now it is). Changed: the filing call also writes down what the telling settled about things, places and nameless people (`Story.AsTold`), and the DM is shown the lines about whatever the player's words or the
 latest lines name. A promise to find a man was dropped for the whole second half.
+
+**The sinister host a third time, with the record of settled things, 2027-01-01** (`1798839547`): 4/3/4/4/4 against 3/3/4/4/3 and 3/3/4/4/4; 38 turns, three moves, 6 clues, 3 contradictions, all minor (7 with 2 major the run before).
+35 lines were kept about things and nameless people (the ice maul, the iron door, what the man with the billhook concluded) and shown in 39 prompts; six files of 8 to 12 lines. The judge: "keeps its secrets, plants clues well,
+corrects the player's false claims". One session. What is left is repetition: a collapse told in seven steps, a sling searched twice with the same result, the same question from three mouths.

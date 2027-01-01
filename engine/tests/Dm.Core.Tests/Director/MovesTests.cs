@@ -56,6 +56,27 @@ public class MovesTests
     }
 
     [Fact]
+    public async Task A_move_the_model_cannot_tell_is_tried_twice_and_then_passed_over()
+    {
+        using var h = await Harness.StartAsync();
+        var story = h.Session.State.Story;
+        story.Bible.Form = new AdventureForm { Id = "siege", Name = "Siege", Text = "hold a place", Needs = "a wall", Play = "count the hours" };
+        story.Bible.Moves = new() { new() { Kind = "attack", Happens = "The gate is rammed.", Opens = "The yard is lost.", LeadsTo = story.Bible.Locations[0].Id } };
+        h.Model.Handler = r => r.User.Contains("The adventure turns now")
+            ? ModelResponse.Failure("scripted", "", ModelErrorKind.Unavailable, "no")
+            : new ModelResponse { Text = Harness.Plan("Rain falls."), Usage = new ModelUsage() };
+        var beats = new List<int>();
+        for (int i = 0; i < 24; i++)
+        {
+            await h.Text("I look at the rain.");
+            if (h.Session.State.PendingBeats.Any(b => b.Kind == "move")) beats.Add(i);
+            await h.Beats();
+        }
+        Assert.Equal(2, beats.Count);
+        Assert.Equal(1, story.Drama.MovesPlayed);
+    }
+
+    [Fact]
     public async Task The_world_makes_its_prepared_moves_in_order_and_leaves_time_between_them()
     {
         using var h = await Harness.StartAsync();

@@ -157,6 +157,7 @@ public sealed partial class TurnDirector
                 var loc = Story.Bible.Location(State.CurrentLocationId);
                 Deliver(loc?.Summary is { Length: > 0 } s ? s : State.Map.Description, new List<SpokenLine>(), new Dictionary<string, string>(), emit, result);
             }
+            else if (beat.Kind == "move") MoveFailed();
             else if (beat.Kind == "defeat")
                 Deliver(DefeatFallback(beat), new List<SpokenLine>(), new Dictionary<string, string>(), emit, result);
             else if (beat.Kind == "hostile_noticed")

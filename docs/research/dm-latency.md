@@ -1114,3 +1114,11 @@ First two live sessions, 40 turns:
   the judge could not see blows struck in combat and called it railroading. It sees them now.)
 - **The simulated player is part of the measurement.** `negotiator` said "I'll go now, but first tell me" for some fifteen turns. Few places and few fights in all
   sessions so far are partly its doing, not only the game's. New persona `adventurer` acts more than it asks.
+
+**Control, 2027-01-01** (old adventure 3, persona `adventurer`; valid for about 31 of 40 turns, then the week's Claude allowance ran out; not judged): 3 places and
+10 checks, against 1-2 places and 2-4 checks with the talkative personas on the same adventure. So a good part of "nothing happens" was the simulated player. What the
+kinds of game add has to be measured against this control, not against the earlier sessions. Two more sessions of that batch ran wholly on the local stand-in model and
+are void as a comparison; they did show a move being asked for over and over when it could not be told (now: twice, then passed over).
+
+The batch used up the owner's weekly allowance. Since then: a simulated session stops when the stand-in model answers twice running or at 35 % of the week
+(`DM_WEEK_CAP`), and a call that the CLI would charge to bought credits is refused (`ClaudeStreamState.OnBoughtCredits`).

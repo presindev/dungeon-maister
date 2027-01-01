@@ -106,7 +106,9 @@ public static class Sim
 
         const string probe = "I look around and think about what I know so far.";
         var recentLines = new List<string>();
-        int guard = 0;
+        int guard = 0, standIn = 0;
+        bool stopped = false;
+        double weekCap = double.TryParse(Environment.GetEnvironmentVariable("DM_WEEK_CAP"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var cap) ? cap : 0.35;
         for (int turn = 1; turn <= turns && session.State.Ended is null && guard < turns * 6; guard++)
         {
             var v = session.View();
@@ -134,6 +136,19 @@ public static class Sim
             tee.WriteLine(counts ? $"\n**> {line}**  <sub>turn {turn} · {source}</sub>\n" : $"\n**> {line}**\n");
             try { await view.Handle(line); }
             catch (Exception e) { tee.WriteLine($"*Harness error: {e.GetType().Name}: {e.Message}*\n"); findings.Add($"turn {turn}: exception {e.GetType().Name}: {e.Message}"); }
+
+            // Test play lives on the owner's own allowance, and a session told by the stand-in model measures nothing.
+            standIn = view.Stats.Count > statsBefore && view.Stats.Skip(statsBefore).Any(s => s.Degraded) ? standIn + 1 : view.Stats.Count > statsBefore ? 0 : standIn;
+            string? stop = standIn >= 2 ? "the DM's model is not available and the stand-in answers"
+                : Dm.Core.Llm.ClaudeCliModel.WeekUsed is { } week && week >= weekCap ? $"{week:P0} of this week's Claude allowance is used (cap {weekCap:P0}, DM_WEEK_CAP)" : null;
+            if (stop is not null && Game.Opt(args, "--allow-fallback") is null)
+            {
+                tee.WriteLine($"\n*Harness: stopped at turn {turn}: {stop}.*\n");
+                findings.Add($"stopped at turn {turn}: {stop}");
+                Console.Error.WriteLine("STOPPED: " + stop);
+                stopped = true;
+                break;
+            }
 
             // A player takes a level the moment the sheet offers it.
             if (session.Mode != GameMode.Combat && session.State.Ended is null && session.View().Party.Any(m => m.IsPlayer && m.CanLevelUp))
@@ -198,7 +213,8 @@ public static class Sim
         }
         if (Game.Opt(args, "--stats") is { } statsFile)
             File.WriteAllText(statsFile, Json.Serialize(new { turns = simTurns, calls = allStats, findings }, indented: true));
-        return 0;
+        if (Dm.Core.Llm.ClaudeCliModel.WeekUsed is { } weekNow) Console.Error.WriteLine($"week used: {weekNow:P0}");
+        return stopped ? 3 : 0;
     }
 
     private static string? NullIfEmpty(string s) => s.Length == 0 ? null : s;

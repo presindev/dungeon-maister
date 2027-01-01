@@ -210,6 +210,19 @@ public class ClaudeCliModelTests
     }
 
     [Fact]
+    public async Task A_call_that_would_be_paid_beyond_the_plan_is_refused_and_the_week_is_read()
+    {
+        const string limit = """{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1798483200,"isUsingOverage":true,"unifiedWindows":{"seven_day":{"utilization":0.42}}}}""";
+        var (model, _) = Make(Init, limit, Result("\"result\":\"ok\""));
+        using var __ = model;
+        var r = await model.CompleteAsync(Request(schema: null));
+        Assert.Equal(ModelErrorKind.RateLimited, r.ErrorKind);
+        Assert.Contains("bought credits", r.Error);
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1798483200), r.RetryAt);
+        Assert.Equal(0.42, ClaudeCliModel.WeekUsed);
+    }
+
+    [Fact]
     public async Task Missing_executable_is_not_installed()
     {
         var runner = new FakeProcessRunner { Result = new ProcessResult { NotFound = true, StartError = "No such file or directory", ExitCode = -1 } };

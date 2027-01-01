@@ -35,6 +35,13 @@ public sealed partial class TurnDirector
     {
         Story.Drama.MovesPlayed++;
         Story.Drama.LastMoveTurn = Story.Drama.Turn;
+        Story.Drama.MoveFailures = 0;
+    }
+
+    /// <summary>One that could not be told twice is passed over: seen with the stand-in model, which was asked for the same wolves eight times.</summary>
+    private void MoveFailed()
+    {
+        if (++Story.Drama.MoveFailures >= 2) MovePlayed();
     }
 
     private string MoveInstruction()

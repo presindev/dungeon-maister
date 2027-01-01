@@ -215,6 +215,9 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
         return dir;
     }
 
+    /// <summary>The share (0-1) of the plan's week used, as the CLI last said it; null before it has.</summary>
+    public static double? WeekUsed { get; internal set; }
+
     /// <summary>An older save opens all the same: the DM then begins anew from the record.</summary>
     private static readonly TimeSpan KeepConversations = TimeSpan.FromDays(3);
     private static int _swept;
@@ -305,7 +308,7 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
                 firstToken ??= clock.Elapsed;
                 onDelta?.Invoke(delta);
             }
-            if (state.PaidKeySource is not null) kill.Cancel();
+            if (state.PaidKeySource is not null || state.OnBoughtCredits) kill.Cancel();
             if (state.Result is not null) resultSeen.TrySetResult();
         }
 
@@ -316,7 +319,7 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
         if (winner == run)
         {
             try { process = await run.ConfigureAwait(false); }
-            catch (OperationCanceledException) when (state.PaidKeySource is not null && !ct.IsCancellationRequested) { }
+            catch (OperationCanceledException) when ((state.PaidKeySource is not null || state.OnBoughtCredits) && !ct.IsCancellationRequested) { }
             finally { TryDelete(systemFile); }
         }
         else
@@ -339,6 +342,8 @@ public sealed partial class ClaudeCliModel : IChatModel, IDisposable
 
         if (state.PaidKeySource is { } source)
             return Fail(ModelErrorKind.Other, $"Refused: the CLI reported apiKeySource \"{source}\". Only the subscription login may be used.");
+        if (state.OnBoughtCredits)
+            return Fail(ModelErrorKind.RateLimited, "Refused: the plan's allowance is used up and the CLI was going on against bought credits.");
 
         if (state.Result is null && process is not null)
         {
@@ -489,6 +494,8 @@ public sealed class ClaudeStreamState(bool nativeSchema)
     /// <summary>Non-null when the init event says the CLI is authenticating with an API key.</summary>
     public string? PaidKeySource { get; private set; }
     public bool RateLimitRejected { get; private set; }
+    /// <summary>The call is being paid for beyond the plan.</summary>
+    public bool OnBoughtCredits { get; private set; }
     public DateTimeOffset? RetryAt { get; private set; }
 
     /// <summary>
@@ -521,9 +528,15 @@ public sealed class ClaudeStreamState(bool nativeSchema)
 
                 case "rate_limit_event" when o.TryGetProperty("rate_limit_info", out var info) && info.ValueKind == JsonValueKind.Object:
                     var status = info.TryGetProperty("status", out var s) && s.ValueKind == JsonValueKind.String ? s.GetString() : null;
-                    if (status is not null && !status.StartsWith("allowed", StringComparison.Ordinal))
+                    if (info.TryGetProperty("unifiedWindows", out var windows) && windows.ValueKind == JsonValueKind.Object && windows.TryGetProperty("seven_day", out var week)
+                        && week.ValueKind == JsonValueKind.Object && week.TryGetProperty("utilization", out var used) && used.ValueKind == JsonValueKind.Number)
+                        ClaudeCliModel.WeekUsed = used.GetDouble();
+                    // Past the plan's allowance the account may go on against bought credits. Never here: it counts as the limit reached.
+                    bool paid = info.TryGetProperty("isUsingOverage", out var over) && over.ValueKind == JsonValueKind.True;
+                    if (paid || status is not null && !status.StartsWith("allowed", StringComparison.Ordinal))
                     {
                         RateLimitRejected = true;
+                        OnBoughtCredits |= paid;
                         if (info.TryGetProperty("resetsAt", out var reset) && reset.ValueKind == JsonValueKind.Number && reset.TryGetInt64(out var unix))
                             RetryAt = DateTimeOffset.FromUnixTimeSeconds(unix);
                     }

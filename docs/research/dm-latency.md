@@ -1309,3 +1309,8 @@ went round the same three demands (are you our Warden; say something to him; the
 **The impostor replayed, 2027-01-01** (`1798835393`, same `var/forge/loop-20.json` and seed): 4/3/3/4/3 against 3/2/3/4/2; 8 checks, three moves told, 4 clues, 2 contradictions found (both minor), one fight won (the crossbowman,
 whom the hero could now see and close with), five places. The second coherence 4. Chief complaints now: a preface line that the next paragraph tells over again (the lead-in and the ruling, four times), one man's ultimatum restated
 for seven turns, and a walk the player set out on three times and was never given.
+
+**The impostor a third time, with a file per character, 2027-01-01** (`1798836617`, same adventure and seed): 3/3/4/4/4 against 3/2/3/4/2 and 4/3/3/4/3; 3 contradictions (2 major), none of them about who knows what: both major
+ones are about where people are (a clerk upstairs and on the strand at once; the town waiting in the hall and then sitting at the ring). Five files were written in four filings, 50 lines in all, and read back as accurate: bargains with
+their price and condition, who saw the boot-prints, who was told what. The files were in 39 DM prompts and the unheard-lines note in 41. One session: it shows the files work and do no harm, not yet that they raise the score.
+Next weakness by the judge: the same sight shown again and again without change (a wounded woman, the boot-prints), and extras the DM invents whose whereabouts nobody records.

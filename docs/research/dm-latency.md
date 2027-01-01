@@ -1254,3 +1254,9 @@ window at night as the candles went out; for seven rounds the game offered her n
 judge rightly scored agency and fairness 2. Three friendly people, one with a mace, stood in the room while her death saves were rolled. Changed: a foe within 10 ft that is not hiding is offered as a target (with the usual
 disadvantage); when the victors are beasts or mindless and a friendly, conscious person is within 60 ft, no death saves are rolled and the fallen wake tended, hours later (rulepack simplifications 53 and 54). Up to the death there were
 3 contradictions (1 major) in 15 turns; the first run had 4 (2 major) in 31.
+
+**The escape a third time, 2027-01-01** (`1798826657`, same adventure and seed): 2/3/4/4/3 against the first run's 2/2/4/4/3; 11 checks, three moves, 4 clues, 8 contradictions found (3 major), one fight won, eight scenes, alive at the
+end. So the fixes of the day do not by themselves lift an adventure forged before moves were tied to their place and truths: coherence stays 2. Two of the three major slips have one root: the player misread a figure of speech ("the
+tooth that killed him" was her own dagger), went looking for a lost tooth through three turns, and the DM, instead of putting it right, let her roll for it twice and then invented a spear-shaped wound on a boar the dice had killed with
+her dagger. Changed: how each creature died (by whom, with what) is kept from the dice and shown on its line while the body is in sight, "and no other cause"; the charter says a misreading is put right in the same answer and no
+evidence is invented to fit a guess. Next: forge a new escape under today's forge rules and play it, to tell the forge's share from luck.

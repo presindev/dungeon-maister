@@ -106,6 +106,8 @@ public sealed class StoryState
     public List<string> DrewBlood { get; set; } = new();
     /// <summary>What has hurt the protagonist and is not healed yet: the newest from each hand.</summary>
     public List<CarriedWound> Wounds { get; set; } = new();
+    /// <summary>How each of the dead came by it, as the dice had it: creature id to "by whom, with what". A boar killed with a dagger was later found with a spear wound.</summary>
+    public Dictionary<string, string> Deaths { get; set; } = new();
     /// <summary>Things that lately passed to or from the protagonist, the last word on each.</summary>
     public List<HandedOver> Hands { get; set; } = new();
     /// <summary>The name as the player may read it.</summary>

@@ -400,6 +400,13 @@ public sealed partial class GameSession : IDisposable
                 case RuleEvents.DamageApplied:
                 {
                     string? id = e.TargetId ?? e.ActorId;
+                    if (id is not null && e.TargetId is not null && e.Get<bool>("died") && !IsPartyMember(id))
+                    {
+                        string kind = (e.Data["parts"] as System.Text.Json.Nodes.JsonArray)?.FirstOrDefault()?["type"]?.GetValue<string>() ?? "";
+                        string by = e.ActorId is { } a && a != id && Ctx.Find(a) is { } killer ? killer.Name : "";
+                        string with = e.Get<string>("key") is { Length: > 0 } key ? (Packs.Rules.Weapons.TryGetValue(key, out var w) ? w.Name : (e.ActorId is { } s2 ? Ctx.Find(s2)?.Actions.FirstOrDefault(x => x.Id == key)?.Name : null) ?? "") : "";
+                        story.Deaths[id] = (by.Length > 0 ? $"killed by {by}" : "killed") + (with.Length > 0 ? $" with {with}" : "") + (kind.Length > 0 ? $" ({kind} harm)" : "");
+                    }
                     if (id is not null && IsPartyMember(id))
                     {
                         int total = e.Get<int>("amount");

@@ -156,4 +156,18 @@ public class LedgerTests
         s.State.Creatures["npc:drover"].Attitude = Dm.Core.Rules.Attitude.Hostile;
         Assert.Contains("NOT SEEN by the party", s.PreviewPrompt("I call out."));
     }
+
+    [Fact]
+    public async Task How_the_dead_died_stays_as_the_dice_had_it()
+    {
+        using var h = await StartAsync();
+        var kill = PlanObject("The blow lands.", "auto_success", actor: Hero);
+        ((JsonArray)kill["effects"]!).Add(Effect("damage", ("target_ids", Ids("npc:drover")), ("source_id", Hero), ("dice", "1d4"), ("damage_type", "piercing")));
+        h.Session.State.Creatures["npc:drover"].Hp = 1;
+        h.Model.Enqueue(kill.ToJsonString());
+        var r = Result(await h.Text("I strike."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.True(h.Session.State.Creatures["npc:drover"].Dead);
+        Assert.Contains("killed by Mara Voss (piercing harm): the body shows that and no other cause", h.Session.PreviewPrompt("I look at the body."));
+    }
 }

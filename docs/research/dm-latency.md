@@ -1203,3 +1203,10 @@ and who-holds-what reminders were on the card and the telling used them ("the jo
 the wagon; whoever was left behind within the hour is no longer drawn, and the card says so. (2) The leading-away reminder nagged for ten turns after she had been locked up; it stops after four. (3) Getting out of the wagon took four won
 rolls; two won in a row and the DM is told the obstacle gives way, and the charter says a success gives what was set out for. (4) The third trial, set for tomorrow night, came by day; a move may come early only for a cause that is shown.
 Not fixed: the stolen seed sack was dropped; Rivor gave away the main secret unasked. The four fixes are not yet seen in play.
+
+**A haunting, 2027-01-01** (`1798816807`, `var/forge/loop-10.json`): 2/3/4/3/4; 13 checks, three moves told, 2 clues, 8 contradictions found (4 major), no fight although a crocodile was wrestled for five turns. Causes found and changed:
+(1) the wound reminder did not know "bruised" or "clubbed" as a mention, stood on the card for the rest of the session and made a tic of the bruised side; it now asks once at most, then asks for silence, and goes after 8 turns. (2) The
+"rolls won" note stood for fifteen turns; it looks back four turns now. (3) Neneno, hauled out of a flooded cell, was never put back on the map, and the card's "not here" had the DM drop him; people on no map whom the last passages
+still name are now pointed out, and so is anybody of the cast who stands by untold for 6 turns. (4) The crocodile had drawn blood and no fight was running; the card asks for one. (5) The flood the adventure set for the third night came
+on the first afternoon: the forge is told to set no hour for what a move brings about. (6) A stevedore ally got the fighter's mail and greatsword; heavy armour goes only to those described in it. (7) What the latest move opened
+stays on the card for 7 turns (the contest's stolen sack was dropped). None of this is seen in play yet.

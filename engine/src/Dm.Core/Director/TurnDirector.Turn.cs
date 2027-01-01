@@ -335,7 +335,7 @@ public sealed partial class TurnDirector
         _g.Emit(new GameEvent(SessionEvents.StakesWithdrawn, "The attempt is withdrawn.", pending.ActorId));
         State.Rulings.Add(new RulingRecord
         {
-            Id = State.Rulings.Count + 1, WorldMinutes = State.WorldMinutes, SceneId = Story.Scene.SceneId, ActorId = pending.ActorId, Intent = pending.PlayerText,
+            Id = State.Rulings.Count + 1, Turn = Story.Drama.Turn, WorldMinutes = State.WorldMinutes, SceneId = Story.Scene.SceneId, ActorId = pending.ActorId, Intent = pending.PlayerText,
             Resolution = "check", Dc = pending.Dc, Outcome = "withdrawn",
         });
         string note = _g.Lang == "es" ? "(Se lo piensa mejor y no lo intenta.)" : "(Thinks better of it and does not try.)";
@@ -678,7 +678,7 @@ public sealed partial class TurnDirector
             _g.Drama.Observe(Story, DramaSignal.Of(roll.Success ? SignalKind.CheckSucceeded : SignalKind.CheckFailed));
             State.Rulings.Add(new RulingRecord
             {
-                Id = State.Rulings.Count + 1, WorldMinutes = State.WorldMinutes, SceneId = Story.Scene.SceneId, ActorId = actor.Id,
+                Id = State.Rulings.Count + 1, Turn = Story.Drama.Turn, WorldMinutes = State.WorldMinutes, SceneId = Story.Scene.SceneId, ActorId = actor.Id,
                 Intent = plan.Interpretation.Summary, Approach = plan.Interpretation.Acts.FirstOrDefault(a => a.Kind == "attempt")?.Approach ?? "",
                 Resolution = "check", Ability = check.Ability, Skill = check.Skill.Length > 0 ? check.Skill : null, Dc = check.Dc, Advantage = check.Advantage, Basis = check.Basis,
                 Outcome = band, Consequence = Clip(branch.Consequence.Length > 0 ? branch.Consequence : branch.Narration, 260), Total = roll.Total, TargetIds = plan.Interpretation.Acts.SelectMany(a => a.TargetIds).Distinct().ToList(), RuleIds = check.RuleIds.ToList(),
@@ -688,7 +688,7 @@ public sealed partial class TurnDirector
         {
             State.Rulings.Add(new RulingRecord
             {
-                Id = State.Rulings.Count + 1, WorldMinutes = State.WorldMinutes, SceneId = Story.Scene.SceneId, ActorId = actorId, Intent = plan.Interpretation.Summary,
+                Id = State.Rulings.Count + 1, Turn = Story.Drama.Turn, WorldMinutes = State.WorldMinutes, SceneId = Story.Scene.SceneId, ActorId = actorId, Intent = plan.Interpretation.Summary,
                 Approach = plan.Interpretation.Acts.FirstOrDefault(a => a.Kind == "attempt")?.Approach ?? "", Resolution = plan.Resolution,
             });
         }

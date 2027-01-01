@@ -74,6 +74,8 @@ public sealed class RulingRecord
     public int Id { get; set; }
     public long WorldMinutes { get; set; }
     public string SceneId { get; set; } = "";
+    /// <summary>The drama turn it was made on.</summary>
+    public int Turn { get; set; }
     public string ActorId { get; set; } = "";
     public string Intent { get; set; } = "";
     public string Approach { get; set; } = "";

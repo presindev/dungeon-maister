@@ -26,6 +26,8 @@ public class LedgerTests
         prompt = h.Session.PreviewPrompt("I look at the sky.");
         Assert.Contains("is hurt and not healed", prompt);
         Assert.DoesNotContain("Nobody has mentioned it since", prompt);
+        Assert.Contains("leave it out of the narration now", prompt);
+        Assert.Contains("drew blood and is still within reach, with no fight running", prompt);
         h.Session.State.Player.Hp = h.Session.State.Player.MaxHp;
         Assert.DoesNotContain("is hurt and not healed", h.Session.PreviewPrompt("I look at the sky."));
     }
@@ -77,10 +79,34 @@ public class LedgerTests
     {
         using var h = await StartAsync();
         var s = h.Session;
-        void Won(int id) => s.State.Rulings.Add(new Dm.Core.Campaign.RulingRecord { Id = id, Resolution = "check", Outcome = "success", Consequence = "One knot is looser.", SceneId = s.State.Story.Scene.SceneId, WorldMinutes = s.State.WorldMinutes });
+        void Won(int id) => s.State.Rulings.Add(new Dm.Core.Campaign.RulingRecord { Id = id, Resolution = "check", Outcome = "success", Consequence = "One knot is looser.", SceneId = s.State.Story.Scene.SceneId, Turn = s.State.Story.Drama.Turn });
         Won(901);
         Assert.DoesNotContain("it has held long enough", s.PreviewPrompt("I work at the knots."));
         Won(902);
         Assert.Contains("The last 2 rolls here were all won", s.PreviewPrompt("I work at the knots."));
+    }
+
+    [Fact]
+    public async Task Somebody_taken_off_the_map_whom_the_telling_still_has_here_is_put_back()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        string who = "npc:drover", first = s.State.Creatures[who].Name.Split(' ')[0];
+        s.State.Creatures[who].LocationId = "";
+        h.Model.Enqueue(PlanObject($"You haul {first} out of the water onto the dry steps, coughing and alive.", "none").ToJsonString());
+        await h.Text("I pull.");
+        Assert.Contains("On no map, though lately told of here", s.PreviewPrompt("I catch my breath."));
+    }
+
+    [Fact]
+    public async Task Somebody_standing_by_is_not_forgotten()
+    {
+        using var h = await StartAsync();
+        string first = h.Session.State.Creatures["npc:drover"].Name.Split(' ')[0];
+        h.Model.Enqueue(PlanObject($"{first} looks at the sledge.", "none").ToJsonString());
+        await h.Text("I look at the rope.");
+        Assert.DoesNotContain("NOT TOLD OF FOR", h.Session.PreviewPrompt("I look at the sky."));
+        for (int i = 0; i < 6; i++) h.Session.State.Story.Transcript.Add("player", Hero, "Mara", "I look at the sky.", 1, h.Session.State.Story.Scene.SceneId, h.Session.State.WorldMinutes);
+        Assert.Contains("NOT TOLD OF FOR 6 TURNS", h.Session.PreviewPrompt("I look at the sky."));
     }
 }

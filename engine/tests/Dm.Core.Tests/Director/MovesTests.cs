@@ -158,6 +158,12 @@ public class MovesTests
         using var h = await Harness.StartAsync();
         var s = h.Session;
         var hero = s.State.Player;                                   // a fighter, trained with all of them
+        hero.Inventory.Add(new Dm.Core.Rules.ItemStack { ItemId = "chain_mail", Qty = 1 });
+        hero.Equipped.Armor = "chain_mail";
+        Dm.Core.Campaign.CampaignFactory.ArmAsDescribed(s.Packs.Rules, hero, "An old soldier.");
+        Assert.Equal("chain_mail", hero.Equipped.Armor);
+        Dm.Core.Campaign.CampaignFactory.ArmAsDescribed(s.Packs.Rules, hero, "Rope-scarred forearms, a cargo hook through her belt.");
+        Assert.Equal("chain_shirt", hero.Equipped.Armor);
         Dm.Core.Campaign.CampaignFactory.ArmAsDescribed(s.Packs.Rules, hero, "Wiry, cropped hair; a boar spear with nine notches on the shaft.");
         Assert.Equal("spear", hero.Equipped.MainHand);
         Assert.Null(hero.Equipped.OffHand);

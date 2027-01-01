@@ -13,8 +13,12 @@ public sealed partial class TurnDirector
     internal const int HandsTurns = 8;
     /// <summary>How long a told leading-away that never ended is brought up, in turns.</summary>
     internal const int TakenTurns = 4;
+    /// <summary>How long a wound is kept on the card, in turns.</summary>
+    internal const int WoundTurns = 8;
+    /// <summary>Turns without a word of somebody who stands by before the DM is asked what they are doing.</summary>
+    internal const int ForgottenAfter = 6;
     private const RegexOptions Words = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-    private static readonly Regex WoundTold = new(@"\b(?:wound\w*|bleed\w*|bled|bandag\w*|gash\w*|limp\w*|sore|aches?|aching|throb\w*|sting\w*|your\s+(?:hurt|torn|bitten|burnt|burned|cut|gored)|herid\w*|sangr\w*|vend\w*|coje\w*)\b", Words);
+    private static readonly Regex WoundTold = new(@"\b(?:wound\w*|bleed\w*|bled|bruis\w*|club+ed|gor(?:ed|ing)|batter\w*|wince\w*|ribs?|bandag\w*|gash\w*|limp\w*|sore|aches?|aching|throb\w*|sting\w*|your\s+(?:hurt|torn|bitten|burnt|burned|cut|gored)|herid\w*|sangr\w*|vend\w*|coje\w*)\b", Words);
 
     /// <summary>The protagonist's own state, as lines under who is here.</summary>
     private string HeroLedger()
@@ -24,13 +28,22 @@ public sealed partial class TurnDirector
         int now = Story.Drama.Turn;
         if (Story.Wounds.Count > 0 && hero.Hp < hero.MaxHp && _g.Ctx.Encounter is not { Over: false })
         {
-            string what = string.Join("; ", Story.Wounds.Select(w => $"{(w.Kind.Length > 0 ? w.Kind + " " : "")}harm{(w.By.Length > 0 ? $" from {w.By}" : "")}{(now > w.Turn ? $", {now - w.Turn} turns ago" : "")}"));
-            sb.Append($"- {hero.Name} is hurt and not healed: {what}.");
+            int ago = now - Story.Wounds.Max(w => w.Turn);
             long since = Story.Wounds.Max(w => w.FromUtterance);
             bool told = Story.Transcript.Items.Any(u => u.Kind != "player" && Number(u.Id) >= since && WoundTold.IsMatch(u.Text));
-            if (!told && now > Story.Wounds.Max(w => w.Turn)) sb.Append(" Nobody has mentioned it since: in this answer let it be felt in what they do, or let somebody notice it, in half a sentence and without new harm.");
-            sb.Append('\n');
+            // Asked for once, not for ever: with the reminder standing every turn, thirteen answers in a row had the same bruised side in them.
+            if (ago <= WoundTurns)
+            {
+                string what = string.Join("; ", Story.Wounds.Select(w => $"{(w.Kind.Length > 0 ? w.Kind + " " : "")}harm{(w.By.Length > 0 ? $" from {w.By}" : "")}"));
+                sb.Append($"- {hero.Name} is hurt and not healed: {what}.");
+                if (told) sb.Append(" It has been told: leave it out of the narration now, unless somebody tends it or it is struck again.");
+                else if (ago is 1 or 2) sb.Append(" Nobody has mentioned it since: in this answer let it be felt in what they do, or let somebody notice it, once, in half a sentence and without new harm.");
+                sb.Append('\n');
+            }
         }
+        var bloody = _g.PresentOthers().Where(c => !c.Dead && Story.DrewBlood.Contains(c.Id) && !_g.IsPartyMember(c.Id) && _g.PartySees(c) && State.Leader.Pos.DistanceFeet(c.Pos) <= 30).ToList();
+        if (bloody.Count > 0 && _g.Ctx.Encounter is not { Over: false })
+            sb.Append($"- {string.Join(", ", bloody.Select(c => $"{c.Name} [{c.Id}]"))} drew blood and is still within reach, with no fight running. If it goes on attacking, or the player goes at it, that is a fight and not a row of checks: start_encounter now. If it has let go or given way, play on.\n");
         var hands = Story.Hands.Where(h => now - h.Turn <= HandsTurns).ToList();
         if (hands.Count > 0)
         {
@@ -63,5 +76,33 @@ public sealed partial class TurnDirector
         }
         // Later than that it is no longer under way: they were let go, locked up or fought over, and the reminder would only nag.
         return first is >= 2 and <= TakenTurns ? first : 0;
+    }
+
+    /// <summary>For one of the adventure's people who stands by and has had a part here: turns since they last spoke or were named, when that is long ago.</summary>
+    private int ForgottenFor(Creature c)
+    {
+        if (_g.IsPartyMember(c.Id) || Story.Bible.Npc(c.Id) is null) return 0;
+        string name = Story.Register.Get(c.Id)?.ShortName is { Length: > 2 } shorter ? shorter : c.Name.Split(' ')[0];
+        int turns = 0;
+        foreach (var u in Story.Transcript.Items.AsEnumerable().Reverse().TakeWhile(u => u.SceneId == Story.Scene.SceneId))
+        {
+            if (u.SpeakerId == c.Id || u.Text.Contains(name, StringComparison.OrdinalIgnoreCase)) return turns >= ForgottenAfter ? turns : 0;
+            if (u.Kind == "player") turns++;
+        }
+        return 0;   // has had no part in this scene yet
+    }
+
+    /// <summary>
+    /// People on no map at all whom the last passages told here still name. Seen: a friend dragged below ("leave"), then told as hauled out of the
+    /// water by the player, was never put back, and the card's "not here" had the DM drop him without a word.
+    /// </summary>
+    private string NowhereButTold()
+    {
+        var told = Story.Transcript.Items.TakeLast(14).Where(u => u.Kind == "dm" && u.LocationId == State.CurrentLocationId).Select(u => u.Text).ToList();
+        var lost = Story.Bible.Npcs.Where(n => State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && string.IsNullOrEmpty(c.LocationId) && !_g.IsPartyMember(n.Id))
+            .Select(n => (Npc: n, Name: n.ShortName is { Length: > 2 } shorter ? shorter : n.Name.Split(' ')[0]))
+            .Where(x => told.Any(t => t.Contains(x.Name, StringComparison.OrdinalIgnoreCase))).ToList();
+        return lost.Count == 0 ? "" : $"On no map, though lately told of here: {string.Join(", ", lost.Select(x => $"{Story.Register.NameOf(x.Npc.Id)} [{x.Npc.Id}]"))}. If the last passages have them here after all (freed, hauled out, come back, lying close by), "
+            + "put them back in this answer with move_creature near somebody who is here, and say what they are doing. If they really went, they stay away.\n";
     }
 }

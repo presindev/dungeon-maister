@@ -44,7 +44,8 @@ Hard rules:
    `moves`: four things the world does during play, each bigger than the last, each changing what the party can do and where it
    goes next. Things happen in them: a wall falls, a friend is taken, the quarry comes to the camp. Nobody comes to announce or to argue.
    The kind of game survives each of them: after a move the heist is still a heist and the hunt a hunt, with a new obstacle, a lost
-   advantage or a new way in. The first one strikes at what the party has learned or prepared; it does not wash the place away.
+   advantage or a new way in. They come within a few hours of each other, whenever play is ready for them: nowhere in the adventure is there an hour, a night
+   or a "third day" set for what a move brings about. Say what sets it off instead (a key is turned, the last bar is brought). The first one strikes at what the party has learned or prepared; it does not wash the place away.
 9. Avoid the habits of machine-written fantasy: no prophecy, no chosen one, no amnesia, no ancient evil awakening,
    no mysterious hooded stranger in a tavern, no glowing runes as the answer. Stakes are specific and human, and can be lost before our eyes.
    Your own habits are just as worn: a boundary, water right, toll, ledger, contract or legal heir in dispute; two communities that quarrel over

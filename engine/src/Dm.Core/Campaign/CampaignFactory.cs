@@ -412,6 +412,19 @@ public static class CampaignFactory
     /// <summary>The weapon the story gives somebody is the one in their hand: a hunter with a boar spear carried a scimitar on paper, and shot arrows in the telling.</summary>
     public static void ArmAsDescribed(Rulepack rules, Creature c, string described)
     {
+        // The class's kit puts a dockhand in mail with a greatsword, and the DM then shows her so: mail is worn by those described in it.
+        if (c.Equipped.Armor is { } worn && rules.Armor.TryGetValue(worn, out var suit) && suit.Category == "heavy" && rules.Armor.ContainsKey("chain_shirt") && c.ArmorTraining.Contains("medium")
+            && !System.Text.RegularExpressions.Regex.IsMatch(described, @"\b(?:armou?r\w*|mail|plate|cuirass|breastplate|soldier\w*|knight\w*|guard\w*|sergeant|captain|veteran|mercenary)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        {
+            c.Inventory.RemoveAll(i => i.ItemId == worn);
+            c.Inventory.Add(new ItemStack { ItemId = "chain_shirt", Qty = 1 });
+            c.Equipped.Armor = "chain_shirt";
+            if (c.Equipped.MainHand == "greatsword" && c.ItemCount("spear") > 0)
+            {
+                c.Inventory.RemoveAll(i => i.ItemId == "greatsword");
+                c.Equipped.MainHand = "spear";
+            }
+        }
         var named = rules.Weapons.Values.Where(w => !w.Ranged && c.WeaponTraining.Contains(w.Category))
             .Select(w => (Weapon: w, At: System.Text.RegularExpressions.Regex.Match(described, $@"\b{System.Text.RegularExpressions.Regex.Escape(w.Name)}\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)))
             .Where(x => x.At.Success).OrderBy(x => x.At.Index).ThenByDescending(x => x.Weapon.Name.Length).Select(x => x.Weapon).FirstOrDefault();

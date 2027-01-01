@@ -43,6 +43,8 @@ public sealed partial class TurnDirector
         {
             sb.Append("# The great turns so far (they happened in front of the protagonist and cannot happen again)\n");
             foreach (string m in Story.Drama.MovesTold) sb.Append("- ").Append(m).Append('\n');
+            if (Story.Drama.Turn - Story.Drama.LastMoveTurn is > 0 and <= 7 && Story.Bible.Moves.ElementAtOrDefault(Story.Drama.MovesPlayed - 1) is { Opens.Length: > 0 } last)
+                sb.Append("What the latest of them opened: ").Append(last.Opens).Append(" As far as play has not settled it, it is still in motion: let a trace of it reach the protagonist within a few turns (who has the thing, who is after it, what it costs by now).\n");
         }
         return sb.ToString();
     }

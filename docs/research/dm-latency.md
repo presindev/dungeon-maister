@@ -1278,3 +1278,8 @@ count of 9, no fight, three places. Coherence up a point, agency and fairness do
 it. She lay "out cold" for five player turns, each answered with "the words never leave your mouth", while the others played the scene; and a question put to her ("Will you stay?") was answered by somebody else. Changed: a
 protagonist who drops outside a fight is settled at once like a lost fight without victors: whoever is near and not hostile stops the bleeding and she wakes at 1 hit point after the hours the defeat policy takes; with nobody near, the
 death saves are rolled (rulepack simplification 53). First sight in play of two of the day's notes: "is dead and has been all along" on a move (twice) and "There when all this began" (once).
+
+**The descent again, cut short, 2027-01-01** (`1798830916`, `var/forge/loop-12.json`): judged 4/3/5/4/4 on six player turns only, so not a result. The run stopped in its first fight through a fault of the day's own change
+(`9728794`): a giant rat one step away in the dark was now offered as a target, but the player's view still left it out, so naming it found nobody and the blow was refused "Choose a target", over and over, until the turn budget ran
+out. Changed: a foe in the running fight that is at arm's length and not hiding is in the view and in the order of battle as well, and the test now makes the blow and checks that it was rolled with the disadvantage for not seeing; the
+simulated player no longer asks for a refused blow a third time in one round.

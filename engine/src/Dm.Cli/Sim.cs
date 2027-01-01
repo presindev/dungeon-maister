@@ -275,7 +275,9 @@ public static class Sim
             string? inHand = s.State.Creatures[actor].Equipped.MainHand;
             int i = legal.FindIndex(a => a.Type == CommandType.Attack && a.TargetIds.Count > 0 && inHand is not null && a.WeaponId == inHand);
             if (i < 0) i = legal.FindIndex(a => a.Type == CommandType.Attack && a.TargetIds.Count > 0);
-            if (i >= 0) return $"/act {i + 1} {legal[i].TargetIds[0]}";
+            // A refusal leaves the action unspent: the same blow is not asked for a third time in one round.
+            if (i >= 0 && (_asked[$"{fight}:{actor}:{v.Combat.Round}:{i}"] = _asked.GetValueOrDefault($"{fight}:{actor}:{v.Combat.Round}:{i}") + 1) <= 2) return $"/act {i + 1} {legal[i].TargetIds[0]}";
+            if (i >= 0) return "/end";
             var me = s.State.Creatures[actor];
             var enemy = v.Creatures.Where(c => c.Attitude == "hostile" && c.HpBand != "dead").OrderBy(c => Math.Abs(c.Pos.X - me.Pos.X) + Math.Abs(c.Pos.Y - me.Pos.Y)).FirstOrDefault();
             if (enemy is not null && v.Combat.MovementLeftFt >= 5 && _lastMove != (actor, v.Combat.Round, v.Combat.MovementLeftFt))
@@ -288,6 +290,7 @@ public static class Sim
     }
 
     private static (string, int, int) _lastMove;
+    private static readonly Dictionary<string, int> _asked = new();
     private static readonly HashSet<string> _tried = new();
 
     private const string PlayerSchema = """{"type":"object","additionalProperties":false,"required":["line"],"properties":{"line":{"type":"string","description":"What the player types this turn: one or two sentences, first person."}}}""";

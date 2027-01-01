@@ -80,7 +80,7 @@ public sealed partial class GameSession
             view.Exits.Add(new ExitView { Id = e.Id, Label = e.Label, Kind = e.Kind, Cells = e.Cells.ToList(), ToLocationId = e.ToLocationId, Locked = e.Locked });
         }
         foreach (var c in PresentOthers())
-            if (PartySees(c)) view.Creatures.Add(PublicCreature(c));
+            if (PartySees(c) || FeltInTheFight(c)) view.Creatures.Add(PublicCreature(c));
         view.Folk.AddRange(FolkHere().Select(PublicFolk));
         foreach (var owner in view.Party.Select(p => p.Sheet.Id).Concat(view.Creatures.Select(c => c.Id)))
             foreach (var called in Summons.Of(State.Creatures[owner]))
@@ -178,7 +178,7 @@ public sealed partial class GameSession
         foreach (var cb in enc.Combatants)
         {
             var c = Ctx.Find(cb.CreatureId);
-            if (c is null || (!IsPartyMember(c.Id) && !PartySees(c))) continue;
+            if (c is null || (!IsPartyMember(c.Id) && !PartySees(c) && !FeltInTheFight(c))) continue;
             cv.Order.Add(new InitiativeEntry
             {
                 CreatureId = c.Id, Name = c.Name, Initiative = cb.Initiative, Side = cb.Side, Surprised = cb.Surprised,

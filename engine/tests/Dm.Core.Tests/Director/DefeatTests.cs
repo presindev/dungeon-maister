@@ -136,8 +136,13 @@ public class DefeatTests
         foreach (var o in s.State.Map.Objects) o.State["lit"] = "false";
         foreach (var c in s.State.Creatures.Values) c.Effects.RemoveAll(e => e.Bright > 0 || e.Dim > 0);
         Assert.True(s.EndTurn().Ok);
-        Assert.DoesNotContain(s.View().Creatures, c => c.Id == wolf.Id);
-        Assert.Contains(s.GetLegalActions(), a => a.Type == Dm.Core.Rules.Combat.CommandType.Attack && a.TargetIds.Contains(wolf.Id));
+        Assert.Contains(s.View().Creatures, c => c.Id == wolf.Id);
+        var strike = s.GetLegalActions().First(a => a.Type == Dm.Core.Rules.Combat.CommandType.Attack && a.TargetIds.Contains(wolf.Id));
+        var cmd = strike.ToCommand(s.ActorToCommand()!);
+        cmd.TargetId = wolf.Id;
+        var done = s.ExecuteCombat(cmd);
+        Assert.True(done.Ok, done.Error);
+        Assert.Contains(h.Store.ReadEvents(s.CampaignId, s.BranchId), e => e.Type == "attack.rolled" && e.Json.Contains("cannot see target"));
     }
 
     [Fact]

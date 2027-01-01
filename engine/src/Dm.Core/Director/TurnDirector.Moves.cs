@@ -12,7 +12,7 @@ namespace Dm.Core.Director;
 /// </summary>
 public sealed partial class TurnDirector
 {
-    /// <summary>The first move comes on this turn, the others this many turns after the one before.</summary>
+    /// <summary>The first move comes on this turn unless the kind of game says otherwise (<c>AdventureForm.FirstMove</c>), the others this many turns after the one before.</summary>
     public const int FirstMoveTurn = 7, MoveEvery = 9;
 
     private BibleMove? NextMove => Story.Bible.Form is null ? null : Story.Bible.Moves.ElementAtOrDefault(Story.Drama.MovesPlayed);
@@ -20,7 +20,7 @@ public sealed partial class TurnDirector
     /// <summary>Turns a move waits for trouble in motion to end; a siege has some in every scene, and three moves of four never came.</summary>
     public const int MoveWaits = 3;
 
-    private int MoveDueTurn => Story.Drama.MovesPlayed == 0 ? FirstMoveTurn : Story.Drama.LastMoveTurn + MoveEvery;
+    private int MoveDueTurn => Story.Drama.MovesPlayed == 0 ? Story.Bible.Form?.FirstMove ?? FirstMoveTurn : Story.Drama.LastMoveTurn + MoveEvery;
     private bool MoveIsDue => NextMove is not null && Story.Drama.Turn >= MoveDueTurn;
 
     private bool QueueMoveIfDue(TurnPlan plan)
@@ -68,6 +68,7 @@ public sealed partial class TurnDirector
         return $"The adventure turns now. This was prepared for it (kind: {m.Kind}): {m.Happens} What it opens: {m.Opens}\n"
             + "Make it happen in this scene, now, in front of the protagonist, with the people and things as play has left them. If play has already overtaken it (somebody is dead, won over or gone, the thing is known or taken), "
             + "let the nearest thing happen that does the same work: as big, as final, of the same kind. If it belongs to another place, its first blow is seen, heard or run into from here. "
+            + (Story.Bible.Form is { } f ? $"The game stays what it is ({f.Name}: {f.Text}): this makes that harder, stranger or more urgent and leaves a way to go on with it in plain sight. " : "")
             + "It is a deed and not news of one or talk about one, and it is not made smaller. "
             + "Tell only what the protagonist can perceive from the spot where they now are: what would happen out of their sight comes to where they are, or reaches them as its noise, smoke or somebody running. "
             + MoveBringsIn(m)

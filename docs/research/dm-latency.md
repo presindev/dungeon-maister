@@ -1149,3 +1149,8 @@ counts Auka's shouted bargain as a secret given away; that reversal was written 
 **Fights**: 8 in the sessions with forms, 4 lost; the hero was alone in 6 of the 8. The simulated fighter made one plain swing a turn. Estimate from the stat blocks (own dice script, 40,000 duels each, the ranger of these sessions, one
 swing / off-hand blade and Hunter's Mark): wolf at level 1 78 % / 96 %, two bandits 32 % / 80 %, a tough 22 % / 76 %; at level 2 95 / 100, 64 / 96, 52 / 96. The difficulty budget stays as it is; the simulated fighter
 now marks its prey and uses its second blade. This is not checked in a fight yet.
+
+**A heist, 2027-01-01** (`1798804550`, forged fresh as `loop-4`, 327 s, one repair): 2/3/4/4/3; 2 places, 19 checks, no fight, 2 clues, 7 contradictions (3 major), three moves told. It did not play as a heist: the first
+move came on turn 7, before anything was scouted, sealed the vault, and the second flooded it. The stolen door also existed twice, as the item under the corpse and as the map's "wooden door". Since then: a kind of game may
+set the turn of its first move (`first_move` in `forms.json`: heist 12; siege, impostor, dark host, contest 10; otherwise 7), a move must leave the job playable, and the scene card tells a story item apart from a map object
+with the same noun. Open: the captain half gave his secret away unasked, and the fouled well and Wimmie's body were forgotten.

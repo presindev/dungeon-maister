@@ -24,7 +24,7 @@ BG 3/2/3/3/3, BH 4/3/4/5/4.
 `moves` the engine sets off (`TurnDirector.Moves.cs`). Forged: siege, the host, a killer among the snowed-in (`var/forge/loop-1..3.json`, not in git). Use persona `adventurer`; the talkative ones make
 any adventure look still. Results: `docs/research/dm-latency.md`, "Kinds of game". **Live play is rationed**: one session at a time, `DM_WEEK_CAP` stops it (the week ran out on 2027-01-01).
 
-**What play changes about a place** (`changed` in the plan, `TurnDirector.Changes.cs`) goes before the cards in every prompt. Siege before/after it: 2/3/3/4/3 and 3/3/4/4/3 (one session each). Frozen camp murder (`var/forge/loop-3.json`): 2/3/3/3/3 with two of three moves lost to our own validator, 3/3/4/4/4 after the fix. Next: a fresh kind of game (heist).
+**What play changes about a place** (`changed` in the plan, `TurnDirector.Changes.cs`) goes before the cards in every prompt. Siege before/after it: 2/3/3/4/3 and 3/3/4/4/3 (one session each). Frozen camp murder (`var/forge/loop-3.json`): 2/3/3/3/3 with two of three moves lost to our own validator, 3/3/4/4/4 after the fix. A first heist got 2/3/4/4/3: its first move came before any scouting and the loot existed twice; both fixed, to be played again.
 
 **The DM as a continuing Claude session (owner's wish: as close to a real Claude session as possible).** Built, off by default: `DM_TABLE=1` (memory, closed
 with a handoff), `DM_TABLE=agent` (also look-up tools, notes, and preparation between turns). Eight judged runs: not clearly better than the old way, most threads dropped
@@ -51,7 +51,7 @@ In every mode the engine refuses a major secret told without a roll or enough cl
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 2131 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 2133 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in

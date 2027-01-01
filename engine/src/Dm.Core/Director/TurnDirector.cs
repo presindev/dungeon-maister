@@ -360,6 +360,7 @@ public sealed partial class TurnDirector
             .OrderBy(o => o.Pos.DistanceTo(State.Leader.Pos)).ThenBy(o => o.Id, StringComparer.Ordinal).ToList();
         if (objs.Count > 0)
             sb.Append("\nObject ids in view: ").AppendJoin("; ", objs.Select(o => $"{o.Id} = {o.Name}{(o.Flag("locked") ? " (locked)" : "")}{(o.Contents.Count > 0 && !o.Flag("looted") ? " (has contents)" : "")}"));
+        if (Namesakes(objs) is { Length: > 0 } same) sb.Append('\n').Append(same);
         var unseenTraps = map.Objects.Where(o => o.Tags.Contains("trap") && !o.Flag("spotted") && !o.Flag("sprung") && o.Pos.DistanceFeet(State.Leader.Pos) <= 30).ToList();
         if (unseenTraps.Count > 0)
             sb.Append("\nDM only — unnoticed traps nearby: ").AppendJoin("; ", unseenTraps.Select(o => $"{o.Id} = {o.Name}, {o.Pos.DistanceFeet(State.Leader.Pos)} ft {Direction(State.Leader.Pos, o.Pos)}"));
@@ -381,6 +382,19 @@ public sealed partial class TurnDirector
         sb.Append("\nExit ids: ").AppendJoin("; ", map.Exits.Select(x =>
             $"{x.Id} → {x.ToLocationId ?? "nowhere"}{(x.Locked ? " (locked)" : "")}{(x.Hidden ? " (HIDDEN: the party has not found it)" : "")}"));
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// Story items here that share their noun with something of the map. Seen in a heist: the stolen sickroom door lay on the floor as a bier
+    /// and, at the same time, stood closed in the wall as the map's "wooden door".
+    /// </summary>
+    private string Namesakes(IReadOnlyList<MapObject> objs)
+    {
+        static string Noun(string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.ToLowerInvariant() ?? "";
+        var holders = State.Creatures.Values.Where(c => c.LocationId == State.CurrentLocationId).Select(c => c.Id).Append(State.CurrentLocationId);
+        var pairs = holders.SelectMany(_g.StoryItemsOf).DistinctBy(i => i.Id).OrderBy(i => i.Id, StringComparer.Ordinal)
+            .Select(i => (Item: i, Same: objs.Where(o => Noun(o.Name).Length > 2 && Noun(o.Name) == Noun(i.Name)).ToList())).Where(x => x.Same.Count > 0);
+        return string.Join("\n", pairs.Select(x => $"Two different things: {string.Join(", ", x.Same.Select(o => $"{o.Id} ({o.Name})"))} belongs to the place and stays there; {x.Item.Name} [{x.Item.Id}] exists once, where its holder has it or where play last left it. Never describe the one as the other."));
     }
 
     private string CombatCard()

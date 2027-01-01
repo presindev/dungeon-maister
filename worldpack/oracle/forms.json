@@ -4,6 +4,7 @@
  "rows": [
   {
    "id": "heist",
+   "first_move": 12,
    "name": "Heist",
    "text": "get something out of a guarded place whose owner must not know until it is gone",
    "needs": "A guarded place with a routine that can be watched, three weak points of different kinds (a person, a way in, an hour), a rival or insider with their own plan, and a guard strong enough that open force fails. The opening gives the target and the first look at it.",
@@ -12,6 +13,7 @@
   },
   {
    "id": "siege",
+   "first_move": 10,
    "name": "Siege",
    "text": "hold a place that cannot be left against people who are coming to take it",
    "needs": "One place to hold with three weak spots, a small number of defenders with names and quarrels, an enemy with a leader, a reason and an hour, and too little time to mend everything. Somebody inside would rather open the gate. The enemy comes in at least two waves with different means.",
@@ -68,6 +70,7 @@
   },
   {
    "id": "impostor",
+   "first_move": 10,
    "name": "Impostor",
    "text": "pass for somebody you are not, among people who knew them",
    "needs": "A role the party is pushed into, a house or court full of people who expect something of it, one who knows, one who suspects, one who needs it to be true, and a public hour at which the role must be played to the end. What the real one left undone comes due.",
@@ -92,6 +95,7 @@
   },
   {
    "id": "contest",
+   "first_move": 10,
    "name": "Contest",
    "text": "win a contest of several trials in front of a crowd, while something else is being decided behind it",
    "needs": "Three trials of different kinds (body, wits, nerve), rivals worth liking and one who cheats, a crowd with favourites, a prize that means more than it seems, and a plot that uses the crowd as cover.",
@@ -116,6 +120,7 @@
   },
   {
    "id": "dark_host",
+   "first_move": 10,
    "name": "The host",
    "text": "be the guest of somebody dangerous and charming who is stronger than you, and find what can undo them",
    "needs": "One great enemy, met in person in the first scenes and again and again, polite and frightening, with a hold on the whole country, three things that weaken them, hidden in different places, a victim under their hand, servants who doubt, and rules they keep.",

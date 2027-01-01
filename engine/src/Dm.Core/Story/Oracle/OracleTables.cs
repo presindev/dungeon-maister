@@ -107,6 +107,8 @@ public sealed class AdventureForm
     public string Needs { get; set; } = "";
     /// <summary>How it is run at the table: for the DM in play.</summary>
     public string Play { get; set; } = "";
+    /// <summary>The turn of the first prepared move. Later for games that begin with watching, preparing or playing a part: a heist flooded before it was scouted is no heist.</summary>
+    public int FirstMove { get; set; } = 7;
 }
 
 public sealed class NpcQuirks

@@ -56,6 +56,47 @@ public class MovesTests
     }
 
     [Fact]
+    public async Task A_heist_is_left_its_scouting_before_the_first_move_and_stays_a_heist()
+    {
+        int first = OracleTablesTests.Shared.Value.Forms.Single(f => f.Id == "heist").FirstMove;
+        Assert.True(first > TurnDirector.FirstMoveTurn);
+        using var h = await Harness.StartAsync();
+        var story = h.Session.State.Story;
+        story.Bible.Form = new AdventureForm { Id = "heist", Name = "Heist", Text = "get something out unseen", Needs = "a guard", Play = "scout", FirstMove = first };
+        story.Bible.Moves = new() { new() { Kind = "attack", Happens = "The gate is rammed.", Opens = "The yard is lost.", LeadsTo = story.Bible.Locations[0].Id } };
+        var asked = new List<(int Turn, string Text)>();
+        h.Model.Handler = r =>
+        {
+            if (r.User.Contains("The adventure turns now")) lock (asked) asked.Add((story.Drama.Turn, r.User));
+            return new ModelResponse { Text = Harness.Plan("Rain falls."), Usage = new ModelUsage() };
+        };
+        for (int i = 0; i < first + 4; i++) { await h.Text("I look at the rain."); await h.Beats(); }
+        var move = Assert.Single(asked);
+        Assert.True(move.Turn >= first);
+        Assert.Contains("The game stays what it is (Heist: get something out unseen)", move.Text);
+    }
+
+    [Fact]
+    public async Task A_story_item_is_told_apart_from_a_thing_of_the_map_with_the_same_noun()
+    {
+        using var h = await Harness.StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        string prompt = "";
+        h.Model.Handler = r => { prompt += r.User; return new ModelResponse { Text = Harness.Plan("Rain falls."), Usage = new ModelUsage() }; };
+        await h.Text("I look around.");
+        var seen = System.Text.RegularExpressions.Regex.Match(prompt, @"Object ids in view: (\w+) = ([^;(\n]+)");
+        Assert.True(seen.Success);
+        Assert.DoesNotContain("Two different things", prompt);
+        var item = story.Register.OfKind(Dm.Core.Story.Memory.EntityKinds.Item).First();
+        item.Name = "the stolen " + seen.Groups[2].Value.Trim().Split(' ')[^1];
+        Dm.Core.Story.Memory.CanonWriter.SetState(story, item.Id, Dm.Core.Story.Memory.Predicates.HeldBy, s.State.PlayerId, null, "ev:000001");
+        prompt = "";
+        await h.Text("I look around again.");
+        Assert.Contains($"{item.Name} [{item.Id}] exists once", prompt);
+    }
+
+    [Fact]
     public async Task A_move_the_model_cannot_tell_is_tried_twice_and_then_passed_over()
     {
         using var h = await Harness.StartAsync();

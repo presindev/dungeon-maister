@@ -310,6 +310,14 @@ public sealed partial class GameSession : IDisposable
         return false;
     }
 
+    /// <summary>
+    /// Seen, or at arm's length and not hiding: somebody two steps off in the dark or round a prop is heard, answered and spoken to. Sight alone
+    /// kept a girl the party was leading by the hand out of the scene, and ten answers that gave her a line were sent back. Not for enemies.
+    /// </summary>
+    internal bool PartyAware(Creature c) => PartySees(c)
+        || (c.LocationId == State.CurrentLocationId && !c.Dead && c.Attitude != Rules.Attitude.Hostile && !Stats.ConditionIds(Packs.Rules, c).Contains("hidden")
+            && State.Party.Any(m => !m.IsDown && m.LocationId == State.CurrentLocationId && m.Pos.DistanceFeet(c.Pos) <= 10));
+
     internal bool PartySeesObject(MapObject o)
     {
         if (o.Flag("hidden")) return false;
@@ -342,7 +350,7 @@ public sealed partial class GameSession : IDisposable
         foreach (var c in PresentOthers())
         {
             if (c.Dead) continue;
-            bool perceived = PartySees(c);
+            bool perceived = PartyAware(c);
             bool present = story.Scene.Present.Contains(c.Id);
             if (perceived && !present && story.Register.Contains(c.Id))
             {

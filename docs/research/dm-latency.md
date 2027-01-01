@@ -1237,3 +1237,8 @@ not say that the DM itself got worse. Not a clean comparison: the adventures, th
 session with moves tied to their place and truths: none of the three moves is among the contradictions, where the five sessions before had seven such. One session only. Variety fell to 2 because 32 of 39 turns passed in one tent: the
 trestle searched four times, "then you walk" said seven times and never carried out. Changed: from a scene's 14th turn the DM is told, twice and then again every fifth turn, to bring it to its head: the threat already made is carried out and is what the
 next roll is about, or what was to find there is used up and where it leads is in plain sight (not in a siege). Not yet seen in play.
+
+**A race, 2027-01-01** (`1798823262`, `var/forge/loop-15.json`): 3/3/4/4/4; 15 checks, three moves told, 7 clues, 7 contradictions found (none major), no fight, four scenes, the longest six turns at the end (the long-scene note came up
+and the scene moved on). All 114 model calls on Sonnet. Twenty repairs, ten of them one cause: the girl the party was leading stood 5 ft away but out of line of sight, so the record did not have her in the scene and every answer that
+gave her a line was sent back. Changed: whoever is not an enemy, not hiding and within 10 ft of the party is in the scene, seen or not. Her on-screen label ("the young woman with chalky hands") was used dozens of times as a fixed tag;
+the DM is told to use it once and then a short word. Not fixed: the reversal's people were dropped three turns from the end.

@@ -159,7 +159,7 @@ public sealed partial class TurnDirector
         foreach (var c in _g.PresentOthers())
         {
             if (c.Dead && !_g.PartySees(c)) continue;
-            bool seen = _g.PartySees(c);
+            bool seen = _g.PartyAware(c);
             supplied.Add(c.Id);
             var e = Story.Register.Get(c.Id);
             sb.Append($"- [{c.Id}] {(Story.Unnamed.ContainsKey(c.Id) ? Story.Register.NameOf(c.Id) : c.Name)}");
@@ -172,7 +172,7 @@ public sealed partial class TurnDirector
             if (State.Map.ZoneAt(c.Pos) is { } spot) sb.Append($", in {(spot.Name.Length > 0 ? spot.Name : spot.Kind.Replace('_', ' '))}");
             if (!seen) sb.Append(" · NOT SEEN by the party (do not reveal unless it shows itself)");
             if (Story.Unnamed.TryGetValue(c.Id, out var label))
-                sb.Append($" · THE PLAYER DOES NOT KNOW WHO THIS IS and sees \"{label}\": narration calls them that; the name is said only when they give it or somebody here recognises them, as an event of its own");
+                sb.Append($" · THE PLAYER DOES NOT KNOW WHO THIS IS and sees \"{label}\": narration calls them that the first time and after that by a short word of the same kind (the girl, the old man, she), never by the whole label over and over; the name is said only when they give it or somebody here recognises them, as an event of its own");
             foreach (var (stranger, witness, secret) in Recognitions().Where(r => r.Stranger == c.Id))
                 sb.Append($". {Story.Register.NameOf(witness)} [{witness}] is here, is bound up with this person [{secret}] and has them before their eyes: unless the two have a reason to pretend, recognition breaks out NOW, in this answer, in what {Story.Register.NameOf(witness)} says or does; then record reveal_secret for [{secret}]");
             if (!c.Dead && TakenAwaySince(c) is > 0 and var turns)

@@ -127,4 +127,33 @@ public class LedgerTests
         scene.Turn = 19;
         Assert.Contains("bring it to its head", h.Session.PreviewPrompt("I look at the sky."));
     }
+
+    [Fact]
+    public async Task A_friend_two_steps_off_and_out_of_sight_is_still_in_the_scene()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var map = s.State.Map;
+        var hero = s.State.Player.Pos;
+        int step = hero.X + 4 < map.Width ? 1 : -1;
+        Dm.Core.Common.GridPos At(int dx) => new(hero.X + step * dx, hero.Y);
+        var ground = map.At(hero);
+        map.Objects.Clear();
+        for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                var p = new Dm.Core.Common.GridPos(x, y);
+                map.At(p) = ground;
+                if (p != At(0) && p != At(2)) map.At(p).Kind = Dm.Core.World.TileKind.Wall;
+            }
+        foreach (var c in s.State.Creatures.Values.Where(c => c.Id != s.State.PlayerId && c.Id != "npc:drover")) c.LocationId = "";
+        s.State.Creatures["npc:drover"].Pos = At(2);
+        s.State.Story.Scene.Present.Remove("npc:drover");
+        h.Model.Enqueue(PlanObject("Stone grates.", "none").ToJsonString());
+        await h.Text("I listen.");
+        Assert.DoesNotContain("NOT SEEN by the party", s.PreviewPrompt("I call out."));
+        Assert.Contains("npc:drover", s.State.Story.Scene.Present);
+        s.State.Creatures["npc:drover"].Attitude = Dm.Core.Rules.Attitude.Hostile;
+        Assert.Contains("NOT SEEN by the party", s.PreviewPrompt("I call out."));
+    }
 }

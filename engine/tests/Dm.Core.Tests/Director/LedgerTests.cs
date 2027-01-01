@@ -192,5 +192,6 @@ public class LedgerTests
         story.LeaveScene(first.Id);
         for (int i = 0; i < 40 && !asked.Contains("There when all this began"); i++) { await h.Text("I look at the rain."); await h.Beats(); }
         Assert.Contains($"There when all this began, and not seen or heard of since: {first.Name}", asked);
+        Assert.Contains("What the protagonist set out to do has not come into the telling for", asked);
     }
 }

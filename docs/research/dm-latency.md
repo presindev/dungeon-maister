@@ -1283,3 +1283,9 @@ death saves are rolled (rulepack simplification 53). First sight in play of two 
 (`9728794`): a giant rat one step away in the dark was now offered as a target, but the player's view still left it out, so naming it found nobody and the blow was refused "Choose a target", over and over, until the turn budget ran
 out. Changed: a foe in the running fight that is at arm's length and not hiding is in the view and in the order of battle as well, and the test now makes the blow and checks that it was rolled with the disadvantage for not seeing; the
 simulated player no longer asks for a refused blow a third time in one round.
+
+**The descent again, whole, 2027-01-01** (`1798831219`, same `var/forge/loop-12.json` and seed as `1798819569`): 3/3/4/4/3 against 2/3/4/3/4; 10 checks, three moves told, 4 clues, 3 contradictions found (1 major), two fights (one
+lost and turned into capture, one won against two guards), four places, 31 player turns. With it the three adventures replayed since the lead-in stopped deciding things (`3c804cf`: new escape, haunting, descent) each went from
+coherence 2 to 3. Three runs, each a single replay. What the judge now finds most is not contradiction but things let go: here the errand itself (a godchild who has stopped eating: found, sat beside, and her hunger never spoken of
+again) and the hand that pulled the rope in the first scene. Also "is busy …ing / is still …ing" openers in three sessions running, which the narrower lead-in may have fed. Changed: on arrival and when the world stirs, an opening
+errand that the telling has left alone for 12 turns is put before the DM, to show in what those present do; the lead-in is told not to open on somebody merely busy or still, nor on a bystander, beast or piece of furniture.

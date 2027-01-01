@@ -264,7 +264,7 @@ public sealed partial class TurnDirector
             + (Story.Drama.Stirs.Count > 0 ? "These have happened already, and this is none of them over again, nor the same thing snatched, spilt or chased once more: " + string.Join(" | ", Story.Drama.Stirs) + ". Other people, another thing, another spot. " : "")
             + (threads.Count > 0 ? "Left lying longest: " + string.Join("; ", threads) + ". " : "") + (away.Count > 0 ? "Out of sight meanwhile: " + string.Join("; ", away) + ". " : "")
             + (found.Count > 0 ? "The protagonist has found these and nobody has taken them up: " + string.Join("; ", found) + ". Somebody with a stake in one of them may have noticed, may miss it, or may act before it is understood (never explain it). " : "")
-            + KeptElsewhere() + LostSightOf()
+            + KeptElsewhere() + LostSightOf() + ErrandLeftAlone()
             // What was set going may arrive, but not time after time: one event out of two is new.
             + (Story.Drama.LastStir.Length > 0 && Story.Drama.StirCount % 2 == 1 ? $"The last time something happened it was this: \"{Story.Drama.LastStir}\" If that set something going which has not arrived yet (somebody on their way, a thing about to be found), it arrives now, before anything new. " : "")
             + (Story.Drama.Turn - Story.Drama.LastRollTurn >= DryAfter ? "Nobody's luck has been tried for a long while: let it be something that will go badly within moments unless somebody does something about it, and that words alone will not mend "

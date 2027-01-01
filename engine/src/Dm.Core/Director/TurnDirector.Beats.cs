@@ -66,7 +66,7 @@ public sealed partial class TurnDirector
             }
             case "arrival":
                 return $"The party has just arrived at {State.Map.Name} [{State.CurrentLocationId}]. Scene check: {beat.Detail} (expected = as the party would expect; altered = something is different; interrupted = something else is going on). " +
-                       "Describe the arrival through what the party perceives; give them something to engage with. Follow the open_scene contract." + ToldOnTheWay();
+                       "Describe the arrival through what the party perceives; give them something to engage with. Follow the open_scene contract. " + ErrandLeftAlone() + ToldOnTheWay();
             case "hostile_noticed":
                 return $"Hostile creatures have noticed the party: {Names(beat.EntityIds)}. Decide from their nature and goals what they do right now: attack (start_encounter with hostile_ids), threaten, demand something, or hold their ground. " +
                        "Narrate what the party sees and hears. If they attack, include the start_encounter effect.";

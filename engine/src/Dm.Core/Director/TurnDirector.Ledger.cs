@@ -133,6 +133,17 @@ public sealed partial class TurnDirector
             + ". If this can be their doing, let it be: they come, send somebody, or what they have been about meanwhile shows here. ";
     }
 
+    /// <summary>
+    /// What the protagonist set out to do, when the telling has left it alone for a long while. Seen: sent down to find a godchild who had stopped
+    /// eating, the hero found her and sat by her cot, salt fish beside it, and her hunger was never spoken of again.
+    /// </summary>
+    private string ErrandLeftAlone()
+    {
+        if (Story.Trackers.Threads.FirstOrDefault(t => t.Id == Dm.Core.Story.Bible.BibleValidator.OpeningThreadId) is not { IsOpen: true } errand) return "";
+        int turns = Story.Drama.Turn - errand.LastTouchedTurn;
+        return turns < LostSightAfter ? "" : $"What the protagonist set out to do has not come into the telling for {turns} turns: \"{errand.Title}\". If somebody or something here bears on it, that shows now, in what they do or in the state they are in, without anybody naming the errand. ";
+    }
+
     private string NowhereButTold()
     {
         var told = Story.Transcript.Items.TakeLast(7).Where(u => u.Kind == "dm" && u.LocationId == State.CurrentLocationId).Select(u => u.Text).ToList();

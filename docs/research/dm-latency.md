@@ -1248,3 +1248,9 @@ calls on Sonnet. With it every one of the 16 kinds of story has been played once
 before averaged 2.5. Two turns failed outright, one cause: the player was warned that a man was more than a match, said yes, and the fight was refused on size, twice, because he stood in the same hall but outside the map's line of
 sight, so he did not count as a foe the player had chosen. Changed: whoever is in the place and not hiding or invisible can be gone for, and blows at him in the roll's outcomes are not refused for sight. Not fixed: the one who sent for
 the hero (Hointeva) was said four times to be "still up on the gate road" and never came into the story again.
+
+**The escape again, 2027-01-01** (`1798825932`, the same `var/forge/loop-8.json` and seed as `1798814209`): 3/3/2/4/2 against 2/2/4/4/3, but not a fair comparison: the hero died on turn 15 of 31. A boar came in through a schoolroom
+window at night as the candles went out; for seven rounds the game offered her no target (the list of targets held only what the party sees, and a beast one step away in the dark was not seen), so she could only end her turn, and the
+judge rightly scored agency and fairness 2. Three friendly people, one with a mace, stood in the room while her death saves were rolled. Changed: a foe within 10 ft that is not hiding is offered as a target (with the usual
+disadvantage); when the victors are beasts or mindless and a friendly, conscious person is within 60 ft, no death saves are rolled and the fallen wake tended, hours later (rulepack simplifications 53 and 54). Up to the death there were
+3 contradictions (1 major) in 15 turns; the first run had 4 (2 major) in 31.

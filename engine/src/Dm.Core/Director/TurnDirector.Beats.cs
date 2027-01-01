@@ -233,6 +233,14 @@ public sealed partial class TurnDirector
             sb.Append("If a clock of this adventure plausibly moved while they lay there, add `request_clock_tick` +1 and show its portent. No consolation, no new threat.");
             return sb.ToString();
         }
+        if (beat.Detail == "tended")
+        {
+            sb.Append($"The party lost the fight. What beat them had no use for the living and is gone (driven off, or wandered away with what it wanted). {victors} stood by and did what they could: the bleeding was stopped. ");
+            sb.Append($"{policy.HoursLost} hours have passed (already advanced by the engine); the fallen come round at 1 hit point.\n");
+            sb.Append("Narrate the waking in 3-5 sentences: where they were carried or left lying, who is there, what the lost hours did to the place and to what the party was about. The help was rough and is not free of consequence: ");
+            sb.Append("whoever gave it says what it cost them or what they now expect, in their own voice. If a clock of this adventure plausibly moved meanwhile, add `request_clock_tick` +1 and show its portent. No consolation, no new threat.");
+            return sb.ToString();
+        }
         sb.Append($"The party lost the fight and lies at the mercy of {(victors.Length > 0 ? victors : "the victors")}. They spared the fallen because they have a use for the living. ");
         sb.Append($"{policy.HoursLost} hours have passed (already advanced by the engine); the survivors come round at 1 hit point.\n");
         sb.Append("Table rule for defeat (research-provisional):\n");

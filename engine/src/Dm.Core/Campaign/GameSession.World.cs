@@ -669,8 +669,22 @@ public sealed partial class GameSession
                 victors.Add(c);
             }
         bool mercy = victors.Any(v => !policy.MercilessTypes.Contains(v.CreatureType.ToLowerInvariant()) && v.Abilities.Int >= policy.MercyMinIntelligence);
-        string mode = mercy ? "at_mercy" : "left_for_dead";
-        if (!mercy)
+        // Friends who stand by do not watch: a schoolmistress, a priest with a mace and a boy were in the room while the hero bled out.
+        var helpers = mercy ? new List<Creature>() : State.Creatures.Values.Where(c => !c.Dead && !c.IsDown && !IsPartyMember(c.Id) && c.LocationId == State.CurrentLocationId
+            && c.Attitude == RulesAttitude.Friendly && !policy.MercilessTypes.Contains(c.CreatureType.ToLowerInvariant()) && c.Abilities.Int >= policy.MercyMinIntelligence
+            && State.Party.Any(p => p.Pos.DistanceFeet(c.Pos) <= 60)).OrderBy(c => c.Id, StringComparer.Ordinal).ToList();
+        string mode = mercy ? "at_mercy" : helpers.Count > 0 ? "tended" : "left_for_dead";
+        if (mode == "tended")
+        {
+            foreach (var v in victors)
+            {
+                v.LocationId = "";
+                Story.LeaveScene(v.Id);
+                Emit(new GameEvent(SessionEvents.CreatureLeft, $"{v.Name} is gone.", v.Id).With("reason", "left_the_fallen"));
+            }
+            victors = helpers;
+        }
+        else if (!mercy)
         {
             // Nobody will bind their wounds: every fallen member rolls death saving throws until stable, revived or dead.
             foreach (var p in State.Party.Where(p => !p.Dead && p.Hp <= 0).ToList())

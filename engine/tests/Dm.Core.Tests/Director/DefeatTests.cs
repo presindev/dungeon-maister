@@ -84,6 +84,45 @@ public class DefeatTests
     }
 
     [Fact]
+    public async Task A_friend_standing_by_does_not_watch_the_fallen_die()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        s.State.Creatures["npc:drover"].Attitude = Attitude.Friendly;
+        h.Model.Enqueue(Ambush("wolf"));
+        await h.Text("I step between the sledges.");
+        s.State.Creatures["npc:drover"].Pos = s.State.Player.Pos;
+        Lose(s);
+        Assert.False(s.State.Player.Dead);
+        Assert.Null(s.State.Ended);
+        Assert.Equal(1, s.State.Player.Hp);
+        var beat = Assert.Single(s.State.PendingBeats, b => b.Kind == "defeat");
+        Assert.Equal("tended", beat.Detail);
+        Assert.Contains("npc:drover", beat.EntityIds);
+        Assert.DoesNotContain(h.Store.ReadEvents(s.CampaignId, s.BranchId), e => e.Type == RuleEvents.DeathSaveRolled);
+        Assert.DoesNotContain(s.State.Creatures.Values, c => c.TemplateId == "wolf" && c.LocationId == s.State.CurrentLocationId);
+    }
+
+    [Fact]
+    public async Task What_gores_the_hero_in_the_dark_can_be_struck_at()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Model.Enqueue(Ambush("wolf"));
+        await h.Text("I step between the sledges.");
+        Assert.Equal(GameMode.Combat, s.Mode);
+        var wolf = s.State.Creatures.Values.Single(c => c.TemplateId == "wolf");
+        wolf.Hp = 500; wolf.MaxHp = 500;
+        for (int guard = 0; guard < 40 && wolf.Pos.DistanceFeet(s.State.Player.Pos) > 5; guard++) Assert.True(s.EndTurn().Ok);
+        s.State.Map.Ambience.BaseLight = "dark";
+        foreach (var o in s.State.Map.Objects) o.State["lit"] = "false";
+        foreach (var c in s.State.Creatures.Values) c.Effects.RemoveAll(e => e.Bright > 0 || e.Dim > 0);
+        Assert.True(s.EndTurn().Ok);
+        Assert.DoesNotContain(s.View().Creatures, c => c.Id == wolf.Id);
+        Assert.Contains(s.GetLegalActions(), a => a.Type == Dm.Core.Rules.Combat.CommandType.Attack && a.TargetIds.Contains(wolf.Id));
+    }
+
+    [Fact]
     public async Task Beasts_leave_the_fallen_to_their_death_saves()
     {
         // Same seed, same dice: the outcome is whatever the death saving throws say, and it is one of exactly two.
@@ -91,6 +130,8 @@ public class DefeatTests
         var s = h.Session;
         h.Model.Enqueue(Ambush("wolf"));
         await h.Text("I step between the sledges.");
+        // Nobody here is a friend: with one standing by, the fallen are tended instead.
+        foreach (var c in s.State.Creatures.Values.Where(c => c.Id != s.State.PlayerId && c.Attitude == Attitude.Friendly)) c.Attitude = Attitude.Indifferent;
         Lose(s);
         if (s.State.Player.Dead)
         {

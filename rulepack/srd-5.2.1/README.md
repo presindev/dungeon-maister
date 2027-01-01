@@ -1222,3 +1222,11 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
     Growth, Flame Blade and Wind Wall. Produce Flame is one action that throws the flame. Moonbeam, Call Lightning, Conjure
     Animals and Flaming Sphere are summons that strike when cast and when the caster has them strike again, not when somebody
     walks into them. Entangle and Sleet Storm take hold once and leave no difficult ground. Shillelagh keeps the weapon's own damage type.
+
+53. **Fallen with friends at hand**: when the party falls to victors with no use for the living (beasts, the
+    mindless) and a friendly, conscious person stands within 60 feet, no death saving throws are rolled: the victors
+    go, the bleeding is stopped, and the fallen wake at 1 hit point after the hours the defeat policy takes. The SRD
+    asks a helper for an action and a DC 10 Wisdom (Medicine) check per attempt.
+54. **Striking at the unseen**: in a fight the player is offered as targets the foes the party sees, and also any
+    foe within 10 feet that is not hiding (attacks on it have Disadvantage as usual). Unseen foes farther off are
+    not listed, where the SRD lets a character attack a square on a guess.

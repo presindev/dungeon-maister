@@ -22,10 +22,13 @@ public sealed partial class GameSession
         if (Ctx.Encounter is not { Over: false } enc) return new List<LegalAction>();
         actorId ??= enc.ActiveId;
         if (actorId is null || Ctx.Find(actorId) is null) return new List<LegalAction>();
-        // Never list a target the party cannot see.
+        // Never list a target the party cannot see, unless it is at arm's length and not hiding: what gores you in the dark can be struck at,
+        // with the disadvantage the rules give. A hero stood seven rounds beside a boar in an unlit room with nothing to do but end her turn.
         var legal = CombatEngine.GetLegalActions(Ctx, actorId);
+        var me = Ctx.Find(actorId)!;
         foreach (var a in legal)
-            a.TargetIds.RemoveAll(id => Ctx.Find(id) is { } t && !IsPartyMember(t.Id) && !PartySees(t));
+            a.TargetIds.RemoveAll(id => Ctx.Find(id) is { } t && !IsPartyMember(t.Id) && !PartySees(t)
+                && !(t.Pos.DistanceFeet(me.Pos) <= 10 && !Stats.ConditionIds(Packs.Rules, t).Contains("hidden")));
         return legal;
     }
 

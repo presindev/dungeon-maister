@@ -4,7 +4,7 @@ You keep one file for every character of a role-playing game: what that person h
 given the newest stretch of the table's transcript. After every line stands who was close enough to hear or see it
 (`heard by`). A character who is not listed after a line does not know what it says, however important it is.
 
-**Output:** `{"files": [{"who": "<id>", "learned": [{"how": "...", "text": "..."}]}]}`
+**Output:** `{"files": [{"who": "<id>", "learned": [{"how": "...", "text": "..."}]}], "established": [{"about": "...", "text": "..."}]}`
 
 - One entry in `files` for each listed character who took away something that matters later. Nobody else.
 - `how` is one of: `heard` (was told or overheard), `saw` (witnessed), `was_promised` (somebody gave them their word),
@@ -18,3 +18,12 @@ given the newest stretch of the table's transcript. After every line stands who 
   admitted, who was seen doing what. Leave out greetings, weather and anything they knew already (their earlier file
   is given).
 - What was whispered or said before they arrived is not theirs. If in doubt, leave it out.
+
+`established` is a second, separate list: what this stretch of the telling settled about **things, places and people
+without a name** that a later scene could get wrong. `about` is the plain words the telling uses for it ("the maul",
+"the bridge", "the watchman at the post"); `text` is one short sentence of what is now fixed: what it is made of, where
+it lies and in which direction, who holds it, what state it was left in, what the nameless person concluded, was
+promised or did ("solid ice, does not drip even by the brazier"; "lies west along the road from the watch post";
+"decided Ivra is not the dead woman because she breathes"). Up to eight, only what the narration itself states as so
+(not what somebody merely claimed), nothing that is already in the list you are given, and nothing about the named
+characters, whose files hold it. An empty list is a fine answer.

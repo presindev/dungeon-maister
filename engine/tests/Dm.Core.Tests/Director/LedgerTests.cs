@@ -209,7 +209,8 @@ public class LedgerTests
             filed = r.User;
             return new ModelResponse { Text = new JsonObject { ["files"] = new JsonArray(
                 new JsonObject { ["who"] = "npc:drover", ["learned"] = new JsonArray(new JsonObject { ["how"] = "was_promised", ["text"] = "Was promised ten gold at dusk by Mara Voss for the loan of the mule." }) },
-                new JsonObject { ["who"] = "npc:nobody_here", ["learned"] = new JsonArray(new JsonObject { ["how"] = "heard", ["text"] = "Heard all of it from behind the hedge." }) }) }.ToJsonString(), Usage = new ModelUsage() };
+                new JsonObject { ["who"] = "npc:nobody_here", ["learned"] = new JsonArray(new JsonObject { ["how"] = "heard", ["text"] = "Heard all of it from behind the hedge." }) }),
+                ["established"] = new JsonArray(new JsonObject { ["about"] = "the mule", ["text"] = "Grey, lame in the near hind leg, tethered to the third post." }) }.ToJsonString(), Usage = new ModelUsage() };
         };
         for (int i = 0; i < 5; i++) await h.Text($"{name}, ten gold at dusk for the loan of your mule, my word on it.");
         await s.FlushBackgroundAsync();
@@ -220,6 +221,9 @@ public class LedgerTests
         Assert.True(s.State.Story.FiledUpTo > 0);
         string prompt = s.PreviewPrompt("I look at the mule.");
         Assert.Contains("# What the people here have learned so far", prompt);
+        Assert.Contains("# As it was told", prompt);
+        Assert.Matches(@"- the mule: Grey, lame in the near hind leg, tethered to the third post\. \(turn \d+\)", prompt);
+        Assert.Single(s.State.Story.AsTold);
         Assert.Matches(@"- \(was promised, turn \d+\) Was promised ten gold at dusk by Mara Voss", prompt);
         // The same thing told again is not written twice.
         for (int i = 0; i < 5; i++) await h.Text("I wait with the mule.");

@@ -17,9 +17,13 @@ public sealed partial class TurnDirector
 {
     public const int FileLines = 40, FileShownToDm = 6, FileShownToOwner = 16, FiledAtOnce = 60;
     private static readonly string[] Hows = ["heard", "saw", "was_promised", "promised", "told", "agreed", "refused", "note"];
-    private const string FilingSchema = """{"type":"object","properties":{"files":{"type":"array","items":{"type":"object","properties":{"who":{"type":"string"},"learned":{"type":"array","items":{"type":"object","properties":{"how":{"type":"string"},"text":{"type":"string"}},"required":["how","text"],"additionalProperties":false}}},"required":["who","learned"],"additionalProperties":false}}},"required":["files"],"additionalProperties":false}""";
+    private const string FilingSchema = """{"type":"object","properties":{"files":{"type":"array","items":{"type":"object","properties":{"who":{"type":"string"},"learned":{"type":"array","items":{"type":"object","properties":{"how":{"type":"string"},"text":{"type":"string"}},"required":["how","text"],"additionalProperties":false}}},"required":["who","learned"],"additionalProperties":false}},"established":{"type":"array","items":{"type":"object","properties":{"about":{"type":"string"},"text":{"type":"string"}},"required":["about","text"],"additionalProperties":false}}},"required":["files","established"],"additionalProperties":false}""";
 
-    public sealed record Filing(long UpTo, int Turn, string SceneId, Dictionary<string, HashSet<string>> Heard, List<(string Who, string How, string Text)> Lines);
+    public sealed record Filing(long UpTo, int Turn, string SceneId, Dictionary<string, HashSet<string>> Heard, List<(string Who, string How, string Text)> Lines)
+    {
+        public List<(string About, string Text)> Established { get; } = new();
+        public string LocationId { get; init; } = "";
+    }
 
     /// <summary>Whose file is kept: the adventure's named people and whoever travels with the party.</summary>
     private bool HasFile(string id) => id != State.PlayerId && (Story.Bible.Npc(id) is not null || _g.IsPartyMember(id));
@@ -34,18 +38,18 @@ public sealed partial class TurnDirector
         foreach (var u in lines)
             foreach (string id in u.Heard!.Append(u.SpeakerId ?? "").Where(HasFile))
                 (heard.TryGetValue(id, out var set) ? set : heard[id] = new HashSet<string>()).Add(u.Id);
-        if (heard.Count == 0) return null;
         var sb = new StringBuilder("# Characters (id: name)\n");
         foreach (string id in heard.Keys.OrderBy(x => x, StringComparer.Ordinal)) sb.Append(id).Append(": ").Append(Story.Register.NameOf(id)).Append('\n');
         sb.Append($"The protagonist is {State.Player.Name}; no file is kept for them.\n\n# Their files so far\n");
         foreach (string id in heard.Keys.OrderBy(x => x, StringComparer.Ordinal))
             sb.Append(id).Append(": ").Append(Story.Files.TryGetValue(id, out var old) && old.Count > 0 ? string.Join(" / ", old.TakeLast(10).Select(l => l.Text)) : "nothing yet").Append('\n');
+        if (Story.AsTold.Count > 0) sb.Append("\n# Settled so far about things and nameless people\n").AppendJoin('\n', Story.AsTold.TakeLast(30).Select(a => $"- {a.About}: {a.Text}")).Append('\n');
         sb.Append("\n# The telling\n");
         foreach (var u in lines)
             sb.Append('[').Append(u.Id).Append("] ").Append(u.Speaker.Length > 0 ? u.Speaker : u.Kind).Append(": ").Append(Clip(u.Text, 700))
               .Append("  (heard by: ").Append(string.Join(", ", u.Heard!.Append(u.SpeakerId ?? "").Where(HasFile).Distinct().OrderBy(x => x, StringComparer.Ordinal)) is { Length: > 0 } who ? who : "nobody with a file").Append(")\n");
         sb.Append(_g.Lang == "es" ? "\nEscribe cada `text` en español." : "\nWrite every `text` in English.");
-        var filing = new Filing(lines[^1].Seq, Story.Drama.Turn, Story.Scene.SceneId, heard, new());
+        var filing = new Filing(lines[^1].Seq, Story.Drama.Turn, Story.Scene.SceneId, heard, new()) { LocationId = State.CurrentLocationId };
         string user = sb.ToString();
         return Task.Run(async () =>
         {
@@ -65,6 +69,9 @@ public sealed partial class TurnDirector
                         foreach (var e in l.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).Take(4))
                             filing.Lines.Add((w.GetString() ?? "", e.TryGetProperty("how", out var h) ? h.GetString() ?? "" : "", e.TryGetProperty("text", out var t) ? t.GetString() ?? "" : ""));
                     }
+                if (root.TryGetProperty("established", out var est) && est.ValueKind == JsonValueKind.Array)
+                    foreach (var e in est.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).Take(8))
+                        filing.Established.Add((e.TryGetProperty("about", out var a) ? a.GetString() ?? "" : "", e.TryGetProperty("text", out var t) ? t.GetString() ?? "" : ""));
                 return filing;
             }
             catch (Exception) { return filing with { UpTo = -1 }; }
@@ -83,7 +90,30 @@ public sealed partial class TurnDirector
             if (CanonValidator.GivesAwaySecret(Story, text)) continue;          // a file never holds what was not yet said at the table
             WriteToFile(id, Hows.Contains(how) ? how : "heard", text, filing.Turn, filing.SceneId);
         }
+        foreach (var (rawAbout, rawText) in filing.Established)
+        {
+            string about = rawAbout.Trim().TrimEnd('.', ':'), text = rawText.Trim();
+            if (about.Length is < 3 or > 60 || text.Length is < 6 or > 240 || CanonValidator.GivesAwaySecret(Story, about + " " + text)) continue;
+            var words = TextNorm.ContentSet(about + " " + text);
+            if (Story.AsTold.Any(x => TextNorm.ContentSet(x.About + " " + x.Text) is { Count: > 0 } old && old.Intersect(words).Count() >= 0.8 * Math.Min(old.Count, words.Count))) continue;
+            Story.AsTold.Add(new AsTold { About = about, Text = text, Turn = filing.Turn, LocationId = filing.LocationId });
+            if (Story.AsTold.Count > AsToldLines) Story.AsTold.RemoveRange(0, Story.AsTold.Count - AsToldLines);
+        }
         Story.FiledUpTo = Math.Max(Story.FiledUpTo, filing.UpTo);
+    }
+
+    public const int AsToldLines = 120, AsToldShown = 12;
+
+    /// <summary>For the DM: what was settled about the things now in play: those the player's words or the latest lines name, then those of this place.</summary>
+    internal string AsToldHere(string? playerText)
+    {
+        if (Story.AsTold.Count == 0) return "";
+        var now = TextNorm.ContentSet((playerText ?? "") + " " + string.Join(" ", Story.Transcript.Items.TakeLast(6).Select(u => u.Text)));
+        var picked = Story.AsTold.Select((a, i) => (a, i, Hit: TextNorm.ContentSet(a.About).Count(now.Contains)))
+            .Where(x => x.Hit > 0 || x.a.LocationId == State.CurrentLocationId)
+            .OrderByDescending(x => x.Hit).ThenByDescending(x => x.i).Take(AsToldShown).OrderBy(x => x.i).ToList();
+        return picked.Count == 0 ? "" : "# As it was told (settled in the telling, turns ago; it is still so unless play has changed it, and the answer never says otherwise: what a thing is made of, which way a place lies, what a nameless person concluded or was doing)\n"
+            + string.Join('\n', picked.Select(x => $"- {x.a.About}: {x.a.Text} (turn {x.a.Turn})")) + "\n";
     }
 
     /// <summary>Adds one line to a character's file unless it says what a line there already says.</summary>

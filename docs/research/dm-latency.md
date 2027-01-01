@@ -1319,3 +1319,9 @@ Next weakness by the judge: the same sight shown again and again without change 
 2.4 s on average and 4.9 s at most, and sent one answer back, rightly: the teacher saying of a yawning pupil that "two to a rib is heavy going for small arms", which is the adventure's chief secret in other words and the very one
 a boy blurted out in the first run. The fixed check had let it pass. Contradictions now: the DM taking up a player's premise that play had already settled (a knife struggle told twice), a man both motionless and gathering coins,
 a gaff told where the engine had a crossbow. Boilerplate is major: lead-ins that are a still picture of one person or thing "there for anyone to see" and answer nothing, which is the lead-in angle put in today.
+
+**The sinister host replayed with files, second reader and one voice, 2027-01-01** (`1798838249`, `var/forge/loop-19.json`): 3/3/4/4/3 against 3/3/4/4/4; 45 turns, four moves, 9 clues, 7 contradictions (2 major). The second reader ran
+46 times (2.8 s on average) and sent four answers back for a secret in other words; the judge: "laying clues without giving the secrets away". No gain in the score. The contradictions are of another kind now: a maul told as solid
+ice a hundred lines earlier has an iron head in the last fight, a nameless watchman forgets what he concluded, a bridge changes side, and one man answers a question put where he was not (the second reader was not shown who had
+been elsewhere; now it is). Changed: the filing call also writes down what the telling settled about things, places and nameless people (`Story.AsTold`), and the DM is shown the lines about whatever the player's words or the
+latest lines name. A promise to find a man was dropped for the whole second half.

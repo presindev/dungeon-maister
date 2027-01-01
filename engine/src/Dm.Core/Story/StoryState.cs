@@ -56,6 +56,15 @@ public sealed class OffstageNote
 }
 
 /// <summary>What the DM tells the actor of one character, and what the actor told the DM back.</summary>
+/// <summary>Something the telling has settled about a thing, a place or a nameless person.</summary>
+public sealed class AsTold
+{
+    public string About { get; set; } = "";
+    public string Text { get; set; } = "";
+    public int Turn { get; set; }
+    public string LocationId { get; set; } = "";
+}
+
 /// <summary>One line of a character's file.</summary>
 public sealed class Learned
 {
@@ -120,6 +129,8 @@ public sealed class StoryState
     public Dictionary<string, string> Deaths { get; set; } = new();
     /// <summary>One file per character: what they have come to know in play, oldest first. Written from the lines they heard; DM-only.</summary>
     public Dictionary<string, List<Learned>> Files { get; set; } = new();
+    /// <summary>What the telling has settled about things, places and nameless people ("the maul: solid ice"), oldest first. Recall for the DM.</summary>
+    public List<AsTold> AsTold { get; set; } = new();
     /// <summary>The last line of the telling that has been filed.</summary>
     public long FiledUpTo { get; set; }
     /// <summary>Things that lately passed to or from the protagonist, the last word on each.</summary>

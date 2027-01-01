@@ -45,7 +45,7 @@ public sealed partial class TurnDirector
                   .Append(Story.Files.TryGetValue(id, out var file) && file.Count > 0 ? string.Join('\n', file.TakeLast(12).Select(FileLine)) : "- nothing on file yet").Append('\n');
             if (speakers.Count == 0) sb.Append("only the narrator\n");
             sb.Append("\n# The latest lines of the table\n").Append(Transcript.Render(Story.Transcript.Items.Where(u => u.Kind != "system").TakeLast(24))).Append("\n\n");
-            sb.Append(unheard.Length > 0 ? unheard : "# Out of whose hearing\nEverybody here heard all of it.\n");
+            sb.Append(unheard.Length > 0 ? unheard : "# Out of whose hearing\nEverybody here heard all of it.\n").Append(WereNotThere());
             sb.Append("\n# The answer to check\n");
             foreach (var (speaker, text) in parts) sb.Append(speaker is null ? "NARRATOR" : $"{speaker} ({Story.Register.NameOf(speaker)})").Append(": ").Append(text.Trim()).Append('\n');
             user = sb.ToString();

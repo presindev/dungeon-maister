@@ -14,6 +14,9 @@ superseded by the owner decisions below.
   run on the local model. **Never use a paid API key**; ask the owner before any paid cost.
 - **Tests and simulated games run on Opus or Sonnet, never Fable** (owner rule, 2027-01-01), whatever model the lead
   session uses. Every model call names its model (`dm/models.json`); subagents that test or play are given one of the two.
+- **Memory first** (owner, 2027-01-01): the DM works like a Claude Code session with the whole game in reach: a register of who
+  heard, saw and was promised what; one file per character for what they learn; characters answer only from what the DM gives
+  them; leaks and knowledge are checked by a model, not by word matching. The engine makes what the DM says true.
 - Free tools and **CC0 assets** are allowed; record every source and licence in `game/assets/ASSETS.md`.
 - Commit to `main` in small verified steps and push to `origin`.
 - The expert interview was never answered. Rules and DM-craft answers are **research-provisional**

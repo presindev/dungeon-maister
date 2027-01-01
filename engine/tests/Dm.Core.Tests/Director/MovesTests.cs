@@ -97,6 +97,36 @@ public class MovesTests
     }
 
     [Fact]
+    public async Task A_stranger_is_called_by_what_is_seen_until_the_name_is_said_in_front_of_them()
+    {
+        using var h = await Harness.StartAsync();
+        var s = h.Session;
+        var story = s.State.Story;
+        string here = s.State.CurrentLocationId;
+        var who = s.State.Creatures.Values.First(c => c.LocationId == here && !c.Dead && c.Id.StartsWith("npc:") && !s.State.PartyIds.Contains(c.Id) && story.Register.Contains(c.Id));
+        string real = story.Register.NameOf(who.Id);
+        story.Unnamed[who.Id] = who.Name = "the man in the ribbon cloak";
+        string prompt = "", told = "Rain falls.";
+        h.Model.Handler = r => { prompt += r.User; return new ModelResponse { Text = Harness.Plan(told), Usage = new ModelUsage() }; };
+        await h.Text("I look at the rain.");
+        Assert.Contains("sees \"the man in the ribbon cloak\"", prompt);          // the DM knows both
+        Assert.Contains(s.View().Creatures, c => c.Name == "the man in the ribbon cloak");
+        Assert.DoesNotContain(s.View().Creatures, c => c.Name == real);
+
+        // Talked of while elsewhere, he is still nobody the player has met.
+        who.LocationId = story.Bible.Locations.First(l => l.Id != here).Id;
+        told = $"They speak of {real}, lost nine winters ago.";
+        await h.Text("I ask about the old days.");
+        Assert.Contains(who.Id, story.Unnamed.Keys);
+
+        who.LocationId = here;
+        told = $"An old woman drops her basket and says the name: {real}.";
+        await h.Text("I wait by the door.");
+        Assert.Empty(story.Unnamed);
+        Assert.Equal(real, who.Name);
+    }
+
+    [Fact]
     public async Task A_move_the_model_cannot_tell_is_tried_twice_and_then_passed_over()
     {
         using var h = await Harness.StartAsync();

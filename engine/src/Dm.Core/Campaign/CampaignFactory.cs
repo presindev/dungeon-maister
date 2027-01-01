@@ -176,6 +176,7 @@ public static class CampaignFactory
             c.Appearance["look"] = npc.Appearance;
             state.Creatures[c.Id] = c;
         }
+        var unnamed = new Dictionary<string, string>();
         foreach (var npc in bible.Npcs)
         {
             if (state.Creatures.ContainsKey(npc.Id) || npc.Status is "dead" or "missing") continue;
@@ -186,6 +187,14 @@ public static class CampaignFactory
             c.Attitude = GameSession.ToRulesAttitude(npc.AttitudeToParty);
             c.Appearance["look"] = npc.Appearance;
             GameSession.ArriveWounded(c, npc.Health);
+            // Somebody thought dead stepped out of a cave with their name over their head, and the secret of the adventure was told by a label.
+            if ((npc.SeenAs.Trim().Length > 0 || npc.Status == "unknown") && !bible.Opening.PresentNpcIds.Contains(npc.Id))
+            {
+                string seen = npc.SeenAs.Trim();
+                bool Used(string n) => unnamed.ContainsValue(n);
+                bool tells = npc.Name.Split(' ').Any(part => part.Length > 2 && seen.Contains(part, StringComparison.OrdinalIgnoreCase));
+                unnamed[npc.Id] = c.Name = seen.Length > 0 && !tells && !Used(seen) ? seen : PlainNames.For(stat, packs.MonsterName(stat, state.Meta.Language), state.Meta.Language, state.Meta.Seed, npc.Id, Used);
+            }
             state.Creatures[c.Id] = c;
         }
 
@@ -196,6 +205,11 @@ public static class CampaignFactory
         string given = hero.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? hero.Name;
         if (given != hero.Name) member.Aliases.Add(given);
         state.Story = StoryBootstrap.Create(hand, bible, packs.Predicates, names, new[] { member }, packs.StoryVocabulary(state.Meta.Language));
+        foreach (var (id, label) in unnamed)
+        {
+            state.Story.Unnamed[id] = label;
+            state.Story.Register.AddAlias(id, label, AliasKinds.Description);
+        }
 
         // ---- save, then enter the first scene ---------------------------------------------------------
         var session = new GameSession(packs, store, model, state, options);

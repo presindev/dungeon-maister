@@ -32,6 +32,7 @@ public static class PlayerJournal
     /// <summary>What somebody does for a living, as the world sees it. Empty when only their part in the drama is known.</summary>
     public static string Occupation(StoryState s, string npcId)
     {
+        if (s.Unnamed.ContainsKey(npcId)) return "";
         if (s.Bible.Npcs.FirstOrDefault(n => n.Id == npcId)?.Occupation is { Length: > 0 } job) return job;
         string role = s.Register.Get(npcId)?.Sheet?.Role.Trim() ?? "";
         return role.Split(' ', ',', '/').Any(DramaticRoles.Contains) ? "" : role;

@@ -1163,3 +1163,8 @@ goals in the journal, as a person can (so sessions from here on are not strictly
 **The same heist a third time, 2027-01-01** (`1798806596`): 3/3/4/4/4, judged on 18 turns of play only. The opening names the client and the job in one sentence, and the player worked with the client. Then the session locked up: an
 answer prepared before a fight sent the rats away once the fight had begun, they stayed in the order of battle, and the last 13 turns were empty rounds. A foe that is sent away now leaves the fight, and the last one ends it. Open:
 physical staging (the gate open, then chained; four bearers vanish; the door held up by nobody) and a beat told twice. The class abilities of the simulated fighter are still untried.
+
+**An impostor, 2027-01-01** (`1798807532`, forged fresh as `loop-5`, 309 s, no repair): 2/3/3/3/3; 5 places, 14 checks, no fight, 3 clues, three moves told, 5 contradictions (3 major), 5 dropped threads. The worst was ours: every prepared person was
+shown under their real name from first sight, so a man believed dead gave the secret away with his speaker label. A person may now have `seen_as` (or status `unknown`), and is called by that on screen, in speech and in the
+journal until the name is said in front of them or the secret comes out. The DM also gave the hero a tent they never had and had their papers found in it; the charter now forbids adding to the hero's past and goods.
+Open: the hero's real name was read out to the crowd and nobody reacted; one speaker said the same phrase seven times.

@@ -162,7 +162,7 @@ public sealed partial class TurnDirector
             bool seen = _g.PartySees(c);
             supplied.Add(c.Id);
             var e = Story.Register.Get(c.Id);
-            sb.Append($"- [{c.Id}] {c.Name}");
+            sb.Append($"- [{c.Id}] {(Story.Unnamed.ContainsKey(c.Id) ? Story.Register.NameOf(c.Id) : c.Name)}");
             if (e is not null && e.OneLine.Length > 0 && !e.OneLine.Equals(c.Name, StringComparison.OrdinalIgnoreCase)) sb.Append($" — {e.OneLine}");
             sb.Append($" · {(c.TemplateId is { Length: > 0 } t ? $"stat block {t}" : $"{c.ClassId} {c.Level}")}");
             sb.Append($" · {c.Attitude.ToString().ToLowerInvariant()} · {GameSession.HpBand(c).Replace('_', ' ')}");
@@ -171,6 +171,8 @@ public sealed partial class TurnDirector
             sb.Append($" · {leader.Pos.DistanceFeet(c.Pos)} ft {Direction(leader.Pos, c.Pos)}");
             if (State.Map.ZoneAt(c.Pos) is { } spot) sb.Append($", in {(spot.Name.Length > 0 ? spot.Name : spot.Kind.Replace('_', ' '))}");
             if (!seen) sb.Append(" · NOT SEEN by the party (do not reveal unless it shows itself)");
+            if (Story.Unnamed.TryGetValue(c.Id, out var label))
+                sb.Append($" · THE PLAYER DOES NOT KNOW WHO THIS IS and sees \"{label}\": narration calls them that; the name is said only when they give it or somebody here recognises them, as an event of its own");
             if (c.CoinsCp > 0 || c.Inventory.Count > 0)
             {
                 var carried = c.Inventory.Take(6).Select(s => s.Qty > 1 ? $"{s.ItemId}×{s.Qty}" : s.ItemId).ToList();

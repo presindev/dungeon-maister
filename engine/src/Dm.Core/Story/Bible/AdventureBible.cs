@@ -180,6 +180,8 @@ public sealed class BibleNpc
     [Describe("A secret id ('sec:…') or a personal secret in one sentence.")] public string Secret { get; set; } = "";
     public string Fear { get; set; } = "";
     public string Appearance { get; set; } = "";
+    [Describe("Only for somebody whose identity or being alive is a secret when first met: what a stranger would call them from what is seen, lower case with its article ('the man in the ribbon cloak'). It gives nothing away. Otherwise empty.")]
+    public string SeenAs { get; set; } = "";
     public VoiceSheet Voice { get; set; } = new();
     [Describe("Ids of truths and secrets this NPC knows. They can speak from nothing else.")]
     public List<string> Knows { get; set; } = new();

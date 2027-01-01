@@ -243,7 +243,7 @@ public static partial class Adapters
         foreach (var e in story.Register.OfKind(EntityKinds.Npc).Where(e => e.KnownToParty && e.LastSeenScene >= 0 && !state.PartyIds.Contains(e.Id)).Take(8))
         {
             bool dead = (state.Creatures.TryGetValue(e.Id, out var c) && c.Dead) || !story.IsAlive(e.Id);
-            fates.Add(new FateVm(e.Name, PortraitKey(e.Id), PlayerJournal.Occupation(story, e.Id), dead ? "dead" : "alive"));
+            fates.Add(new FateVm(story.PublicName(e.Id), PortraitKey(e.Id), PlayerJournal.Occupation(story, e.Id), dead ? "dead" : "alive"));
         }
         var clocks = (sum?.Clocks ?? new()).Select(c => new EndingClockVm(c.Name, c.Segments, c.Filled, c.Consequence)).ToList();
         var loose = (sum?.LooseThreads ?? new()).Concat(sum?.OpenPromises ?? new()).ToList();

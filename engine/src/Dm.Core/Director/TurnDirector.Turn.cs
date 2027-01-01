@@ -587,6 +587,7 @@ public sealed partial class TurnDirector
             RecordNarration(narration);
             result.Narration.Add(narration);
             emit(TurnUpdate.Of(TurnUpdateKind.Narration, narration));
+            LearnNames(narration);
         }
         foreach (var line in speech)
         {
@@ -606,7 +607,25 @@ public sealed partial class TurnDirector
             _g.Emit(new GameEvent(SessionEvents.Speech, line.Text, id).With("speaker", name));
             result.Speech.Add(new SpokenText { SpeakerId = id, SpeakerName = name, Text = line.Text });
             emit(new TurnUpdate { Kind = TurnUpdateKind.Speech, SpeakerId = id, SpeakerName = name, Text = line.Text });
+            LearnNames(line.Text);
         }
+    }
+
+    /// <summary>A name said in front of the one who bears it is known from then on. Talk of them while they are elsewhere or out of sight tells nobody who the stranger is.</summary>
+    private void LearnNames(string told)
+    {
+        foreach (string id in Story.Unnamed.Keys.ToList())
+        {
+            if (!State.Creatures.TryGetValue(id, out var c) || c.LocationId != State.CurrentLocationId || !_g.PartySees(c) || Story.Register.Get(id) is not { } e) continue;
+            var names = new[] { e.Name, e.ShortName ?? "" }.Where(n => n.Length > 2);
+            if (names.Any(n => System.Text.RegularExpressions.Regex.IsMatch(told, $@"(?<!\p{{L}}){System.Text.RegularExpressions.Regex.Escape(n)}(?!\p{{L}})"))) NameKnown(id);
+        }
+    }
+
+    private void NameKnown(string id)
+    {
+        if (!Story.Unnamed.Remove(id)) return;
+        if (State.Creatures.TryGetValue(id, out var c)) c.Name = Story.Register.NameOf(id);
     }
 
     /// <summary>
@@ -694,6 +713,9 @@ public sealed partial class TurnDirector
         {
             if (change.Kind is ProposalKinds.RevealSecret or ProposalKinds.PlantClue) discovery = true;
             if (change.Kind == ProposalKinds.RevealSecret) RememberCameOut(plan, change.Id);
+            if (change.Kind == ProposalKinds.RevealSecret && Story.Unnamed.Count > 0)
+                foreach (string id in Story.Unnamed.Keys.Where(k => Story.Bible.Secrets.Any(b => b.Id == change.Id && b.PointsTo.Contains(k))).ToList())
+                    if (State.Creatures.TryGetValue(id, out var who) && who.LocationId == State.CurrentLocationId && _g.PartySees(who)) NameKnown(id);
             if (change.Kind == ProposalKinds.RevealSecret) _g.Drama.Observe(Story, DramaSignal.Of(SignalKind.SecretRevealed, eventId: ev));
             if (change.Kind == ProposalKinds.CloseThread) _g.Drama.Observe(Story, DramaSignal.Of(SignalKind.ThreadResolved, eventId: ev));
         }

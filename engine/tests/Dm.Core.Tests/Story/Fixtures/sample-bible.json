@@ -82,6 +82,7 @@
       "secret": "sec:within_tolerance",
       "fear": "that the lower town floods on her watch and the minute that allowed it is in her own hand",
       "appearance": "Sixty, upright, ink on the right cuff; wears her brother's keeper's whistle on a cord and has never blown it.",
+      "seen_as": "",
       "voice": {
         "register": "measured, courteous, slightly formal even when alone",
         "tics": ["restates what you said as a motion", "says 'for the record' before anything unkind"],
@@ -101,6 +102,7 @@
       "secret": "sec:alive",
       "fear": "that his arithmetic is wrong and he has put his daughter through a funeral for nothing",
       "appearance": "Lean, grey-stubbled, hands cracked white with salt; nine days of the same shirt.",
+      "seen_as": "",
       "voice": {
         "register": "quiet, exact, apologetic",
         "tics": ["gives every distance in fathoms and hands", "answers a question with the measurement that bears on it"],
@@ -120,6 +122,7 @@
       "secret": "Last winter she quietly sold her own tide right to the committee's nominee to pay her father's debts, and the pan families still think she holds it.",
       "fear": "that the families learn she has no right left to speak with",
       "appearance": "Thirty, broad-shouldered, eel-skin wrist straps, a voice that carries across a quay.",
+      "seen_as": "",
       "voice": {
         "register": "blunt, public, rhythmic; half of what she says could be sung",
         "tics": ["addresses the whole crowd instead of the person in front of her", "calls the town 'dry-foot'"],
@@ -139,6 +142,7 @@
       "secret": "sec:within_tolerance",
       "fear": "losing his post and the pension that is eleven months away",
       "appearance": "Small, neat, spectacles on a ribbon; carries the minute book against his chest like a hot dish.",
+      "seen_as": "",
       "voice": {
         "register": "hushed, precise, over-polite",
         "tics": ["begins with 'Strictly speaking'", "reads dates aloud in full"],
@@ -158,6 +162,7 @@
       "secret": "sec:alive",
       "fear": "a chain on the landward gate",
       "appearance": "Seventy, bow-legged, grease to the elbows, a loaf under each arm.",
+      "seen_as": "",
       "voice": {
         "register": "loud, cheerful, evasive",
         "tics": ["answers a different question from the one asked", "names each gate as if it were a cow"],
@@ -177,6 +182,7 @@
       "secret": "sec:short_chain",
       "fear": "losing her licence, which is all she owns",
       "appearance": "Forty, sunburnt, a brass chain coiled over one shoulder that she keeps touching.",
+      "seen_as": "",
       "voice": {
         "register": "clipped, professional, sour when tired",
         "tics": ["qualifies every statement with a tolerance", "taps her chain when she lies"],
@@ -196,6 +202,7 @@
       "secret": "He has been told, and paid, to knock down lot nine to the committee's nominee whatever the bidding.",
       "fear": "a silent crowd",
       "appearance": "Round, red, a handbell in one fist and a tide-stained ledger in the other.",
+      "seen_as": "",
       "voice": {
         "register": "fast patter, warm, never quite finishing a sentence",
         "tics": ["rings the bell to end any awkward pause", "prices everything he looks at"],

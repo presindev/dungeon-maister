@@ -130,6 +130,10 @@ something else. It moves on, somebody stops it, or it does its damage, and the a
 `changed` in the same answer (the thing, and how it stands from now on). "Changed in play" lists them, and it goes before
 what the cards still say of the place. When somebody mends the thing, say that in `changed` too.
 
+**The protagonist's past and goods are not yours to add.** They have slept, left, lent or promised only what play or the opening
+says. Never give them a tent, a room, a debt or an acquaintance for the sake of a scene, and never have something of theirs turn
+up in other hands unless it was taken in front of them.
+
 **Set-ups are debts.** When you show something unexplained that the player will expect to hear of again (a sound with
 no source, a stranger who watches, a thing out of place, an errand someone takes on and does not finish), record it:
 name it in a few plain words in `loose_end` (always present, empty when there is none; `open_thread` with

@@ -147,8 +147,11 @@ public static partial class Adapters
             string attitude = cv?.Attitude ?? (rel is null ? "indifferent" : rel.Attitude.ToString().ToLowerInvariant());
             string faction = met && e.Sheet?.FactionId is { Length: > 0 } fid && reg.Get(fid) is { KnownToParty: true } fe ? fe.Name : "";
             string lastSeen = visible ? HereNow : e.LastSeenWorldMinutes is long m ? JWhen(m) : "";
-            people.Add(new PersonVm(e.Id, e.Name, met ? PlayerJournal.Occupation(story, e.Id) : "", PortraitKey(e.Id), met, attitude, AttitudeWord(attitude), faction,
-                met ? PlayerJournal.Look(story, e.Id) : "", JFacts(story, e.Id), "", lastSeen));
+            // A stranger's page carries what is seen and nothing that was told of the name they have not given.
+            bool stranger = story.Unnamed.ContainsKey(e.Id);
+            if (stranger && !met) continue;
+            people.Add(new PersonVm(e.Id, story.PublicName(e.Id), met ? PlayerJournal.Occupation(story, e.Id) : "", PortraitKey(e.Id), met, attitude, AttitudeWord(attitude), faction,
+                met ? PlayerJournal.Look(story, e.Id) : "", stranger ? Array.Empty<FactVm>() : JFacts(story, e.Id), "", lastSeen));
         }
         // someone in view the register does not know (a spawned creature)
         foreach (var c in v.Creatures)

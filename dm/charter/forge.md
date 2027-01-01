@@ -37,6 +37,8 @@ Hard rules:
    a crane), `chasm` with `bridge`. When a bridge is down, ask for `broken_bridge` (a deep river, both stumps, one chain across) and
    name the zone over the water "The far bank"; whoever calls from there goes in `opening.elsewhere`. For a river people cross by raft, ask for `ferry` (two landings, a raft
    on a cable) and say who keeps it and what a crossing costs. Only where the story really happens there, and never two in one location.
+   Somebody whose identity, or whose being alive, is a secret when the party first meets them gets `seen_as`: what a stranger would
+   call them ("the man in the ribbon cloak"). The player sees that until the name is said; everybody else leaves it empty.
 8. Problems can be met by talk, by stealth or by force, and somebody in this adventure will use force: put in people or beasts that really
    attack, strong enough to be feared at this level. Stat blocks stay within the content bounds.
    `moves`: four things the world does during play, each bigger than the last, each changing what the party can do and where it

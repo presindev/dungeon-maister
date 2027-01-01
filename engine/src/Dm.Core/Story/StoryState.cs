@@ -97,6 +97,10 @@ public sealed class StoryState
     public List<OffstageNote> Offstage { get; set; } = new();
     /// <summary>People in whose hearing the protagonist's name has been said.</summary>
     public HashSet<string> KnowTheName { get; set; } = new();
+    /// <summary>People met or to be met whose name the player has not learned, and what they are called on screen until then.</summary>
+    public Dictionary<string, string> Unnamed { get; set; } = new();
+    /// <summary>The name as the player may read it.</summary>
+    public string PublicName(string? id) => id is not null && Unnamed.TryGetValue(id, out var label) ? label : Register.NameOf(id);
     /// <summary>The drama turn at which the notebook was last written.</summary>
     public int NotebookTurn { get; set; }
     /// <summary>Corrections the DM owes the player in passing (asynchronous critic hits).</summary>

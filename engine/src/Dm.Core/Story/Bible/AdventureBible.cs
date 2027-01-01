@@ -106,6 +106,8 @@ public sealed class BibleMove
     public string Happens { get; set; } = "";
     [Describe("What the party can do from now on that it could not before, and what it has lost: up to 30 words.")]
     public string Opens { get; set; } = "";
+    [Describe("Id of the location it is tied to, when it needs something that stands there (a machine, a door, a cellar, a tower); empty when it can come to the party wherever they are. At least two of the four are empty.")]
+    public string At { get; set; } = "";
     [Describe("Id of the location it draws the party towards. At least three different ones over the four moves.")]
     public string LeadsTo { get; set; } = "";
     [Describe("Ids of the npcs who do it or bear it; may be empty when it is a beast, weather or a crowd.")]

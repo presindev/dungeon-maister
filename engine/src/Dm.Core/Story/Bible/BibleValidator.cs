@@ -134,6 +134,7 @@ public static class BibleValidator
             string mp = $"moves[{i}]";
             if (string.IsNullOrWhiteSpace(m.Happens) || string.IsNullOrWhiteSpace(m.Opens)) Err("MOVE_EMPTY", mp, "A move says what happens and what it opens.");
             Ref(m.LeadsTo, mp + ".leads_to", "leads_to", Ids.Location);
+            if (!string.IsNullOrEmpty(m.At)) Ref(m.At, mp + ".at", "at", Ids.Location);
             foreach (string id in m.Who) Ref(id, mp + ".who", "who", Ids.Npc);
             foreach (string id in m.StatBlocks)
                 if (!bible.ContentBounds.StatBlocks.Contains(id)) Err("MOVE_STAT_BLOCK", mp, $"Stat block '{id}' is not in content_bounds.stat_blocks. Add it there or use one that is.");

@@ -1221,3 +1221,10 @@ changed: (1) the "bladesman" fought with the stat block's crossbow, and the DM t
 card names the weapon. (2) The "on no map" reminder stood for seventeen answers because somebody in the cast is called Man and the word "man" was taken for him; names are matched as written, and only people who have spoken are brought up.
 (3) The crossbowman left to mind the top of the shaft was not there for the DM when the party came back; whoever spoke in a place earlier and goes unmentioned there for two turns is pointed out. Not fixed: whose godchild Drurdoda is was
 muddled from the first scene, the rope led straight into the chapel although three rooms lie between on the record, one secret was blurted out. The fixes are not yet seen in play.
+
+**A lost party, 2027-01-01** (`1798820791`, `var/forge/loop-13.json`): 3/4/4/4/4, the best total since this run of stories began; 9 checks, three moves told, 3 clues, 5 contradictions found (2 major), one fight won, six changes of place.
+
+**What the grave contradictions have in common.** The last five sessions (contest to lost party) have 17 marked major. By my sorting seven are prepared moves told against what the adventure or play had set down (the trial a day early, guards
+landing under a flag that lets nobody land, a cellar's slab lifting in another camp), three are secrets told too freely, two are the map against the record, the rest single slips. So the moves were changed: a move may now name the place
+it is tied to (`at`), and what stands there stays there; the DM is shown up to four of the adventure's own truths that the move touches; it is told to start from where the protagonist last stood; the forge is told to hold each move
+against its truths. Reminders about people standing by now come twice at most, those about people off the map only right after they were named. Not yet seen in play.

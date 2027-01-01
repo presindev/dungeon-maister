@@ -76,6 +76,31 @@ public class MovesTests
         Assert.Contains("The game stays what it is (Heist: get something out unseen)", move.Text);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_move_keeps_to_its_place_and_to_the_truths_it_touches(bool elsewhere)
+    {
+        using var h = await Harness.StartAsync();
+        var story = h.Session.State.Story;
+        string here = h.Session.State.CurrentLocationId, other = story.Bible.Locations.First(l => l.Id != here).Id;
+        story.Bible.Form = new AdventureForm { Id = "siege", Name = "Siege", Text = "hold a place", Needs = "a wall", Play = "count the hours" };
+        story.Bible.Truths.Add(new() { Id = "tru:flag", Text = "While the yellow flag flies nobody lands at the pier." });
+        story.Bible.Truths.Add(new() { Id = "tru:bees", Text = "Bees sleep in winter." });
+        story.Bible.Moves = new() { new() { Kind = "attack", Happens = "Guards land at the pier under the yellow flag.", Opens = "The stair is lost.", LeadsTo = other, At = elsewhere ? other : here } };
+        string asked = "";
+        h.Model.Handler = r =>
+        {
+            if (r.User.Contains("The adventure turns now")) asked = r.User;
+            return new ModelResponse { Text = Harness.Plan("Rain falls."), Usage = new ModelUsage() };
+        };
+        for (int i = 0; i < TurnDirector.FirstMoveTurn + 4; i++) { await h.Text("I look at the rain."); await h.Beats(); }
+        string order = asked[asked.IndexOf("The adventure turns now", StringComparison.Ordinal)..];
+        Assert.Contains("«While the yellow flag flies nobody lands at the pier.»", order);
+        Assert.DoesNotContain("Bees sleep", order);
+        Assert.Equal(elsewhere, order.Contains("and the party is elsewhere"));
+    }
+
     [Fact]
     public async Task A_story_item_is_told_apart_from_a_thing_of_the_map_with_the_same_noun()
     {

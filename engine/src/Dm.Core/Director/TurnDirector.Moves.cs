@@ -60,6 +60,19 @@ public sealed partial class TurnDirector
             + "Whoever is only seen or heard from afar is not moved and has no speech lines: what they shout stands in the narration. ";
     }
 
+    /// <summary>
+    /// The adventure's own truths that the move touches. Of seventeen grave contradictions in five judged sessions, seven were moves told against
+    /// what the adventure had set down: guards landing under a flag that lets nobody land, a slab of one cellar lifting in another place.
+    /// </summary>
+    private string Laws(BibleMove m)
+    {
+        var about = Dm.Core.Story.Text.TextNorm.ContentSet($"{m.Happens} {m.Opens}");
+        var laws = Story.Bible.Truths.Select(t => (t.Text, Shared: Dm.Core.Story.Text.TextNorm.ContentSet(t.Text).Count(about.Contains))).Where(x => x.Shared >= 2)
+            .OrderByDescending(x => x.Shared).Take(4).Select(x => x.Text).ToList();
+        return laws.Count == 0 ? "" : "These truths hold while it happens, for its doers too; whoever goes against one does it at the price it names, and is seen to. They are for you: nobody recites them. "
+            + string.Join(" ", laws.Select(l => $"«{l}»")) + " ";
+    }
+
     private string MoveInstruction()
     {
         if (NextMove is not { } m) return "Something the people here have been preparing comes to a head. Show it.";
@@ -67,9 +80,13 @@ public sealed partial class TurnDirector
         bool there = m.LeadsTo == State.CurrentLocationId;
         return $"The adventure turns now. This was prepared for it (kind: {m.Kind}): {m.Happens} What it opens: {m.Opens}\n"
             + "Make it happen in this scene, now, in front of the protagonist, with the people and things as play has left them. If play has already overtaken it (somebody is dead, won over or gone, the thing is known or taken), "
-            + "let the nearest thing happen that does the same work: as big, as final, of the same kind. If it belongs to another place, its first blow is seen, heard or run into from here. "
+            + "let the nearest thing happen that does the same work: as big, as final, of the same kind. "
+            + (m.At.Length > 0 && m.At != State.CurrentLocationId
+                ? $"It happens at {Story.Register.NameOf(m.At)} [{m.At}] and the party is elsewhere: what stands there (its doors, floors, machines) stays there. What reaches this place is its noise, its light or smoke, its water, somebody running from it or towards it. "
+                : m.At.Length > 0 ? "" : "If it needs something that stands in another place, that thing stays where it is, and its first blow is seen, heard or run into from here. ")
+            + Laws(m)
             + (Story.Bible.Form is { } f ? $"The game stays what it is ({f.Name}: {f.Text}): this makes that harder, stranger or more urgent and leaves a way to go on with it in plain sight. " : "")
-            + "It is a deed and not news of one or talk about one, and it is not made smaller. "
+            + "It is a deed and not news of one or talk about one, and it is not made smaller. Before you write, set where the protagonist stood in the last lines, who was with them and what was won or lost against it, and start from there. "
             + "Tell only what the protagonist can perceive from the spot where they now are: what would happen out of their sight comes to where they are, or reaches them as its noise, smoke or somebody running. "
             + $"It is {WorldTime.Format(State.WorldMinutes)} now: what canon sets for a later hour comes early only for a cause the protagonist is shown in the same breath; otherwise what happens now is its rehearsal, its first test or somebody forcing it. "
             + "Nobody reaches the protagonist across water, walls or distance that nothing has carried them over. "

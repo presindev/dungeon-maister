@@ -92,10 +92,10 @@ public sealed partial class TurnDirector
         int turns = 0;
         foreach (var u in Story.Transcript.Items.AsEnumerable().Reverse().TakeWhile(u => u.SceneId == Story.Scene.SceneId))
         {
-            if (u.SpeakerId == c.Id || Names(u.Text, name)) return turns >= ForgottenAfter ? turns : 0;
+            if (u.SpeakerId == c.Id || Names(u.Text, name)) return turns is ForgottenAfter or ForgottenAfter + 1 ? turns : 0;   // asked for twice, then let be
             if (u.Kind == "player") turns++;
         }
-        return metHere && turns >= 2 ? turns : 0;   // no part in this scene yet
+        return metHere && turns is 2 or 3 ? turns : 0;   // no part in this scene yet
     }
 
     /// <summary>
@@ -104,7 +104,7 @@ public sealed partial class TurnDirector
     /// </summary>
     private string NowhereButTold()
     {
-        var told = Story.Transcript.Items.TakeLast(14).Where(u => u.Kind == "dm" && u.LocationId == State.CurrentLocationId).Select(u => u.Text).ToList();
+        var told = Story.Transcript.Items.TakeLast(7).Where(u => u.Kind == "dm" && u.LocationId == State.CurrentLocationId).Select(u => u.Text).ToList();
         var lost = Story.Bible.Npcs.Where(n => State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && string.IsNullOrEmpty(c.LocationId) && !_g.IsPartyMember(n.Id) && Story.Transcript.Items.Any(u => u.SpeakerId == n.Id))
             .Select(n => (Npc: n, Name: n.ShortName is { Length: > 2 } shorter ? shorter : n.Name.Split(' ')[0]))
             .Where(x => told.Any(t => Names(t, x.Name))).ToList();

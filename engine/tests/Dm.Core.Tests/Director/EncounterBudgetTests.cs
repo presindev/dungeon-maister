@@ -232,6 +232,47 @@ public class EncounterBudgetTests
         Assert.Empty(second.Rejections);
         Assert.Equal(GameMode.Combat, s.Mode);
     }
+
+    [Fact]
+    public async Task A_foe_the_player_goes_for_need_not_be_in_the_maps_line_of_sight()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var map = s.State.Map;
+        var hero = s.State.Player.Pos;
+        int step = hero.X + 5 < map.Width ? 1 : -1;
+        Dm.Core.Common.GridPos At(int dx) => new(hero.X + step * dx, hero.Y);
+        var ground = map.At(hero);
+        map.Objects.Clear();
+        for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                var p = new Dm.Core.Common.GridPos(x, y);
+                map.At(p) = ground;
+                if (p != At(0) && p != At(3)) map.At(p).Kind = Dm.Core.World.TileKind.Wall;
+            }
+        foreach (var c in s.State.Creatures.Values.Where(c => c.Id != s.State.PlayerId && c.Id != "npc:drover")) c.LocationId = "";
+        var drover = s.State.Creatures["npc:drover"];
+        drover.Pos = At(3);
+        drover.XpValue = 200;
+        s.State.Story.DrewBlood.Add("npc:drover");
+        h.Model.Enqueue(PlanObject("Stone grates.", "none").ToJsonString());
+        await h.Text("I listen.");
+        Assert.Contains("NOT SEEN by the party", s.PreviewPrompt("I call out."));
+        h.Model.Enqueue(Strike());
+        var ask = PlanObject("She is twice your weight, and the axe is already up.", "ask_player", actor: "pc:mara_voss");
+        ask["question"] = "She is stronger than you and you may well lose. Do you go through with it?";
+        h.Model.Enqueue(ask.ToJsonString());
+        var first = Result(await h.Text("I'm rushing the drover, blade first."));
+        Assert.True(first.Ok, first.Error + string.Join(" ", first.Rejections));
+        Assert.Contains("OUTMATCHED", first.Rejections);
+        Assert.DoesNotContain("ENCOUNTER_OVER_BUDGET", first.Rejections);
+        h.Model.Enqueue(Strike());
+        var second = Result(await h.Text("Yes, I go through with it."));
+        Assert.True(second.Ok, second.Error + string.Join(" ", second.Rejections));
+        Assert.Empty(second.Rejections);
+        Assert.Equal(GameMode.Combat, s.Mode);
+    }
 }
 
 /// <summary>A reaction offered to a player-controlled creature during an enemy's turn waits for the player.</summary>

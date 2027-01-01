@@ -1242,3 +1242,9 @@ next roll is about, or what was to find there is used up and where it leads is i
 and the scene moved on). All 114 model calls on Sonnet. Twenty repairs, ten of them one cause: the girl the party was leading stood 5 ft away but out of line of sight, so the record did not have her in the scene and every answer that
 gave her a line was sent back. Changed: whoever is not an enemy, not hiding and within 10 ft of the party is in the scene, seen or not. Her on-screen label ("the young woman with chalky hands") was used dozens of times as a fixed tag;
 the DM is told to use it once and then a short word. Not fixed: the reversal's people were dropped three turns from the end.
+
+**A parley, 2027-01-01** (`1798824858`, `var/forge/loop-16.json`): 3/3/4/4/4; 7 checks, three moves told, 5 clues, 5 contradictions found (1 major: a blocking arm passed from one man to another), two fights, four places. All 87 model
+calls on Sonnet. With it every one of the 16 kinds of story has been played once. The three sessions since moves keep to their place and truths (rising, race, parley) all scored coherence 3, with 1, 0 and 1 major contradictions; the 21
+before averaged 2.5. Two turns failed outright, one cause: the player was warned that a man was more than a match, said yes, and the fight was refused on size, twice, because he stood in the same hall but outside the map's line of
+sight, so he did not count as a foe the player had chosen. Changed: whoever is in the place and not hiding or invisible can be gone for, and blows at him in the roll's outcomes are not refused for sight. Not fixed: the one who sent for
+the hero (Hointeva) was said four times to be "still up on the gate road" and never came into the story again.

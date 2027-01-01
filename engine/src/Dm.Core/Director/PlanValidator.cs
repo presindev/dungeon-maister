@@ -448,7 +448,10 @@ public static class PlanValidator
             || plan.Interpretation.ActTags.Contains("violence") && all.Any(e => e.Type == "start_encounter" || e.Type == "damage" && g.IsPartyMember(e.SourceId ?? plan.Check?.ActorId ?? ""));
         if (!blow) return new();
         return plan.Interpretation.Acts.Where(a => a.Kind == "attempt" && g.IsPartyMember(a.ActorId)).SelectMany(a => a.TargetIds).Distinct()
-            .Select(id => g.State.Creatures.GetValueOrDefault(id)).OfType<Creature>().Where(v => !v.Dead && !g.IsPartyMember(v.Id) && g.PartySees(v)).ToList();
+            .Select(id => g.State.Creatures.GetValueOrDefault(id)).OfType<Creature>()
+            // Not by sight alone: a man watched from a doorway stood outside the map's line of sight, and the rush the player had been warned about
+            // and confirmed was refused twice over. Whoever is in this place and not hiding can be gone for.
+            .Where(v => !v.Dead && !g.IsPartyMember(v.Id) && (g.PartySees(v) || v.LocationId == g.State.CurrentLocationId && !Rules.Stats.ConditionIds(g.Packs.Rules, v).Any(c => c is "hidden" or "invisible"))).ToList();
     }
 
     public static PlanProblems Validate(GameSession g, TurnPlan plan, IReadOnlySet<string> suppliedIds, bool combat, bool dmInitiated, string? speakerOnly = null, Func<string, bool>? ordinaryWord = null, string? playerText = null,

@@ -148,7 +148,7 @@ public static class EffectOps
                     return null;
                 }
                 if (c.LocationId != state.CurrentLocationId && !scope.Arrived.ContainsKey(id!)) { P("CREATURE_ABSENT", $"{c.Name} [{id}] is not in this location and cannot be affected."); return null; }
-                if (mustBeSeen && !scope.Arrived.ContainsKey(id!) && !g.PartySees(c)) { P("CREATURE_NOT_VISIBLE", $"{c.Name} [{id}] is not in the party's sight; the party cannot see this happen."); return null; }
+                if (mustBeSeen && !scope.Arrived.ContainsKey(id!) && !scope.ChosenFoes.Contains(id!) && !g.PartySees(c)) { P("CREATURE_NOT_VISIBLE", $"{c.Name} [{id}] is not in the party's sight; the party cannot see this happen."); return null; }
                 return c;
             }
 

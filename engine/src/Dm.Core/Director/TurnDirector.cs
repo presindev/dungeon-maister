@@ -723,6 +723,8 @@ public sealed partial class TurnDirector
         if (!combat && FromTheNotebook(playerText) is { Length: > 0 } noted) sb.Append(noted).Append('\n');
         if (!combat && LeftOff() is { Length: > 0 } left) sb.Append("# Met before, and how it was left (they remember it; whatever they set out to do then, they have done, or something stopped them)\n").Append(left).Append('\n');
         if (!combat && WereNotThere() is { Length: > 0 } elsewhere) sb.Append(elsewhere).Append('\n');
+        if (!combat && FilesOfThoseHere() is { Length: > 0 } files) sb.Append(files).Append('\n');
+        if (!combat && NotHeardHere() is { Length: > 0 } unheard) sb.Append(unheard).Append('\n');
         if (PartsGivenOut() is { Length: > 0 } parts) sb.Append("# Parts you have given out (DM-only: what these people want and hold back, and the private notes their actors sent you; keep to them until something in play changes them)\n").Append(parts).Append('\n');
         string debts = DebtsAsTold();
         if (debts.Length > 0) sb.Append("# Who owes whom, as people have told it (keep to it; somebody who now tells it otherwise is lying or mistaken, and someone present remarks on it)\n").Append(debts).Append('\n');

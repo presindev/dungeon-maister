@@ -195,4 +195,51 @@ public class LedgerTests
         Assert.Contains($"There when all this began, and not seen or heard of since: {first.Name}", asked);
         Assert.Contains("What the protagonist set out to do has not come into the telling for", asked);
     }
+
+    [Fact]
+    public async Task What_somebody_heard_goes_into_their_file_and_the_DM_and_they_are_shown_it()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Options.CharacterFiles = true;
+        string name = s.State.Story.Register.NameOf("npc:drover"), filed = "";
+        h.Model.Handler = r =>
+        {
+            if (r.Role != "casefile") return new ModelResponse { Text = Plan("Rain falls."), Usage = new ModelUsage() };
+            filed = r.User;
+            return new ModelResponse { Text = new JsonObject { ["files"] = new JsonArray(
+                new JsonObject { ["who"] = "npc:drover", ["learned"] = new JsonArray(new JsonObject { ["how"] = "was_promised", ["text"] = "Was promised ten gold at dusk by Mara Voss for the loan of the mule." }) },
+                new JsonObject { ["who"] = "npc:nobody_here", ["learned"] = new JsonArray(new JsonObject { ["how"] = "heard", ["text"] = "Heard all of it from behind the hedge." }) }) }.ToJsonString(), Usage = new ModelUsage() };
+        };
+        for (int i = 0; i < 5; i++) await h.Text($"{name}, ten gold at dusk for the loan of your mule, my word on it.");
+        await s.FlushBackgroundAsync();
+        Assert.Matches(@"\(heard by: [^)]*npc:drover", filed);
+        var file = Assert.Single(s.State.Story.Files);
+        Assert.Equal("npc:drover", file.Key);
+        Assert.Equal("was_promised", Assert.Single(file.Value).How);
+        Assert.True(s.State.Story.FiledUpTo > 0);
+        string prompt = s.PreviewPrompt("I look at the mule.");
+        Assert.Contains("# What the people here have learned so far", prompt);
+        Assert.Matches(@"- \(was promised, turn \d+\) Was promised ten gold at dusk by Mara Voss", prompt);
+        // The same thing told again is not written twice.
+        for (int i = 0; i < 5; i++) await h.Text("I wait with the mule.");
+        await s.FlushBackgroundAsync();
+        Assert.Single(s.State.Story.Files["npc:drover"]);
+    }
+
+    [Fact]
+    public async Task The_DM_is_told_which_lines_somebody_here_was_not_near_enough_to_hear()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        string name = s.State.Story.Register.NameOf("npc:drover");
+        h.Model.Enqueue(Plan("Rain falls.")); h.Model.Enqueue(Plan("Rain falls."));
+        await h.Text("I say good day to everybody.");
+        await h.Text("I say it plainly: I am no drover and never was.");
+        Assert.DoesNotContain("# Out of whose hearing", s.PreviewPrompt("I look around."));
+        var low = s.State.Story.Transcript.Items.Last(u => u.Kind == "player");
+        low.Heard = low.Heard!.Where(id => id != "npc:drover").ToList();
+        Assert.Contains($"# Out of whose hearing", s.PreviewPrompt("I look around."));
+        Assert.Contains($"- {name}: [{low.Id}]", s.PreviewPrompt("I look around."));
+    }
 }

@@ -776,6 +776,7 @@ public sealed partial class GameSession
 
     private void QueueSceneSummary(string sceneId, long fromSeq, long toSeq)
     {
+        QueueFiling();
         if (!Options.BackgroundSummaries) return;
         var lines = Story.Transcript.Items.Where(u => u.SceneId == sceneId).ToList();
         if (lines.Count < 2) return;
@@ -783,6 +784,17 @@ public sealed partial class GameSession
         if (lines.Count > 24) text += "\n\n(This scene is long: use up to eight sentences, and keep every discovery, promise, refusal and unanswered offer.)";
         var task = Director.SummariseAsync(sceneId, fromSeq, toSeq, text);
         lock (_summaries) _summaries.Add(task);
+    }
+
+    private readonly List<Task<Dm.Core.Director.TurnDirector.Filing>> _filings = new();
+
+    /// <summary>The lines told since the last filing go to the keeper of the character files. One filing at a time, so that none is written twice.</summary>
+    internal void QueueFiling()
+    {
+        if (!Options.CharacterFiles) return;
+        lock (_filings) if (_filings.Count > 0) return;
+        if (Director.FilingFor(Story.FiledUpTo) is not { } task) return;
+        lock (_filings) _filings.Add(task);
     }
 
     /// <summary>
@@ -805,6 +817,14 @@ public sealed partial class GameSession
         Director.TakeInNotebook();
         Director.TakeInHandoff();
         Director.TakeInPreparation();
+        lock (_filings)
+        {
+            foreach (var f in _filings.Where(t => t.IsCompleted).ToList())
+            {
+                _filings.Remove(f);
+                if (f.IsCompletedSuccessfully) Director.TakeInFiling(f.Result);
+            }
+        }
         List<Task<(string SceneId, long From, long To, string Text)>> done;
         lock (_summaries)
         {
@@ -873,6 +893,7 @@ public sealed partial class GameSession
     {
         Task[] pending;
         lock (_summaries) pending = _summaries.Cast<Task>().ToArray();
+        lock (_filings) pending = pending.Concat(_filings).ToArray();
         try { await Task.WhenAll(pending).ConfigureAwait(false); } catch { /* tolerated */ }
         await Director.BriefsWrittenAsync().ConfigureAwait(false);
         DrainBackground();

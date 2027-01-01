@@ -84,6 +84,10 @@
       { "provider": "claude", "model": "haiku", "effort": "low", "timeout_s": 60 },
       { "provider": "ollama", "model": "qwen3:14b", "timeout_s": 120 }
     ],
+    // One file per character: what each took away from the lines they heard (owner decision "memory first").
+    "casefile": [
+      { "provider": "claude", "model": "sonnet", "effort": "low", "timeout_s": 90 }
+    ],
     // Evaluation only (`dm simulate`, `dm audit --judge`); never used while playing. The simulated player is
     // Haiku rather than the local model so that a long run does not keep the machine's GPU busy.
     "sim_player": [

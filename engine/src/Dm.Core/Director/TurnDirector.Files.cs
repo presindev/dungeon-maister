@@ -1,0 +1,133 @@
+using System.Text;
+using System.Text.Json;
+using Dm.Core.Llm;
+using Dm.Core.Story;
+using Dm.Core.Story.Context;
+using Dm.Core.Story.Text;
+using Dm.Core.Story.Memory;
+
+namespace Dm.Core.Director;
+
+/// <summary>
+/// One file per character: what each has come to know in play. A model writes it from the lines that character was
+/// close enough to hear, the engine decides who heard what, and the file is what the DM is shown and what the
+/// character's own voice speaks from. It is recall, never canon: facts, promises and secrets stay where they are.
+/// </summary>
+public sealed partial class TurnDirector
+{
+    public const int FileLines = 40, FileShownToDm = 6, FileShownToOwner = 16, FiledAtOnce = 60;
+    private static readonly string[] Hows = ["heard", "saw", "was_promised", "promised", "told", "agreed", "refused", "note"];
+    private const string FilingSchema = """{"type":"object","properties":{"files":{"type":"array","items":{"type":"object","properties":{"who":{"type":"string"},"learned":{"type":"array","items":{"type":"object","properties":{"how":{"type":"string"},"text":{"type":"string"}},"required":["how","text"],"additionalProperties":false}}},"required":["who","learned"],"additionalProperties":false}}},"required":["files"],"additionalProperties":false}""";
+
+    public sealed record Filing(long UpTo, int Turn, string SceneId, Dictionary<string, HashSet<string>> Heard, List<(string Who, string How, string Text)> Lines);
+
+    /// <summary>Whose file is kept: the adventure's named people and whoever travels with the party.</summary>
+    private bool HasFile(string id) => id != State.PlayerId && (Story.Bible.Npc(id) is not null || _g.IsPartyMember(id));
+
+    /// <summary>The call that files what was told after <paramref name="after"/>; null when there is nothing to file.</summary>
+    internal Task<Filing>? FilingFor(long after)
+    {
+        var lines = Story.Transcript.Items.Where(u => u.Seq > after && u.Kind != "system" && u.Heard is not null).TakeLast(FiledAtOnce).ToList();
+        if (lines.Count < 2) return null;
+        // Who heard what is the engine's record; the model only puts into words what they took away.
+        var heard = new Dictionary<string, HashSet<string>>();
+        foreach (var u in lines)
+            foreach (string id in u.Heard!.Append(u.SpeakerId ?? "").Where(HasFile))
+                (heard.TryGetValue(id, out var set) ? set : heard[id] = new HashSet<string>()).Add(u.Id);
+        if (heard.Count == 0) return null;
+        var sb = new StringBuilder("# Characters (id: name)\n");
+        foreach (string id in heard.Keys.OrderBy(x => x, StringComparer.Ordinal)) sb.Append(id).Append(": ").Append(Story.Register.NameOf(id)).Append('\n');
+        sb.Append($"The protagonist is {State.Player.Name}; no file is kept for them.\n\n# Their files so far\n");
+        foreach (string id in heard.Keys.OrderBy(x => x, StringComparer.Ordinal))
+            sb.Append(id).Append(": ").Append(Story.Files.TryGetValue(id, out var old) && old.Count > 0 ? string.Join(" / ", old.TakeLast(10).Select(l => l.Text)) : "nothing yet").Append('\n');
+        sb.Append("\n# The telling\n");
+        foreach (var u in lines)
+            sb.Append('[').Append(u.Id).Append("] ").Append(u.Speaker.Length > 0 ? u.Speaker : u.Kind).Append(": ").Append(Clip(u.Text, 700))
+              .Append("  (heard by: ").Append(string.Join(", ", u.Heard!.Append(u.SpeakerId ?? "").Where(HasFile).Distinct().OrderBy(x => x, StringComparer.Ordinal)) is { Length: > 0 } who ? who : "nobody with a file").Append(")\n");
+        sb.Append(_g.Lang == "es" ? "\nEscribe cada `text` en español." : "\nWrite every `text` in English.");
+        var filing = new Filing(lines[^1].Seq, Story.Drama.Turn, Story.Scene.SceneId, heard, new());
+        string user = sb.ToString();
+        return Task.Run(async () =>
+        {
+            try
+            {
+                var response = await _g.Model.CompleteAsync(new ModelRequest
+                {
+                    Role = "casefile", System = "You keep the character files of a role-playing game. Answer with one JSON object.",
+                    StablePrefix = new[] { Packs.Task("casefile") }, User = user, JsonSchema = FilingSchema, MaxOutputTokens = 1200, Timeout = TimeSpan.FromSeconds(90),
+                }).ConfigureAwait(false);
+                if (!response.Ok) return filing with { UpTo = -1 };
+                if (response.Structured is not { } root && !JsonExtractor.TryExtractObject(response.Text, out root)) return filing with { UpTo = -1 };
+                if (root.TryGetProperty("files", out var files) && files.ValueKind == JsonValueKind.Array)
+                    foreach (var f in files.EnumerateArray())
+                    {
+                        if (f.ValueKind != JsonValueKind.Object || !f.TryGetProperty("who", out var w) || !f.TryGetProperty("learned", out var l) || l.ValueKind != JsonValueKind.Array) continue;
+                        foreach (var e in l.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).Take(4))
+                            filing.Lines.Add((w.GetString() ?? "", e.TryGetProperty("how", out var h) ? h.GetString() ?? "" : "", e.TryGetProperty("text", out var t) ? t.GetString() ?? "" : ""));
+                    }
+                return filing;
+            }
+            catch (Exception) { return filing with { UpTo = -1 }; }
+        });
+    }
+
+    /// <summary>Puts a finished filing into the files. A failed one leaves the mark where it was, so the same lines are filed next time.</summary>
+    internal void TakeInFiling(Filing filing)
+    {
+        if (filing.UpTo < 0) return;
+        foreach (var (who, how, raw) in filing.Lines)
+        {
+            string id = filing.Heard.ContainsKey(who) ? who : filing.Heard.Keys.FirstOrDefault(k => string.Equals(Story.Register.NameOf(k), who.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "";
+            string text = raw.Trim();
+            if (id.Length == 0 || text.Length is < 8 or > 320) continue;       // nobody who heard any of it, or not a sentence
+            if (CanonValidator.GivesAwaySecret(Story, text)) continue;          // a file never holds what was not yet said at the table
+            WriteToFile(id, Hows.Contains(how) ? how : "heard", text, filing.Turn, filing.SceneId);
+        }
+        Story.FiledUpTo = Math.Max(Story.FiledUpTo, filing.UpTo);
+    }
+
+    /// <summary>Adds one line to a character's file unless it says what a line there already says.</summary>
+    internal bool WriteToFile(string id, string how, string text, int turn, string sceneId)
+    {
+        var file = Story.Files.TryGetValue(id, out var have) ? have : Story.Files[id] = new List<Learned>();
+        var words = TextNorm.ContentSet(text);
+        if (file.Any(l => TextNorm.ContentSet(l.Text) is { Count: > 0 } old && old.Intersect(words).Count() >= 0.8 * Math.Min(old.Count, words.Count))) return false;
+        file.Add(new Learned { How = how, Text = text, Turn = turn, SceneId = sceneId });
+        if (file.Count > FileLines) file.RemoveRange(0, file.Count - FileLines);
+        return true;
+    }
+
+    private static string FileLine(Learned l) => $"- ({l.How.Replace('_', ' ')}, turn {l.Turn}) {l.Text}";
+
+    /// <summary>For the DM: the files of the people who are here.</summary>
+    internal string FilesOfThoseHere()
+    {
+        var sb = new StringBuilder();
+        foreach (string id in Story.Scene.Present.Where(id => HasFile(id) && Story.Files.TryGetValue(id, out var f) && f.Count > 0).Take(6))
+        {
+            sb.Append("## ").Append(Story.Register.NameOf(id)).Append('\n');
+            foreach (var l in Story.Files[id].TakeLast(FileShownToDm)) sb.Append(FileLine(l)).Append('\n');
+        }
+        return sb.Length == 0 ? "" : "# What the people here have learned so far (their files, DM-only. Each of them knows this and acts on it: they hold others to what was promised, do not ask again what they were told, "
+            + "and do not know what is in another's file unless it is in their own too)\n" + sb;
+    }
+
+    /// <summary>For the character's own voice: all they have learned, before the newest lines they heard.</summary>
+    internal string OwnFile(string npcId) =>
+        Story.Files.TryGetValue(npcId, out var file) && file.Count > 0
+            ? "\n# YOUR FILE (what you have learned since this began, oldest first; you remember it, and what you heard after it, below, is newer)\n" + string.Join('\n', file.TakeLast(FileShownToOwner).Select(FileLine)) + "\n"
+            : "";
+
+    /// <summary>For the DM: which of the latest lines somebody who is here was not near enough to hear.</summary>
+    internal string NotHeardHere()
+    {
+        var recent = Story.Transcript.Items.Where(u => u.Heard is not null && u.Kind is "player" or "npc" && u.LocationId == State.CurrentLocationId).TakeLast(24).ToList();
+        var sb = new StringBuilder();
+        foreach (string id in Story.Scene.Present.Where(HasFile).Where(id => !_g.IsPartyMember(id)).Take(8))
+        {
+            var missed = recent.Where(u => u.SpeakerId != id && !u.Heard!.Contains(id)).Select(u => $"[{u.Id}]").ToList();
+            if (missed.Count > 0 && missed.Count < recent.Count) sb.Append("- ").Append(Story.Register.NameOf(id)).Append(": ").AppendJoin(' ', missed.TakeLast(12)).Append('\n');
+        }
+        return sb.Length == 0 ? "" : "# Out of whose hearing (these lines were said low or before they came near: the person named does not know what was said in them, does not quote or answer them, and nobody here speaks as if they did)\n" + sb;
+    }
+}

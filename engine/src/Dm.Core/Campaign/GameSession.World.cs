@@ -656,6 +656,22 @@ public sealed partial class GameSession
     /// victors spare the fallen and the DM must name a real price) or <c>left_for_dead</c> (the dice were rolled to
     /// the end and whoever stabilised wakes alone, hours later).
     /// </summary>
+    /// <summary>
+    /// The protagonist dropped to 0 hit points with no fight running (a fall, a bite in passing, a trap). Left as it was, she lay dying for
+    /// five turns while the player's words "never left her mouth". It is settled at once, as a lost fight without victors is.
+    /// </summary>
+    internal bool SettleFallOutsideFight()
+    {
+        if (Ctx.Encounter is { Over: false } || State.Ended is not null || State.Player.Dead || !Health.IsDying(State.Player)) return false;
+        if (State.PendingBeats.Any(b => b.Kind == "defeat")) return false;
+        var (kind, detail, ids) = ResolveDefeat(null);
+        if (State.Player.Dead)
+            State.Ended = new EndingInfo { EndingId = "end:fallen", Label = Lang == "es" ? "La protagonista ha caído" : "The protagonist has fallen", Reason = "defeat", WorldMinutes = Ctx.WorldMinutes };
+        State.PendingBeats.Add(new BeatTrigger { Kind = kind, Detail = detail, EntityIds = ids, Revision = State.Revision });
+        TouchVisibility();
+        return true;
+    }
+
     private (string Kind, string Detail, List<string> Ids) ResolveDefeat(Encounter? enc)
     {
         var policy = Packs.Policy.Defeat;
@@ -671,7 +687,7 @@ public sealed partial class GameSession
         bool mercy = victors.Any(v => !policy.MercilessTypes.Contains(v.CreatureType.ToLowerInvariant()) && v.Abilities.Int >= policy.MercyMinIntelligence);
         // Friends who stand by do not watch: a schoolmistress, a priest with a mace and a boy were in the room while the hero bled out.
         var helpers = mercy ? new List<Creature>() : State.Creatures.Values.Where(c => !c.Dead && !c.IsDown && !IsPartyMember(c.Id) && c.LocationId == State.CurrentLocationId
-            && c.Attitude == RulesAttitude.Friendly && !policy.MercilessTypes.Contains(c.CreatureType.ToLowerInvariant()) && c.Abilities.Int >= policy.MercyMinIntelligence
+            && (c.Attitude == RulesAttitude.Friendly || enc is null && c.Attitude != RulesAttitude.Hostile) && !policy.MercilessTypes.Contains(c.CreatureType.ToLowerInvariant()) && c.Abilities.Int >= policy.MercyMinIntelligence
             && State.Party.Any(p => p.Pos.DistanceFeet(c.Pos) <= 60)).OrderBy(c => c.Id, StringComparer.Ordinal).ToList();
         string mode = mercy ? "at_mercy" : helpers.Count > 0 ? "tended" : "left_for_dead";
         if (mode == "tended")

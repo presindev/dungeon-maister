@@ -1272,3 +1272,9 @@ standing firm or giving way in it. Not fixed: the hero told up a ramp and found 
 scenes. None of the two is a lead-in against its ruling. The fourth move (the dead woman behind the door) was not reached, so that change is still unseen in play. One replay: the same adventure and seed differ from run to run, so
 this is a sign and not a measure. Still weak: the woman who hired the hero stood beside her in the first scene and was never told of again (the second such case in two days); four people in turn send the hero to the same man; nearly
 everybody met starts at the hero's face. Changed: when the world stirs, whoever was there at the opening and has not been seen, heard or named for 12 turns is put before the DM with what they want, to come, send word or show their hand.
+
+**The haunting again, 2027-01-01** (`1798829906`, same `var/forge/loop-10.json` and seed as `1798816807`): 3/3/3/4/3 against 2/3/4/3/4; 4 checks, four moves told, 3 clues, 4 contradictions found (1 major) against the first run's
+count of 9, no fight, three places. Coherence up a point, agency and fairness down one each, both for one cause: a failed roll beside a crocodile took the hero to 0 hit points with no fight running, and nothing in the engine settled
+it. She lay "out cold" for five player turns, each answered with "the words never leave your mouth", while the others played the scene; and a question put to her ("Will you stay?") was answered by somebody else. Changed: a
+protagonist who drops outside a fight is settled at once like a lost fight without victors: whoever is near and not hostile stops the bleeding and she wakes at 1 hit point after the hours the defeat policy takes; with nobody near, the
+death saves are rolled (rulepack simplification 53). First sight in play of two of the day's notes: "is dead and has been all along" on a move (twice) and "There when all this began" (once).

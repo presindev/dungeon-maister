@@ -104,6 +104,24 @@ public class DefeatTests
     }
 
     [Fact]
+    public async Task A_hero_who_drops_with_no_fight_running_does_not_lie_there_turn_after_turn()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        s.State.Player.Hp = 1;
+        var fall = PlanObject("The ice gives and the sledge comes down on you.", "auto_success", actor: "pc:mara_voss");
+        ((System.Text.Json.Nodes.JsonArray)fall["effects"]!).Add(Effect("damage", ("target_ids", Ids("pc:mara_voss")), ("dice", "1d4"), ("damage_type", "bludgeoning")));
+        h.Model.Enqueue(fall.ToJsonString());
+        var r = Result(await h.Text("I step onto the ice."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.NotEqual(GameMode.Combat, s.Mode);
+        Assert.False(s.State.Player.Dead);
+        Assert.Equal(1, s.State.Player.Hp);
+        var beat = Assert.Single(s.State.PendingBeats, b => b.Kind == "defeat");
+        Assert.Equal("tended", beat.Detail);
+    }
+
+    [Fact]
     public async Task What_gores_the_hero_in_the_dark_can_be_struck_at()
     {
         using var h = await StartAsync();

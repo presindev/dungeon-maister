@@ -878,6 +878,7 @@ public sealed partial class TurnDirector
     {
         if (packet is not null && !packet.Combat && result.Ok) { MarkPortentsShown(result); MarkThreadsTold(result, packet.PlayerText); }
         _g.ProcessEngineEvents();
+        if (_g.SettleFallOutsideFight()) _g.ProcessEngineEvents();
         var events = _g.TakeEvents();
         result.Events = events;
         result.Degraded = trace.Degraded;

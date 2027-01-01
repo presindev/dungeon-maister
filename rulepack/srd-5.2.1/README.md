@@ -1227,6 +1227,9 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
     mindless) and a friendly, conscious person stands within 60 feet, no death saving throws are rolled: the victors
     go, the bleeding is stopped, and the fallen wake at 1 hit point after the hours the defeat policy takes. The SRD
     asks a helper for an action and a DC 10 Wisdom (Medicine) check per attempt.
+    A protagonist who drops to 0 hit points with no fight running is settled the same way and at once: anyone
+    within 60 feet who is not hostile counts as a helper; with nobody there, the death saving throws are rolled to
+    the end.
 54. **Striking at the unseen**: in a fight the player is offered as targets the foes the party sees, and also any
     foe within 10 feet that is not hiding (attacks on it have Disadvantage as usual). Unseen foes farther off are
     not listed, where the SRD lets a character attack a square on a guess.

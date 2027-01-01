@@ -1314,3 +1314,8 @@ for seven turns, and a walk the player set out on three times and was never give
 ones are about where people are (a clerk upstairs and on the strand at once; the town waiting in the hall and then sitting at the ring). Five files were written in four filings, 50 lines in all, and read back as accurate: bargains with
 their price and condition, who saw the boot-prints, who was told what. The files were in 39 DM prompts and the unheard-lines note in 41. One session: it shows the files work and do no harm, not yet that they raise the score.
 Next weakness by the judge: the same sight shown again and again without change (a wounded woman, the boot-prints), and extras the DM invents whose whereabouts nobody records.
+
+**The impostor a fourth time, with files and the second reader, 2027-01-01** (`1798837585`): 3/3/4/4/3, 25 turns, 4 contradictions (2 major), again none about who knows what. The second reader (`keeper`, Sonnet) ran 23 times,
+2.4 s on average and 4.9 s at most, and sent one answer back, rightly: the teacher saying of a yawning pupil that "two to a rib is heavy going for small arms", which is the adventure's chief secret in other words and the very one
+a boy blurted out in the first run. The fixed check had let it pass. Contradictions now: the DM taking up a player's premise that play had already settled (a knife struggle told twice), a man both motionless and gathering coins,
+a gaff told where the engine had a crossbow. Boilerplate is major: lead-ins that are a still picture of one person or thing "there for anyone to see" and answer nothing, which is the lead-in angle put in today.

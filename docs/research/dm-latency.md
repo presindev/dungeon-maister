@@ -1175,6 +1175,11 @@ bow in the telling because her sheet held a scimitar; companions now carry the m
 without a word; stock images (ice groaning, snow filling tracks) repeat; no attack roll in the last five sessions.
 
 **A hunt, 2027-01-01** (`1798809996`, `var/forge/loop-6.json`): 3/3/4/4/3; 17 checks, three moves told, 6 clues, 4 contradictions (2 major), no fight. The beast turned out to be a sheepdog still doing a dead man's job. Ivra lunged at an
-armed man with her scimitar and the DM called Sleight of Hand, twice: the engine did not read "I'm lunging at" as a blow, and the man, who had netted a boy and broken his hand, still counted as indifferent. Now blows are read
+armed man with her scimitar and the DM called Sleight of Hand (as it had a turn earlier, when she cut at his net and cord): the engine did not read "I'm lunging at" as a blow, and the man, who had netted a boy and broken his hand, still counted as indifferent. Now blows are read
 as players word them, whoever hurt somebody by a DM effect is an open enemy (`StoryState.DrewBlood`, no confirmation), and a blow at an enemy ruled as a check is sent back (`BLOW_AS_CHECK`). Not yet seen in play. Open: wounds are
 never mentioned again; a failed roll was tried again at once because the player said she still held on; the cape was taken three times.
+
+**The same hunt again, 2027-01-01** (`1798811003`): 3/3/4/4/3; 20 checks, three moves told, 4 clues, 6 contradictions (2 major), no fight. This time the DM did try to start one, when Ivra cut at the beast, and the engine refused it
+(ENCOUNTER_OVER_BUDGET): a lone level 1 hero has a budget of 50 XP, and a scout or a tough is already 100, the quarry 200. So nobody well armed could be fought at all, which also explains the sessions before. The budget now limits
+what the DM starts, not whom the player attacks: a stronger foe is asked about once, plainly (`OUTMATCHED`), and then fought; losing leads to the existing defeat path. Not yet seen in play. Open: a bite on the wrist never mentioned
+again; the narrator gave away the beast's nature; the DM took up a rope the player had made up, then denied it.

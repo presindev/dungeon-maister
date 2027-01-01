@@ -682,7 +682,7 @@ public sealed partial class TurnDirector
             sb.Append($"Encounter budget: a fight you start may bring at most {fight.Xp} XP of hostiles against this party ({fight.Difficulty} difficulty)")
               .Append(fight.MaxHostiles > 0 ? $", and at most {fight.MaxHostiles} hostiles at once" : "")
               .Append(". XP by stat block: ").AppendJoin(", ", costs.Select(x => $"{x.Id} {x.Xp}"))
-              .Append(". A larger danger is one to avoid, bargain with, or face later with help.\n");
+              .Append(". A larger danger is one to avoid, bargain with, or face later with help, unless the player chooses to fight it: that is theirs to decide, once told plainly that they may lose.\n");
         }
         sb.Append($"Language: {(Tongue(playerText) == "es" ? "Spanish (write all narration, speech, stakes and questions in Spanish; the narrator always speaks to the player as «tú», never «usted», whatever the characters call them)" : "English")}. The campaign state may be written in another language; names stay as they are.\n\n");
 

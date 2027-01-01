@@ -90,6 +90,8 @@ public sealed class EffectScope
     public bool InBranch { get; set; }
     /// <summary>The acting party member, used as the default source.</summary>
     public string ActorId { get; set; } = "";
+    /// <summary>Those the player strikes at of their own will: the limit on what the table throws at a small party does not protect them from it.</summary>
+    public HashSet<string> ChosenFoes { get; } = new();
     /// <summary>People an earlier effect of the same list has brought here, with the place they come from.</summary>
     public Dictionary<string, string> Arrived { get; } = new();
     /// <summary>Path for messages: "effects" or "check.on_failure.effects".</summary>
@@ -573,7 +575,7 @@ public static class EffectOps
             string label;
             if (g.State.Creatures.TryGetValue(id, out var c))
             {
-                if (c.Dead || g.IsPartyMember(c.Id)) continue;
+                if (c.Dead || g.IsPartyMember(c.Id) || scope.ChosenFoes.Contains(c.Id)) continue;
                 worth = c.XpValue; label = c.Name;
             }
             else

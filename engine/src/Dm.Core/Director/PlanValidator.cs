@@ -436,6 +436,17 @@ public static class PlanValidator
                 + "turn the talk, or say it is none of the protagonist's business. Take reveal_secret and those words out. If the player pressed them hard or showed proof, make it a check with the secret in on_success; if something here would give a hint of it, let it be seen, with plant_clue.");
     }
 
+    /// <summary>Those here whom the player's own words or deed strike at: a declared blow, or harm the plan has a party member do to them.</summary>
+    private static List<Creature> ChosenFoes(GameSession g, TurnPlan plan, string? playerText)
+    {
+        var all = plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)).ToList();
+        bool blow = AttackIntent.Declared(playerText) || AttackIntent.Confirmed(playerText) || AttackIntent.Declared(g.State.Pending.Question?.PlayerText)
+            || plan.Interpretation.ActTags.Contains("violence") && all.Any(e => e.Type == "start_encounter" || e.Type == "damage" && g.IsPartyMember(e.SourceId ?? plan.Check?.ActorId ?? ""));
+        if (!blow) return new();
+        return plan.Interpretation.Acts.Where(a => a.Kind == "attempt" && g.IsPartyMember(a.ActorId)).SelectMany(a => a.TargetIds).Distinct()
+            .Select(id => g.State.Creatures.GetValueOrDefault(id)).OfType<Creature>().Where(v => !v.Dead && !g.IsPartyMember(v.Id) && g.PartySees(v)).ToList();
+    }
+
     public static PlanProblems Validate(GameSession g, TurnPlan plan, IReadOnlySet<string> suppliedIds, bool combat, bool dmInitiated, string? speakerOnly = null, Func<string, bool>? ordinaryWord = null, string? playerText = null,
         IReadOnlySet<string>? mayShow = null)
     {
@@ -543,15 +554,22 @@ public static class PlanValidator
                     "If the attack itself is uncertain you may instead use a check with risk \"high\" whose stakes say the same.");
         }
 
+        // ---- the player may pick a fight the table would never start, once they know what they face --------------
+        var chosen = dmInitiated || combat ? new List<Creature>() : ChosenFoes(g, plan, playerText);
+        var outmatched = chosen.Where(v => EffectOps.EncounterBudgetProblem(g, new[] { v.Id }, plan.Effects, new EffectScope()) is not null).ToList();
+        if (outmatched.Count > 0 && state.Pending.Question is null && plan.Check?.Risk != "high" && !AttackIntent.Confirmed(playerText)
+            && !problems.Messages.Any(m => m.Contains("ATTACK_UNCONFIRMED", StringComparison.Ordinal))
+            && plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)).Any(e => e.Type == "start_encounter" && e.HostileIds.Any(id => outmatched.Any(o => o.Id == id))))
+            problems.Add("OUTMATCHED", $"The player may fight {string.Join(" and ", outmatched.Select(o => o.Name))}, but that is a stronger foe than this party would normally meet and they should know it first. Use resolution \"ask_player\" with no effects: "
+                + "narrate the instant before the blow, showing what makes the foe dangerous and any weakness the party has found, and let `question` say in one plain sentence that they may well lose and ask whether they go through with it.");
+
         // ---- a weapon swung at somebody is a fight, not a feat of skill ---------------------------------------
-        if (!dmInitiated && !combat && state.Pending.Question is null && plan.Resolution is "check" or "auto_success" && AttackIntent.Declared(playerText)
+        if (state.Pending.Question is null && plan.Resolution is "check" or "auto_success"
             && !plan.Effects.Concat(plan.Branches().SelectMany(b => b.Branch.Effects)).Any(e => e.Type is "start_encounter" or "cast_spell")
-            && plan.Interpretation.Acts.Where(a => a.Kind == "attempt" && g.IsPartyMember(a.ActorId)).SelectMany(a => a.TargetIds).Distinct()
-                .Select(id => state.Creatures.GetValueOrDefault(id))
-                .FirstOrDefault(v => v is { Dead: false } && (v.Attitude == Rules.Attitude.Hostile || state.Story.DrewBlood.Contains(v.Id)) && g.PartySees(v)
-                    && EffectOps.EncounterBudgetProblem(g, new[] { v.Id }, plan.Effects, new EffectScope()) is null) is { } foe)
+            && chosen.FirstOrDefault(v => v.Attitude == Rules.Attitude.Hostile || state.Story.DrewBlood.Contains(v.Id)) is { } foe)
             problems.Add("BLOW_AS_CHECK", $"The player strikes at {foe.Name}, who is an enemy already: that is a fight, and the engine rolls its attacks. Use resolution \"auto_success\" with no check, narrate only the first movement (not whether it lands), "
-                + $"and add {{\"type\":\"start_encounter\",\"hostile_ids\":[\"{foe.Id}\"]}}. What they are after besides (a thing in a hand, somebody to free) is won or lost in the fight.");
+                + $"and add {{\"type\":\"start_encounter\",\"hostile_ids\":[\"{foe.Id}\"]}}. What they are after besides (a thing in a hand, somebody to free) is won or lost in the fight."
+                + (outmatched.Contains(foe) && !AttackIntent.Confirmed(playerText) ? $" But {foe.Name} is a stronger foe than this party would normally meet: this time use resolution \"ask_player\" with no effects instead, say in `question` that they may well lose, and ask whether they go through with it." : ""));
 
         // ---- the check ---------------------------------------------------------------------------------
         if (plan.Check is { } c)
@@ -599,6 +617,7 @@ public static class PlanValidator
         string actor = plan.Check?.ActorId is { Length: > 0 } a && g.IsPartyMember(a) ? a : state.PlayerId;
         var topNew = NewIdsOf(plan.Proposals, plan.Effects);
         var topScope = new EffectScope { ActorId = actor, Path = "effects" };
+        foreach (var v in chosen) topScope.ChosenFoes.Add(v.Id);
         foreach (var id in topNew) topScope.NewIds.Add(id);
         var newBlocks = plan.Effects.Concat(plan.Branches().SelectMany(x => x.Item2.Effects)).Where(e => e.Type == "spawn_creature" && e.NewId is not null && e.StatBlock is not null)
             .GroupBy(e => e.NewId!).ToDictionary(x => x.Key, x => x.First().StatBlock!);
@@ -607,6 +626,7 @@ public static class PlanValidator
         foreach (var (name, branch) in plan.Branches())
         {
             var scope = new EffectScope { ActorId = actor, Path = $"check.{name}.effects", InBranch = true };
+            foreach (var v in chosen) scope.ChosenFoes.Add(v.Id);
             foreach (var id in topNew.Concat(NewIdsOf(branch.Proposals, branch.Effects))) scope.NewIds.Add(id);
             foreach (var kv in newBlocks) scope.NewStatBlocks[kv.Key] = kv.Value;
             foreach (var m in EffectOps.Validate(g, branch.Effects, scope)) problems.Messages.Add(m);

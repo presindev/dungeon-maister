@@ -80,6 +80,37 @@ public class EncounterBudgetTests
         Assert.Contains("Encounter budget: a fight you start may bring at most 50 XP", prompt);
         Assert.Contains("giant_rat 25", prompt);
     }
+
+    private static string Strike(string resolution = "auto_success")
+    {
+        var plan = PlanObject("You go in low, blade first.", resolution, actor: "pc:mara_voss");
+        ((JsonArray)plan["interpretation"]!["acts"]!)[0]!["target_ids"] = Ids("npc:drover");
+        ((JsonArray)plan["effects"]!).Add(Effect("start_encounter", ("hostile_ids", Ids("npc:drover"))));
+        return plan.ToJsonString();
+    }
+
+    [Fact]
+    public async Task The_player_may_pick_a_fight_above_the_budget_once_they_know_what_they_face()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        s.State.Creatures["npc:drover"].XpValue = 200;
+        s.State.Story.DrewBlood.Add("npc:drover");
+        h.Model.Enqueue(Strike());
+        var ask = PlanObject("She is twice your weight, and the axe is already up.", "ask_player", actor: "pc:mara_voss");
+        ask["question"] = "She is stronger than you and you may well lose. Do you go through with it?";
+        h.Model.Enqueue(ask.ToJsonString());
+        var first = Result(await h.Text("I'm lunging at the drover, blade low."));
+        Assert.True(first.Ok, first.Error + string.Join(" ", first.Rejections));
+        Assert.Contains("OUTMATCHED", first.Rejections);
+        Assert.DoesNotContain("ENCOUNTER_OVER_BUDGET", first.Rejections);
+        Assert.NotEqual(GameMode.Combat, s.Mode);
+        h.Model.Enqueue(Strike());
+        var second = Result(await h.Text("Yes, I go through with it."));
+        Assert.True(second.Ok, second.Error + string.Join(" ", second.Rejections));
+        Assert.Empty(second.Rejections);
+        Assert.Equal(GameMode.Combat, s.Mode);
+    }
 }
 
 /// <summary>A reaction offered to a player-controlled creature during an enemy's turn waits for the player.</summary>

@@ -24,8 +24,8 @@
    "id": "hunt",
    "name": "Hunt",
    "text": "track something dangerous through wild country and end it, before it does the same to you",
-   "needs": "A quarry with habits, a lair and a reason for what it does, signs in at least three places, something that hurts it and something that drives it, and another hunter with a different aim. It strikes once while the party is on its trail.",
-   "play": "Give tracks, kills, habits, always one step nearer. The quarry is clever and moves too: it doubles back, takes bait, comes at night. What the player learned of it decides how the last fight goes.",
+   "needs": "A quarry with habits, a lair and a reason for what it does, signs in at least three places, something that hurts it and something that drives it, and another hunter with a different aim. It strikes once while the party is on its trail. The last fight can be had: what hurts it, slows it or draws it is somewhere the party can find before the lair.",
+   "play": "Give tracks, kills, habits, always one step nearer. The quarry is clever and moves too: it doubles back, takes bait, comes at night. What the player learned of it decides how the last fight goes: a wound, a snare or a bait they used has hurt or hampered it before the first blow. When they go for it, let them fight it.",
    "seen_in": "Melville, Moby-Dick (1851)"
   },
   {

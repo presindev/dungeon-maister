@@ -242,6 +242,7 @@ present and are really held.
 | `OFFER_NOT_TRANSFER` | The player made an offer; the plan moved items or coins from the party. |
 | `ATTACK_UNCONFIRMED` | The plan starts a fight with someone who is not hostile before the player has confirmed (nobody is asked about somebody who already drew blood). |
 | `BLOW_AS_CHECK` | The player strikes at an enemy and the plan makes it a skill check or a plain success: it is a fight. |
+| `OUTMATCHED` | The player picks a fight with somebody above the encounter budget and has not been told so yet. The budget limits what the DM starts, not whom the player attacks. |
 | `NUMBER_INVENTED`, `BOILERPLATE`, `AGENCY` | Game numbers in prose; "what do you do?" endings; speaking or deciding for the protagonist. |
 | `DC_OFF_LADDER`, `SKILL_UNKNOWN`, `STAKES_MISSING`, `BRANCH_MISSING`, `ADVANTAGE_NO_BASIS` | Check discipline. |
 | `CREATURE_UNKNOWN / ABSENT / NOT_VISIBLE`, `ITEM_NOT_HELD`, `COINS_NOT_HELD`, `STAT_BLOCK_UNKNOWN`, `EFFECT_OUT_OF_BOUNDS`, `ATTITUDE_STEP` | Effects that do not match the world. |

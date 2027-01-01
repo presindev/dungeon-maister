@@ -1,0 +1,84 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Dm.Core.Llm;
+using Dm.Core.Story.Context;
+
+namespace Dm.Core.Director;
+
+/// <summary>
+/// The second reader of an answer. The fixed checks compare words, so a secret told in other words and a character who
+/// quotes what they never heard pass them. A small model call reads the answer against the secrets still kept, the
+/// speakers' files and the lines they missed. It can only send an answer back; it never changes one, and when it
+/// fails or quotes words that are not in the answer, the answer stands.
+/// </summary>
+public sealed partial class TurnDirector
+{
+    private const string KeeperSchema = """{"type":"object","properties":{"problems":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"speaker":{"type":"string"},"secret":{"type":"string"},"quote":{"type":"string"},"why":{"type":"string"}},"required":["kind","speaker","secret","quote","why"],"additionalProperties":false}}},"required":["problems"],"additionalProperties":false}""";
+
+    private static string Flat(string s) => Regex.Replace(s, @"[\s\p{P}]+", " ").Trim().ToLowerInvariant();
+
+    private async Task<List<(string Code, string Message)>> KeeperAsync(IEnumerable<(string? Speaker, string Text)> said, IEnumerable<string> revealing, TurnTrace trace, CancellationToken ct)
+    {
+        var found = new List<(string, string)>();
+        if (!_g.Options.Keeper) return found;
+        var parts = said.Where(p => !string.IsNullOrWhiteSpace(p.Text)).ToList();
+        if (parts.Count == 0) return found;
+        string user, answer = Flat(string.Join(" ", parts.Select(p => p.Text)));
+        HashSet<string> kept;
+        lock (_stateLock)
+        {
+            var told = revealing.ToHashSet();
+            var secrets = Story.Trackers.Secrets.Where(s => !s.Revealed && !told.Contains(s.Id)).ToList();
+            var speakers = parts.Where(p => p.Speaker is not null && p.Speaker != State.PlayerId).Select(p => p.Speaker!).Distinct().ToList();
+            string unheard = NotHeardHere();
+            // Nothing to keep and nobody who could have missed anything: no call.
+            if (secrets.Count == 0 && (speakers.Count == 0 || unheard.Length == 0)) return found;
+            kept = secrets.Select(s => s.Id).ToHashSet();
+            var sb = new StringBuilder("# Secrets that have not come out\n");
+            foreach (var s in secrets)
+                sb.Append(s.Id).Append(": ").Append(s.Text).Append(" (known to: ").Append(s.KnownBy.Where(k => k != Dm.Core.Story.Memory.Ids.Party).Select(Story.Register.NameOf) is var who && who.Any() ? string.Join(", ", who) : "nobody").Append(")\n");
+            if (secrets.Count == 0) sb.Append("none\n");
+            sb.Append("\n# Who speaks in the answer, and their file\n");
+            foreach (string id in speakers)
+                sb.Append("## ").Append(id).Append(": ").Append(Story.Register.NameOf(id)).Append('\n')
+                  .Append(Story.Files.TryGetValue(id, out var file) && file.Count > 0 ? string.Join('\n', file.TakeLast(12).Select(FileLine)) : "- nothing on file yet").Append('\n');
+            if (speakers.Count == 0) sb.Append("only the narrator\n");
+            sb.Append("\n# The latest lines of the table\n").Append(Transcript.Render(Story.Transcript.Items.Where(u => u.Kind != "system").TakeLast(24))).Append("\n\n");
+            sb.Append(unheard.Length > 0 ? unheard : "# Out of whose hearing\nEverybody here heard all of it.\n");
+            sb.Append("\n# The answer to check\n");
+            foreach (var (speaker, text) in parts) sb.Append(speaker is null ? "NARRATOR" : $"{speaker} ({Story.Register.NameOf(speaker)})").Append(": ").Append(text.Trim()).Append('\n');
+            user = sb.ToString();
+        }
+        long started = trace.Clock.ElapsedMilliseconds;
+        ModelResponse response;
+        try
+        {
+            response = await _g.Model.CompleteAsync(new ModelRequest
+            {
+                Role = "keeper", System = "You check a Dungeon Master's answer. Answer with one JSON object.", StablePrefix = new[] { Packs.Task("keeper") },
+                User = user, JsonSchema = KeeperSchema, MaxOutputTokens = 500, Timeout = TimeSpan.FromSeconds(45),
+            }, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { return found; }
+        AddStage(trace, "keeper", response, started, -1);
+        if (!response.Ok) return found;
+        if (response.Structured is not { } root && !JsonExtractor.TryExtractObject(response.Text, out root)) return found;
+        if (!root.TryGetProperty("problems", out var list) || list.ValueKind != JsonValueKind.Array) return found;
+        foreach (var p in list.EnumerateArray().Where(p => p.ValueKind == JsonValueKind.Object).Take(2))
+        {
+            string S(string k) => p.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : "";
+            string quote = S("quote"), why = Clip(S("why"), 240);
+            // Words that are not in the answer are no finding: the keeper is held to the text as the DM is.
+            if (Flat(quote).Length < 8 || !answer.Contains(Flat(quote))) continue;
+            if (S("kind") == "secret_told" && kept.Contains(S("secret")))
+                found.Add(("SECRET_LEAK", $"This gives away DM-only {S("secret")} in other words: \"{Clip(quote, 200)}\". {why} Take it out, or leave a trace that does not name the answer and lets the player work it out. "
+                    + "Nobody blurts it out unasked. If the player has truly earned it now, say so with reveal_secret."));
+            else if (S("kind") == "speaks_beyond_knowledge" && S("speaker") is { Length: > 0 } who && parts.Any(x => x.Speaker == who))
+                found.Add(("KNOWLEDGE_BOUNDARY", $"{Story.Register.NameOf(who)} says what they cannot know: \"{Clip(quote, 200)}\". {why} They were not near enough to hear it and nobody has told them: "
+                    + "they do not quote it or act on it. They may ask, guess or be wrong."));
+        }
+        return found;
+    }
+}

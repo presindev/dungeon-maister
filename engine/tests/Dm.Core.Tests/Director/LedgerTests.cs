@@ -242,4 +242,31 @@ public class LedgerTests
         Assert.Contains($"# Out of whose hearing", s.PreviewPrompt("I look around."));
         Assert.Contains($"- {name}: [{low.Id}]", s.PreviewPrompt("I look around."));
     }
+
+    [Fact]
+    public async Task A_secret_told_in_other_words_is_sent_back_by_the_second_reader()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Options.Keeper = true;
+        var secret = s.State.Story.Trackers.Secrets.First(x => !x.Revealed);
+        int asked = 0, answers = 0;
+        h.Model.Handler = r =>
+        {
+            if (r.Role != "keeper") return new ModelResponse { Text = Plan(answers++ == 0 ? "A stranger says the quiet part aloud by the gate." : "Rain falls on the gate."), Usage = new ModelUsage() };
+            asked++;
+            Assert.Contains(secret.Id + ": " + secret.Text, r.User);
+            JsonArray problems = r.User.Contains("quiet part aloud")
+                ? new(new JsonObject { ["kind"] = "secret_told", ["speaker"] = "", ["secret"] = secret.Id, ["quote"] = "says the quiet part aloud", ["why"] = "It names the answer." },
+                      new JsonObject { ["kind"] = "secret_told", ["speaker"] = "", ["secret"] = secret.Id, ["quote"] = "words that are nowhere in the answer", ["why"] = "Made up." })
+                : new();
+            return new ModelResponse { Text = new JsonObject { ["problems"] = problems }.ToJsonString(), Usage = new ModelUsage() };
+        };
+        var r = Result(await h.Text("I look at the gate."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Equal(2, asked);
+        Assert.Equal(new[] { "SECRET_LEAK" }, r.Rejections);
+        Assert.DoesNotContain(s.State.Story.Transcript.Items, u => u.Text.Contains("quiet part"));
+        Assert.Contains(s.State.Story.Transcript.Items, u => u.Text.Contains("Rain falls on the gate"));
+    }
 }

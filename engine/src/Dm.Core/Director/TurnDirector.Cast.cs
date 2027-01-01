@@ -444,6 +444,8 @@ public sealed partial class TurnDirector
             trace.Attempts.Add(new Attempt { Raw = response.Text, Ms = trace.Clock.ElapsedMilliseconds, Model = response.Model });
         }
         if (plan.Speech.Count == 0) return false;
+        if (await KeeperAsync(plan.Speech.Select(l => ((string?)l.SpeakerId, l.Text ?? "")).Append((null, plan.Narration)), [], trace, ct).ConfigureAwait(false) is { Count: > 0 } kept)
+        { trace.Rejections.AddRange(kept.Select(k => k.Code)); return false; }     // the DM answers instead, with the whole table in view
 
         plan.Interpretation.Summary = Clip(text, 160);
         plan.Interpretation.Acts.Add(new PlanAct { Kind = "say", ActorId = State.PlayerId, Goal = "talk", TargetIds = plan.Speech.Select(l => l.SpeakerId).Distinct().ToList() });

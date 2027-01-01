@@ -473,6 +473,11 @@ public sealed partial class TurnDirector
                     if (packet.Combat) CombatCostProblems(plan, problems);
                     extraCheck?.Invoke(plan, problems);
                 }
+                if (problems.Ok && !packet.Combat && attempt < 2)
+                    foreach (var (code, message) in await KeeperAsync(plan.Branches().SelectMany(b => b.Branch.Speech.Select(l => ((string?)l.SpeakerId, l.Text ?? "")).Append((null, b.Branch.Narration)))
+                        .Concat(plan.Speech.Select(l => ((string?)l.SpeakerId, l.Text ?? ""))).Append((null, plan.Narration)),
+                        plan.Proposals.Concat(plan.Branches().SelectMany(b => b.Branch.Proposals)).Where(p => p.SecretId is not null).Select(p => p.SecretId!), trace, ct).ConfigureAwait(false))
+                        problems.Add(code, message);
                 if (problems.Ok) { Seated(packet, response); return plan; }
                 record.Problems.AddRange(problems.Messages);
                 trace.Rejections.AddRange(problems.Codes);

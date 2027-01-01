@@ -214,6 +214,9 @@ public sealed partial class TurnDirector
                 ordinaryWord: OrdinaryWords(new[] { packet.User, packet.Shown }, answer.Speech.Select(l => l.Text ?? "").Append(answer.Narration)));
         if (_g.Options.CheckFigures) PlanValidator.FigureProblems(probe, FiguresOnRecord(packet), problems, FigureLedger());
         if (answer.Route != "talk" && (answer.Narration.Length == 0 || answer.Narration.Length > 700)) problems.Add("LEADIN_SHAPE", "The lead-in must be one or two sentences.");
+        if (problems.Ok && answer.Route == "talk")
+            foreach (var (code, message) in await KeeperAsync(answer.Speech.Select(l => ((string?)l.SpeakerId, l.Text ?? "")).Append((null, answer.Narration)), [], trace, ct).ConfigureAwait(false))
+                problems.Add(code, message);
         answer.Problems.AddRange(problems.Messages);
         answer.Codes.AddRange(problems.Codes);
         answer.Ok = problems.Ok;

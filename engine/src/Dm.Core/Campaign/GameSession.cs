@@ -21,6 +21,8 @@ public sealed class SessionOptions
     public bool BackgroundSummaries { get; set; } = true;
     /// <summary>Keep a file per character of what they learn, written by a model from the lines they heard.</summary>
     public bool CharacterFiles { get; set; } = true;
+    /// <summary>Have a model read each answer for a secret given away in other words and for a character who knows too much.</summary>
+    public bool Keeper { get; set; } = true;
     /// <summary>Write the turn log (context, plan, validation) for <c>/debug last</c>.</summary>
     public bool LogTurns { get; set; } = true;
     /// <summary>Let simple chat with minor NPCs run on the <c>npc_minor</c> role.</summary>

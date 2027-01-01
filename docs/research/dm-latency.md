@@ -1305,3 +1305,7 @@ in a row), agency and fairness fall for one cause: a crossbowman out of the part
 fight has given itself away (SRD, Hide) and is shown and listed as a target from then on, seen or not, until it hides. The two major contradictions are both about who knows what: a boy told the adventure's chief secret unasked and
 in his own words (no clue, no roll, and the leak check, which compares words, let it pass), and a private yes whispered to one man was quoted back by a bystander after another had said nobody heard it. Variety 2: the boat scene
 went round the same three demands (are you our Warden; say something to him; the knot) for a dozen turns.
+
+**The impostor replayed, 2027-01-01** (`1798835393`, same `var/forge/loop-20.json` and seed): 4/3/3/4/3 against 3/2/3/4/2; 8 checks, three moves told, 4 clues, 2 contradictions found (both minor), one fight won (the crossbowman,
+whom the hero could now see and close with), five places. The second coherence 4. Chief complaints now: a preface line that the next paragraph tells over again (the lead-in and the ruling, four times), one man's ultimatum restated
+for seven turns, and a walk the player set out on three times and was never given.

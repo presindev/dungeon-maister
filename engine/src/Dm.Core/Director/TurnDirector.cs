@@ -171,7 +171,9 @@ public sealed partial class TurnDirector
             sb.Append($" · {leader.Pos.DistanceFeet(c.Pos)} ft {Direction(leader.Pos, c.Pos)}");
             if (State.Map.ZoneAt(c.Pos) is { } spot) sb.Append($", in {(spot.Name.Length > 0 ? spot.Name : spot.Kind.Replace('_', ' '))}");
             if (!seen) sb.Append(" · NOT SEEN by the party (do not reveal unless it shows itself)");
-            if (c.Dead && Story.Deaths.TryGetValue(c.Id, out var how)) sb.Append($" · {how}: the body shows that and no other cause, whoever looks and whatever they expect to find");
+            if (c.Dead && Story.Deaths.TryGetValue(c.Id, out var how)) sb.Append($" · {how}: the body shows that and no other cause, whoever looks and whatever they expect to find"
+                + (c.CreatureType.Equals("humanoid", StringComparison.OrdinalIgnoreCase) && how.Contains(State.Player.Name, StringComparison.Ordinal)
+                    ? ". A person lies killed by the protagonist's hand where others can see: nobody here carries on as before. Whoever is kin, friend, law or afraid shows it in what they do next, and it is not forgotten when the talk moves on" : ""));
             if (Story.Unnamed.TryGetValue(c.Id, out var label))
                 sb.Append($" · THE PLAYER DOES NOT KNOW WHO THIS IS and sees \"{label}\": narration calls them that the first time and after that by a short word of the same kind (the girl, the old man, she), never by the whole label over and over; the name is said only when they give it or somebody here recognises them, as an event of its own");
             foreach (var (stranger, witness, secret) in Recognitions().Where(r => r.Stranger == c.Id))

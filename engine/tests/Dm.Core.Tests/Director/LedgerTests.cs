@@ -170,6 +170,7 @@ public class LedgerTests
         Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
         Assert.True(h.Session.State.Creatures["npc:drover"].Dead);
         Assert.Contains("killed by Mara Voss (piercing harm): the body shows that and no other cause", h.Session.PreviewPrompt("I look at the body."));
+        Assert.Contains("A person lies killed by the protagonist's hand", h.Session.PreviewPrompt("I look at the body."));
     }
 
     [Fact]

@@ -1289,3 +1289,9 @@ lost and turned into capture, one won against two guards), four places, 31 playe
 coherence 2 to 3. Three runs, each a single replay. What the judge now finds most is not contradiction but things let go: here the errand itself (a godchild who has stopped eating: found, sat beside, and her hunger never spoken of
 again) and the hand that pulled the rope in the first scene. Also "is busy …ing / is still …ing" openers in three sessions running, which the narrower lead-in may have fed. Changed: on arrival and when the world stirs, an opening
 errand that the telling has left alone for 12 turns is put before the DM, to show in what those present do; the lead-in is told not to open on somebody merely busy or still, nor on a bystander, beast or piece of furniture.
+
+**A newly forged contest, 2027-01-01** (`1798832437`, `var/forge/loop-18.json`): 4/3/4/4/4 against the first contest's 2/3/4/4/3; 6 checks, two moves told, 5 clues, one fight won (two axe-men), two places, 31 player turns. The first
+coherence 4 on a whole session. Of its 4 "contradictions" three are a secret said too early by the cheat herself (the validator missed a paraphrase) and one a fight that drifted from planking to grass: no clash of facts. Four sessions
+in a row at 3 or better since `3c804cf`. Weak still: things let go (boots the hero promised to put back; an accusation shouted to the whole bank; two men killed before the town with no answer from anybody) and beats worn out (nine
+people say "put the boots back", the horn "waits" nine times; the long-scene note stood on the card ten times and the start still waited on the player). Changed: a person killed by the protagonist where others can see is marked on
+the body's line: nobody carries on as before, and it is not forgotten when the talk moves on.

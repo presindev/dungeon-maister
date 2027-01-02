@@ -1234,3 +1234,5 @@ Every place where this rulepack and its engine knowingly differ from, or stop sh
     foe within 10 feet that is not hiding (attacks on it have Disadvantage as usual). Unseen foes farther off are
     not listed, where the SRD lets a character attack a square on a guess. A foe that has attacked in the fight
     has given itself away and is shown and listed wherever it is, until it hides again.
+
+- A person of the adventure whose description names exactly one weapon fights with that weapon by name; the dice stay those of the stat block.

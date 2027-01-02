@@ -587,10 +587,10 @@ public sealed partial class GameSession
     }
 
     private static readonly System.Text.RegularExpressions.Regex ToldWeapon = new(
-        @"\b(?:crossbow|longbow|shortbow|bow|sling|(?:curved |short |long |broad)?(?:blade|sword)|sabre|scimitar|cutlass|knife|dagger|axe|hatchet|club|cudgel|spear|pike|mace|hammer|staff)\b",
+        @"(?<!\bno )(?<!\bwithout a )\b(?:crossbow|longbow|shortbow|bow|sling|(?:curved |short |long |broad)?(?:blade|sword)|sabre|scimitar|cutlass|[a-z]*knife|dagger|[a-z]*axe|hatchet|club|cudgel|(?:boar |fish )?spear|pike|mace|hammer|staff|(?:pruning |boat |fleshing |bill)hook)\b",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    internal static void ArmWith(Dm.Core.Rules.Data.Rulepack rules, Creature c, string? weapon)
+    public static void ArmWith(Dm.Core.Rules.Data.Rulepack rules, Creature c, string? weapon)
     {
         string name = (weapon ?? "").Trim();
         if (name.Length is 0 or > 40) return;

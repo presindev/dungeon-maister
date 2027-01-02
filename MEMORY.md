@@ -9,7 +9,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 ## Resume here (2027-01-02) — written for a session that starts with an empty context
 
-Everything is committed and pushed (`main`); nothing is running. Engine: 2181 tests green, 8 live-model tests skipped.
+Everything is committed and pushed (`main`); nothing is running. Engine: 2185 tests green, 8 live-model tests skipped.
 
 **What the owner asked for (2027-01-01, AGENTS.md "Memory first").** A perfect memory for each game is the priority: the DM has everything in reach like a
 Claude Code session, one file per character for what they learn, characters answer only from what the DM gives them, leaks and knowledge checked by a model and
@@ -72,7 +72,7 @@ Two camps sixth run (`1798899370`): **2**/3/3/4/3: five major contradictions abo
 
 Two camps seventh run (`1798901235`): 3/3/3/4/3, no fight in it. Announced record works both ways (8 taken, 4 closed). **Weekly usage 31 % of 35 %: no more sessions by the loop this week except one to check a finished batch; the rest is the owner's.**
 
-**Next, in this order:** (0) a bible person's weapon: the card says a drawknife, a short sword, an axe, and the stat block hands them a scimitar or a greatsword (three sessions). At spawn of a bible NPC, arm them with the weapon their card names (`GameSession.ArmWith`, `WeaponTold` in `GameSession.World.cs`; `armed_with` exists for spawned strangers); a guarantee given aloud ("no hand goes on him") is an announced item too and whoever gave it answers when it is broken; a stand-off or bargain already played twice must change (the second reader's `said_before` sees speeches, not situations);
+**Next, in this order:** (0) DONE, tested, not seen live: a person of the adventure is armed with the one weapon their description names (`CampaignFactory.cs`, `WrittenWeaponTests`); a new game is needed to see it (old saves keep the stat block's weapon). Still to do here: a guarantee given aloud ("no hand goes on him") is an announced item too and whoever gave it answers when it is broken; a stand-off or bargain already played twice must change (the second reader's `said_before` sees speeches, not situations);
 (1) the telling of a fight against the engine: the second reader does not read `combat_turn` answers or the after-roll lines (`RunFlavourAsync`: its calls are not written to `turn_log`, so nothing shows whether the dice check ran; the check was never told who "you" is, fixed, and the line writer is told only the protagonist is "you"; log these calls next);
 a companion taken into the party gets the stat block's weapons whatever the story says (a roped prisoner had a spear and a shortbow by the engine): for now the DM is shown what each companion fights with by the engine and told to show them freed or armed first; taking the attacks away until the story arms them would be the firmer fix. After-roll lines are now in `turn_log` as task `combat_flavour`; who holds which story item (`Predicates.HeldBy`) given to the second reader for every item the answer names; `StandingBy` and the second defeat still unseen; a person with a hidden second identity is marked on their card as one body; the second reader on `combat_turn` answers too, and who holds which item; the stricter unearned-secret check has not been seen to fire; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
@@ -128,7 +128,7 @@ In every mode the engine refuses a major secret told without a roll or enough cl
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 2181 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 2185 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in

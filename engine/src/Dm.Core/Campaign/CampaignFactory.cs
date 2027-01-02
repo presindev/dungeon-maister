@@ -187,6 +187,8 @@ public static class CampaignFactory
             c.Kind = CreatureKind.Npc;
             c.Attitude = GameSession.ToRulesAttitude(npc.AttitudeToParty);
             c.Appearance["look"] = npc.Appearance;
+            // "A cooper's drawknife at his belt", and the stat block gave him a scimitar: the one weapon a person is written with is the one they fight with.
+            GameSession.ArmWith(packs.Rules, c, GameSession.WeaponTold(packs.Rules, c, npc.Appearance));
             GameSession.ArriveWounded(c, npc.Health);
             // Somebody thought dead stepped out of a cave with their name over their head, and the secret of the adventure was told by a label.
             if ((npc.SeenAs.Trim().Length > 0 || npc.Status == "unknown") && !bible.Opening.PresentNpcIds.Contains(npc.Id))

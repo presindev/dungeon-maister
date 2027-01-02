@@ -58,7 +58,9 @@ Added after it: a line of fight colour is read against what the dice did and dro
 
 Lost party replay (`1798895373`): 3/3/4/4/4; a fact on record was missed because recall goes by words ("the letter" against "the paper"); recall widened to the words of the text. Recall by meaning (a model picking the relevant settled lines) would be the real fix.
 
-**Next, in this order:** (1) a second defeat must not play out like the first (`DefeatInstruction` in `TurnDirector.Beats.cs`: tell it what the last defeat was); the engine's label for a nameless foe ("patient bandit") kept out of the telling; the second reader on `combat_turn` answers too, and who holds which item; the stricter unearned-secret check has not been seen to fire; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
+Done after it: the second reader gets the whole settled record (last 80 lines) and finds what bears on the answer by meaning; a defeat is told what the earlier defeats were (`Drama.DefeatsTold`); the engine's label of a nameless foe is marked as a label. None seen live yet.
+
+**Next, in this order:** (1) one session on `loop-22.json` to see these; the second reader on `combat_turn` answers too, and who holds which item; the stricter unearned-secret check has not been seen to fire; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
 (4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
 

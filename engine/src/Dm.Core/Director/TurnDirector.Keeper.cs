@@ -58,7 +58,8 @@ public sealed partial class TurnDirector
             sb.Append(unheard.Length > 0 ? unheard : "# Out of whose hearing\nEverybody here heard all of it.\n").Append(WereNotThere());
             // What is on record about the things and people the answer names: where a thing is, who has it, what it is, what somebody carries.
             string whole = string.Join(" ", parts.Select(x => x.Text));
-            string things = StoryObjects(new HashSet<string>()), asTold = AsToldHere(playerText + " " + whole);
+            string things = StoryObjects(new HashSet<string>()), asTold = Story.AsTold.Count == 0 ? "" : "Settled in the telling so far (all of it: the reader finds what bears on the answer by meaning, whatever words it uses):\n"
+                + string.Join('\n', Story.AsTold.TakeLast(80).Select(a => $"- {a.About}: {a.Text} (turn {a.Turn})")) + "\n";
             var shownAs = Story.Bible.Npcs.Where(n => n.Appearance.Length > 0 && State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && whole.Contains(c.Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase)).Take(6).ToList();
             // The engine's own word on where people are: somebody told as here who is elsewhere, or the other way round.
             var placed = Story.Bible.Npcs.Where(n => State.Creatures.TryGetValue(n.Id, out var c) && whole.Contains(c.Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase)).Take(8)

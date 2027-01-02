@@ -195,6 +195,8 @@ public sealed class StandingChange
 
 public sealed class DramaState
 {
+    /// <summary>How each lost fight of this adventure was told, so that the next one is told otherwise.</summary>
+    public List<string> DefeatsTold { get; set; } = new();
     /// <summary>What play has changed about places, oldest first. It goes before what their cards say.</summary>
     public List<StandingChange> Changes { get; set; } = new();
     /// <summary>The prepared moves as they were told, oldest first.</summary>

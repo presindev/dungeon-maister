@@ -165,6 +165,9 @@ public sealed partial class TurnDirector
             sb.Append($"- [{c.Id}] {(Story.Unnamed.ContainsKey(c.Id) ? Story.Register.NameOf(c.Id) : c.Name)}");
             if (e is not null && e.OneLine.Length > 0 && !e.OneLine.Equals(c.Name, StringComparison.OrdinalIgnoreCase)) sb.Append($" — {e.OneLine}");
             sb.Append($" · {(c.TemplateId is { Length: > 0 } t ? $"stat block {t}" : $"{c.ClassId} {c.Level}")}");
+            // "The patient bandit" was a stoker with a stoking iron: the engine's name for a nameless one is its rules label.
+            if (e is null && Story.Bible.Npc(c.Id) is null && !_g.IsPartyMember(c.Id) && c.TemplateId is { Length: > 0 })
+                sb.Append(" · that name is the engine's label, not what anybody calls them: in the telling they are what the story has shown them as (the stoker with the iron, the hook-man), by the same words each time");
             sb.Append($" · {c.Attitude.ToString().ToLowerInvariant()} · {GameSession.HpBand(c).Replace('_', ' ')}");
             var conds = Stats.ConditionIds(Packs.Rules, c);
             if (conds.Count > 0) sb.Append($" · {string.Join(", ", conds)}");

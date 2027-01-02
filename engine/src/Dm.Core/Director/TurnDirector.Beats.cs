@@ -99,7 +99,9 @@ public sealed partial class TurnDirector
                        + " the aftermath in two or three sentences: what the place looks and sounds like now, what the survivors do. " +
                        "No new threats. If the party won, you may grant nothing extra: the engine has already awarded experience.";
             case "defeat":
-                return DefeatInstruction(beat);
+                return DefeatInstruction(beat) + (Story.Drama.DefeatsTold.Count == 0 ? "" : "\nThe party has been beaten before in this adventure, and it was told so: \""
+                    + string.Join("\" / \"", Story.Drama.DefeatsTold.TakeLast(2)) + "\" This time is not that time over again: another place to come round in, another face there, another cost, other words. "
+                    + "Nothing of the earlier waking is repeated, and whoever was there then remembers that it is the second time.");
             case "after_rest":
             {
                 var open = Story.Trackers.OpenPromises().Select(p => $"{Story.Register.NameOf(p.By)} to {Story.Register.NameOf(p.To)}: {p.Terms}").Take(4).ToList();
@@ -150,6 +152,7 @@ public sealed partial class TurnDirector
         var plan = await ObtainPlanAsync(packet, emit, trace, dmInitiated: true, ct,
             extraCheck: beat.Kind == "defeat" && beat.Detail == "at_mercy" ? DefeatCostCheck : null).ConfigureAwait(false);
         var result = new TurnResult { Ok = true, Task = task };
+        if (plan is not null && beat.Kind == "defeat" && plan.Narration.Length > 0) Story.Drama.DefeatsTold.Add(Clip(plan.Narration, 320));
         if (plan is null)
         {
             if (trace.Streamed && !trace.ResetSent) emit(TurnUpdate.Of(TurnUpdateKind.NarrationReset));

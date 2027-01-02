@@ -14,19 +14,19 @@ namespace Dm.Core.Director;
 /// </summary>
 public sealed partial class TurnDirector
 {
-    private const string KeeperSchema = """{"type":"object","properties":{"problems":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"speaker":{"type":"string"},"secret":{"type":"string"},"quote":{"type":"string"},"why":{"type":"string"}},"required":["kind","speaker","secret","quote","why"],"additionalProperties":false}},"not_settled":{"type":"array","items":{"type":"string"}}},"required":["problems","not_settled"],"additionalProperties":false}""";
+    private const string KeeperSchema = """{"type":"object","properties":{"problems":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"speaker":{"type":"string"},"secret":{"type":"string"},"quote":{"type":"string"},"why":{"type":"string"}},"required":["kind","speaker","secret","quote","why"],"additionalProperties":false}},"not_settled":{"type":"array","items":{"type":"string"}},"unearned":{"type":"array","items":{"type":"string"}}},"required":["problems","not_settled","unearned"],"additionalProperties":false}""";
 
     private static string Flat(string s) => Regex.Replace(s, @"[\s\p{P}]+", " ").Trim().ToLowerInvariant();
 
     private async Task<List<(string Code, string Message)>> KeeperAsync(IEnumerable<(string? Speaker, string Text)> said, IEnumerable<string> revealing, TurnTrace trace, CancellationToken ct,
-        List<(string Id, string Title)>? settling = null, HashSet<string>? notSettled = null)
+        List<(string Id, string Title)>? settling = null, HashSet<string>? notSettled = null, IReadOnlyCollection<string>? givenFreely = null, string? playerText = null)
     {
         var found = new List<(string, string)>();
         if (!_g.Options.Keeper) return found;
         var parts = said.Where(p => !string.IsNullOrWhiteSpace(p.Text)).ToList();
         if (parts.Count == 0) return found;
         string user, answer = Flat(string.Join(" ", parts.Select(p => p.Text)));
-        HashSet<string> kept;
+        HashSet<string> kept, wanted = new();
         lock (_stateLock)
         {
             var told = revealing.ToHashSet();
@@ -49,6 +49,14 @@ public sealed partial class TurnDirector
             sb.Append(unheard.Length > 0 ? unheard : "# Out of whose hearing\nEverybody here heard all of it.\n").Append(WereNotThere());
             if (settling is { Count: > 0 })
                 sb.Append("\n# Loose ends the answer claims to have settled\n").AppendJoin('\n', settling.Select(t => $"{t.Id}: {t.Title}")).Append('\n');
+            var freely = (givenFreely ?? []).Select(Story.Trackers.Secret).Where(s => s is { Revealed: false }).ToList();
+            if (freely.Count > 0)
+            {
+                sb.Append("\n# Secrets this answer brings out on purpose, without a roll\n");
+                foreach (var s in freely) sb.Append(s!.Id).Append(": ").Append(s.Text).Append(s.RevealConditions.Length > 0 ? " (meant to come out when: " + s.RevealConditions + ")" : "").Append(" (clues found so far: ").Append(s.CluesPlanted.Count).Append(")\n");
+                wanted = freely.Select(s => s!.Id).ToHashSet();
+            }
+            if (playerText is { Length: > 0 }) sb.Append("\n# What the player just did or said\n").Append(playerText.Trim()).Append('\n');
             sb.Append("\n# The answer to check\n");
             foreach (var (speaker, text) in parts) sb.Append(speaker is null ? "NARRATOR" : $"{speaker} ({Story.Register.NameOf(speaker)})").Append(": ").Append(text.Trim()).Append('\n');
             user = sb.ToString();
@@ -70,6 +78,10 @@ public sealed partial class TurnDirector
         if (response.Structured is not { } root && !JsonExtractor.TryExtractObject(response.Text, out root)) return found;
         if (notSettled is not null && settling is not null && root.TryGetProperty("not_settled", out var open) && open.ValueKind == JsonValueKind.Array)
             foreach (var id in open.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Where(id => settling.Any(t => t.Id == id))) notSettled.Add(id);
+        if (root.TryGetProperty("unearned", out var free) && free.ValueKind == JsonValueKind.Array)
+            foreach (string id in free.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Where(wanted.Contains).Distinct())
+                found.Add(("SECRET_UNEARNED", $"The answer hands over {id} and nothing the player did brought it out: nobody tells what they have kept hidden to somebody who has not asked, pressed, proved or paid for it. "
+                    + "Take reveal_secret and those words out; the character may show a trace of it, lie, or turn the talk. If the player is pressing for it, make it a check with the telling in on_success."));
         if (!root.TryGetProperty("problems", out var list) || list.ValueKind != JsonValueKind.Array) return found;
         foreach (var p in list.EnumerateArray().Where(p => p.ValueKind == JsonValueKind.Object).Take(2))
         {

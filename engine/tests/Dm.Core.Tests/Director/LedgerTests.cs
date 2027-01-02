@@ -264,7 +264,7 @@ public class LedgerTests
                 ? new(new JsonObject { ["kind"] = "secret_told", ["speaker"] = "", ["secret"] = secret.Id, ["quote"] = "says the quiet part aloud", ["why"] = "It names the answer." },
                       new JsonObject { ["kind"] = "secret_told", ["speaker"] = "", ["secret"] = secret.Id, ["quote"] = "words that are nowhere in the answer", ["why"] = "Made up." })
                 : new();
-            return new ModelResponse { Text = new JsonObject { ["problems"] = problems, ["not_settled"] = new JsonArray() }.ToJsonString(), Usage = new ModelUsage() };
+            return new ModelResponse { Text = new JsonObject { ["problems"] = problems, ["not_settled"] = new JsonArray(), ["unearned"] = new JsonArray() }.ToJsonString(), Usage = new ModelUsage() };
         };
         var r = Result(await h.Text("I look at the gate."));
         Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
@@ -285,7 +285,7 @@ public class LedgerTests
         string asked = "";
         h.Model.Handler = r =>
         {
-            if (r.Role == "keeper") { asked = r.User; return new ModelResponse { Text = new JsonObject { ["problems"] = new JsonArray(), ["not_settled"] = new JsonArray(end.Id) }.ToJsonString(), Usage = new ModelUsage() }; }
+            if (r.Role == "keeper") { asked = r.User; return new ModelResponse { Text = new JsonObject { ["problems"] = new JsonArray(), ["not_settled"] = new JsonArray(end.Id), ["unearned"] = new JsonArray() }.ToJsonString(), Usage = new ModelUsage() }; }
             var plan = PlanObject("The tether lies cut in the mud.");
             plan["settled"] = new JsonArray(end.Id);
             return new ModelResponse { Text = plan.ToJsonString(), Usage = new ModelUsage() };
@@ -295,5 +295,37 @@ public class LedgerTests
         Assert.Contains($"{end.Id}: Who cut the mule's tether in the night", asked);
         Assert.True(story.Trackers.Threads.First(t => t.Id == end.Id).IsOpen);
         Assert.Contains("NOT_SETTLED", r.Rejections);
+    }
+
+    [Fact]
+    public async Task A_secret_handed_over_unasked_is_sent_back_by_the_second_reader()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Options.Keeper = true;
+        string shown = s.PreviewPrompt("Good morning.");
+        var secret = s.State.Story.Trackers.Secrets.First(x => !x.Revealed && shown.Contains(x.Id));
+        s.State.Story.Bible.Clues.RemoveAll(c => c.Reveals == secret.Id);   // nothing written leads to it, so the fixed rule has no count to hold it to
+        string asked = "";
+        int answers = 0;
+        h.Model.Handler = r =>
+        {
+            if (r.Role == "keeper")
+            {
+                bool first = asked.Length == 0;
+                if (first) asked = r.User;
+                return new ModelResponse { Text = new JsonObject { ["problems"] = new JsonArray(), ["not_settled"] = new JsonArray(), ["unearned"] = first ? new JsonArray(secret.Id) : new JsonArray() }.ToJsonString(), Usage = new ModelUsage() };
+            }
+            var plan = PlanObject(answers++ == 0 ? "It comes out all at once. " + secret.Text : "Rain falls on the gate.");
+            if (answers == 1) plan["proposals"] = new JsonArray(new JsonObject { ["kind"] = "reveal_secret", ["secret_id"] = secret.Id, ["quote"] = secret.Text });
+            return new ModelResponse { Text = plan.ToJsonString(), Usage = new ModelUsage() };
+        };
+        var r = Result(await h.Text("Good morning."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.True(asked.Contains("# Secrets this answer brings out on purpose, without a roll\n" + secret.Id), string.Join(" ", r.Rejections) + " imp " + secret.Importance);
+        Assert.Contains("# Secrets this answer brings out on purpose, without a roll\n" + secret.Id, asked);
+        Assert.Contains("# What the player just did or said\nGood morning.", asked);
+        Assert.Contains("SECRET_UNEARNED", r.Rejections);
+        Assert.False(s.State.Story.Trackers.Secret(secret.Id)!.Revealed);
     }
 }

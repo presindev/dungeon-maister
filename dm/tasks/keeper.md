@@ -16,9 +16,9 @@ table with the people who did not hear them, and the answer. Find only these two
 
 **Output:** `{"problems": [{"kind": "secret_told|speaks_beyond_knowledge", "speaker": "<id or empty for the narrator>",
 "secret": "<secret id or empty>", "quote": "<the exact words of the answer at fault, copied letter for letter>",
-"why": "<one sentence>"}], "not_settled": ["<id>"]}`
+"why": "<one sentence>"}], "not_settled": ["<id>"], "unearned": ["<id>"]}`
 
-An answer without either fault gets `{"problems": [], "not_settled": []}`. Most answers have none. Never report style, repetition, rules
+An answer without either fault gets `{"problems": [], "not_settled": [], "unearned": []}`. Most answers have none. Never report style, repetition, rules
 or anything else. At most two problems, the gravest first.
 
 **Loose ends.** If a list of loose ends the answer claims to have settled is given, put into `not_settled` the id of
@@ -26,3 +26,9 @@ every one that the answer does **not** actually bring to an end. Settled means t
 question is answered, the thing is found, returned, lost or destroyed, the person's fate is shown, the threat has
 struck or is called off. Merely mentioning it, repeating it, walking away from it, or the danger still standing is not
 settled. When in doubt it is not settled. This is separate from `problems` and never a fault of the answer.
+
+**Secrets brought out on purpose.** If a list of secrets this answer brings out without a roll is given, put into
+`unearned` the id of every one that nothing earned. Earned means: the player asked for exactly this, pressed or
+confronted the person with what they had found, showed proof, paid or traded for it, the stated condition for its coming
+out is met, or the latest lines show the person driven to it. Not earned: the person volunteers it unasked, at a first
+meeting, as small talk, or in answer to a question about something else. When in doubt it is earned.

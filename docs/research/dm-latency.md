@@ -1344,3 +1344,8 @@ with reasons of its own this time (only one "laid to rest"). The hat key was tol
 second reader kept ten "settled" claims open (`NOT_SETTLED` ×10); the open threads at the end read as truly open. Major contradictions: a ruling a named person sealed ("I answer the stranger only through Moofu") evaporates, and a
 fight and fire at the chapel vanish once the party is back in the hall. Variety 2: the same rope stand-off at the start and the end, one bargain restated seven times. Three runs of one adventure gave coherence 3, 2, 3: the
 judge's score moves by a point between runs of the same seed, so single sessions show kinds of error, not gains.
+
+**The impostor a fifth time, 2027-01-02** (`1798888227`): 3/3/4/4/3; 7 contradictions (2 major). Six rulings were filed (`ruled`: "took Ivra's scimitar as surety until she has stood on the scales"), "Left as it was in other
+places" was in 19 prompts. The chief fault is the first run's again: the teacher hands over her whole secret at first meeting, unasked. The second reader did not stop it because the DM brought it out on purpose (`reveal_secret`),
+and the fixed rule counts clues and this secret has none written. A second person then spoke of the mules, which only the teacher had told. Changed: the second reader is given the secrets an answer brings out without a roll and
+what the player just did, and names those that nothing earned (`SECRET_UNEARNED`). The surety sword was on file as a ruling and still never given back: a record the DM is shown is not yet a thing the DM is held to.

@@ -9,7 +9,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 ## Resume here (2027-01-02) — written for a session that starts with an empty context
 
-Everything is committed and pushed (`main`); nothing is running. Engine: 2178 tests green, 8 live-model tests skipped.
+Everything is committed and pushed (`main`); nothing is running. Engine: 2179 tests green, 8 live-model tests skipped.
 
 **What the owner asked for (2027-01-01, AGENTS.md "Memory first").** A perfect memory for each game is the priority: the DM has everything in reach like a
 Claude Code session, one file per character for what they learn, characters answer only from what the DM gives them, leaks and knowledge checked by a model and
@@ -42,7 +42,9 @@ Replay of `loop-21.json` (`1798885679`): 2/3/3/3/3, because "one voice" still sh
 
 Third run (`1798886901`): 3/2/3/4/3, the fix confirmed (no blind line, no line-to-line contradiction), `NOT_SETTLED` ×10 and rightly. Left: a ruling a named person made evaporates (files hold what people learned, not what they themselves ruled or swore), events in another place are forgotten on return, the same stand-off and bargain replayed. Scores of the same seed move by a point between runs. Weekly usage 23 %.
 
-**Next, in this order:** (1) what a named person ruled, swore or forbade goes into their file as `ruled` and is shown as binding; (2) repetition, using the new records (what was
+Done after it (`f36d536` and the commit after): `ruled` lines in the files, "Left as it was in other places", and the second reader names secrets revealed on purpose that nothing earned (`SECRET_UNEARNED`; scripted test only). Impostor fifth run (`1798888227`): 3/3/4/4/3, the teacher handed over her secret unasked through `reveal_secret` (hence that check); a surety sword on file as a ruling was never returned.
+
+**Next, in this order:** (1) a session to see the unearned-secret check live; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
 (4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
 
@@ -96,7 +98,7 @@ In every mode the engine refuses a major secret told without a roll or enough cl
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 2178 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 2179 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in

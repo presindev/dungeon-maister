@@ -481,7 +481,8 @@ public sealed partial class TurnDirector
                     var stillOpen = new HashSet<string>();
                     foreach (var (code, message) in await KeeperAsync(plan.Branches().SelectMany(b => b.Branch.Speech.Select(l => ((string?)l.SpeakerId, l.Text ?? "")).Append((null, b.Branch.Narration)))
                         .Concat(plan.Speech.Select(l => ((string?)l.SpeakerId, l.Text ?? ""))).Append((null, plan.Narration)),
-                        plan.Proposals.Concat(plan.Branches().SelectMany(b => b.Branch.Proposals)).Where(p => p.SecretId is not null).Select(p => p.SecretId!), trace, ct, settling, stillOpen).ConfigureAwait(false))
+                        plan.Proposals.Concat(plan.Branches().SelectMany(b => b.Branch.Proposals)).Where(p => p.SecretId is not null).Select(p => p.SecretId!), trace, ct, settling, stillOpen,
+                        plan.Proposals.Where(p => p.Kind == ProposalKinds.RevealSecret && p.SecretId is not null).Select(p => p.SecretId!).ToList(), packet.PlayerText).ConfigureAwait(false))
                         problems.Add(code, message);
                     if (stillOpen.Count > 0)
                     {

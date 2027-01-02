@@ -1349,3 +1349,8 @@ judge's score moves by a point between runs of the same seed, so single sessions
 places" was in 19 prompts. The chief fault is the first run's again: the teacher hands over her whole secret at first meeting, unasked. The second reader did not stop it because the DM brought it out on purpose (`reveal_secret`),
 and the fixed rule counts clues and this secret has none written. A second person then spoke of the mules, which only the teacher had told. Changed: the second reader is given the secrets an answer brings out without a roll and
 what the player just did, and names those that nothing earned (`SECRET_UNEARNED`). The surety sword was on file as a ruling and still never given back: a record the DM is shown is not yet a thing the DM is held to.
+
+**The impostor a sixth time, 2027-01-02** (`1798889231`): 3/3/4/4/4; 8 contradictions (4 major). The second reader was asked about two deliberate reveals and let both through: the teacher's secret after the player had traced the boots
+to her school (the judge: the recognition and the motive were not earned), and a lamp-keeper confessing a fatal crime to a plain question. Its rule was too lax ("asked for exactly this" counted as earned, and doubt went to
+earned). Rewritten: being asked is not enough for what shames or endangers the teller, and telling more than the player has worked out is not earned. Other majors: the DM credits the player with a remark only the narration
+made; the hero at 0 hit points watches the fight; a lamp crisis in daylight. `NOT_SETTLED` ×5, `SECRET_LEAK` ×2. Weekly usage 24 %.

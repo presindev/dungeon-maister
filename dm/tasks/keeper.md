@@ -28,7 +28,11 @@ struck or is called off. Merely mentioning it, repeating it, walking away from i
 settled. When in doubt it is not settled. This is separate from `problems` and never a fault of the answer.
 
 **Secrets brought out on purpose.** If a list of secrets this answer brings out without a roll is given, put into
-`unearned` the id of every one that nothing earned. Earned means: the player asked for exactly this, pressed or
-confronted the person with what they had found, showed proof, paid or traded for it, the stated condition for its coming
-out is met, or the latest lines show the person driven to it. Not earned: the person volunteers it unasked, at a first
-meeting, as small talk, or in answer to a question about something else. When in doubt it is earned.
+`unearned` the id of every one that the player has not earned. Earned means one of: the player confronted the person
+with what they had found and it leaves no way out; showed proof; paid or traded for it; the stated condition for its
+coming out is met; or the latest lines show the person driven to it. **Not earned:** the person volunteers it unasked,
+at a first meeting or as small talk; tells it in answer to a question about something else; or, the commonest case,
+is merely *asked*: nobody admits what shames or endangers them, or gives up what they have hidden for years, because
+a stranger put the question plainly. That takes pressure, leverage or a roll. Also not earned: the answer tells more
+than the player has worked out (they traced the boots to the school, and are told the motive and the whole history
+as well). A secret that harms nobody to tell and that the player asked for directly is earned.

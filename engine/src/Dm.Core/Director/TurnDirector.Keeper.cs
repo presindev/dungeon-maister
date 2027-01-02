@@ -81,7 +81,7 @@ public sealed partial class TurnDirector
         if (root.TryGetProperty("unearned", out var free) && free.ValueKind == JsonValueKind.Array)
             foreach (string id in free.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Where(wanted.Contains).Distinct())
                 found.Add(("SECRET_UNEARNED", $"The answer hands over {id} and nothing the player did brought it out: nobody tells what they have kept hidden to somebody who has not asked, pressed, proved or paid for it. "
-                    + "Take reveal_secret and those words out; the character may show a trace of it, lie, or turn the talk. If the player is pressing for it, make it a check with the telling in on_success."));
+                    + "Take reveal_secret and those words out; the character may show a trace of it, lie, admit the one part the player has already proved, or turn the talk. If the player is asking or pressing for it, make it a check with the telling in on_success."));
         if (!root.TryGetProperty("problems", out var list) || list.ValueKind != JsonValueKind.Array) return found;
         foreach (var p in list.EnumerateArray().Where(p => p.ValueKind == JsonValueKind.Object).Take(2))
         {

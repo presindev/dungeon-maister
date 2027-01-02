@@ -44,7 +44,9 @@ Third run (`1798886901`): 3/2/3/4/3, the fix confirmed (no blind line, no line-t
 
 Done after it (`f36d536` and the commit after): `ruled` lines in the files, "Left as it was in other places", and the second reader names secrets revealed on purpose that nothing earned (`SECRET_UNEARNED`; scripted test only). Impostor fifth run (`1798888227`): 3/3/4/4/3, the teacher handed over her secret unasked through `reveal_secret` (hence that check); a surety sword on file as a ruling was never returned.
 
-**Next, in this order:** (1) a session to see the unearned-secret check live; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
+Sixth impostor run (`1798889231`): 3/3/4/4/4; the unearned check let two reveals through (rule too lax, rewritten in `dm/tasks/keeper.md`: being asked is not enough). Weekly usage 24 % (cap 35 %): about ten sessions were spent since 2027-01-01 evening, so ration them.
+
+**Next, in this order:** (1) a session to see the stricter unearned-secret check live; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
 (4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
 

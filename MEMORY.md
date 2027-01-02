@@ -60,7 +60,9 @@ Lost party replay (`1798895373`): 3/3/4/4/4; a fact on record was missed because
 
 Done after it: the second reader gets the whole settled record (last 80 lines) and finds what bears on the answer by meaning; a defeat is told what the earlier defeats were (`Drama.DefeatsTold`); the engine's label of a nameless foe is marked as a label. None seen live yet.
 
-**Next, in this order:** (1) one session on `loop-22.json` to see these; the second reader on `combat_turn` answers too, and who holds which item; the stricter unearned-secret check has not been seen to fire; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
+Lost party third run (`1798896511`): 3/3/4/4/4; `SECRET_UNEARNED` ×2 live for the first time. The score sits at 3/3/4/4/4 on three adventures running. Recurring in three sessions: armed friendly people present do nothing in a fight and are forgotten after it; a hidden identity (one man who is also the masked master) told as two people.
+
+**Next, in this order:** (1) armed friends who are present take part in a fight, or the DM says in the telling why they do not (look at how an encounter picks its sides: `Encounter` seats, `Bystander`); a person with a hidden second identity is marked on their card as one body; the second reader on `combat_turn` answers too, and who holds which item; the stricter unearned-secret check has not been seen to fire; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
 (4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
 

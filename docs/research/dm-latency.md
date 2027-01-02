@@ -1377,3 +1377,8 @@ Weekly usage 27 %.
 took the letter down the hatch, and people later speak as if the boy still had it. The record held it ("the letter: ... carried down the hatch") but is recalled by the words of its heading, and the later lines said "the paper".
 Changed: a settled line is also recalled when three of the words of its text are in play. Both defeats played out alike (woke three hours later, a masker with her blade, "payment for the dog"). A nameless stoker was called by
 the engine's label, "the patient bandit". Weekly usage 27 %.
+
+**The lost party a third time, 2027-01-02** (`1798896511`): 3/3/4/4/4; 4 contradictions (1 major: the stokers' masked Master is told as a second person under the hatch while the man who on record is that master runs beside the
+cart: a hidden identity the DM split in two). The letter's holder was kept straight this time but for one minor slip. `NOT_SETTLED` ×4, `SECRET_LEAK` ×3, `BEAT_REPEATED` ×2, `SECRET_UNEARNED` ×2 (its first live catches);
+`RECORD_CONTRADICTED` did not fire. The major dropped thread is the third of its kind in three sessions: an armed friend who is present (an archer with an arrow drawn, a companion with a crossbow) does nothing when the fight
+comes and is not mentioned after it. Three runs of this adventure: 3/3/3/4/3, 3/3/4/4/4, 3/3/4/4/4.

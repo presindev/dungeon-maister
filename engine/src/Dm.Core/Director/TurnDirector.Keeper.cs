@@ -64,9 +64,14 @@ public sealed partial class TurnDirector
             // The engine's own word on where people are: somebody told as here who is elsewhere, or the other way round.
             var placed = Story.Bible.Npcs.Where(n => State.Creatures.TryGetValue(n.Id, out var c) && whole.Contains(c.Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase)).Take(8)
                 .Select(n => State.Creatures[n.Id]).Select(c => $"- {c.Name}: {(c.Dead ? "dead" : c.LocationId == State.CurrentLocationId ? "here" : "not here, at " + Story.Register.NameOf(c.LocationId ?? ""))}").ToList();
-            if (things.Length + asTold.Length > 0 || shownAs.Count > 0 || placed.Count > 0)
+            // What each one here has to hand, by the engine: a roped prisoner fought with a spear and laid down a bow nobody had given him.
+            var armed = _g.PresentCreatures().Where(c => !c.Dead && (c.Id == State.PlayerId || whole.Contains(c.Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase))).Take(8)
+                .Select(c => $"- {c.Name}: {(c.Actions.Where(a => a.Attack is not null).Select(a => a.Name).Distinct().Take(4).ToList() is { Count: > 0 } w ? string.Join(", ", w) : "no weapon")}"
+                    + (Dm.Core.Rules.Stats.ConditionIds(Packs.Rules, c) is { Count: > 0 } cs ? $" · {string.Join(", ", cs)}" : "")).ToList();
+            if (things.Length + asTold.Length > 0 || shownAs.Count > 0 || placed.Count > 0 || armed.Count > 0)
             {
                 sb.Append("\n# On record (the answer may not say otherwise unless it shows the change happening)\n").Append(things).Append(asTold);
+                if (armed.Count > 0) sb.Append("What those here have to fight with, by the engine (nobody draws, looses, drops or is disarmed of a weapon that is not in this list or in the settled record, unless the answer shows them getting it; a bow left lying is not on a back):\n").AppendJoin('\n', armed).Append('\n');
                 if (placed.Count > 0) sb.Append("Where the people the answer names are, by the engine (somebody who is not here can be spoken of, but does not act, speak or stand here unless the answer tells them arriving):\n").AppendJoin('\n', placed).Append('\n');
                 foreach (var n in shownAs) sb.Append("- ").Append(Story.Register.NameOf(n.Id)).Append(", as shown from the start: ").Append(n.Appearance).Append('\n');
                 onRecord = true;

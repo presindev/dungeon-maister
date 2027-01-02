@@ -1387,3 +1387,7 @@ comes and is not mentioned after it. Three runs of this adventure: 3/3/3/4/3, 3/
 thirteen other boats are forgotten after one wreck, the real Warden's revelation is never taken up). The real Warden told who she is to a question about knots: the DM brought it out on purpose, four clues had been found (so the
 fixed rule passed it) and the second reader judged it earned. A man on record with a short sword fights with the engine's greatsword all session and the record check did not object. A failed roll ended with the narration
 telling the player what her character now believes. Weekly usage 29 %. Seven runs of this adventure: coherence 3, 4, 3, 3, 3, 3, 3.
+
+**Two camps a sixth time, 2027-01-02** (`1798899370`): 2/3/3/4/3; 7 contradictions (5 major), nearly all about things in hands around one fight: a stolen key that still turns, a roped prisoner who fights with a spear and lays
+down a bow, a bow left lying that is still on a back, a blow the engine gave to one man told as the player's. Dropped threads fell to 2, both minor (four major in the run before on another story). The announced record took
+six items, all sensible, and closed none; the DM wrote one note into a file itself; no defeat and no armed bystander came up. Weekly usage 30 %. Six runs of this adventure: coherence 3, 2, 3, 3, 3, 2.

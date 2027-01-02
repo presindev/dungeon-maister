@@ -361,4 +361,21 @@ public class LedgerTests
         Assert.Contains("BEAT_REPEATED", r.Rejections);
         Assert.Single(s.State.Story.Transcript.Items, u => u.Text.Contains("Ten gold for the mule"));
     }
+
+    [Fact]
+    public async Task The_DM_writes_into_a_characters_file_itself()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        var plan = PlanObject("The drover nods slowly.");
+        plan["learned"] = new JsonArray(new JsonObject { ["who"] = "npc:drover", ["text"] = "Has decided to sell the mule to nobody but Mara Voss." },
+            new JsonObject { ["who"] = "npc:nobody_here", ["text"] = "Knows all about the mule." });
+        h.Model.Enqueue(plan.ToJsonString());
+        var r = Result(await h.Text("I tell the drover I will be back for the mule."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        var file = Assert.Single(s.State.Story.Files);
+        Assert.Equal("npc:drover", file.Key);
+        Assert.Equal("note", Assert.Single(file.Value).How);
+        Assert.Contains("(note, turn", s.PreviewPrompt("I look at the mule."));
+    }
 }

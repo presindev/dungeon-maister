@@ -106,6 +106,8 @@ public sealed class TurnPlan
     public List<PlanChange> Changed { get; set; } = new();
     /// <summary>Loose ends this answer paid off or laid to rest. Each becomes a <c>close_thread</c>.</summary>
     public List<string> Settled { get; set; } = new();
+    /// <summary>What the DM writes into a character's file itself: something that person has just learned, decided or now owes.</summary>
+    public List<FileNote> Learned { get; set; } = new();
     /// <summary>Clocks whose portent this answer says it has shown; taken out of <see cref="Settled"/> and marked when the plan is applied.</summary>
     public List<string> PortentsShown { get; set; } = new();
 
@@ -394,6 +396,8 @@ public static class TurnPlanSchema
         if (!combat) props["under_way"] = Str(TurnPlanSchema.UnderWayHelp);
         props["changed"] = Changed();
         props["settled"] = Arr(Str(), TurnPlanSchema.SettledHelp);
+        if (!combat) props["learned"] = Arr(Obj(new JsonObject { ["who"] = Str("Id of a named character who is here."), ["text"] = Str("One plain sentence with names: what they now know, decided, ruled or owe.") }, "who", "text"),
+            "Optional, usually empty. Your own entry in a character's file, for something in this answer that they will have to remember later and that is easy to lose: what they learned, what they decided, what they now owe or are owed. At most two.");
         props["dm_notes"] = Str("Private plan for next turn, two or three lines. Never shown to the player.");
         // Only what the engine cannot default is required: an absent list is an empty list, absent minutes are 0.
         var required = lazy
@@ -403,4 +407,11 @@ public static class TurnPlanSchema
         else required.AddRange(new[] { "loose_end", "under_way" });
         return Obj(props, required.ToArray());
     }
+}
+
+/// <summary>An entry the DM writes into a character's file.</summary>
+public sealed class FileNote
+{
+    public string Who { get; set; } = "";
+    public string Text { get; set; } = "";
 }

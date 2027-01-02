@@ -810,6 +810,11 @@ public sealed partial class TurnDirector
         if (State.ConversationWith is { } cw && (!State.Creatures.TryGetValue(cw, out var partner) || partner.LocationId != State.CurrentLocationId || partner.Dead)) State.ConversationWith = null;
 
         KeepUnderWay(plan);
+        // The DM's own hand in the files: taken as written, for people who are here, unless it says what is still secret.
+        foreach (var note in plan.Learned.Take(2))
+            if (HasFile(note.Who) && Story.Scene.Present.Contains(note.Who) && note.Text.Trim() is { Length: >= 8 and <= 320 } line && !CanonValidator.GivesAwaySecret(Story, line))
+                WriteToFile(note.Who, "note", line, Story.Drama.Turn, Story.Scene.SceneId);
+        plan.Learned.Clear();
         foreach (string id in plan.PortentsShown) MarkPortentShown(id);
         plan.PortentsShown.Clear();
         if (plan.DmNotes.Length > 0) State.DmNotes = plan.DmNotes.Length > 1200 ? plan.DmNotes[..1200] : plan.DmNotes;

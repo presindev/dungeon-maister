@@ -9,7 +9,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 ## Resume here (2027-01-02) — written for a session that starts with an empty context
 
-Everything is committed and pushed (`main`); nothing is running. Engine: 2180 tests green, 8 live-model tests skipped.
+Everything is committed and pushed (`main`); nothing is running. Engine: 2181 tests green, 8 live-model tests skipped.
 
 **What the owner asked for (2027-01-01, AGENTS.md "Memory first").** A perfect memory for each game is the priority: the DM has everything in reach like a
 Claude Code session, one file per character for what they learn, characters answer only from what the DM gives them, leaks and knowledge checked by a model and
@@ -66,7 +66,9 @@ Done after it: the DM is told which armed people are present and not in the figh
 
 Impostor seventh run (`1798897575`): 3/3/3/4/3; four major dropped threads (things announced that never arrive: a noon reading, a charge, a crisis left). Added: "two names, one body" in the charter and the second reader's task. **Weekly usage 29 % of 35 %: stop spending a session per change. Do several code steps, then one session; the owner's own play impression is the measurement still missing.**
 
-**Next, in this order:** (1) things announced with a time or a condition ("at noon the cord is read", "I will lay my charge if a boat strikes") become due items the DM is held to, like promises (`make_promise` exists: see why the DM does not use it for NPC announcements, or have the filing call write them as `owes`); a failed roll never tells the player what their character believes; a person with a hidden second identity is marked on their card as one body; the second reader on `combat_turn` answers too, and who holds which item; the stricter unearned-secret check has not been seen to fire; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
+Done after it, none seen live: the filing call keeps what was announced with a time or condition (`Story.Announced`, shown as "Announced and not yet come", marked OVERDUE after 10 turns, closed by the filing call's `came`); the DM can write into a file itself (`learned` in the plan → a `note` line; owner's wish); charter rule that a failed roll never tells the player what the character thinks. A malformed schema for the filing call was caught by the scripted test before it went live: after touching `FilingSchema` or `KeeperSchema`, run `LedgerTests`.
+
+**Next, in this order:** (1) one session (a story not yet replayed much, or a new kind) to see the announced items, the DM's own notes, `StandingBy` and the second defeat; a person with a hidden second identity is marked on their card as one body; the second reader on `combat_turn` answers too, and who holds which item; the stricter unearned-secret check has not been seen to fire; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
 (4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
 
@@ -120,7 +122,7 @@ In every mode the engine refuses a major secret told without a roll or enough cl
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 2180 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 2181 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in

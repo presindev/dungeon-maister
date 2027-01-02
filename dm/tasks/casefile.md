@@ -9,7 +9,10 @@ given the newest stretch of the table's transcript. After every line stands who 
 - One entry in `files` for each listed character who took away something that matters later. Nobody else.
 - `how` is one of: `heard` (was told or overheard), `saw` (witnessed), `was_promised` (somebody gave them their word),
   `promised` (they gave their word), `told` (they themselves gave something away or claimed something), `agreed`
-  (a bargain or price both sides settled), `refused` (they said no to something and to whom).
+  (a bargain or price both sides settled), `refused` (they said no to something and to whom), `ruled` (they themselves
+  laid down, swore or forbade something that binds them or others from now on: "Ruled that she answers the stranger
+  only through Moofu." "Put Ivra out of her fire, bed and food from now." These go first: they are the lines most
+  often forgotten).
 - `text`: one plain sentence in the transcript's language, with names: who said or did what, to whom, and the exact
   count, price or condition if one was given. "Heard Ivra tell Chexeth she is no Warden." "Was promised 50 gold by
   Chexeth when the chest is opened." Only what the lines heard by that character show; no guesses, no motives, no

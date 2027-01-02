@@ -16,7 +16,7 @@ namespace Dm.Core.Director;
 public sealed partial class TurnDirector
 {
     public const int FileLines = 40, FileShownToDm = 6, FileShownToOwner = 16, FiledAtOnce = 60;
-    private static readonly string[] Hows = ["heard", "saw", "was_promised", "promised", "told", "agreed", "refused", "note"];
+    private static readonly string[] Hows = ["heard", "saw", "was_promised", "promised", "told", "agreed", "refused", "ruled", "note"];
     private const string FilingSchema = """{"type":"object","properties":{"files":{"type":"array","items":{"type":"object","properties":{"who":{"type":"string"},"learned":{"type":"array","items":{"type":"object","properties":{"how":{"type":"string"},"text":{"type":"string"}},"required":["how","text"],"additionalProperties":false}}},"required":["who","learned"],"additionalProperties":false}},"established":{"type":"array","items":{"type":"object","properties":{"about":{"type":"string"},"text":{"type":"string"}},"required":["about","text"],"additionalProperties":false}}},"required":["files","established"],"additionalProperties":false}""";
 
     public sealed record Filing(long UpTo, int Turn, string SceneId, Dictionary<string, HashSet<string>> Heard, List<(string Who, string How, string Text)> Lines)
@@ -112,8 +112,13 @@ public sealed partial class TurnDirector
         var picked = Story.AsTold.Select((a, i) => (a, i, Hit: TextNorm.ContentSet(a.About).Count(now.Contains)))
             .Where(x => x.Hit > 0 || x.a.LocationId == State.CurrentLocationId)
             .OrderByDescending(x => x.Hit).ThenByDescending(x => x.i).Take(AsToldShown).OrderBy(x => x.i).ToList();
-        return picked.Count == 0 ? "" : "# As it was told (settled in the telling, turns ago; it is still so unless play has changed it, and the answer never says otherwise: what a thing is made of, which way a place lies, what a nameless person concluded or was doing)\n"
-            + string.Join('\n', picked.Select(x => $"- {x.a.About}: {x.a.Text} (turn {x.a.Turn})")) + "\n";
+        // What was left going on in another place does not stop being so when the party walks away from it.
+        var elsewhere = Story.AsTold.Where(a => a.LocationId.Length > 0 && a.LocationId != State.CurrentLocationId && Story.Drama.Turn - a.Turn <= 15 && !picked.Any(x => x.a == a)).TakeLast(4).ToList();
+        string left = elsewhere.Count == 0 ? "" : "# Left as it was in other places (nobody has put it right since: people who were there or hear of it speak and act accordingly)\n"
+            + string.Join('\n', elsewhere.Select(a => $"- {Story.Register.NameOf(a.LocationId)}: {a.About}: {a.Text} (turn {a.Turn})")) + "\n";
+        if (picked.Count == 0) return left;
+        return "# As it was told (settled in the telling, turns ago; it is still so unless play has changed it, and the answer never says otherwise: what a thing is made of, which way a place lies, what a nameless person concluded or was doing)\n"
+            + string.Join('\n', picked.Select(x => $"- {x.a.About}: {x.a.Text} (turn {x.a.Turn})")) + "\n" + (left.Length > 0 ? "\n" + left : "");
     }
 
     /// <summary>Adds one line to a character's file unless it says what a line there already says.</summary>
@@ -139,7 +144,8 @@ public sealed partial class TurnDirector
             foreach (var l in Story.Files[id].TakeLast(FileShownToDm)) sb.Append(FileLine(l)).Append('\n');
         }
         return sb.Length == 0 ? "" : "# What the people here have learned so far (their files, DM-only. Each of them knows this and acts on it: they hold others to what was promised, do not ask again what they were told, "
-            + "and do not know what is in another's file unless it is in their own too)\n" + sb;
+            + "and do not know what is in another's file unless it is in their own too. What somebody ruled, swore or forbade binds them until the telling shows it lifted: they keep to it in this answer or break it in plain sight, and somebody remarks on it. "
+            + "A demand or offer already made and answered is not made again in the same words: it moves on, is acted on, or is dropped)\n" + sb;
     }
 
     /// <summary>For the character's own voice: all they have learned, before the newest lines they heard.</summary>

@@ -14,10 +14,11 @@ table with the people who did not hear them, and the answer. Find only these fau
    in the lines they heard. Guessing, asking, suspecting and being wrong do not count. What anybody present can see
    does not count.
 
-3. `against_the_record`: only if an "On record" section is given. The answer says of a thing, place or person something
+3. `against_the_record`: only if an "On record" section is given (the list of secrets counts as record for who is who). The answer says of a thing, place or person something
    that section plainly contradicts: a key sewn into a hat is held up on a cord or hangs at a belt; a woman shown from
    the start with a pruning hook has an axe in her fist; a bridge that lies west is east; a door left open is found
-   shut with nothing having shut it. Not a fault: something the record does not speak of, a detail added, a change the
+   shut with nothing having shut it. It also counts when a secret says that two names are one person (the pilot is the
+   masked master) and the answer has that one body in two places at once, or has the two meet or speak to each other. Not a fault: something the record does not speak of, a detail added, a change the
    answer itself shows happening, or what a character merely claims.
 
 **Output:** `{"problems": [{"kind": "secret_told|speaks_beyond_knowledge|against_the_record", "speaker": "<id or empty for the narrator>",

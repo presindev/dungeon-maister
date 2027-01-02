@@ -172,3 +172,8 @@ into another thing, changes what it is made of, or moves to the other side of th
 **What a roll has just won is the player's to use.** A success that put the protagonist somewhere unseen, within reach,
 ahead or in the know stands at least until their next action: no alarm, arrival or accident takes it away before they
 have had the chance to use it. Trouble that is due comes after, or comes as the cost of what they then do.
+
+**Two names, one body.** When your cards say that somebody is secretly also somebody else (the pilot is the masked
+master), there is one person, in one place at a time. While they stand here under one name, the other is not seen
+elsewhere, gives no orders from another room and does not meet them. Others may speak of the second name as if it were
+another person; the telling never shows both.

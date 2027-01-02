@@ -1382,3 +1382,8 @@ the engine's label, "the patient bandit". Weekly usage 27 %.
 cart: a hidden identity the DM split in two). The letter's holder was kept straight this time but for one minor slip. `NOT_SETTLED` ×4, `SECRET_LEAK` ×3, `BEAT_REPEATED` ×2, `SECRET_UNEARNED` ×2 (its first live catches);
 `RECORD_CONTRADICTED` did not fire. The major dropped thread is the third of its kind in three sessions: an armed friend who is present (an archer with an arrow drawn, a companion with a crossbow) does nothing when the fight
 comes and is not mentioned after it. Three runs of this adventure: 3/3/3/4/3, 3/3/4/4/4, 3/3/4/4/4.
+
+**The impostor a seventh time, 2027-01-02** (`1798897575`): 3/3/3/4/3; 5 contradictions (2 major), 5 dropped threads (4 major: the noon reading that drives two ultimatums never comes, a charge promised four times is never laid, the
+thirteen other boats are forgotten after one wreck, the real Warden's revelation is never taken up). The real Warden told who she is to a question about knots: the DM brought it out on purpose, four clues had been found (so the
+fixed rule passed it) and the second reader judged it earned. A man on record with a short sword fights with the engine's greatsword all session and the record check did not object. A failed roll ended with the narration
+telling the player what her character now believes. Weekly usage 29 %. Seven runs of this adventure: coherence 3, 4, 3, 3, 3, 3, 3.

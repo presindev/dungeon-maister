@@ -14,7 +14,7 @@ namespace Dm.Core.Director;
 /// </summary>
 public sealed partial class TurnDirector
 {
-    private const string KeeperSchema = """{"type":"object","properties":{"problems":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"speaker":{"type":"string"},"secret":{"type":"string"},"quote":{"type":"string"},"why":{"type":"string"}},"required":["kind","speaker","secret","quote","why"],"additionalProperties":false}},"not_settled":{"type":"array","items":{"type":"string"}},"unearned":{"type":"array","items":{"type":"string"}}},"required":["problems","not_settled","unearned"],"additionalProperties":false}""";
+    private const string KeeperSchema = """{"type":"object","properties":{"problems":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"speaker":{"type":"string"},"secret":{"type":"string"},"quote":{"type":"string"},"why":{"type":"string"}},"required":["kind","speaker","secret","quote","why"],"additionalProperties":false}},"not_settled":{"type":"array","items":{"type":"string"}},"unearned":{"type":"array","items":{"type":"string"}},"said_before":{"type":"array","items":{"type":"object","properties":{"speaker":{"type":"string"},"quote":{"type":"string"},"earlier":{"type":"string"}},"required":["speaker","quote","earlier"],"additionalProperties":false}}},"required":["problems","not_settled","unearned","said_before"],"additionalProperties":false}""";
 
     private static string Flat(string s) => Regex.Replace(s, @"[\s\p{P}]+", " ").Trim().ToLowerInvariant();
 
@@ -45,6 +45,14 @@ public sealed partial class TurnDirector
                 sb.Append("## ").Append(id).Append(": ").Append(Story.Register.NameOf(id)).Append('\n')
                   .Append(Story.Files.TryGetValue(id, out var file) && file.Count > 0 ? string.Join('\n', file.TakeLast(12).Select(FileLine)) : "- nothing on file yet").Append('\n');
             if (speakers.Count == 0) sb.Append("only the narrator\n");
+            // The latest lines are below; these are the older ones, where a speech made twice fifty lines apart is found.
+            var older = Story.Transcript.Items.Where(u => u.Kind == "npc" && u.SpeakerId is not null && speakers.Contains(u.SpeakerId)).ToList();
+            if (older.Count > 0)
+            {
+                sb.Append("\n# What these speakers have said before (oldest first)\n");
+                foreach (string id in speakers)
+                    foreach (var u in older.Where(u => u.SpeakerId == id).TakeLast(30)) sb.Append('[').Append(u.Id).Append("] ").Append(Story.Register.NameOf(id)).Append(": ").Append(Clip(u.Text, 220)).Append('\n');
+            }
             sb.Append("\n# The latest lines of the table\n").Append(Transcript.Render(Story.Transcript.Items.Where(u => u.Kind != "system").TakeLast(24))).Append("\n\n");
             sb.Append(unheard.Length > 0 ? unheard : "# Out of whose hearing\nEverybody here heard all of it.\n").Append(WereNotThere());
             if (settling is { Count: > 0 })
@@ -82,6 +90,14 @@ public sealed partial class TurnDirector
             foreach (string id in free.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Where(wanted.Contains).Distinct())
                 found.Add(("SECRET_UNEARNED", $"The answer hands over {id} and nothing the player did brought it out: nobody tells what they have kept hidden to somebody who has not asked, pressed, proved or paid for it. "
                     + "Take reveal_secret and those words out; the character may show a trace of it, lie, admit the one part the player has already proved, or turn the talk. If the player is asking or pressing for it, make it a check with the telling in on_success."));
+        if (root.TryGetProperty("said_before", out var again) && again.ValueKind == JsonValueKind.Array)
+            foreach (var p in again.EnumerateArray().Where(p => p.ValueKind == JsonValueKind.Object).Take(1))
+            {
+                string G(string k) => p.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : "";
+                if (Flat(G("quote")).Length < 12 || !answer.Contains(Flat(G("quote"))) || !parts.Any(x => x.Speaker == G("speaker"))) continue;
+                found.Add(("BEAT_REPEATED", $"{Story.Register.NameOf(G("speaker"))} has made this speech before ({Clip(G("earlier"), 160)}), and says it again: \"{Clip(G("quote"), 160)}\". Everybody heard it the first time. "
+                    + "This time they do the next thing instead: act on it, raise or drop the demand, answer what was actually asked, or say nothing of it."));
+            }
         if (!root.TryGetProperty("problems", out var list) || list.ValueKind != JsonValueKind.Array) return found;
         foreach (var p in list.EnumerateArray().Where(p => p.ValueKind == JsonValueKind.Object).Take(2))
         {

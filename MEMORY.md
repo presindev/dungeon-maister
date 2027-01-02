@@ -9,7 +9,7 @@ The September Node/Canvas slice and the Unity migration are retired (in git hist
 
 ## Resume here (2027-01-02) — written for a session that starts with an empty context
 
-Everything is committed and pushed (`main`); nothing is running. Engine: 2179 tests green, 8 live-model tests skipped.
+Everything is committed and pushed (`main`); nothing is running. Engine: 2180 tests green, 8 live-model tests skipped.
 
 **What the owner asked for (2027-01-01, AGENTS.md "Memory first").** A perfect memory for each game is the priority: the DM has everything in reach like a
 Claude Code session, one file per character for what they learn, characters answer only from what the DM gives them, leaks and knowledge checked by a model and
@@ -46,7 +46,9 @@ Done after it (`f36d536` and the commit after): `ruled` lines in the files, "Lef
 
 Sixth impostor run (`1798889231`): 3/3/4/4/4; the unearned check let two reveals through (rule too lax, rewritten in `dm/tasks/keeper.md`: being asked is not enough). Weekly usage 24 % (cap 35 %): about ten sessions were spent since 2027-01-01 evening, so ration them.
 
-**Next, in this order:** (1) a session to see the stricter unearned-secret check live; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
+Sinister host fourth run (`1798890312`): 3/3/4/4/4 with ONE minor contradiction (7 → 3 → 1 on that adventure); what holds coherence at 3 is repetition and a dropped bargain. Added after it: the second reader names a speech made again (`BEAT_REPEATED`, scripted test only) and a senseless hero perceives nothing. Weekly usage 25 %.
+
+**Next, in this order:** (1) see `BEAT_REPEATED` and the stricter unearned-secret check live; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
 (4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
 
@@ -100,7 +102,7 @@ In every mode the engine refuses a major secret told without a roll or enough cl
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 2179 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 2180 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in

@@ -1354,3 +1354,7 @@ what the player just did, and names those that nothing earned (`SECRET_UNEARNED`
 to her school (the judge: the recognition and the motive were not earned), and a lamp-keeper confessing a fatal crime to a plain question. Its rule was too lax ("asked for exactly this" counted as earned, and doubt went to
 earned). Rewritten: being asked is not enough for what shames or endangers the teller, and telling more than the player has worked out is not earned. Other majors: the DM credits the player with a remark only the narration
 made; the hero at 0 hit points watches the fight; a lamp crisis in daylight. `NOT_SETTLED` ×5, `SECRET_LEAK` ×2. Weekly usage 24 %.
+
+**The sinister host a fourth time, 2027-01-02** (`1798890312`): 3/3/4/4/4; one contradiction, minor (7, then 3, then 1 on this adventure as the memory parts came in). `NOT_SETTLED` ×4, `SECRET_LEAK` ×3, no secret given away. The
+judge's 3 for coherence now rests on repetition and one dropped bargain: a supper stand-off circling for six turns, the host making nearly the same speech at L115 and L200, a man offering a trade, getting his side and never
+paying. Changed: the second reader is shown what each speaker said before (their last 30 lines) and names a speech made again with nothing new (`BEAT_REPEATED`). Weekly usage 25 %.

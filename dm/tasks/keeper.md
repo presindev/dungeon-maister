@@ -16,9 +16,9 @@ table with the people who did not hear them, and the answer. Find only these two
 
 **Output:** `{"problems": [{"kind": "secret_told|speaks_beyond_knowledge", "speaker": "<id or empty for the narrator>",
 "secret": "<secret id or empty>", "quote": "<the exact words of the answer at fault, copied letter for letter>",
-"why": "<one sentence>"}], "not_settled": ["<id>"], "unearned": ["<id>"]}`
+"why": "<one sentence>"}], "not_settled": ["<id>"], "unearned": ["<id>"], "said_before": [{"speaker": "<id>", "quote": "<exact words of the answer>", "earlier": "<the earlier line, shortened>"}]}`
 
-An answer without either fault gets `{"problems": [], "not_settled": [], "unearned": []}`. Most answers have none. Never report style, repetition, rules
+An answer without either fault gets `{"problems": [], "not_settled": [], "unearned": [], "said_before": []}`. Most answers have none. Never report style, repetition, rules
 or anything else. At most two problems, the gravest first.
 
 **Loose ends.** If a list of loose ends the answer claims to have settled is given, put into `not_settled` the id of
@@ -36,3 +36,10 @@ is merely *asked*: nobody admits what shames or endangers them, or gives up what
 a stranger put the question plainly. That takes pressure, leverage or a roll. Also not earned: the answer tells more
 than the player has worked out (they traced the boots to the school, and are told the motive and the whole history
 as well). A secret that harms nobody to tell and that the player asked for directly is earned.
+
+**The same speech again.** If a speaker's line in the answer makes the same point, demand, warning, offer or question
+as one of their own earlier lines (the list of what they said before, or the latest lines), with nothing new in it and
+nothing having changed since, put it into `said_before`: the speaker's id, the exact words of the answer, and the
+earlier line. Not a repeat: the player asked them to say it again; the situation has changed and they say it with a
+new turn (a higher price, a deadline now past, a threat now carried out); a short catchphrase or habit of speech.
+At most one, and only when a listener would think "you said that already". Separate from `problems`.

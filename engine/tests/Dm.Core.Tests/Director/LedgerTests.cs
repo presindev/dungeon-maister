@@ -264,7 +264,7 @@ public class LedgerTests
                 ? new(new JsonObject { ["kind"] = "secret_told", ["speaker"] = "", ["secret"] = secret.Id, ["quote"] = "says the quiet part aloud", ["why"] = "It names the answer." },
                       new JsonObject { ["kind"] = "secret_told", ["speaker"] = "", ["secret"] = secret.Id, ["quote"] = "words that are nowhere in the answer", ["why"] = "Made up." })
                 : new();
-            return new ModelResponse { Text = new JsonObject { ["problems"] = problems, ["not_settled"] = new JsonArray(), ["unearned"] = new JsonArray() }.ToJsonString(), Usage = new ModelUsage() };
+            return new ModelResponse { Text = new JsonObject { ["problems"] = problems, ["not_settled"] = new JsonArray(), ["unearned"] = new JsonArray(), ["said_before"] = new JsonArray() }.ToJsonString(), Usage = new ModelUsage() };
         };
         var r = Result(await h.Text("I look at the gate."));
         Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
@@ -285,7 +285,7 @@ public class LedgerTests
         string asked = "";
         h.Model.Handler = r =>
         {
-            if (r.Role == "keeper") { asked = r.User; return new ModelResponse { Text = new JsonObject { ["problems"] = new JsonArray(), ["not_settled"] = new JsonArray(end.Id), ["unearned"] = new JsonArray() }.ToJsonString(), Usage = new ModelUsage() }; }
+            if (r.Role == "keeper") { asked = r.User; return new ModelResponse { Text = new JsonObject { ["problems"] = new JsonArray(), ["not_settled"] = new JsonArray(end.Id), ["unearned"] = new JsonArray(), ["said_before"] = new JsonArray() }.ToJsonString(), Usage = new ModelUsage() }; }
             var plan = PlanObject("The tether lies cut in the mud.");
             plan["settled"] = new JsonArray(end.Id);
             return new ModelResponse { Text = plan.ToJsonString(), Usage = new ModelUsage() };
@@ -314,7 +314,7 @@ public class LedgerTests
             {
                 bool first = asked.Length == 0;
                 if (first) asked = r.User;
-                return new ModelResponse { Text = new JsonObject { ["problems"] = new JsonArray(), ["not_settled"] = new JsonArray(), ["unearned"] = first ? new JsonArray(secret.Id) : new JsonArray() }.ToJsonString(), Usage = new ModelUsage() };
+                return new ModelResponse { Text = new JsonObject { ["problems"] = new JsonArray(), ["not_settled"] = new JsonArray(), ["unearned"] = first ? new JsonArray(secret.Id) : new JsonArray(), ["said_before"] = new JsonArray() }.ToJsonString(), Usage = new ModelUsage() };
             }
             var plan = PlanObject(answers++ == 0 ? "It comes out all at once. " + secret.Text : "Rain falls on the gate.");
             if (answers == 1) plan["proposals"] = new JsonArray(new JsonObject { ["kind"] = "reveal_secret", ["secret_id"] = secret.Id, ["quote"] = secret.Text });
@@ -327,5 +327,34 @@ public class LedgerTests
         Assert.Contains("# What the player just did or said\nGood morning.", asked);
         Assert.Contains("SECRET_UNEARNED", r.Rejections);
         Assert.False(s.State.Story.Trackers.Secret(secret.Id)!.Revealed);
+    }
+
+    [Fact]
+    public async Task The_same_speech_made_again_is_sent_back_by_the_second_reader()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Options.Keeper = true;
+        int answers = 0;
+        string asked = "";
+        h.Model.Handler = r =>
+        {
+            if (r.Role == "keeper")
+            {
+                bool repeat = r.User.Contains("The answer to check") && r.User.Split("# The answer to check")[1].Contains("Ten gold for the mule");
+                if (repeat) asked = r.User;
+                return new ModelResponse { Text = new JsonObject { ["problems"] = new JsonArray(), ["not_settled"] = new JsonArray(), ["unearned"] = new JsonArray(),
+                    ["said_before"] = repeat && r.User.Contains("# What these speakers have said before") ? new JsonArray(new JsonObject { ["speaker"] = "npc:drover", ["quote"] = "Ten gold for the mule, and not a copper less.", ["earlier"] = "Ten gold for the mule" }) : new JsonArray() }.ToJsonString(), Usage = new ModelUsage() };
+            }
+            var plan = PlanObject("The drover spits.");
+            if (answers++ != 2) plan["speech"] = new JsonArray(new JsonObject { ["speaker_id"] = "npc:drover", ["text"] = answers == 1 ? "Ten gold for the mule, and not a copper less." : answers == 2 ? "Ten gold for the mule, and not a copper less." : "Nine, then, and you carry her feed." });
+            return new ModelResponse { Text = plan.ToJsonString(), Usage = new ModelUsage() };
+        };
+        Assert.True(Result(await h.Text("What do you want for the mule?")).Ok);
+        var r = Result(await h.Text("I look her over and wait."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Contains("# What these speakers have said before", asked);
+        Assert.Contains("BEAT_REPEATED", r.Rejections);
+        Assert.Single(s.State.Story.Transcript.Items, u => u.Text.Contains("Ten gold for the mule"));
     }
 }

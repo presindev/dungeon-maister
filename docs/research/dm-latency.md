@@ -1366,3 +1366,9 @@ contradictions go against a record the DM had in front of it: a key on record as
 **The two camps a fifth time, 2027-01-02** (`1798892504`): 3/3/4/4/4; 3 contradictions (2 major). All three new checks fired and rightly: `RECORD_CONTRADICTED` on "Aarva's axe" (she carries a pruning hook), `BEAT_REPEATED` twice
 on one man's "the court is only waiting on your mark", `NOT_SETTLED` once. The two major contradictions are the telling against the engine's state: a prisoner left roped in the hall turns up in the orchard with nothing told of
 how, and a scimitar the engine gave to one person is laid on a step and carried off by another. One railroading: a stealthy approach won by a roll undone before the player could use it. Weekly usage 26 %.
+
+**A newly forged lost party, 2027-01-02** (`1798894170`, `var/forge/loop-22.json`): 3/3/3/4/3; 42 turns, 5 contradictions (3 major), 5 dropped threads. The second reader sent back `BEAT_REPEATED` ×4, `KNOWLEDGE_BOUNDARY` ×2,
+`SECRET_LEAK` ×2, `SECRET_UNEARNED` ×1, `NOT_SETTLED` ×1; no secret was given away and nobody knew too much in the judge's reading. No `owes` line was filed. What is left is outside its reach: the telling of a fight against
+the engine's result (a rake that missed "bites into your side"; the second reader is not run in combat), a crossbow in hands told empty sixteen lines before, a bed the record puts at another place, two companions sent round the
+back and never accounted for. Agency 3: a declared grab became rounds of sword blows to unconsciousness with no choice in between (partly the simulated player's fight routine), and a companion turned the hero round by the elbow.
+Weekly usage 27 %.

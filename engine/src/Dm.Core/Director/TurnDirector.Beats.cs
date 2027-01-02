@@ -336,7 +336,7 @@ public sealed partial class TurnDirector
             {
                 var plan = new TurnPlan { Narration = line };
                 PlanValidator.Normalise(plan);
-                if (PlanValidator.Validate(_g, plan, new HashSet<string>(), combat: false, dmInitiated: true).Ok)
+                if (PlanValidator.Validate(_g, plan, new HashSet<string>(), combat: false, dmInitiated: true).Ok && await AgreesWithTheDiceAsync(beat.Facts, line, trace, ct).ConfigureAwait(false))
                     Deliver(line, new List<SpokenLine>(), new Dictionary<string, string>(), emit, result);
             }
         }

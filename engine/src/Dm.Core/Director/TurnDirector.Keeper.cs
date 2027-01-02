@@ -132,4 +132,35 @@ public sealed partial class TurnDirector
         }
         return found;
     }
+
+    private const string AgreesSchema = """{"type":"object","properties":{"agrees":{"type":"boolean"},"why":{"type":"string"}},"required":["agrees","why"],"additionalProperties":false}""";
+
+    /// <summary>
+    /// A line of colour for a fight is read against what the dice did: a rake that missed "bit into your side". A line
+    /// that tells another result is dropped; the plain lines have already told what happened. Any failure lets it stand.
+    /// </summary>
+    private async Task<bool> AgreesWithTheDiceAsync(IReadOnlyCollection<string> facts, string line, TurnTrace trace, CancellationToken ct)
+    {
+        if (!_g.Options.Keeper || facts.Count == 0) return true;
+        long started = trace.Clock.ElapsedMilliseconds;
+        try
+        {
+            var response = await _g.Model.CompleteAsync(new ModelRequest
+            {
+                Role = "keeper", System = "You check one line of a fight's telling against what the dice did. Answer with one JSON object.",
+                User = "What the engine resolved (exact):\n- " + string.Join("\n- ", facts) + "\n\nThe line:\n" + line
+                    + "\n\n`agrees` is false only if the line tells a different result: a blow that missed lands or wounds, a blow that hit misses, the wrong one strikes or is struck, somebody falls, dies, flees or is disarmed who did not, "
+                    + "or the fallen or senseless see, speak or act. Colour, scenery and how a miss looked are fine. `why`: a few words.",
+                JsonSchema = AgreesSchema, MaxOutputTokens = 120, Timeout = TimeSpan.FromSeconds(30),
+            }, ct).ConfigureAwait(false);
+            AddStage(trace, "keeper", response, started, -1);
+            if (!response.Ok) return true;
+            if (response.Structured is not { } root && !JsonExtractor.TryExtractObject(response.Text, out root)) return true;
+            bool agrees = !root.TryGetProperty("agrees", out var a) || a.ValueKind != JsonValueKind.False;
+            if (!agrees) trace.Rejections.Add("AGAINST_THE_DICE");
+            return agrees;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { return true; }
+    }
 }

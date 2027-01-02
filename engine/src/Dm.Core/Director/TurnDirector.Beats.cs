@@ -346,6 +346,8 @@ public sealed partial class TurnDirector
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception) { /* flavour is optional */ }
+        // Kept in the log like any other call: whether the line was checked against the dice could not be seen afterwards.
+        LogTurn(new TurnPacket { Task = "combat_flavour", User = sb.ToString() }, trace, result.Narration.Count > 0 ? new TurnPlan { Narration = string.Join(" ", result.Narration) } : null, result.Narration.Count > 0 ? "ok" : "dropped");
         Commit(result, null, emit, trace, null, null, "flavour");
     }
 

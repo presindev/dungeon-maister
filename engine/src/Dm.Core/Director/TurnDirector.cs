@@ -357,6 +357,9 @@ public sealed partial class TurnDirector
             sb.Append($"- [{m.Id}] {m.Name}{(m.Id == State.PlayerId ? " (the protagonist, played by the player)" : " (companion)")} · {cls}");
             sb.Append($" · HP {m.Hp}/{m.MaxHp}{(m.TempHp > 0 ? $" +{m.TempHp} temp" : "")} · AC {Stats.ArmorClass(rules, m)} · speed {Stats.Speed(rules, m)}");
             var conds = Stats.ConditionIds(rules, m);
+            // A roped prisoner taken along fought with the stat block's spear: the telling had never put one in his hands.
+            if (m.Id != State.PlayerId && !m.Dead && m.Actions.Where(a => a.Attack is not null).Select(a => a.Name).Distinct().Take(3).ToList() is { Count: > 0 } arms)
+                sb.Append($" · fights with {string.Join(", ", arms)} by the engine: if the telling has them bound or empty-handed, show them freed or taking up that very weapon before a fight, in a clause, and after that it is theirs");
             if (m.Dead) sb.Append(" · DEAD"); else if (m.Hp <= 0) sb.Append(" · DOWN (dying)"); else if (m.KnockedOut) sb.Append(" · KNOCKED OUT (unconscious, not dying; wakes within the hour or when healed)");
             if (!m.Dead && (m.Hp <= 0 || m.KnockedOut) && m.Id == State.PlayerId) sb.Append(". They are senseless: they see, hear and feel nothing, so nothing is told through their eyes or ears (\"you watch\", \"you hear\"). Tell in a line or two what happens around the body, as anybody standing there would see it, until they wake");
             if (conds.Count > 0) sb.Append($" · {string.Join(", ", conds)}");

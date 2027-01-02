@@ -1391,3 +1391,8 @@ telling the player what her character now believes. Weekly usage 29 %. Seven run
 **Two camps a sixth time, 2027-01-02** (`1798899370`): 2/3/3/4/3; 7 contradictions (5 major), nearly all about things in hands around one fight: a stolen key that still turns, a roped prisoner who fights with a spear and lays
 down a bow, a bow left lying that is still on a back, a blow the engine gave to one man told as the player's. Dropped threads fell to 2, both minor (four major in the run before on another story). The announced record took
 six items, all sensible, and closed none; the DM wrote one note into a file itself; no defeat and no armed bystander came up. Weekly usage 30 %. Six runs of this adventure: coherence 3, 2, 3, 3, 3, 2.
+
+**Two camps a seventh time, 2027-01-02** (`1798901235`): 3/3/3/4/3; 4 contradictions (2 major). No fight came up, so the dice check, the companions' weapons line and the bystanders section are still unseen. The announced record
+took eight items and closed four: both halves work. `NOT_SETTLED` ×7, `BEAT_REPEATED` ×2, `RECORD_CONTRADICTED` ×1. For the third session a person's weapon on their card (a cooper's drawknife) is not the one the engine's stat
+block gives them (a scimitar), and the telling follows the engine. A guarantee given in front of everybody ("no hand goes on him") was broken with nobody answering for it; the same bargain and the same stand-off were played
+four times each. Weekly usage 31 %. Seven runs of this adventure: coherence 3, 2, 3, 3, 3, 2, 3.

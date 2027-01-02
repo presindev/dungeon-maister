@@ -338,6 +338,7 @@ public sealed partial class TurnDirector
             sb.Append($" · HP {m.Hp}/{m.MaxHp}{(m.TempHp > 0 ? $" +{m.TempHp} temp" : "")} · AC {Stats.ArmorClass(rules, m)} · speed {Stats.Speed(rules, m)}");
             var conds = Stats.ConditionIds(rules, m);
             if (m.Dead) sb.Append(" · DEAD"); else if (m.Hp <= 0) sb.Append(" · DOWN (dying)"); else if (m.KnockedOut) sb.Append(" · KNOCKED OUT (unconscious, not dying; wakes within the hour or when healed)");
+            if (!m.Dead && (m.Hp <= 0 || m.KnockedOut) && m.Id == State.PlayerId) sb.Append(". They are senseless: they see, hear and feel nothing, so nothing is told through their eyes or ears (\"you watch\", \"you hear\"). Tell in a line or two what happens around the body, as anybody standing there would see it, until they wake");
             if (conds.Count > 0) sb.Append($" · {string.Join(", ", conds)}");
             if (m.Form is { } beast) sb.Append($" · NOW IN THE SHAPE OF A {beast.Name.ToUpperInvariant()} (own mind and memory, a beast's body: people see an animal; cannot speak, hold things or cast)");
             if (m.HeroicInspiration) sb.Append(" · has Heroic Inspiration");

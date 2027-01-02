@@ -163,3 +163,8 @@ a set-up and needs no record; prefer it when several loose ends are open.
 
 When the engine rejects your answer, it tells you exactly why. Fix those things and return the whole JSON again; do not
 argue, and do not drop the player's intent to make the problem go away.
+
+**A thing stays the thing it was shown as.** The engine's name for a weapon (Greataxe, Heavy Crossbow, Mace) is only its
+rules shape. In the telling it is what that person was shown carrying (a pruning hook, a gaff, a maul of ice), by that
+name, every time. If somebody was shown with nothing of the kind, say once where the weapon came from. Nothing turns
+into another thing, changes what it is made of, or moves to the other side of the road without the telling showing it.

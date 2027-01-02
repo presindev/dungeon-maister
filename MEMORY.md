@@ -1,15 +1,56 @@
 # Dungeon mAIster — current state
 
-**Updated:** 2027-01-01. History before this date: `docs/archive/2026-09/` and git.
+**Updated:** 2027-01-02. History before this date: `docs/archive/2026-09/` and git.
 
 ## Direction
 
 Restarted on Godot 4.8 .NET (3D) with a new headless C# engine. Owner decisions are in [AGENTS.md](AGENTS.md).
 The September Node/Canvas slice and the Unity migration are retired (in git history).
 
-## Resume here (2027-01-01)
+## Resume here (2027-01-02) — written for a session that starts with an empty context
 
-Everything is committed and pushed; nothing is running. The owner's goal stands: keep improving the game on your own towards "a game that makes me
+Everything is committed and pushed (`main`); nothing is running. Engine: 2178 tests green, 8 live-model tests skipped.
+
+**What the owner asked for (2027-01-01, AGENTS.md "Memory first").** A perfect memory for each game is the priority: the DM has everything in reach like a
+Claude Code session, one file per character for what they learn, characters answer only from what the DM gives them, leaks and knowledge checked by a model and
+not by word matching, the engine makes what the DM says true. He said slower answers are fine. The DM runs on the `claude` CLI (Claude Code's own engine, his
+subscription), not the Agent SDK library; opencode/deepagents would need a paid key (not rechecked since December). Tests and simulated games: Opus or Sonnet,
+never Fable. He runs `/loop keep improving the game...` and wants a plain-language report after each session: score table against the comparison, what
+worked, what went wrong, what was changed, what runs now, weekly usage.
+
+**Built for it on 2027-01-01/02 (all on by default; in tests switched off in `Director/Harness.cs`):**
+- `TurnDirector.Files.cs`, task `dm/tasks/casefile.md`, role `casefile` (Sonnet): every 5 player turns and at each scene change a model writes, from the
+  lines the engine says each character heard (`Utterance.Heard`), what that character took away (`Story.Files`), and what the telling settled about things,
+  places and nameless people (`Story.AsTold`). Shown to the DM ("What the people here have learned so far", "As it was told", "Out of whose hearing") and to a
+  character's own voice ("YOUR FILE"). Option `CharacterFiles`.
+- `TurnDirector.Keeper.cs`, task `dm/tasks/keeper.md`, role `keeper` (Sonnet, about 2.5 s a turn): a second reader of every non-combat answer. Sends back a
+  secret told in other words (`SECRET_LEAK`) or a character saying what they did not hear (`KNOWLEDGE_BOUNDARY`); a finding whose quote is not in the answer
+  is dropped. It also judges the loose ends the DM claims to have settled: one merely mentioned stays open (`NOT_SETTLED`). Option `Keeper`.
+  **The loose-end part and the charter rule "A thing stays the thing it was shown as" (engine weapon names) are tested with a scripted model only, never
+  seen in a live session yet.**
+- `Options.OneVoice`: every attempt is told by the ruling alone, no blind lead-in (it kept producing still pictures and lines the ruling repeated).
+- A foe that has attacked in a fight is shown and can be targeted wherever it is (`Encounter` seat `GaveItselfAway`).
+
+**Sessions with it (coherence/variety/agency/voice/fairness; one session each, so signs, not proof; all in `docs/research/dm-latency.md`, last sections):**
+impostor `var/forge/loop-20.json`: 3/2/3/4/2 and 4/3/3/4/3 before, 3/3/4/4/4 with files, 3/3/4/4/3 with the second reader too (it caught the chief secret
+told in other words). Sinister host `loop-19.json`: 3/3/4/4/4 before, 3/3/4/4/3 with files and reader, 4/3/4/4/4 with the settled-things record (3 minor
+contradictions against 7). New two camps `loop-21.json` (`1798840695`): 3/3/4/4/4; a companion's pruning hook became the engine's greataxe, five threads
+dropped because the DM itself marks loose ends "settled" when it has only mentioned them (hence the loose-end check above). No slip about who knows what
+since the files exist. Variety is stuck at 3: the same beat told again (a collapse in seven steps, a thing searched twice, one question from three mouths).
+
+**Next, in this order:** (1) replay `loop-21.json` to see the loose-end check and the weapon rule live; (2) repetition, using the new records (what was
+already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
+(4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
+
+**How to run things.** `. tools/env.sh` first. Tests: build `engine/Dm.sln`, then `dotnet test engine/tests/Dm.Core.Tests --no-build --nologo --filter ...` in
+four parallel parts (`FullyQualifiedName~Tests.Rules`; `~Tests.World.MapGeneratorTests`; `~Tests.World&FullyQualifiedName!~MapGeneratorTests`; the rest).
+Judged session (about 15 min, about 1 % of the week, one at a time, in the background): `tools/judge-session.sh var/forge/loop-N.json adventurer 31 "Ivra
+Coldwater, a human ranger and former smuggler's guide"` → `var/dev/judge/<time>/` (`run.log`, `audit.md`, `l.sqlite`: `branches.state_json`,
+`turn_log`). New adventure (about 5 min): build `engine/src/Dm.Cli/Dm.Cli.csproj -o <temp dir>`, then `dotnet <temp dir>/Dm.Cli.dll forge --form <id> --seed
+loop-N --history var/forge/history.json --party "Ivra Coldwater, a human ranger and former smuggler's guide, level 1" --out var/forge/loop-N.json` (next:
+loop-22; all 16 kinds have been played at least once). Weekly usage was 21 % on 2027-01-02, cap `DM_WEEK_CAP` 0.35. Never edit source while a session runs.
+
+Earlier notes follow. The owner's goal stands: The owner's goal stands: keep improving the game on your own towards "a game that makes me
 wow" (decisions in AGENTS.md, do not re-ask).
 
 **The working loop.** `tools/judge-session.sh <adventure 1-3> <persona> <turns> "<hero>" [scenario]` plays and judges a live session (about 10 min, in
@@ -51,7 +92,7 @@ In every mode the engine refuses a major secret told without a roll or enough cl
 - Toolchain is user-local: .NET 10 in `~/.dotnet`, Godot 4.8 mono in `~/.local/godot`. **Launch Godot only as
   `"$GODOT"`** (silent wrapper, one instance, 30 fps); the owner plays with `tools/play.sh`. See AGENTS.md
   "Quiet and cool". The Mac's system output was muted at the owner's request.
-- Engine: 2174 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
+- Engine: 2178 tests green. Rules (SRD 5.2.1 levels 1-5), World, Story, Llm, Knowledge, Campaign store, forge,
   GameSession + Director. CLI: `dm new | play | script | simulate | audit | forge | list`.
 - Turn protocol is split: lean call (talk) / ruling (stakes, DC, binding consequence per outcome, before the dice) /
   outcome telling after the roll. Talk ~5 s; the dice at 9.3 s median on the `rolls` script (9 of 12 under the 12 s target), later in

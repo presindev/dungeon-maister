@@ -14,11 +14,12 @@ namespace Dm.Core.Director;
 /// </summary>
 public sealed partial class TurnDirector
 {
-    private const string KeeperSchema = """{"type":"object","properties":{"problems":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"speaker":{"type":"string"},"secret":{"type":"string"},"quote":{"type":"string"},"why":{"type":"string"}},"required":["kind","speaker","secret","quote","why"],"additionalProperties":false}}},"required":["problems"],"additionalProperties":false}""";
+    private const string KeeperSchema = """{"type":"object","properties":{"problems":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"speaker":{"type":"string"},"secret":{"type":"string"},"quote":{"type":"string"},"why":{"type":"string"}},"required":["kind","speaker","secret","quote","why"],"additionalProperties":false}},"not_settled":{"type":"array","items":{"type":"string"}}},"required":["problems","not_settled"],"additionalProperties":false}""";
 
     private static string Flat(string s) => Regex.Replace(s, @"[\s\p{P}]+", " ").Trim().ToLowerInvariant();
 
-    private async Task<List<(string Code, string Message)>> KeeperAsync(IEnumerable<(string? Speaker, string Text)> said, IEnumerable<string> revealing, TurnTrace trace, CancellationToken ct)
+    private async Task<List<(string Code, string Message)>> KeeperAsync(IEnumerable<(string? Speaker, string Text)> said, IEnumerable<string> revealing, TurnTrace trace, CancellationToken ct,
+        List<(string Id, string Title)>? settling = null, HashSet<string>? notSettled = null)
     {
         var found = new List<(string, string)>();
         if (!_g.Options.Keeper) return found;
@@ -33,7 +34,7 @@ public sealed partial class TurnDirector
             var speakers = parts.Where(p => p.Speaker is not null && p.Speaker != State.PlayerId).Select(p => p.Speaker!).Distinct().ToList();
             string unheard = NotHeardHere();
             // Nothing to keep and nobody who could have missed anything: no call.
-            if (secrets.Count == 0 && (speakers.Count == 0 || unheard.Length == 0)) return found;
+            if (secrets.Count == 0 && (speakers.Count == 0 || unheard.Length == 0) && settling is not { Count: > 0 }) return found;
             kept = secrets.Select(s => s.Id).ToHashSet();
             var sb = new StringBuilder("# Secrets that have not come out\n");
             foreach (var s in secrets)
@@ -46,6 +47,8 @@ public sealed partial class TurnDirector
             if (speakers.Count == 0) sb.Append("only the narrator\n");
             sb.Append("\n# The latest lines of the table\n").Append(Transcript.Render(Story.Transcript.Items.Where(u => u.Kind != "system").TakeLast(24))).Append("\n\n");
             sb.Append(unheard.Length > 0 ? unheard : "# Out of whose hearing\nEverybody here heard all of it.\n").Append(WereNotThere());
+            if (settling is { Count: > 0 })
+                sb.Append("\n# Loose ends the answer claims to have settled\n").AppendJoin('\n', settling.Select(t => $"{t.Id}: {t.Title}")).Append('\n');
             sb.Append("\n# The answer to check\n");
             foreach (var (speaker, text) in parts) sb.Append(speaker is null ? "NARRATOR" : $"{speaker} ({Story.Register.NameOf(speaker)})").Append(": ").Append(text.Trim()).Append('\n');
             user = sb.ToString();
@@ -65,6 +68,8 @@ public sealed partial class TurnDirector
         AddStage(trace, "keeper", response, started, -1);
         if (!response.Ok) return found;
         if (response.Structured is not { } root && !JsonExtractor.TryExtractObject(response.Text, out root)) return found;
+        if (notSettled is not null && settling is not null && root.TryGetProperty("not_settled", out var open) && open.ValueKind == JsonValueKind.Array)
+            foreach (var id in open.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Where(id => settling.Any(t => t.Id == id))) notSettled.Add(id);
         if (!root.TryGetProperty("problems", out var list) || list.ValueKind != JsonValueKind.Array) return found;
         foreach (var p in list.EnumerateArray().Where(p => p.ValueKind == JsonValueKind.Object).Take(2))
         {

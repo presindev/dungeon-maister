@@ -474,10 +474,21 @@ public sealed partial class TurnDirector
                     extraCheck?.Invoke(plan, problems);
                 }
                 if (problems.Ok && !packet.Combat && attempt < 2)
+                {
+                    // The DM's own word that a loose end is paid off is read by the second reader too: one merely mentioned stays open.
+                    var settling = plan.Proposals.Where(p => p.Kind == ProposalKinds.CloseThread && p.Reason == PlayerJournal.ClosedInTheTelling && p.ThreadId is not null)
+                        .Select(p => (p.ThreadId!, Story.Trackers.Threads.FirstOrDefault(t => t.Id == p.ThreadId)?.Title ?? "")).Where(t => t.Item2.Length > 0).ToList();
+                    var stillOpen = new HashSet<string>();
                     foreach (var (code, message) in await KeeperAsync(plan.Branches().SelectMany(b => b.Branch.Speech.Select(l => ((string?)l.SpeakerId, l.Text ?? "")).Append((null, b.Branch.Narration)))
                         .Concat(plan.Speech.Select(l => ((string?)l.SpeakerId, l.Text ?? ""))).Append((null, plan.Narration)),
-                        plan.Proposals.Concat(plan.Branches().SelectMany(b => b.Branch.Proposals)).Where(p => p.SecretId is not null).Select(p => p.SecretId!), trace, ct).ConfigureAwait(false))
+                        plan.Proposals.Concat(plan.Branches().SelectMany(b => b.Branch.Proposals)).Where(p => p.SecretId is not null).Select(p => p.SecretId!), trace, ct, settling, stillOpen).ConfigureAwait(false))
                         problems.Add(code, message);
+                    if (stillOpen.Count > 0)
+                    {
+                        plan.Proposals.RemoveAll(p => p.Kind == ProposalKinds.CloseThread && p.Reason == PlayerJournal.ClosedInTheTelling && stillOpen.Contains(p.ThreadId ?? ""));
+                        trace.Rejections.Add("NOT_SETTLED");
+                    }
+                }
                 if (problems.Ok) { Seated(packet, response); return plan; }
                 record.Problems.AddRange(problems.Messages);
                 trace.Rejections.AddRange(problems.Codes);

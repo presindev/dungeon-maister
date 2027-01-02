@@ -264,13 +264,36 @@ public class LedgerTests
                 ? new(new JsonObject { ["kind"] = "secret_told", ["speaker"] = "", ["secret"] = secret.Id, ["quote"] = "says the quiet part aloud", ["why"] = "It names the answer." },
                       new JsonObject { ["kind"] = "secret_told", ["speaker"] = "", ["secret"] = secret.Id, ["quote"] = "words that are nowhere in the answer", ["why"] = "Made up." })
                 : new();
-            return new ModelResponse { Text = new JsonObject { ["problems"] = problems }.ToJsonString(), Usage = new ModelUsage() };
+            return new ModelResponse { Text = new JsonObject { ["problems"] = problems, ["not_settled"] = new JsonArray() }.ToJsonString(), Usage = new ModelUsage() };
         };
         var r = Result(await h.Text("I look at the gate."));
         Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
-        Assert.Equal(2, asked);
+        Assert.True(asked == 2, $"asked {asked}: {string.Join(" ", r.Rejections)} / {string.Join(" | ", s.State.Story.Transcript.Items.TakeLast(2).Select(u => u.Text))}");
         Assert.Equal(new[] { "SECRET_LEAK" }, r.Rejections);
         Assert.DoesNotContain(s.State.Story.Transcript.Items, u => u.Text.Contains("quiet part"));
         Assert.Contains(s.State.Story.Transcript.Items, u => u.Text.Contains("Rain falls on the gate"));
+    }
+
+    [Fact]
+    public async Task A_loose_end_the_DM_calls_settled_stays_open_when_the_second_reader_says_it_is_not()
+    {
+        using var h = await StartAsync();
+        var s = h.Session;
+        h.Options.Keeper = true;
+        var story = s.State.Story;
+        var end = story.Trackers.OpenThread("Who cut the mule's tether in the night", Dm.Core.Story.Memory.ThreadTypes.LooseEnd, "ev:test", story.Scene.Number, s.State.WorldMinutes);
+        string asked = "";
+        h.Model.Handler = r =>
+        {
+            if (r.Role == "keeper") { asked = r.User; return new ModelResponse { Text = new JsonObject { ["problems"] = new JsonArray(), ["not_settled"] = new JsonArray(end.Id) }.ToJsonString(), Usage = new ModelUsage() }; }
+            var plan = PlanObject("The tether lies cut in the mud.");
+            plan["settled"] = new JsonArray(end.Id);
+            return new ModelResponse { Text = plan.ToJsonString(), Usage = new ModelUsage() };
+        };
+        var r = Result(await h.Text("I look at the tether."));
+        Assert.True(r.Ok, r.Error + string.Join(" ", r.Rejections));
+        Assert.Contains($"{end.Id}: Who cut the mule's tether in the night", asked);
+        Assert.True(story.Trackers.Threads.First(t => t.Id == end.Id).IsOpen);
+        Assert.Contains("NOT_SETTLED", r.Rejections);
     }
 }

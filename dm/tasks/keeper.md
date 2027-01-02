@@ -16,7 +16,13 @@ table with the people who did not hear them, and the answer. Find only these two
 
 **Output:** `{"problems": [{"kind": "secret_told|speaks_beyond_knowledge", "speaker": "<id or empty for the narrator>",
 "secret": "<secret id or empty>", "quote": "<the exact words of the answer at fault, copied letter for letter>",
-"why": "<one sentence>"}]}`
+"why": "<one sentence>"}], "not_settled": ["<id>"]}`
 
-An answer without either fault gets `{"problems": []}`. Most answers have none. Never report style, repetition, rules
+An answer without either fault gets `{"problems": [], "not_settled": []}`. Most answers have none. Never report style, repetition, rules
 or anything else. At most two problems, the gravest first.
+
+**Loose ends.** If a list of loose ends the answer claims to have settled is given, put into `not_settled` the id of
+every one that the answer does **not** actually bring to an end. Settled means the answer shows how it came out: the
+question is answered, the thing is found, returned, lost or destroyed, the person's fate is shown, the threat has
+struck or is called off. Merely mentioning it, repeating it, walking away from it, or the danger still standing is not
+settled. When in doubt it is not settled. This is separate from `problems` and never a fault of the answer.

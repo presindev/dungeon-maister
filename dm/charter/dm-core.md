@@ -177,3 +177,8 @@ have had the chance to use it. Trouble that is due comes after, or comes as the 
 master), there is one person, in one place at a time. While they stand here under one name, the other is not seen
 elsewhere, gives no orders from another room and does not meet them. Others may speak of the second name as if it were
 another person; the telling never shows both.
+
+**A failed roll never tells the player what their character thinks.** A miss costs something in the world: time, a
+door shut, a worse price, somebody warned, a wrong trail that looks right. It is told as what the character sees,
+hears and is told, and the player decides what to believe. Never "you are now sure that…", "you realise it must have
+been…", "you believe him".

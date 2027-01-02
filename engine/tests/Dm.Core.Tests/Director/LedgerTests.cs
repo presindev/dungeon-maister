@@ -210,7 +210,8 @@ public class LedgerTests
             return new ModelResponse { Text = new JsonObject { ["files"] = new JsonArray(
                 new JsonObject { ["who"] = "npc:drover", ["learned"] = new JsonArray(new JsonObject { ["how"] = "was_promised", ["text"] = "Was promised ten gold at dusk by Mara Voss for the loan of the mule." }) },
                 new JsonObject { ["who"] = "npc:nobody_here", ["learned"] = new JsonArray(new JsonObject { ["how"] = "heard", ["text"] = "Heard all of it from behind the hedge." }) }),
-                ["established"] = new JsonArray(new JsonObject { ["about"] = "the mule", ["text"] = "Grey, lame in the near hind leg, tethered to the third post." }) }.ToJsonString(), Usage = new ModelUsage() };
+                ["established"] = new JsonArray(new JsonObject { ["about"] = "the mule", ["text"] = "Grey, lame in the near hind leg, tethered to the third post." }),
+                ["announced"] = new JsonArray(new JsonObject { ["who"] = "the drover", ["what"] = "The mule is sold at the noon bell to whoever stands nearest.", ["when"] = "at the noon bell" }), ["came"] = new JsonArray() }.ToJsonString(), Usage = new ModelUsage() };
         };
         for (int i = 0; i < 5; i++) await h.Text($"{name}, ten gold at dusk for the loan of your mule, my word on it.");
         await s.FlushBackgroundAsync();
@@ -224,6 +225,9 @@ public class LedgerTests
         Assert.Contains("# As it was told", prompt);
         Assert.Matches(@"- the mule: Grey, lame in the near hind leg, tethered to the third post\. \(turn \d+\)", prompt);
         Assert.Single(s.State.Story.AsTold);
+        Assert.Contains("# Announced and not yet come", prompt);
+        Assert.Contains("- the drover: The mule is sold at the noon bell to whoever stands nearest. (at the noon bell; announced turn", prompt);
+        Assert.Single(s.State.Story.Announced);
         Assert.Matches(@"- \(was promised, turn \d+\) Was promised ten gold at dusk by Mara Voss", prompt);
         // The same thing told again is not written twice.
         for (int i = 0; i < 5; i++) await h.Text("I wait with the mule.");

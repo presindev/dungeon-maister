@@ -65,6 +65,17 @@ public sealed class AsTold
     public string LocationId { get; set; } = "";
 }
 
+/// <summary>Something announced in the telling: "at noon the cord is read before the town", "if a boat strikes I lay my charge".</summary>
+public sealed class Announced
+{
+    public string Id { get; set; } = "";
+    public string Who { get; set; } = "";
+    public string What { get; set; } = "";
+    public string When { get; set; } = "";
+    public int Turn { get; set; }
+    public bool Done { get; set; }
+}
+
 /// <summary>One line of a character's file.</summary>
 public sealed class Learned
 {
@@ -131,6 +142,8 @@ public sealed class StoryState
     public Dictionary<string, List<Learned>> Files { get; set; } = new();
     /// <summary>What the telling has settled about things, places and nameless people ("the maul: solid ice"), oldest first. Recall for the DM.</summary>
     public List<AsTold> AsTold { get; set; } = new();
+    /// <summary>What somebody announced would happen, with its time or condition, until it comes or is called off.</summary>
+    public List<Announced> Announced { get; set; } = new();
     /// <summary>The last line of the telling that has been filed.</summary>
     public long FiledUpTo { get; set; }
     /// <summary>Things that lately passed to or from the protagonist, the last word on each.</summary>

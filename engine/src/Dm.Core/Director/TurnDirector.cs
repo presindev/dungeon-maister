@@ -747,6 +747,7 @@ public sealed partial class TurnDirector
         if (!combat && WereNotThere() is { Length: > 0 } elsewhere) sb.Append(elsewhere).Append('\n');
         if (!combat && FilesOfThoseHere() is { Length: > 0 } files) sb.Append(files).Append('\n');
         if (AsToldHere(playerText) is { Length: > 0 } asTold) sb.Append(asTold).Append('\n');
+        if (!combat && AnnouncedAndWaiting() is { Length: > 0 } waiting) sb.Append(waiting).Append('\n');
         if (!combat && NotHeardHere() is { Length: > 0 } unheard) sb.Append(unheard).Append('\n');
         if (PartsGivenOut() is { Length: > 0 } parts) sb.Append("# Parts you have given out (DM-only: what these people want and hold back, and the private notes their actors sent you; keep to them until something in play changes them)\n").Append(parts).Append('\n');
         string debts = DebtsAsTold();

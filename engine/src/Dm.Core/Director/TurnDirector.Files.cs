@@ -17,11 +17,13 @@ public sealed partial class TurnDirector
 {
     public const int FileLines = 40, FileShownToDm = 6, FileShownToOwner = 16, FiledAtOnce = 60;
     private static readonly string[] Hows = ["heard", "saw", "was_promised", "promised", "told", "agreed", "refused", "ruled", "owes", "note"];
-    private const string FilingSchema = """{"type":"object","properties":{"files":{"type":"array","items":{"type":"object","properties":{"who":{"type":"string"},"learned":{"type":"array","items":{"type":"object","properties":{"how":{"type":"string"},"text":{"type":"string"}},"required":["how","text"],"additionalProperties":false}}},"required":["who","learned"],"additionalProperties":false}},"established":{"type":"array","items":{"type":"object","properties":{"about":{"type":"string"},"text":{"type":"string"}},"required":["about","text"],"additionalProperties":false}}},"required":["files","established"],"additionalProperties":false}""";
+    private const string FilingSchema = """{"type":"object","properties":{"files":{"type":"array","items":{"type":"object","properties":{"who":{"type":"string"},"learned":{"type":"array","items":{"type":"object","properties":{"how":{"type":"string"},"text":{"type":"string"}},"required":["how","text"],"additionalProperties":false}}},"required":["who","learned"],"additionalProperties":false}},"established":{"type":"array","items":{"type":"object","properties":{"about":{"type":"string"},"text":{"type":"string"}},"required":["about","text"],"additionalProperties":false}},"announced":{"type":"array","items":{"type":"object","properties":{"who":{"type":"string"},"what":{"type":"string"},"when":{"type":"string"}},"required":["who","what","when"],"additionalProperties":false}},"came":{"type":"array","items":{"type":"string"}}},"required":["files","established","announced","came"],"additionalProperties":false}""";
 
     public sealed record Filing(long UpTo, int Turn, string SceneId, Dictionary<string, HashSet<string>> Heard, List<(string Who, string How, string Text)> Lines)
     {
         public List<(string About, string Text)> Established { get; } = new();
+        public List<(string Who, string What, string When)> Announced { get; } = new();
+        public List<string> Came { get; } = new();
         public string LocationId { get; init; } = "";
     }
 
@@ -44,6 +46,7 @@ public sealed partial class TurnDirector
         foreach (string id in heard.Keys.OrderBy(x => x, StringComparer.Ordinal))
             sb.Append(id).Append(": ").Append(Story.Files.TryGetValue(id, out var old) && old.Count > 0 ? string.Join(" / ", old.TakeLast(10).Select(l => l.Text)) : "nothing yet").Append('\n');
         if (Story.AsTold.Count > 0) sb.Append("\n# Settled so far about things and nameless people\n").AppendJoin('\n', Story.AsTold.TakeLast(30).Select(a => $"- {a.About}: {a.Text}")).Append('\n');
+        if (Story.Announced.Any(a => !a.Done)) sb.Append("\n# Announced and not yet come\n").AppendJoin('\n', Story.Announced.Where(a => !a.Done).Select(a => $"{a.Id}: {a.Who}: {a.What} ({a.When})")).Append('\n');
         sb.Append("\n# The telling\n");
         foreach (var u in lines)
             sb.Append('[').Append(u.Id).Append("] ").Append(u.Speaker.Length > 0 ? u.Speaker : u.Kind).Append(": ").Append(Clip(u.Text, 700))
@@ -72,6 +75,14 @@ public sealed partial class TurnDirector
                 if (root.TryGetProperty("established", out var est) && est.ValueKind == JsonValueKind.Array)
                     foreach (var e in est.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).Take(8))
                         filing.Established.Add((e.TryGetProperty("about", out var a) ? a.GetString() ?? "" : "", e.TryGetProperty("text", out var t) ? t.GetString() ?? "" : ""));
+                if (root.TryGetProperty("announced", out var ann) && ann.ValueKind == JsonValueKind.Array)
+                    foreach (var e in ann.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).Take(4))
+                    {
+                        string G(string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()!.Trim() : "";
+                        filing.Announced.Add((G("who"), G("what"), G("when")));
+                    }
+                if (root.TryGetProperty("came", out var came) && came.ValueKind == JsonValueKind.Array)
+                    filing.Came.AddRange(came.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!));
                 return filing;
             }
             catch (Exception) { return filing with { UpTo = -1 }; }
@@ -99,7 +110,26 @@ public sealed partial class TurnDirector
             Story.AsTold.Add(new AsTold { About = about, Text = text, Turn = filing.Turn, LocationId = filing.LocationId });
             if (Story.AsTold.Count > AsToldLines) Story.AsTold.RemoveRange(0, Story.AsTold.Count - AsToldLines);
         }
+        foreach (string id in filing.Came) if (Story.Announced.FirstOrDefault(a => a.Id == id) is { } over) over.Done = true;
+        foreach (var (who, what, when) in filing.Announced)
+        {
+            if (what.Length is < 8 or > 200 || when.Length is < 2 or > 120 || CanonValidator.GivesAwaySecret(Story, what)) continue;
+            var words = TextNorm.ContentSet(what);
+            if (Story.Announced.Any(a => !a.Done && TextNorm.ContentSet(a.What) is { Count: > 0 } old && old.Intersect(words).Count() >= 0.7 * Math.Min(old.Count, words.Count))) continue;
+            Story.Announced.Add(new Announced { Id = $"ann:{Story.Announced.Count + 1}", Who = Clip(who, 60), What = what, When = when, Turn = filing.Turn });
+        }
         Story.FiledUpTo = Math.Max(Story.FiledUpTo, filing.UpTo);
+    }
+
+    /// <summary>For the DM: what was announced and has neither come nor been called off. After a while it is pressed.</summary>
+    internal string AnnouncedAndWaiting()
+    {
+        var open = Story.Announced.Where(a => !a.Done && Story.Drama.Turn - a.Turn <= 40).TakeLast(6).ToList();
+        if (open.Count == 0) return "";
+        bool overdue = open.Any(a => Story.Drama.Turn - a.Turn >= 10);
+        return "# Announced and not yet come (each of these arrives when its time or condition is there, or somebody calls it off aloud, or the telling shows what overtook it. None simply lapses"
+            + (overdue ? "; the ones marked OVERDUE were announced long ago: bring one of them to its moment in this answer if its time or condition can be said to have come" : "") + ")\n"
+            + string.Join('\n', open.Select(a => $"- {a.Who}: {a.What} ({a.When}; announced turn {a.Turn}{(Story.Drama.Turn - a.Turn >= 10 ? ", OVERDUE" : "")})")) + "\n";
     }
 
     public const int AsToldLines = 120, AsToldShown = 12, OwedFor = 10;

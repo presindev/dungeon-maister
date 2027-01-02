@@ -308,7 +308,9 @@ public sealed partial class TurnDirector
             LogStage(leanPacket, trace, answer, "one_voice");
             earlyGate.Open("", NameWords());
             string steppedIn = "";
-            if (answer is { Ok: true, Route: "ruling", Narration.Length: > 0 })
+            // With one voice as the rule nothing written blind is shown, however long the ruling takes: in the first session
+            // with it the quick call's line stepped in on 12 turns and told what the ruling then told otherwise.
+            if (!_g.Options.OneVoice && answer is { Ok: true, Route: "ruling", Narration.Length: > 0 })
             {
                 long left = _g.Options.SilenceMs - trace.Clock.ElapsedMilliseconds;
                 if (left > 0) await Task.WhenAny(early, Task.Delay((int)left, ct)).ConfigureAwait(false);

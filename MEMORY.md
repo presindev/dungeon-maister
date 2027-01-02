@@ -38,7 +38,9 @@ contradictions against 7). New two camps `loop-21.json` (`1798840695`): 3/3/4/4/
 dropped because the DM itself marks loose ends "settled" when it has only mentioned them (hence the loose-end check above). No slip about who knows what
 since the files exist. Variety is stuck at 3: the same beat told again (a collapse in seven steps, a thing searched twice, one question from three mouths).
 
-**Next, in this order:** (1) replay `loop-21.json` to see the loose-end check and the weapon rule live; (2) repetition, using the new records (what was
+Replay of `loop-21.json` (`1798885679`): 2/3/3/3/3, because "one voice" still showed the quick call's blind line on 12 turns (fixed after it: with `OneVoice` nothing written blind is shown; not yet seen live).
+
+**Next, in this order:** (1) one more session to confirm that fix (any of loop-19/20/21); (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
 (4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
 

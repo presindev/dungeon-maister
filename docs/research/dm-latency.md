@@ -1334,3 +1334,8 @@ corrects the player's false claims". One session. What is left is repetition: a 
 contradiction: a companion shown with a pruning hook (her card says so) fights with the engine's Greataxe and the telling follows the engine (a gaff became a crossbow the same way in the impostor). The dropped threads were on
 record as loose ends, but the DM had marked them settled in the turn it merely mentioned them. Changed: the second reader is given the loose ends an answer claims as settled and names those that are not; those stay open. A
 charter rule says the engine's weapon name is only its rules shape. Neither has been seen live yet.
+
+**The two camps replayed, 2027-01-02** (`1798885679`): 2/3/3/3/3 against 3/3/4/4/4; 47 turns, 8 contradictions (3 major), all three major ones between one line and the next (a woman got away with the key, and in the next lines
+is still there; the protagonist on the press floor and then in the bride's chamber). Cause, ours: "one voice" still let the quick call's opening line step in whenever the ruling was silent for long, on 12 turns here and 17 in
+the sinister-host run, and in that mode the line is not even held to the lead-in's rule of deciding nothing. Changed: with one voice nothing written blind is shown. The loose-end check had nothing to do: the DM closed threads
+with reasons of its own this time (only one "laid to rest"). The hat key was told in a fist once; the weapon did not change.

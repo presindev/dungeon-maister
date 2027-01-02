@@ -154,8 +154,8 @@ public sealed partial class TurnDirector
             var response = await _g.Model.CompleteAsync(new ModelRequest
             {
                 Role = "keeper", System = "You check one line of a fight's telling against what the dice did. Answer with one JSON object.",
-                User = "What the engine resolved (exact):\n- " + string.Join("\n- ", facts) + "\n\nThe line:\n" + line
-                    + "\n\n`agrees` is false only if the line tells a different result: a blow that missed lands or wounds, a blow that hit misses, the wrong one strikes or is struck, somebody falls, dies, flees or is disarmed who did not, "
+                User = "What the engine resolved (exact):\n- " + string.Join("\n- ", facts) + $"\n\n\"You\" in the line is {State.Player.Name} and nobody else.\n\nThe line:\n" + line
+                    + "\n\n`agrees` is false only if the line tells a different result: a blow that missed lands or wounds, a blow that hit misses, the wrong one strikes or is struck (a blow the engine gave to another is told as \"yours\", or the other way round), a weapon other than the one the engine names is used, somebody falls, dies, flees or is disarmed who did not, "
                     + "or the fallen or senseless see, speak or act. Colour, scenery and how a miss looked are fine. `why`: a few words.",
                 JsonSchema = AgreesSchema, MaxOutputTokens = 120, Timeout = TimeSpan.FromSeconds(30),
             }, ct).ConfigureAwait(false);

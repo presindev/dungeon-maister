@@ -318,7 +318,8 @@ public sealed partial class TurnDirector
         sb.Append($"Look at: {CombatScenery.Angle(beat.Revision)}.\n");
         sb.Append("Fighters: ").AppendJoin("; ", _g.PresentCreatures().Where(c => _g.Ctx.Encounter?.Find(c.Id) is not null && _g.PartySees(c))
             .Select(c => $"{c.Name} ({(c.Id == State.PlayerId ? "the protagonist: write \"you\"; " : "")}{GameSession.HpBand(c).Replace('_', ' ')})")).Append('\n');
-        if (beat.Facts.Count > 0) sb.Append("What just happened (exact: who struck whom, hit or miss):\n- ").AppendJoin("\n- ", beat.Facts).Append('\n');
+        if (beat.Facts.Count > 0) sb.Append("What just happened (exact: who struck whom, hit or miss):\n- ").AppendJoin("\n- ", beat.Facts).Append('\n')
+            .Append($"Only {State.Player.Name} is \"you\". A blow struck or taken by anybody else is told with that one's name: it is never given to \"you\", and no weapon is named but the one in the lines above.\n");
         if (told.Count > 0) sb.Append("Already told (use none of these images or phrases again):\n- ").AppendJoin("\n- ", told).Append('\n');
         sb.Append($"Beat: {beat.Detail.Replace('_', ' ')}{(beat.EntityIds.Count > 0 ? " — " + string.Join(", ", beat.EntityIds.Where(State.Creatures.ContainsKey).Select(id => State.Creatures[id].Name)) : "")}.\n");
         sb.Append($"Language: {(Tongue() == "es" ? "Spanish; the narrator always speaks to the player as «tú», never «usted»" : "English")}.");

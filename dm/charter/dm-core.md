@@ -168,3 +168,7 @@ argue, and do not drop the player's intent to make the problem go away.
 rules shape. In the telling it is what that person was shown carrying (a pruning hook, a gaff, a maul of ice), by that
 name, every time. If somebody was shown with nothing of the kind, say once where the weapon came from. Nothing turns
 into another thing, changes what it is made of, or moves to the other side of the road without the telling showing it.
+
+**What a roll has just won is the player's to use.** A success that put the protagonist somewhere unseen, within reach,
+ahead or in the know stands at least until their next action: no alarm, arrival or accident takes it away before they
+have had the chance to use it. Trouble that is due comes after, or comes as the cost of what they then do.

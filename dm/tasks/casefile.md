@@ -13,6 +13,10 @@ given the newest stretch of the table's transcript. After every line stands who 
   laid down, swore or forbade something that binds them or others from now on: "Ruled that she answers the stranger
   only through Moofu." "Put Ivra out of her fire, bed and food from now." These go first: they are the lines most
   often forgotten).
+  `owes`: only when this stretch shows the other side **doing its part** of a bargain, a condition or a surety this
+  character set ("tell you who paid if you get them off me", and she got them off him; "I keep your sword until you
+  have stood on the scales", and she stood on them): then one line saying what this character now owes and to whom
+  ("Owes Ivra the name of who paid for the seal: she got the frozen men off him."). Never for a bargain still open.
 - `text`: one plain sentence in the transcript's language, with names: who said or did what, to whom, and the exact
   count, price or condition if one was given. "Heard Ivra tell Chexeth she is no Warden." "Was promised 50 gold by
   Chexeth when the chest is opened." Only what the lines heard by that character show; no guesses, no motives, no

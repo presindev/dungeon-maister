@@ -16,7 +16,7 @@ namespace Dm.Core.Director;
 public sealed partial class TurnDirector
 {
     public const int FileLines = 40, FileShownToDm = 6, FileShownToOwner = 16, FiledAtOnce = 60;
-    private static readonly string[] Hows = ["heard", "saw", "was_promised", "promised", "told", "agreed", "refused", "ruled", "note"];
+    private static readonly string[] Hows = ["heard", "saw", "was_promised", "promised", "told", "agreed", "refused", "ruled", "owes", "note"];
     private const string FilingSchema = """{"type":"object","properties":{"files":{"type":"array","items":{"type":"object","properties":{"who":{"type":"string"},"learned":{"type":"array","items":{"type":"object","properties":{"how":{"type":"string"},"text":{"type":"string"}},"required":["how","text"],"additionalProperties":false}}},"required":["who","learned"],"additionalProperties":false}},"established":{"type":"array","items":{"type":"object","properties":{"about":{"type":"string"},"text":{"type":"string"}},"required":["about","text"],"additionalProperties":false}}},"required":["files","established"],"additionalProperties":false}""";
 
     public sealed record Filing(long UpTo, int Turn, string SceneId, Dictionary<string, HashSet<string>> Heard, List<(string Who, string How, string Text)> Lines)
@@ -102,7 +102,7 @@ public sealed partial class TurnDirector
         Story.FiledUpTo = Math.Max(Story.FiledUpTo, filing.UpTo);
     }
 
-    public const int AsToldLines = 120, AsToldShown = 12;
+    public const int AsToldLines = 120, AsToldShown = 12, OwedFor = 10;
 
     /// <summary>For the DM: what was settled about the things now in play: those the player's words or the latest lines name, then those of this place.</summary>
     internal string AsToldHere(string? playerText)
@@ -143,7 +143,11 @@ public sealed partial class TurnDirector
             sb.Append("## ").Append(Story.Register.NameOf(id)).Append('\n');
             foreach (var l in Story.Files[id].TakeLast(FileShownToDm)) sb.Append(FileLine(l)).Append('\n');
         }
-        return sb.Length == 0 ? "" : "# What the people here have learned so far (their files, DM-only. Each of them knows this and acts on it: they hold others to what was promised, do not ask again what they were told, "
+        // One side of a bargain kept: the other side is due, for a while, in front of the DM.
+        var owed = Story.Scene.Present.Where(HasFile).SelectMany(id => (Story.Files.TryGetValue(id, out var f) ? f : new List<Learned>()).Where(l => l.How == "owes" && Story.Drama.Turn - l.Turn <= OwedFor)
+            .Select(l => $"- {Story.Register.NameOf(id)}: {l.Text} (since turn {l.Turn})")).ToList();
+        string due = owed.Count == 0 ? "" : "# Owed now by people here (the other side has done its part: in this answer they pay it, or refuse in plain words, which somebody holds against them. It is not passed over in silence)\n" + string.Join('\n', owed) + "\n\n";
+        return sb.Length == 0 ? due : due + "# What the people here have learned so far (their files, DM-only. Each of them knows this and acts on it: they hold others to what was promised, do not ask again what they were told, "
             + "and do not know what is in another's file unless it is in their own too. What somebody ruled, swore or forbade binds them until the telling shows it lifted: they keep to it in this answer or break it in plain sight, and somebody remarks on it. "
             + "A demand or offer already made and answered is not made again in the same words: it moves on, is acted on, or is dropped)\n" + sb;
     }

@@ -60,9 +60,13 @@ public sealed partial class TurnDirector
             string whole = string.Join(" ", parts.Select(x => x.Text));
             string things = StoryObjects(new HashSet<string>()), asTold = AsToldHere(playerText + " " + whole);
             var shownAs = Story.Bible.Npcs.Where(n => n.Appearance.Length > 0 && State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && whole.Contains(c.Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase)).Take(6).ToList();
-            if (things.Length + asTold.Length > 0 || shownAs.Count > 0)
+            // The engine's own word on where people are: somebody told as here who is elsewhere, or the other way round.
+            var placed = Story.Bible.Npcs.Where(n => State.Creatures.TryGetValue(n.Id, out var c) && whole.Contains(c.Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase)).Take(8)
+                .Select(n => State.Creatures[n.Id]).Select(c => $"- {c.Name}: {(c.Dead ? "dead" : c.LocationId == State.CurrentLocationId ? "here" : "not here, at " + Story.Register.NameOf(c.LocationId ?? ""))}").ToList();
+            if (things.Length + asTold.Length > 0 || shownAs.Count > 0 || placed.Count > 0)
             {
                 sb.Append("\n# On record (the answer may not say otherwise unless it shows the change happening)\n").Append(things).Append(asTold);
+                if (placed.Count > 0) sb.Append("Where the people the answer names are, by the engine (somebody who is not here can be spoken of, but does not act, speak or stand here unless the answer tells them arriving):\n").AppendJoin('\n', placed).Append('\n');
                 foreach (var n in shownAs) sb.Append("- ").Append(Story.Register.NameOf(n.Id)).Append(", as shown from the start: ").Append(n.Appearance).Append('\n');
                 onRecord = true;
             }

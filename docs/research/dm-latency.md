@@ -1362,3 +1362,7 @@ paying. Changed: the second reader is shown what each speaker said before (their
 **The two camps a fourth time, 2027-01-02** (`1798891499`): 3/3/4/3/3; 5 contradictions, all minor, and no repeated beat rated major (one was in each of the two runs before). `BEAT_REPEATED` did not fire. Three of the five
 contradictions go against a record the DM had in front of it: a key on record as sewn into a hat is on a cord and then at a belt, the pruning hook is an axe again. Changed: the second reader is given the record too (story objects,
 "As it was told", and how the people named in the answer were shown from the start) and names what goes against it (`RECORD_CONTRADICTED`). The hero's own errand (a letter years late) was again never mentioned after the opening.
+
+**The two camps a fifth time, 2027-01-02** (`1798892504`): 3/3/4/4/4; 3 contradictions (2 major). All three new checks fired and rightly: `RECORD_CONTRADICTED` on "Aarva's axe" (she carries a pruning hook), `BEAT_REPEATED` twice
+on one man's "the court is only waiting on your mark", `NOT_SETTLED` once. The two major contradictions are the telling against the engine's state: a prisoner left roped in the hall turns up in the orchard with nothing told of
+how, and a scimitar the engine gave to one person is laid on a step and carried off by another. One railroading: a stealthy approach won by a roll undone before the player could use it. Weekly usage 26 %.

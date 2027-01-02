@@ -50,7 +50,9 @@ Sinister host fourth run (`1798890312`): 3/3/4/4/4 with ONE minor contradiction 
 
 Two camps fourth run (`1798891499`): 3/3/4/3/3, 5 minor contradictions, three of them against a record the DM was shown (key in the hat, pruning hook). Added: the second reader checks the answer against the record (`RECORD_CONTRADICTED`; no test of its own, not yet seen live). `BEAT_REPEATED` has not fired live yet.
 
-**Next, in this order:** (1) see `RECORD_CONTRADICTED`, `BEAT_REPEATED` and the stricter unearned-secret check live; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
+Two camps fifth run (`1798892504`): 3/3/4/4/4; `RECORD_CONTRADICTED` (the axe), `BEAT_REPEATED` ×2 and `NOT_SETTLED` all fired live and rightly. Left: the telling against the engine's own state (a prisoner elsewhere than where he was left, an item in other hands than the engine put it). Weekly usage 26 % of 35 %: few sessions left this week, make several changes per session.
+
+**Next, in this order:** (1) give the second reader the engine's state too (where each named person is, who holds which item after this answer's effects); the stricter unearned-secret check has not been seen to fire; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
 (4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
 

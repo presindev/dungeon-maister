@@ -1339,3 +1339,8 @@ charter rule says the engine's weapon name is only its rules shape. Neither has 
 is still there; the protagonist on the press floor and then in the bride's chamber). Cause, ours: "one voice" still let the quick call's opening line step in whenever the ruling was silent for long, on 12 turns here and 17 in
 the sinister-host run, and in that mode the line is not even held to the lead-in's rule of deciding nothing. Changed: with one voice nothing written blind is shown. The loose-end check had nothing to do: the DM closed threads
 with reasons of its own this time (only one "laid to rest"). The hat key was told in a fist once; the weapon did not change.
+
+**The two camps a third time, nothing blind shown, 2027-01-02** (`1798886901`): 3/2/3/4/3 against 3/3/4/4/4 and 2/3/3/3/3; 6 contradictions (2 major), none between one line and the next, and no turn took the `+leadin` path. The
+second reader kept ten "settled" claims open (`NOT_SETTLED` ×10); the open threads at the end read as truly open. Major contradictions: a ruling a named person sealed ("I answer the stranger only through Moofu") evaporates, and a
+fight and fire at the chapel vanish once the party is back in the hall. Variety 2: the same rope stand-off at the start and the end, one bargain restated seven times. Three runs of one adventure gave coherence 3, 2, 3: the
+judge's score moves by a point between runs of the same seed, so single sessions show kinds of error, not gains.

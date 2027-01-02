@@ -40,7 +40,9 @@ since the files exist. Variety is stuck at 3: the same beat told again (a collap
 
 Replay of `loop-21.json` (`1798885679`): 2/3/3/3/3, because "one voice" still showed the quick call's blind line on 12 turns (fixed after it: with `OneVoice` nothing written blind is shown; not yet seen live).
 
-**Next, in this order:** (1) one more session to confirm that fix (any of loop-19/20/21); (2) repetition, using the new records (what was
+Third run (`1798886901`): 3/2/3/4/3, the fix confirmed (no blind line, no line-to-line contradiction), `NOT_SETTLED` ×10 and rightly. Left: a ruling a named person made evaporates (files hold what people learned, not what they themselves ruled or swore), events in another place are forgotten on return, the same stand-off and bargain replayed. Scores of the same seed move by a point between runs. Weekly usage 23 %.
+
+**Next, in this order:** (1) what a named person ruled, swore or forbade goes into their file as `ruled` and is shown as binding; (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
 (4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
 

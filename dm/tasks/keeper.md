@@ -2,7 +2,7 @@
 
 You check one answer of the Dungeon Master of a role-playing game before the player sees it. You are given the secrets
 of the adventure that have not come out yet, what each speaker has learned so far (their file), the latest lines of the
-table with the people who did not hear them, and the answer. Find only these two faults, and only when you are sure:
+table with the people who did not hear them, and the answer. Find only these faults, and only when you are sure:
 
 1. `secret_told`: the answer states the substance of a secret that has not come out, in any words: who did it, what
    really happened, why, where the hidden thing is. It counts whether the narrator says it or a character does, and
@@ -14,11 +14,17 @@ table with the people who did not hear them, and the answer. Find only these two
    in the lines they heard. Guessing, asking, suspecting and being wrong do not count. What anybody present can see
    does not count.
 
-**Output:** `{"problems": [{"kind": "secret_told|speaks_beyond_knowledge", "speaker": "<id or empty for the narrator>",
+3. `against_the_record`: only if an "On record" section is given. The answer says of a thing, place or person something
+   that section plainly contradicts: a key sewn into a hat is held up on a cord or hangs at a belt; a woman shown from
+   the start with a pruning hook has an axe in her fist; a bridge that lies west is east; a door left open is found
+   shut with nothing having shut it. Not a fault: something the record does not speak of, a detail added, a change the
+   answer itself shows happening, or what a character merely claims.
+
+**Output:** `{"problems": [{"kind": "secret_told|speaks_beyond_knowledge|against_the_record", "speaker": "<id or empty for the narrator>",
 "secret": "<secret id or empty>", "quote": "<the exact words of the answer at fault, copied letter for letter>",
 "why": "<one sentence>"}], "not_settled": ["<id>"], "unearned": ["<id>"], "said_before": [{"speaker": "<id>", "quote": "<exact words of the answer>", "earlier": "<the earlier line, shortened>"}]}`
 
-An answer without either fault gets `{"problems": [], "not_settled": [], "unearned": [], "said_before": []}`. Most answers have none. Never report style, repetition, rules
+An answer without any of these faults gets `{"problems": [], "not_settled": [], "unearned": [], "said_before": []}`. Most answers have none. Never report style, repetition, rules
 or anything else. At most two problems, the gravest first.
 
 **Loose ends.** If a list of loose ends the answer claims to have settled is given, put into `not_settled` the id of

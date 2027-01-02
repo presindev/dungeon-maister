@@ -1358,3 +1358,7 @@ made; the hero at 0 hit points watches the fight; a lamp crisis in daylight. `NO
 **The sinister host a fourth time, 2027-01-02** (`1798890312`): 3/3/4/4/4; one contradiction, minor (7, then 3, then 1 on this adventure as the memory parts came in). `NOT_SETTLED` ×4, `SECRET_LEAK` ×3, no secret given away. The
 judge's 3 for coherence now rests on repetition and one dropped bargain: a supper stand-off circling for six turns, the host making nearly the same speech at L115 and L200, a man offering a trade, getting his side and never
 paying. Changed: the second reader is shown what each speaker said before (their last 30 lines) and names a speech made again with nothing new (`BEAT_REPEATED`). Weekly usage 25 %.
+
+**The two camps a fourth time, 2027-01-02** (`1798891499`): 3/3/4/3/3; 5 contradictions, all minor, and no repeated beat rated major (one was in each of the two runs before). `BEAT_REPEATED` did not fire. Three of the five
+contradictions go against a record the DM had in front of it: a key on record as sewn into a hat is on a cord and then at a belt, the pruning hook is an axe again. Changed: the second reader is given the record too (story objects,
+"As it was told", and how the people named in the answer were shown from the start) and names what goes against it (`RECORD_CONTRADICTED`). The hero's own errand (a letter years late) was again never mentioned after the opening.

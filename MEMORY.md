@@ -48,7 +48,9 @@ Sixth impostor run (`1798889231`): 3/3/4/4/4; the unearned check let two reveals
 
 Sinister host fourth run (`1798890312`): 3/3/4/4/4 with ONE minor contradiction (7 → 3 → 1 on that adventure); what holds coherence at 3 is repetition and a dropped bargain. Added after it: the second reader names a speech made again (`BEAT_REPEATED`, scripted test only) and a senseless hero perceives nothing. Weekly usage 25 %.
 
-**Next, in this order:** (1) see `BEAT_REPEATED` and the stricter unearned-secret check live; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
+Two camps fourth run (`1798891499`): 3/3/4/3/3, 5 minor contradictions, three of them against a record the DM was shown (key in the hat, pruning hook). Added: the second reader checks the answer against the record (`RECORD_CONTRADICTED`; no test of its own, not yet seen live). `BEAT_REPEATED` has not fired live yet.
+
+**Next, in this order:** (1) see `RECORD_CONTRADICTED`, `BEAT_REPEATED` and the stricter unearned-secret check live; a bargain whose one side was done becomes due for the other; hold the DM to conditions that have been met ("until she has stood on the scales": when met, the file line becomes a due item like a promise); (2) repetition, using the new records (what was
 already searched or asked, with its result, is in `Story.AsTold` and the files); (3) let the DM write into a file itself (a `write_note`-like proposal);
 (4) look-up tools on by default (`DM_TABLE=agent`, measured again now that there is a memory to look into); (5) hold the DM to open promises.
 

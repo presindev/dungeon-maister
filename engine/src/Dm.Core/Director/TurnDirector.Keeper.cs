@@ -27,6 +27,7 @@ public sealed partial class TurnDirector
         if (parts.Count == 0) return found;
         string user, answer = Flat(string.Join(" ", parts.Select(p => p.Text)));
         HashSet<string> kept, wanted = new();
+        bool onRecord = false;
         lock (_stateLock)
         {
             var told = revealing.ToHashSet();
@@ -34,7 +35,7 @@ public sealed partial class TurnDirector
             var speakers = parts.Where(p => p.Speaker is not null && p.Speaker != State.PlayerId).Select(p => p.Speaker!).Distinct().ToList();
             string unheard = NotHeardHere();
             // Nothing to keep and nobody who could have missed anything: no call.
-            if (secrets.Count == 0 && (speakers.Count == 0 || unheard.Length == 0) && settling is not { Count: > 0 }) return found;
+
             kept = secrets.Select(s => s.Id).ToHashSet();
             var sb = new StringBuilder("# Secrets that have not come out\n");
             foreach (var s in secrets)
@@ -55,6 +56,16 @@ public sealed partial class TurnDirector
             }
             sb.Append("\n# The latest lines of the table\n").Append(Transcript.Render(Story.Transcript.Items.Where(u => u.Kind != "system").TakeLast(24))).Append("\n\n");
             sb.Append(unheard.Length > 0 ? unheard : "# Out of whose hearing\nEverybody here heard all of it.\n").Append(WereNotThere());
+            // What is on record about the things and people the answer names: where a thing is, who has it, what it is, what somebody carries.
+            string whole = string.Join(" ", parts.Select(x => x.Text));
+            string things = StoryObjects(new HashSet<string>()), asTold = AsToldHere(playerText + " " + whole);
+            var shownAs = Story.Bible.Npcs.Where(n => n.Appearance.Length > 0 && State.Creatures.TryGetValue(n.Id, out var c) && !c.Dead && whole.Contains(c.Name.Split(' ')[0], StringComparison.OrdinalIgnoreCase)).Take(6).ToList();
+            if (things.Length + asTold.Length > 0 || shownAs.Count > 0)
+            {
+                sb.Append("\n# On record (the answer may not say otherwise unless it shows the change happening)\n").Append(things).Append(asTold);
+                foreach (var n in shownAs) sb.Append("- ").Append(Story.Register.NameOf(n.Id)).Append(", as shown from the start: ").Append(n.Appearance).Append('\n');
+                onRecord = true;
+            }
             if (settling is { Count: > 0 })
                 sb.Append("\n# Loose ends the answer claims to have settled\n").AppendJoin('\n', settling.Select(t => $"{t.Id}: {t.Title}")).Append('\n');
             var freely = (givenFreely ?? []).Select(Story.Trackers.Secret).Where(s => s is { Revealed: false }).ToList();
@@ -108,6 +119,9 @@ public sealed partial class TurnDirector
             if (S("kind") == "secret_told" && kept.Contains(S("secret")))
                 found.Add(("SECRET_LEAK", $"This gives away DM-only {S("secret")} in other words: \"{Clip(quote, 200)}\". {why} Take it out, or leave a trace that does not name the answer and lets the player work it out. "
                     + "Nobody blurts it out unasked. If the player has truly earned it now, say so with reveal_secret."));
+            else if (S("kind") == "against_the_record" && onRecord)
+                found.Add(("RECORD_CONTRADICTED", $"This goes against what is on record: \"{Clip(quote, 200)}\". {why} Tell it as the record has it (the same thing, in the same place, in the same hands, by the same name), "
+                    + "or show in this answer how it came to change."));
             else if (S("kind") == "speaks_beyond_knowledge" && S("speaker") is { Length: > 0 } who && parts.Any(x => x.Speaker == who))
                 found.Add(("KNOWLEDGE_BOUNDARY", $"{Story.Register.NameOf(who)} says what they cannot know: \"{Clip(quote, 200)}\". {why} They were not near enough to hear it and nobody has told them: "
                     + "they do not quote it or act on it. They may ask, guess or be wrong."));

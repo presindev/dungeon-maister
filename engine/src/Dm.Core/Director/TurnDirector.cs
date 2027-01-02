@@ -251,6 +251,23 @@ public sealed partial class TurnDirector
     }
 
     /// <summary>Angles for a lead-in, taken in turn, so the first line of a turn is not always someone's hand stopping.</summary>
+    /// <summary>
+    /// Armed people who are here while a fight goes on, or just after one, and are not in it: an archer with an arrow drawn did nothing
+    /// while the hero was beaten down beside her, and was never mentioned again. The engine keeps them out; the telling must not forget them.
+    /// </summary>
+    private string StandingBy()
+    {
+        var enc = _g.Ctx.Encounter;
+        bool justOver = enc is { Over: true } && State.PendingBeats.Any(b => b.Kind is "defeat" or "combat_end");
+        if (enc is null || enc.Over && !justOver) return "";
+        var idle = _g.PresentCreatures().Where(c => !c.Dead && !c.IsDown && !_g.IsPartyMember(c.Id) && enc.Find(c.Id) is null && c.Attitude != Dm.Core.Rules.Attitude.Hostile
+            && c.Actions.Any(a => a.Attack is not null) && c.TemplateId is not ("commoner" or "noble") && _g.PartySees(c)).Take(5).ToList();
+        if (idle.Count == 0) return "";
+        return "# Armed, here, and not in the fight\n" + string.Join(", ", idle.Select(c => Story.Unnamed.ContainsKey(c.Id) ? Story.Register.NameOf(c.Id) : c.Name))
+            + ". The engine has them out of it, so they strike nobody. The telling does not forget them: say in a clause what each does while blows fall (keeps her arrow on the string and does not loose, backs off, shouts, drags somebody clear), "
+            + "and after the fight they answer for having stood by, in their own voice.\n";
+    }
+
     private static readonly string[] LeadInAngles =
     {
         "the way to what the protagonist goes for, or what stands between: never the thing itself, which is described right after this",
@@ -684,6 +701,7 @@ public sealed partial class TurnDirector
         sb.Append(context.Render()).Append("\n\n");
         sb.Append("# Scene: what the party perceives\n").Append(SceneCard()).Append("\n\n");
         sb.Append("# Who is here\n").Append(WhoIsHere(supplied)).Append('\n');
+        if (StandingBy() is { Length: > 0 } by) sb.Append(by).Append('\n');
         sb.Append("# Party (exact engine state)\n").Append(PartyState(supplied)).Append('\n');
         string objects = StoryObjects(supplied);
         // Shown when the talk is about counting; otherwise it is only more to weigh (the check on stated figures runs regardless).

@@ -1372,3 +1372,8 @@ how, and a scimitar the engine gave to one person is laid on a step and carried 
 the engine's result (a rake that missed "bites into your side"; the second reader is not run in combat), a crossbow in hands told empty sixteen lines before, a bed the record puts at another place, two companions sent round the
 back and never accounted for. Agency 3: a declared grab became rounds of sword blows to unconsciousness with no choice in between (partly the simulated player's fight routine), and a companion turned the hero round by the elbow.
 Weekly usage 27 %.
+
+**The lost party replayed, 2027-01-02** (`1798895373`): 3/3/4/4/4 against 3/3/3/4/3; 4 contradictions (2 major), nothing told against the dice (`AGAINST_THE_DICE` did not fire; one fight). Both majors are one fact lost: a stoker
+took the letter down the hatch, and people later speak as if the boy still had it. The record held it ("the letter: ... carried down the hatch") but is recalled by the words of its heading, and the later lines said "the paper".
+Changed: a settled line is also recalled when three of the words of its text are in play. Both defeats played out alike (woke three hours later, a masker with her blade, "payment for the dog"). A nameless stoker was called by
+the engine's label, "the patient bandit". Weekly usage 27 %.

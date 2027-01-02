@@ -109,7 +109,7 @@ public sealed partial class TurnDirector
     {
         if (Story.AsTold.Count == 0) return "";
         var now = TextNorm.ContentSet((playerText ?? "") + " " + string.Join(" ", Story.Transcript.Items.TakeLast(6).Select(u => u.Text)));
-        var picked = Story.AsTold.Select((a, i) => (a, i, Hit: TextNorm.ContentSet(a.About).Count(now.Contains)))
+        var picked = Story.AsTold.Select((a, i) => (a, i, Hit: 2 * TextNorm.ContentSet(a.About).Count(now.Contains) + (TextNorm.ContentSet(a.Text).Count(now.Contains) >= 3 ? 1 : 0)))
             .Where(x => x.Hit > 0 || x.a.LocationId == State.CurrentLocationId)
             .OrderByDescending(x => x.Hit).ThenByDescending(x => x.i).Take(AsToldShown).OrderBy(x => x.i).ToList();
         // What was left going on in another place does not stop being so when the party walks away from it.
